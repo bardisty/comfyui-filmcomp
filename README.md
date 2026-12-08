@@ -26,6 +26,11 @@ into `ComfyUI/custom_nodes/` and run `pip install -r requirements.txt` with Comf
 `ffmpeg` on PATH for Write Video, and a SAM 3 checkpoint (such as `sam3.1_multiplex_fp16.safetensors`) for the mattes.
 The SAM 3 nodes are part of core ComfyUI.
 
+The Comfy Registry's automatic scan may flag a version of FilmComp, as it flags many packs. ComfyUI-Manager still
+installs a flagged version when ComfyUI listens only on localhost, which is the default. If your ComfyUI listens on a
+network address (for example `--listen 0.0.0.0`), add `filmcomp` to `nodepack-whitelist.list` next to
+ComfyUI-Manager's `config.ini`, or install by hand.
+
 ## Examples
 
 The workflows in `examples/` run on two public-domain 16 mm films from the Prelinger Archives:

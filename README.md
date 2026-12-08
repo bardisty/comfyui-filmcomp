@@ -176,57 +176,76 @@ region, and **Write Video**.
 **Camera** (`FilmComp/Camera`)
 - **Track Camera** measures how each frame sits against a reference frame, using features outside an exclude mask.
   It refines every frame against the reference, so errors don't add up over the shot.
+  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot).
 - **Stabilize** warps the frames and a mask onto the reference so the camera holds still, on a canvas with margins
   so that no frame loses its edges.
+  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot).
 - **Restore Camera Move** puts the move back with the same track.
+  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot).
 
   ![A stabilized shot: the picture holds still while the film frame's outline moves around the canvas](docs/images/stabilize.webp)
 
 **Plate** (`FilmComp/Plate`)
 - **Temporal Clean Plate** rebuilds the background behind a person from other frames.
+  Example: [04](#04-remove-two-cyclists-from-a-moving-shot).
 - **Clean Static Area** removes what moves across something that holds still. Each pixel becomes its median over the
   frames where nothing covers it, and pixels that are never clear can be filled from their neighbors. On a stabilized
   canvas, connect the track so that each frame only counts inside its own picture.
+  Example: [01](#01-remove-the-traffic-from-a-film-shot).
 
   ![Clean Static Area on example 01: SAM 3 masks the cars, then the median over more and more frames clears the road](docs/images/clean_plate.webp)
 
 **Crop** (`FilmComp/Crop`)
 - **Person Crop** follows a tracked person and scales the crop to a model's canvas and frame grid.
+  Example: [05](#05-replace-a-person).
 - **Crop a Fixed Box** crops a fixed box and its region mask the same way.
+  Example: [06](#06-change-a-sign-in-a-moving-shot).
 - **Crop With Box** crops other images with the same box.
+  Example: [05](#05-replace-a-person).
 - **Inpaint Crop** crops around a person for a video inpainting model.
 - **Paste Crop** scales a crop back into the frames, optionally only inside a mask.
+  Examples: [05](#05-replace-a-person), [06](#06-change-a-sign-in-a-moving-shot).
 
 **Matte** (`FilmComp/Matte`)
 - **Pick Tracked Person** picks one object from a SAM 3 track by its overlap with a reference mask.
+  Example: [05](#05-replace-a-person).
 - **Detail Strength Mask** builds a strength map for a refine pass, such as the head at full strength with the mouth
   lighter, or only the band across the eyes.
+  Example: [05](#05-replace-a-person).
 
 **Composite** (`FilmComp/Composite`)
 - **Replacement Composite** puts a re-rendered person or frame onto the footage. It matches color, tone, sharpness and
   black level, snaps the matte to the new person's edges, and fills the gaps that the original person leaves from
   neighboring frames. The matte can follow the person, cover the whole shot, or take the full frame.
+  Example: [05](#05-replace-a-person).
 
 **Grade** (`FilmComp/Grade`)
 - **Match Film Look** maps a generated shot's black point and highlights to the film's, then softens it until its
   balance of fine and coarse detail matches.
+  Examples: [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot).
 
 **Motion** (`FilmComp/Motion`)
 - **Match Motion Blur** smears fast movement along its optical flow, the way a film shutter does, and leaves still
   areas sharp.
+  Examples: [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot),
+  [05](#05-replace-a-person).
 
 **Grain** (`FilmComp/Grain`)
 - **Film Grain Match** gives a region, or a whole shot, the film's grain. Generated video barely changes its fine
   texture between frames, so the node matches the grain that moves from frame to frame, in three sizes and with the
   film's color correlation. With auto_detect on, it measures the film first and writes the gains into the node, and
   its report compares the film with the result tone by tone.
+  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3),
+  [03](#03-finish-a-generated-shot), [05](#05-replace-a-person).
 
 **Write** (`FilmComp/Write`)
 - **Write Video** takes 16-bit frames, converts them with an explicit BT.709 matrix, tags them BT.709 and keeps the
   exact frame rate (24000/1001). It writes ProRes 422 HQ 10-bit, H.264 or FFV1, with a sidecar JSON of the prompt
   and its seeds.
+  Used in every example.
 - **Preview Video** plays frames in the node, with an optional mask tinted yellow over them, from a quick H.264 in
   ComfyUI's temp folder. Use it to check the steps in between.
+  Used in every example.
 
 **Upscale** (`FilmComp/Upscale`)
 - **Topaz Video Upscale** sends a shot through Topaz's upscaling API with your own key, which it reads from

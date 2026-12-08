@@ -57,8 +57,8 @@ Preview Video node, so you can watch what it does.
 SAM 3 finds the passing cars, and Clean Static Area removes them on stabilized frames. Restore Camera Move and Film
 Grain Match then put the camera drift and the film's grain back. No generative model is used.
 
-Workflow: [01_remove_traffic_from_a_film_shot.json](examples/01_remove_traffic_from_a_film_shot.json) ·
-Clip: [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
+- Workflow: [01_remove_traffic_from_a_film_shot.json](examples/01_remove_traffic_from_a_film_shot.json)
+- Clip: [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
 
 This is the core of the workflow in ComfyUI, from the SAM 3 masks to Film Grain Match.
 
@@ -71,15 +71,15 @@ This is the core of the workflow in ComfyUI, from the SAM 3 masks to Film Grain 
 H3 continues a shot from its last frame, and the finish matches the render to the film's look, motion blur and grain.
 It needs the models from ComfyUI's H3 image-to-video template.
 
-Workflow: [02_continue_a_film_shot_with_h3.json](examples/02_continue_a_film_shot_with_h3.json) ·
-Clip: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4)
+- Workflow: [02_continue_a_film_shot_with_h3.json](examples/02_continue_a_film_shot_with_h3.json)
+- Clip: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4)
 
 ### 03 Finish a generated shot
 
 The same finish as example 02, run on example 02's render, which is included, so it needs only FilmComp.
 
-Workflow: [03_finish_a_generated_shot.json](examples/03_finish_a_generated_shot.json) ·
-Clips: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) · [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+- Workflow: [03_finish_a_generated_shot.json](examples/03_finish_a_generated_shot.json)
+- Clips: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
 
 ### 04 Remove two cyclists from a moving shot
 
@@ -88,8 +88,8 @@ Clips: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/e
 The camera pans along a Copenhagen quay with two cyclists. Temporal Clean Plate fills them in with the quay, railing
 and road from the frames before and after, following the pan. No generative model is used.
 
-Workflow: [04_remove_cyclists_from_a_moving_shot.json](examples/04_remove_cyclists_from_a_moving_shot.json) ·
-Clip: [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4)
+- Workflow: [04_remove_cyclists_from_a_moving_shot.json](examples/04_remove_cyclists_from_a_moving_shot.json)
+- Clip: [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4)
 
 ### 05 Replace a person
 
@@ -103,8 +103,8 @@ It needs the MiniMax H3 models, the [ComfyUI-Viggle-Animate-H3](https://github.c
 pack and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and
 [Photo Finish](https://github.com/bardisty/comfyui-photo-finish). The Viggle render takes 5 of its 12 minutes.
 
-Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json) ·
-Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
+- Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
+- Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
 
 ### 06 Change a sign in a moving shot
 
@@ -115,8 +115,8 @@ Freeway. It follows the
 [Regenerate a region when the camera moves](#regenerate-a-region-when-the-camera-moves) recipe, with
 MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass.
 
-Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json) ·
-Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
+- Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json)
+- Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
 
 ### The footage
 

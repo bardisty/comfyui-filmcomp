@@ -51,9 +51,11 @@ def main():
     ap.add_argument("--pack-dir", required=True)
     ap.add_argument("--config", required=True)
     ap.add_argument("--log")
+    ap.add_argument("--pack-name", help="folder name under custom_nodes, if it differs from --pack-dir")
     args = ap.parse_args()
     url = args.url.rstrip("/")
     pack = Path(args.pack_dir).resolve()
+    name = args.pack_name or pack.name
     cfg_path = Path(args.config)
     cfg = json.loads(cfg_path.read_text())
     fails, warns = [], []
@@ -66,9 +68,9 @@ def main():
     if args.log and Path(args.log).exists():
         log = Path(args.log).read_text("utf8", "ignore")
         for line in log.splitlines():
-            if "IMPORT FAILED" in line and pack.name in line:
+            if "IMPORT FAILED" in line and name in line:
                 fail(f"ComfyUI could not import the pack: {line.strip()}")
-        m = re.search(r"Traceback \(most recent call last\):(?:.|\n)*?" + re.escape(pack.name) + r"(?:.|\n)*?\n(\S[^\n]*Error[^\n]*)", log)
+        m = re.search(r"Traceback \(most recent call last\):(?:.|\n)*?" + re.escape(name) + r"(?:.|\n)*?\n(\S[^\n]*Error[^\n]*)", log)
         if m:
             fail(f"a traceback in the server log mentions the pack: {m.group(1)}")
 
@@ -112,7 +114,7 @@ def main():
     if web:
         local = sorted(p.relative_to(pack / web).as_posix() for p in (pack / web).rglob("*.js"))
         for rel in local:
-            hits = [s for s in served if s.endswith("/" + rel) and pack.name in s]
+            hits = [s for s in served if s.endswith("/" + rel) and f"/{name}/" in s]
             if not hits:
                 fail(f"ComfyUI does not list the pack's script {web}/{rel} under /extensions")
                 continue

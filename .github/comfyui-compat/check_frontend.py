@@ -37,12 +37,14 @@ class Run:
     def __init__(self, args, cfg):
         self.url = args.url.rstrip("/")
         self.pack = Path(args.pack_dir).resolve()
+        self.name = args.pack_name or self.pack.name
         self.cfg = cfg
         self.fe = cfg.get("frontend", {})
         self.cfg_dir = Path(args.config).parent
         self.shots = Path(args.shots) if args.shots else None
         self.fails = []
         self.errors = []  # (mode, text) from the page
+        self.warnings = []  # (mode, text), shown when a report goes missing
 
     def fail(self, mode, msg):
         self.fails.append(f"[{mode}] {msg}")
@@ -56,7 +58,7 @@ class Run:
     def page_errors_from_pack(self, since):
         mine = []
         for mode, text in self.errors[since:]:
-            if self.pack.name in text or self.cfg.get("node_prefix", "\0") in text:
+            if self.name in text or self.cfg.get("node_prefix", "\0") in text:
                 mine.append(text)
         return mine
 
@@ -67,6 +69,8 @@ class Run:
         page.on("pageerror", lambda e: self.errors.append((mode, f"page error: {e}\n{getattr(e, 'stack', '')}")))
         page.on("console", lambda m: m.type == "error" and self.errors.append(
             (mode, f"console error: {m.text} @ {m.location.get('url', '')}")))
+        page.on("console", lambda m: m.type == "warning" and self.warnings.append(
+            (mode, f"console warning: {m.text} @ {m.location.get('url', '')}")))
         page.goto(self.url + "/")
         first = self.nodes[0]
         page.wait_for_function(
@@ -75,6 +79,14 @@ class Run:
             arg=first, timeout=180_000)
         page.wait_for_timeout(1500)
         page.keyboard.press("Escape")
+        # note which nodes the server's "executed" messages reach, to explain a missing report
+        page.evaluate("""() => {
+          window.__compat = { executed: {} };
+          window.comfyAPI.api.api.addEventListener("executed", (e) => {
+            const d = e.detail || {};
+            window.__compat.executed[String(d.display_node ?? d.node)] = Object.keys(d.output || {});
+          });
+        }""")
         return page
 
     def check_extensions(self, page, mode):
@@ -210,6 +222,33 @@ class Run:
             }""", {"ids": texty, "report": report})
         for p in problems:
             self.fail(mode, f"{label}: {p}")
+        if problems:
+            self.explain_missing_reports(page, mode, entry, report)
+
+    def explain_missing_reports(self, page, mode, entry, report):
+        """Print what the page got for each node, and what happens when its onExecuted is called by hand
+        with the run's own output, so a missing report points at the message, the frontend or the script."""
+        info = page.evaluate(
+            """({outputs, report}) => {
+              const out = [];
+              for (const [id, output] of Object.entries(outputs)) {
+                const node = window.app.rootGraph.getNodeById(isNaN(+id) ? id : +id);
+                if (!node || !node.type?.startsWith(report.prefix)) continue;
+                const seen = window.__compat?.executed?.[id];
+                let manual;
+                try {
+                  node.onExecuted?.(output);
+                  manual = node.widgets?.some(w => w.name === report.widget) ? "report appears" : "still no report";
+                } catch (e) { manual = "throws " + String(e?.stack || e).slice(0, 500); }
+                out.push(`#${id} ${node.type}: executed message ${seen ? "arrived with " + seen.join(",") : "never arrived"}; onExecuted by hand: ${manual}`);
+              }
+              return out;
+            }""", {"outputs": entry.get("outputs", {}), "report": report})
+        for line in info:
+            print(f"  [{mode}] {line}")
+        for m, text in self.warnings:
+            if m == mode and (self.name in text or "Unhandled" in text or "executed" in text):
+                print(f"  [{mode}] {text[:500]}")
 
     def run_graphs(self, page, mode):
         if self.fe.get("run_smoke_prompts"):
@@ -278,5 +317,6 @@ if __name__ == "__main__":
     ap.add_argument("--pack-dir", required=True)
     ap.add_argument("--config", required=True)
     ap.add_argument("--shots")
+    ap.add_argument("--pack-name", help="folder name under custom_nodes, if it differs from --pack-dir")
     a = ap.parse_args()
     Run(a, json.loads(Path(a.config).read_text())).main()

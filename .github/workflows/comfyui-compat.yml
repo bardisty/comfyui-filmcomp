@@ -139,6 +139,7 @@ jobs:
         run: >
           python pack/.github/comfyui-compat/check_backend.py --pack-dir pack
           --config pack/.github/comfyui-compat/compat.json --log server.log
+          --pack-name "${{ github.event.repository.name }}"
 
       - name: Cache the browser
         if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
@@ -152,7 +153,8 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           python pack/.github/comfyui-compat/check_frontend.py --pack-dir pack \
-            --config pack/.github/comfyui-compat/compat.json --shots shots
+            --config pack/.github/comfyui-compat/compat.json --shots shots \
+            --pack-name "${{ github.event.repository.name }}"
 
       - name: Keep the server log and screenshots
         if: failure() && steps.seen.outputs.cache-hit != 'true'

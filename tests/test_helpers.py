@@ -1,0 +1,117 @@
+"""Properties of the smaller numeric helpers: frame rates, camera canvas margins, the tone LUT, NNLS, mask frames and
+dilation."""
+from fractions import Fraction
+
+import numpy as np
+import pytest
+import torch
+from hypothesis import given
+from hypothesis import strategies as st
+from hypothesis.extra.numpy import arrays
+
+from filmcomp.camera import _margins, _shifted
+from filmcomp.grain import _nnls
+from filmcomp.look import _tone_lut
+from filmcomp.ops import _dilate, _frames
+from filmcomp.write import frame_rate
+
+
+@pytest.mark.parametrize("fps, rate", [(23.976, "24000/1001"), (24000 / 1001, "24000/1001"), (24.0, "24/1"),
+                                       (25.0, "25/1"), (29.97, "30000/1001"), (59.94, "60000/1001"), (30.0, "30/1")])
+def test_frame_rate_known_rates(fps, rate):
+    assert frame_rate(fps) == rate
+
+
+@given(st.floats(1, 240))
+def test_frame_rate_is_a_close_fraction(fps):
+    num, den = map(int, frame_rate(fps).split("/"))
+    assert num > 0 and 0 < den <= 1001
+    assert abs(Fraction(num, den) - Fraction(fps)) <= Fraction(1, 1000)
+
+
+@st.composite
+def tracks(draw):
+    """A camera track of homographies near the identity: translation, small rotation, zoom and a little perspective."""
+    W, H = draw(st.integers(64, 2048)), draw(st.integers(64, 2048))
+    mats = []
+    for _ in range(draw(st.integers(1, 8))):
+        a = draw(st.floats(-0.1, 0.1))
+        s = draw(st.floats(0.8, 1.25))
+        tx, ty = draw(st.floats(-0.2, 0.2)) * W, draw(st.floats(-0.2, 0.2)) * H
+        px, py = draw(st.floats(-1e-5, 1e-5)), draw(st.floats(-1e-5, 1e-5))
+        mats.append([[s * np.cos(a), -s * np.sin(a), tx], [s * np.sin(a), s * np.cos(a), ty], [px, py, 1.0]])
+    return {"width": W, "height": H, "matrices": mats}
+
+
+@given(tracks())
+def test_canvas_margins_hold_every_warped_frame(track):
+    W, H = track["width"], track["height"]
+    ox, oy, cw, ch = _margins(track)
+    assert ox % 8 == 0 and oy % 8 == 0 and cw % 8 == 0 and ch % 8 == 0
+    assert ox >= 0 and oy >= 0
+    assert ox + W <= cw and oy + H <= ch  # the reference frame itself
+    corners = np.array([[0, 0, 1], [W, 0, 1], [0, H, 1], [W, H, 1]], np.float64).T
+    for t in range(len(track["matrices"])):
+        p = _shifted(track, t, ox, oy) @ corners
+        p = p[:2] / p[2]
+        assert (p[0] >= -1e-6).all() and (p[0] <= cw + 1e-6).all()
+        assert (p[1] >= -1e-6).all() and (p[1] <= ch + 1e-6).all()
+
+
+lumas = arrays(np.float32, st.integers(8, 400), elements=st.floats(0, 1, width=32))
+
+
+@given(lumas, lumas)
+def test_tone_lut_rises_and_stays_in_range(film, rend):
+    lut, _ = _tone_lut(torch.from_numpy(film), torch.from_numpy(rend), size=256)
+    assert lut.shape == (256,)
+    assert (lut.diff() >= -1e-6).all()
+    # _grade clamps after the LUT, so a hair over 1 from the 1e-4 monotonic nudges is harmless
+    assert float(lut.min()) >= 0 and float(lut.max()) <= 1 + 1e-3
+
+
+matrices = arrays(np.float64, (3, 3), elements=st.floats(-2, 2))
+vectors = arrays(np.float64, 3, elements=st.floats(-2, 2))
+
+
+@given(matrices, vectors)
+def test_nnls_is_non_negative_and_no_worse_than_its_start(A, b):
+    A, b = torch.from_numpy(A), torch.from_numpy(b)
+    x = _nnls(A, b)
+    assert (x >= 0).all()
+    x0 = torch.clamp(torch.linalg.lstsq(A, b[:, None]).solution[:, 0], min=0)
+    assert torch.linalg.norm(A @ x - b) <= torch.linalg.norm(A @ x0 - b) + 1e-9
+
+
+@given(st.integers(1, 6), st.integers(1, 6))
+def test_frames_repeats_one_frame_cuts_long_ones_and_names_short_ones(k, n):
+    m = torch.arange(k, dtype=torch.float32).view(k, 1, 1).expand(k, 4, 4)
+    if k == 1 or k >= n:
+        out = _frames(m, n, "Node", "mask")
+        assert out.shape[0] == n
+        expected = torch.zeros(n) if k == 1 else torch.arange(n, dtype=torch.float32)
+        assert torch.equal(out[:, 0, 0], expected)
+    else:
+        with pytest.raises(ValueError, match="mask has %d frames but the shot has %d" % (k, n)):
+            _frames(m, n, "Node", "mask")
+
+
+@given(st.integers(0, 12), st.integers(0, 40), st.integers(0, 40))
+def test_dilate_grows_a_point_by_px_in_every_direction_and_no_further(px, y, x):
+    m = torch.zeros(1, 41, 41)
+    m[0, y, x] = 1
+    out = _dilate(m, px)
+    assert (out >= m).all()
+    ys, xs = torch.nonzero(out[0] > 0, as_tuple=True)
+    # straight out: exactly px (clipped by the frame); diagonals: within px of the point, by the octagon
+    assert int(ys.min()) == max(0, y - px) and int(ys.max()) == min(40, y + px)
+    assert int(xs.min()) == max(0, x - px) and int(xs.max()) == min(40, x + px)
+    d = torch.sqrt((ys - y).float() ** 2 + (xs - x).float() ** 2)
+    # the octagon's corner sits at (px, s) for the square's half side s = round(0.4142 px)
+    assert float(d.max()) <= (px ** 2 + (0.4142 * px + 0.5) ** 2) ** 0.5 + 1e-6
+
+
+@given(st.integers(1, 6))
+def test_dilate_by_more_covers_dilate_by_less(px):
+    m = (torch.rand(1, 32, 32, generator=torch.Generator().manual_seed(px)) > 0.97).float()
+    assert (_dilate(m, px) >= _dilate(m, px - 1)).all()

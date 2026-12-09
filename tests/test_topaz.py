@@ -1,0 +1,129 @@
+import pytest
+from hypothesis import assume, given
+from hypothesis import strategies as st
+
+from filmcomp.upscale_topaz import (ENCODER_MAX_SIDE, ENCODERS, GENERATIVE, GENERATIVE_INTERPOLATION,
+                                    INTERPOLATION, MODEL_IDS, MODEL_KIND, NO_UPSCALE, PRECISION_FIELDS, RESOLUTIONS,
+                                    build_filters, build_request, target_size)
+
+sizes = st.integers(64, 8192)
+unit = st.floats(0, 1)
+
+
+@given(sizes, sizes, st.sampled_from(sorted(RESOLUTIONS)))
+def test_target_size_is_multiple_of_4_and_keeps_orientation(w, h, resolution):
+    ow, oh = target_size(w, h, resolution)
+    assert ow % 4 == 0 and oh % 4 == 0
+    assert ow > 0 and oh > 0
+    if w > h:
+        assert ow >= oh
+    elif h > w:
+        assert oh >= ow
+
+
+@given(sizes, sizes, st.sampled_from([r for r, s in RESOLUTIONS.items() if isinstance(s, tuple)]))
+def test_preset_target_size_fits_the_preset(w, h, resolution):
+    short, long_cap = RESOLUTIONS[resolution]
+    ow, oh = target_size(w, h, resolution)
+    assert min(ow, oh) <= short
+    assert max(ow, oh) <= long_cap
+    assert abs((ow / oh) / (w / h) - 1) <= 4 / min(ow, oh)
+
+
+@given(sizes, sizes, st.sampled_from([r for r, s in RESOLUTIONS.items() if isinstance(s, float)]))
+def test_factor_target_size_scales_the_source(w, h, resolution):
+    f = RESOLUTIONS[resolution]
+    ow, oh = target_size(w, h, resolution)
+    assert abs(ow - w * f) <= 2 and abs(oh - h * f) <= 2
+
+
+@st.composite
+def model_widgets(draw):
+    name = draw(st.sampled_from(sorted(MODEL_IDS) + [NO_UPSCALE]))
+    w = {"model": name}
+    kind = MODEL_KIND.get(name)
+    if kind == "sharpness":
+        w["sharpness"] = draw(st.floats(1, 5))
+    elif kind == "astra2":
+        w.update(creativity=draw(unit), sharp=draw(unit), prompt=draw(st.sampled_from(["", "  ", "a rainy street"])))
+    elif kind == "astra1":
+        w["creativity"] = draw(st.sampled_from(["low", "middle", "high"]))
+    elif kind == "precision":
+        w["parameters"] = draw(st.sampled_from(["Auto", "Relative", "Manual"]))
+        for _, ui_name, lo, hi, *_ in PRECISION_FIELDS:
+            w[ui_name] = draw(st.floats(lo, hi))
+    return w
+
+
+@st.composite
+def interpolation_widgets(draw):
+    choice = draw(st.sampled_from(["off"] + sorted(INTERPOLATION)))
+    if choice == "off":
+        return {"interpolation": "off"}
+    return {"interpolation": choice, "fps": draw(st.floats(15, 240)), "slowmo": draw(st.integers(1, 16)),
+            "remove_duplicates": draw(st.booleans()), "duplicate_threshold": draw(st.floats(0.001, 0.1))}
+
+
+ALLOWED = {
+    "plain": {"model"},
+    "sharpness": {"model", "sharpness"},
+    "astra2": {"model", "creativity", "sharp", "prompt"},
+    "astra1": {"model", "creativity", "isOptimizedMode"},
+    "precision": {"model", "auto"} | {field for field, *_ in PRECISION_FIELDS},
+}
+
+
+@given(model_widgets(), interpolation_widgets())
+def test_filters_send_only_the_fields_each_model_takes(model, interp):
+    generative = model["model"] in {name for name, *_ in GENERATIVE}
+    pairs_badly = (generative and interp["interpolation"] != "off"
+                   and INTERPOLATION[interp["interpolation"]] not in GENERATIVE_INTERPOLATION)
+    if pairs_badly:
+        with pytest.raises(ValueError, match="Apollo or Chronos"):
+            build_filters(model, interp)
+        return
+    filters = build_filters(model, interp)
+    upscale = model["model"] != NO_UPSCALE
+    assert len(filters) == upscale + (interp["interpolation"] != "off")
+    if upscale:
+        flt = filters[0]
+        kind = MODEL_KIND[model["model"]]
+        assert flt["model"] == MODEL_IDS[model["model"]]
+        assert set(flt) <= ALLOWED[kind]
+        if kind == "precision" and model["parameters"] == "Auto":
+            assert set(flt) == {"model", "auto"}
+        if kind == "astra2":
+            assert ("prompt" in flt) == bool(model["prompt"].strip())
+    if interp["interpolation"] != "off":
+        flt = filters[-1]
+        assert flt["model"] == INTERPOLATION[interp["interpolation"]]
+        assert ("duplicateThreshold" in flt) == interp["remove_duplicates"]
+
+
+@given(model_widgets(), interpolation_widgets(), sizes, sizes, st.sampled_from([23.976, 24.0, 25.0, 29.97, 30.0, 60.0]),
+       st.integers(1, 20000), st.sampled_from(sorted(RESOLUTIONS)), st.sampled_from(sorted(ENCODERS)))
+def test_request_describes_a_valid_job(model, interp, w, h, fps, frames, resolution, encoder):
+    assume(model["model"] != NO_UPSCALE or interp["interpolation"] != "off")
+    try:
+        filters = build_filters(model, interp)
+    except ValueError:
+        assume(False)
+    venc = ENCODERS[encoder][0]
+    try:
+        body, (out_w, out_h, out_fps, container) = build_request((w, h, fps, frames, 10 ** 6), filters, resolution,
+                                                                 encoder, 0.5)
+    except ValueError as e:
+        assert "limited to %d px" % ENCODER_MAX_SIDE.get(venc, 8192) in str(e)
+        return
+    src, out = body["source"], body["output"]
+    assert max(out_w, out_h) <= ENCODER_MAX_SIDE.get(venc, 8192)
+    assert out["resolution"] == {"width": out_w, "height": out_h}
+    assert src["duration"] >= 1 and src["duration"] * src["frameRate"] >= frames
+    assert ("dynamicCompressionLevel" in out) == (venc != "ProRes")
+    assert container == ENCODERS[encoder][2]
+    if model["model"] == NO_UPSCALE:
+        assert (out_w, out_h) == (w, h)
+    if interp["interpolation"] == "off":
+        assert out_fps == src["frameRate"]
+    else:
+        assert out_fps == filters[-1]["fps"]

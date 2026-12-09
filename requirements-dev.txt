@@ -1,0 +1,6 @@
+# Test dependencies, on top of requirements.txt and torch. Tests don't need ComfyUI (tests/conftest.py stubs it).
+#   python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt -r requirements-dev.txt torch
+#   .venv/Scripts/python -m pytest tests                          (--hypothesis-profile=ci searches harder)
+pytest
+hypothesis
+aiohttp  # ComfyUI ships it; the Topaz node imports it

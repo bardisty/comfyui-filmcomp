@@ -7,3 +7,7 @@ __pycache__/
 
 # our own build scripts (layout, examples, scene assembly): kept locally, not part of the node pack
 tools/
+
+# test environment and Hypothesis's example database
+.venv/
+.hypothesis/

@@ -42,7 +42,7 @@ jobs:
       matrix: ${{ steps.resolve.outputs.matrix }}
       summary: ${{ steps.resolve.outputs.summary }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/comfyui-compat
       - id: resolve
@@ -60,7 +60,7 @@ jobs:
       # nothing in these tests may call a paid API
       ANTHROPIC_API_KEY: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: pack
 
@@ -72,7 +72,7 @@ jobs:
       # skip when these exact versions and this exact code already passed
       - id: seen
         if: github.event_name == 'schedule' || inputs.force == false
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .compat-pass
           key: ${{ env.PASS_KEY }}
@@ -82,7 +82,7 @@ jobs:
         if: steps.seen.outputs.cache-hit == 'true'
         run: echo "ComfyUI ${{ matrix.comfyui_label }} with frontend ${{ matrix.frontend }} already passed with this code; nothing to do."
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.seen.outputs.cache-hit != 'true'
         with:
           python-version: "3.12"
@@ -143,7 +143,7 @@ jobs:
 
       - name: Cache the browser
         if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pack/.github/comfyui-compat/*.py') }}
@@ -158,7 +158,7 @@ jobs:
 
       - name: Keep the server log and screenshots
         if: failure() && steps.seen.outputs.cache-hit != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: compat-${{ matrix.lane }}
           path: |
@@ -170,7 +170,7 @@ jobs:
         if: success() && steps.seen.outputs.cache-hit != 'true'
         run: mkdir -p .compat-pass && echo "${{ env.PASS_KEY }}" > .compat-pass/key
       - if: success() && steps.seen.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .compat-pass
           key: ${{ env.PASS_KEY }}

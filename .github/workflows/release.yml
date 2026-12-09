@@ -1,0 +1,45 @@
+name: GitHub release
+
+# A push to main that changes the version in pyproject.toml gets a vX.Y.Z tag and a GitHub release. The notes are
+# GitHub's generated changelog: the pull requests merged since the previous version's tag.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    # forks inherit this workflow; only release from the original repo
+    if: ${{ github.repository_owner == 'bardisty' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Create the release, unless this version has one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is already released"
+            exit 0
+          fi
+          # the newest version tag below this one starts the changelog
+          previous=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$TAG" | head -n 1)
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes \
+            ${previous:+--notes-start-tag "$previous"}

@@ -14,7 +14,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import _frames, _mask_resize
+from .ops import REPORTING, _frames, _mask_resize
 
 CATEGORY = "FilmComp/Motion"
 
@@ -32,6 +32,7 @@ class MatchMotionBlur(io.ComfyNode):
             display_name="FilmComp: Match Motion Blur",
             search_aliases=["filmcomp", "motion blur", "shutter", "blur"],
             category=CATEGORY,
+            **REPORTING,
             description="Adds the film's shutter blur to generated frames: measures each frame's motion with optical "
                         "flow and averages every pixel along its own motion over the shutter's share of a frame "
                         "(a 180-degree shutter is 0.5; 0.2 by default, see the tooltip). Fast hands and props smear like the film's; still areas stay sharp. "

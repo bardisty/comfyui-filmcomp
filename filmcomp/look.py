@@ -14,7 +14,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import _blur
+from .ops import REPORTING, _blur
 
 CATEGORY = "FilmComp/Grade"
 LUMA = (0.2126, 0.7152, 0.0722)
@@ -80,6 +80,7 @@ class MatchFilmLook(io.ComfyNode):
             display_name="FilmComp: Match Film Look",
             search_aliases=["filmcomp", "color match", "grade", "black level", "soften", "sharpness match", "film look"],
             category=CATEGORY,
+            **REPORTING,
             description="Grades and softens a generated shot to the film it is cut into, using a reference shot from "
                         "the same film (usually the one it replaces). Maps the black point and the highlight ceiling "
                         "to the film's with a smooth roll-off (mid-tones stay), then blurs until the ratio of fine to "

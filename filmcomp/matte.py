@@ -6,7 +6,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, _blur, _dilate, _frames, _mask_resize
+from .ops import BATCH, REPORTING, _blur, _dilate, _frames, _mask_resize
 
 CATEGORY = "FilmComp/Matte"
 
@@ -56,6 +56,7 @@ class PickTrackedPerson(io.ComfyNode):
             display_name="FilmComp: Pick Tracked Person",
             search_aliases=["filmcomp", "sam3 pick", "select object", "pick mask", "matte"],
             category=CATEGORY,
+            **REPORTING,
             description="From a SAM3 video track (e.g. 'person', which finds everyone), outputs only the tracked object that "
                         "overlaps the reference mask most over the clip: the new person in the render, picked by where the "
                         "original person was. Unlike merging all objects, people touching them stay separate.",

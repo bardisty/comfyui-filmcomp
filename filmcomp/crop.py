@@ -9,7 +9,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, _blur, _dilate, _frames, _mask_resize, _resize, _track_one_object
+from .ops import BATCH, REPORTING, _blur, _dilate, _frames, _mask_resize, _resize, _track_one_object
 
 CATEGORY = "FilmComp/Crop"
 
@@ -125,6 +125,7 @@ class PersonCrop(io.ComfyNode):
             display_name="FilmComp: Person Crop",
             search_aliases=["filmcomp", "crop", "face crop", "head crop", "person crop", "region crop"],
             category=CATEGORY,
+            **REPORTING,
             description="Finds the replaced person (where the composite differs from the original, or a given mask), takes "
                         "a box of one size around them (following them, or fixed for the shot), and scales it to an H3 canvas, so a hi-res refine "
                         "spends its pixels on the person instead of the whole frame. Pads to the 17k+5 frame grid.",
@@ -338,6 +339,7 @@ class InpaintCrop(io.ComfyNode):
             display_name="FilmComp: Inpaint Crop (for video inpainting)",
             search_aliases=["filmcomp", "crop", "inpaint crop", "object removal", "video inpainting"],
             category=CATEGORY,
+            **REPORTING,
             description="Crops the footage around a person for a video inpainting model (VOID): a box that follows them, "
                         "scaled to the model's size, plus the matching removal mask. VOID runs at about 672x384, so "
                         "cropping keeps the fill sharp instead of stretching a whole-frame fill. Paste the result back "
@@ -409,6 +411,7 @@ class FixedBoxCrop(io.ComfyNode):
             display_name="FilmComp: Crop a Fixed Box",
             search_aliases=["filmcomp", "crop", "region crop", "box crop"],
             category=CATEGORY,
+            **REPORTING,
             description="Crops a fixed box out of the footage (and a region mask) and scales it to the H3 canvas, padding "
                         "the frame count to 17k+5 by repeating the last frame. For regenerating a region of a shot with H3 "
                         "(MiniMax H3 Pro's Frames to AV Latent, with the crop mask as strength). Paste the result back with Paste Crop.",

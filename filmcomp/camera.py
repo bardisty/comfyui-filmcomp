@@ -22,7 +22,7 @@ import torch
 
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import _frames
+from .ops import REPORTING, _frames
 
 CATEGORY = "FilmComp/Camera"
 CameraTrack = io.Custom("FILMCOMP_CAMERA_TRACK")
@@ -94,6 +94,7 @@ class TrackCamera(io.ComfyNode):
             display_name="FilmComp: Track Camera",
             search_aliases=["filmcomp", "camera track", "motion track", "stabilize", "matchmove", "camera solve"],
             category=CATEGORY,
+            **REPORTING,
             description="Measures the camera move of a shot: for every frame, the transform that lines it up with a "
                         "reference frame. Tracks features outside the exclude mask (the region you replace, moving "
                         "people), then refines every frame against the reference so errors don't add up. Feed the "
@@ -255,6 +256,7 @@ class Stabilize(io.ComfyNode):
             display_name="FilmComp: Stabilize",
             search_aliases=["filmcomp", "stabilize", "stabilise", "steady", "remove camera shake", "gate weave"],
             category=CATEGORY,
+            **REPORTING,
             description="Warps frames onto the track's reference frame so the camera holds still. By default the "
                         "canvas gets margins so that every frame fits whole: nothing a frame shows is cut off, so "
                         "Restore Camera Move can bring every pixel back. Areas the camera didn't see in a frame are "

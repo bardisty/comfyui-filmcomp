@@ -2100,7 +2100,7 @@
     "aux_id": "bardisty/comfyui-minimax-h3-pro"
    },
    "widgets_values": [
-    "Turbo LoRA 768p (4/8-step v1.x 768p, shift 6/3)",
+    "Turbo LoRA 768p: 8 steps, shift 6/3",
     "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     1,
     8,
@@ -2108,7 +2108,7 @@
     "simple"
    ],
    "widgets_values_named": {
-    "preset": "Turbo LoRA 768p (4/8-step v1.x 768p, shift 6/3)",
+    "preset": "Turbo LoRA 768p: 8 steps, shift 6/3",
     "turbo_lora": "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     "lora_strength": 1,
     "steps": 8,
@@ -2958,7 +2958,7 @@
     "aux_id": "bardisty/comfyui-minimax-h3-pro"
    },
    "widgets_values": [
-    "Hi-res pass: Turbo LoRA 768p, 4 steps (use denoise ~0.3)",
+    "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
     "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     1,
     4,
@@ -2966,7 +2966,7 @@
     "simple"
    ],
    "widgets_values_named": {
-    "preset": "Hi-res pass: Turbo LoRA 768p, 4 steps (use denoise ~0.3)",
+    "preset": "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
     "turbo_lora": "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     "lora_strength": 1,
     "steps": 4,

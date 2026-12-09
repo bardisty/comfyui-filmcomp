@@ -7,8 +7,15 @@ import torch.nn.functional as F
 import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
+from comfy_api.latest import io
 
 BATCH = 8
+
+# Schema flag for nodes that show a report. ComfyUI re-sends a flagged node's report when the node comes from the cache
+# (another run with nothing changed, or the same graph opened again), so the report box fills in instead of staying
+# empty. The flag needs ComfyUI 0.19 or later; older versions run without it.
+REPORTING = ({"has_intermediate_output": True}
+             if "has_intermediate_output" in getattr(io.Schema, "__dataclass_fields__", {}) else {})
 
 
 def _resize(x, h, w):
@@ -38,6 +45,12 @@ def _mask_resize(m, h, w):
     return F.interpolate(m[:, None], size=(h, w), mode="bilinear", align_corners=False)[:, 0]
 
 
+def _max_square(x, r):
+    """[N, C, H, W] -> the max over the (2r+1)-px square around each pixel. A row pass and then a column pass give the
+    same result as one square max-pool at 2(2r+1) comparisons per pixel instead of (2r+1)^2."""
+    return F.max_pool2d(F.max_pool2d(x, (1, 2 * r + 1), 1, (0, r)), (2 * r + 1, 1), 1, (r, 0))
+
+
 def _dilate(m, px):
     """[N, H, W] binary-ish mask, dilation by px with a near-round (octagonal) shape: a square of side 0.41*px grown
     by a diamond of 0.59*px, so diagonals grow by px too instead of 1.41*px."""
@@ -46,7 +59,7 @@ def _dilate(m, px):
     s = int(round(px * 0.4142))
     x = m[:, None]
     if s > 0:
-        x = F.max_pool2d(x, 2 * s + 1, stride=1, padding=s)
+        x = _max_square(x, s)
     for _ in range(px - s):
         x = torch.maximum(F.max_pool2d(x, (1, 3), stride=1, padding=(0, 1)),
                           F.max_pool2d(x, (3, 1), stride=1, padding=(1, 0)))

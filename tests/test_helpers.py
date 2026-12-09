@@ -12,7 +12,7 @@ from hypothesis.extra.numpy import arrays
 from filmcomp.camera import _margins, _shifted
 from filmcomp.grain import _nnls
 from filmcomp.look import _tone_lut
-from filmcomp.ops import _dilate, _frames
+from filmcomp.ops import _dilate, _frames, _max_square
 from filmcomp.write import frame_rate
 
 
@@ -109,6 +109,13 @@ def test_dilate_grows_a_point_by_px_in_every_direction_and_no_further(px, y, x):
     d = torch.sqrt((ys - y).float() ** 2 + (xs - x).float() ** 2)
     # the octagon's corner sits at (px, s) for the square's half side s = round(0.4142 px)
     assert float(d.max()) <= (px ** 2 + (0.4142 * px + 0.5) ** 2) ** 0.5 + 1e-6
+
+
+@given(st.integers(0, 40), st.integers(1, 60), st.integers(1, 60), st.integers(0, 2 ** 31 - 1))
+def test_max_square_matches_one_square_max_pool(r, h, w, seed):
+    # radii larger than the frame included: the ring around a small region crop is often wider than the crop
+    x = torch.rand(1, 1, h, w, generator=torch.Generator().manual_seed(seed))
+    assert torch.equal(_max_square(x, r), torch.nn.functional.max_pool2d(x, 2 * r + 1, 1, r))
 
 
 @given(st.integers(1, 6))

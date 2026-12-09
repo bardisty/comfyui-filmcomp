@@ -21,7 +21,7 @@ import torch.nn.functional as F
 import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
-from .ops import _frames
+from .ops import REPORTING, _frames, _max_square
 
 CATEGORY = "FilmComp/Grain"
 BANDS = [(0.0, 0.8), (0.8, 1.8), (1.8, 3.6)]   # fine, medium, coarse (difference-of-gaussian sigmas, px)
@@ -171,11 +171,10 @@ class _Matcher:
         core = r > 0.5
         inside = (r > 0.01).float()
         alpha = self.f.blur(inside[None], self.feather).clamp(0, 1) if self.feather > 0 else inside[None]
-        ring_r = self.ring_px
-        near = F.max_pool2d(inside[None, None], 2 * ring_r + 1, 1, ring_r)[0, 0] > 0.5
-        clear = F.max_pool2d(inside[None, None], 41, 1, 20)[0, 0] < 0.5
-        if self.whole:
+        if self.whole:   # a full-frame insert measures the film on whole frames: no ring
             return core, alpha, torch.ones_like(core)
+        near = _max_square(inside[None, None], self.ring_px)[0, 0] > 0.5
+        clear = _max_square(inside[None, None], 20)[0, 0] < 0.5
         return core, alpha, near & clear
 
     def white(self, h, w, gen):
@@ -344,6 +343,7 @@ class FilmGrainMatch(io.ComfyNode):
             display_name="FilmComp: Film Grain Match",
             search_aliases=["filmcomp", "grain", "film grain", "noise match", "add grain", "regrain"],
             category=CATEGORY,
+            **REPORTING,
             description="Composites a regenerated region over the film (soft edge) and gives it grain that matches the "
                         "film around it. Measures the film's grain in three sizes (fine, medium, coarse), how it is "
                         "correlated between R, G and B, and what the render already has, then adds fresh grain every "

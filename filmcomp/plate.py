@@ -7,7 +7,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill
+from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill
 
 CATEGORY = "FilmComp/Plate"
 
@@ -42,6 +42,7 @@ class TemporalCleanPlate(io.ComfyNode):
             display_name="FilmComp: Temporal Clean Plate",
             search_aliases=["filmcomp", "clean plate", "object removal", "remove person", "inpaint"],
             category=CATEGORY,
+            **REPORTING,
             description="Removes a person from footage using the real background from other frames: each pixel the "
                         "person covers is filled from the nearest frames where it is visible (camera: locked off), "
                         "or followed there along the background's motion (camera: moving). "
@@ -192,6 +193,7 @@ class CleanStaticArea(io.ComfyNode):
             display_name="FilmComp: Clean Static Area",
             search_aliases=["filmcomp", "clean plate", "object removal", "remove cars", "median"],
             category=CATEGORY,
+            **REPORTING,
             description="Removes what moves across an area that holds still (a person in front of a parked car, a "
                         "reflection sliding over its door): every pixel of the area becomes its median over the frames "
                         "where it is visible. Use it on stabilized frames when the camera moves. With exclude (the "

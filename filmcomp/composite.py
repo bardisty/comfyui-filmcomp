@@ -8,7 +8,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill, _resize, _sample, _track_one_object
+from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill, _resize, _sample, _track_one_object
 
 CATEGORY = "FilmComp/Composite"
 
@@ -320,6 +320,7 @@ class ReplacementComposite(io.ComfyNode):
             display_name="FilmComp: Replacement Composite",
             search_aliases=["filmcomp", "composite", "replace person", "color match", "matte", "merge", "comp"],
             category=CATEGORY,
+            **REPORTING,
             description="Pastes only the replaced person from a character-replacement render back onto the original footage: "
                         "the original person's mask plus the new person's mask (limited to the area around the original "
                         "person, so other people in the generated frame are ignored), grown and feathered. The generated "

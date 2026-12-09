@@ -18,6 +18,20 @@ def _resize(x, h, w):
     return comfy.utils.common_upscale(x.movedim(-1, 1), w, h, "bicubic", "disabled").movedim(1, -1).clamp(0, 1)
 
 
+def _frames(m, n, node, name):
+    """A mask or image batch with one frame per shot frame: a single frame is used for the whole shot, a longer one
+    is cut to n, and a shorter one is an error that names both counts."""
+    if m is None:
+        return None
+    k = m.shape[0]
+    if k == 1 and n > 1:
+        return m.expand(n, *m.shape[1:])
+    if k < n:
+        raise ValueError("%s: %s has %d frames but the shot has %d. Connect one frame per shot frame, or a single "
+                         "frame to use for the whole shot." % (node, name, k, n))
+    return m[:n]
+
+
 def _mask_resize(m, h, w):
     if m.shape[1:3] == (h, w):
         return m

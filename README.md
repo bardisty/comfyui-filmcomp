@@ -21,9 +21,11 @@ The nodes' own reports on the public-domain examples below show what that means 
 
 ## Install
 
-Search for FilmComp in ComfyUI-Manager and install it, then restart ComfyUI. To install it by hand, clone this repo
-into `ComfyUI/custom_nodes/` and run `pip install -r requirements.txt` with ComfyUI's Python. FilmComp also needs
-`ffmpeg` on PATH for Write Video, and a SAM 3 checkpoint for the mattes, such as
+FilmComp needs a current ComfyUI: it was tested on 0.47.4, and it uses the core SAM 3 nodes and ComfyUI's current node
+API, which older versions don't have. Search for FilmComp in ComfyUI-Manager and install it, then restart ComfyUI. To
+install it by hand, clone this repo into `ComfyUI/custom_nodes/` and run `pip install -r requirements.txt` with
+ComfyUI's Python. FilmComp also needs `ffmpeg` on PATH for Write Video and Preview Video, and a SAM 3 checkpoint for
+the mattes, such as
 [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors)
 (1.7 GB) in `ComfyUI/models/checkpoints/`. The SAM 3 nodes are part of core ComfyUI, and the example workflows offer
 to download the checkpoint if it's missing.
@@ -39,18 +41,40 @@ Each example is a complete workflow that runs on public-domain 16 mm film, and e
 Preview Video node, so you can watch what it does.
 
 1. Open the workflow. ComfyUI's template browser lists the examples under **filmcomp** (**comfyui-filmcomp** if you
-   cloned the repo), or you can download the `.json` below and drag it into ComfyUI.
-2. Download its clips (linked under each example) into `ComfyUI/input/filmcomp_examples/`.
+   cloned the repo), or you can download the `.json` below and drag it into ComfyUI. From the template browser the
+   workflow opens zoomed out to fit, so zoom in on the group **01 READ** at the far left to start.
+2. Download its clips (linked under each example, and in the workflow's first note) into `ComfyUI/input/`.
 3. Run it. The times are on an RTX 5080.
 
 | Example | Needs | Time |
 |---|---|---|
 | [01 Remove the traffic from a film shot](#01-remove-the-traffic-from-a-film-shot) | SAM 3 | 190 s |
-| [02 Continue a film shot with MiniMax H3](#02-continue-a-film-shot-with-minimax-h3) | MiniMax H3 models | 170 s |
+| [02 Continue a film shot with MiniMax H3](#02-continue-a-film-shot-with-minimax-h3) | [MiniMax H3 models](#models) | 170 s |
 | [03 Finish a generated shot](#03-finish-a-generated-shot) | FilmComp only | 70 s |
 | [04 Remove two cyclists from a moving shot](#04-remove-two-cyclists-from-a-moving-shot) | SAM 3 | 85 s |
-| [05 Replace a person](#05-replace-a-person) | MiniMax H3 models, three more packs | about 12 min |
-| [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | MiniMax H3 models, MiniMax H3 Pro | 330 s |
+| [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, four more packs | about 12 min |
+| [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | [MiniMax H3 models](#models), SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
+
+### Models
+
+The workflows link every model they load, so ComfyUI offers to download any that are missing. These are the files, if
+you'd rather fetch them yourself. Each goes in the folder under `ComfyUI/models/`.
+
+| File | Folder | Size | Examples |
+|---|---|---|---|
+| [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 05, 06 |
+| [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02 |
+| [`minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 02 |
+| [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02 |
+| [`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) | `text_encoders` | 15.7 GB | 02, 05, 06 |
+| [`minimax_h3_video_vae_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) | `vae` | 2.8 GB | 02, 05, 06 |
+| [`minimax_h3_image_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06 |
+| [`minimax_h3_image_vae_fp16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) | `vae` | 1.2 GB | 05, 06 |
+| [`minimax_h3_ref2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06 |
+| [`minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/diffusion_models/minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05 |
+| [`viggle_animate_dmd_lora.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/loras/viggle_animate_dmd_lora.safetensors) | `loras` | 3.8 GB | 05 |
+| [`fixed_embed_fwd_anyframe.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/text_cond/fixed_embed_fwd_anyframe.safetensors) | `text_cond` | 4 MB | 05 |
+| [`minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors`](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors) | `latent_upscale_models` | 0.7 GB | 06 |
 
 ### 01 Remove the traffic from a film shot
 
@@ -101,9 +125,11 @@ An older man takes a young man's seat on a carriage ride through Paris. H3-Image
 renders him into the shot, and Replacement Composite keeps the woman beside him and the street as real film. A ref2va
 pass refines his face. It follows the [Replace a person](#replace-a-person) recipe.
 
-It needs the MiniMax H3 models, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3)
-pack and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and
-[Photo Finish](https://github.com/bardisty/comfyui-photo-finish). The Viggle render takes 5 of its 12 minutes.
+It needs the MiniMax H3 models, the SAM 3 checkpoint, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3)
+pack, two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and
+[Photo Finish](https://github.com/bardisty/comfyui-photo-finish), and
+[ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for the Set and Get nodes that carry links across the
+workflow. The Viggle render takes 5 of its 12 minutes.
 
 - Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
 - Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
@@ -115,7 +141,9 @@ pack and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/com
 The camera drifts under an overhead freeway sign, and the workflow changes it to read Hollywood Freeway and Ventura
 Freeway. It follows the
 [Regenerate a region when the camera moves](#regenerate-a-region-when-the-camera-moves) recipe, with
-MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass.
+MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass. It needs the MiniMax H3 models, the SAM 3 checkpoint,
+[MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and
+[ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for its Set and Get nodes.
 
 - Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json)
 - Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
@@ -137,8 +165,9 @@ Each node does one job, and the order matters more than any single setting. (cor
 2. **Replacement Composite** puts the render on the footage. Give it both mattes, any props that the original person
    held, and the other people as the exclude mask. Set its grain to 0, since grain goes on once at the end.
 3. To refine the face, crop the new head with **Person Crop**, build a **Detail Strength Mask** (for example only
-   the eyes and glasses), refine the crop at low denoise (0.4 worked), and put it back with **Paste Crop** and that
-   mask.
+   the eyes and glasses), and refine the crop at low denoise (0.4 worked). **Paste Crop** puts the whole crop back
+   and returns that mask in frame space; blend with it in **Image Composite Masked** (core) so only the refined part
+   changes.
 4. **Match Motion Blur**, then **Film Grain Match**, both on the composite's matte.
 5. **Write Video**.
 
@@ -175,6 +204,11 @@ region, and **Write Video**.
 
 ## Nodes
 
+Nodes that measure something show a report on the node after each run: the camera path, crop sizes, how much of a
+clean plate came from other frames, the grain by tone, and warnings such as a camera move that a locked-off clean plate
+can't handle. Track Camera, Match Film Look, Match Motion Blur, Film Grain Match and Topaz Video Upscale also have a
+`report` output.
+
 **Camera** (`FilmComp/Camera`)
 - **Track Camera** measures how each frame sits against a reference frame, using features outside an exclude mask.
   It refines every frame against the reference, so errors don't add up over the shot.
@@ -205,7 +239,8 @@ region, and **Write Video**.
 - **Crop With Box** crops other images with the same box.
   Example: [05](#05-replace-a-person).
 - **Inpaint Crop** crops around a person for a video inpainting model.
-- **Paste Crop** scales a crop back into the frames, optionally only inside a mask.
+- **Paste Crop** scales a crop back into its box in the frames. It pastes the whole box, and returns a crop-space
+  mask in frame space to blend the paste with.
   Examples: [05](#05-replace-a-person), [06](#06-change-a-sign-in-a-moving-shot).
 
 **Matte** (`FilmComp/Matte`)

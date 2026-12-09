@@ -21,7 +21,8 @@ import numpy as np
 import torch
 
 import comfy.utils
-from comfy_api.latest import io
+from comfy_api.latest import io, ui
+from .ops import _frames
 
 CATEGORY = "FilmComp/Camera"
 CameraTrack = io.Custom("FILMCOMP_CAMERA_TRACK")
@@ -66,6 +67,21 @@ def _flow_pairs(a, b, mask, max_pts=3000):
     return p[ok, 0], q[ok, 0]
 
 
+MIN_FEATURES = 20
+
+
+def _frame_list(frames, most=12):
+    """[3, 4, 5, 9] -> '3-5, 9', with the rest counted after `most` runs."""
+    runs = []
+    for t in frames:
+        if runs and t == runs[-1][1] + 1:
+            runs[-1][1] = t
+        else:
+            runs.append([t, t])
+    text = ", ".join("%d" % a if a == b else "%d-%d" % (a, b) for a, b in runs[:most])
+    return text + (" and %d more runs" % (len(runs) - most) if len(runs) > most else "")
+
+
 def _warp(img, H, size, interp=cv2.INTER_CUBIC, border=cv2.BORDER_REPLICATE):
     return cv2.warpPerspective(img, H, size, flags=interp, borderMode=border)
 
@@ -76,6 +92,7 @@ class TrackCamera(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompTrackCamera",
             display_name="FilmComp: Track Camera",
+            search_aliases=["filmcomp", "camera track", "motion track", "stabilize", "matchmove", "camera solve"],
             category=CATEGORY,
             description="Measures the camera move of a shot: for every frame, the transform that lines it up with a "
                         "reference frame. Tracks features outside the exclude mask (the region you replace, moving "
@@ -95,12 +112,14 @@ class TrackCamera(io.ComfyNode):
                 io.Int.Input("exclude_grow", default=24, min=0, max=400,
                              tooltip="Grow the exclude mask by this many px before tracking."),
             ],
-            outputs=[CameraTrack.Output(display_name="track"), io.String.Output(display_name="report")],
+            outputs=[CameraTrack.Output(display_name="track", tooltip="For Stabilize, Restore Camera Move and Clean Static Area."),
+                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
         )
 
     @classmethod
     def execute(cls, frames, model, reference_frame, exclude_grow, exclude=None) -> io.NodeOutput:
         n, Hh, Ww = frames.shape[0], frames.shape[1], frames.shape[2]
+        exclude = _frames(exclude, n, "Track Camera", "exclude")
         gray = [_gray(frames[t]) for t in range(n)]
 
         def keep(t):
@@ -180,6 +199,12 @@ class TrackCamera(io.ComfyNode):
                "Every frame fits on a %dx%d stabilized canvas: margins %d px left, %d top, %d right, %d bottom. "
                "A point (x, y) of the reference frame is at (x + %d, y + %d) on it."
                % (cw, ch, ox, oy, cw - Ww - ox, ch - Hh - oy, ox, oy)]
+        weak = [t for t in range(n) if 0 <= inliers[t] < MIN_FEATURES]
+        if weak:
+            rep.insert(0, "WARNING: %d of %d frames have fewer than %d tracked features (frames %s), so their fit is "
+                       "unreliable and the residual above doesn't cover them. Shrink the exclude mask or "
+                       "exclude_grow, or use a simpler model."
+                       % (len(weak), n, MIN_FEATURES, _frame_list(weak)))
         text = "\n".join(rep)
         return io.NodeOutput(track, text, ui={"text": (text,)})
 
@@ -212,10 +237,11 @@ def _mask_np(mask, t, H, W):
 
 def _check(track, frames):
     if frames.shape[1] != track["height"] or frames.shape[2] != track["width"]:
-        raise ValueError("The frames are %dx%d but the track was measured on %dx%d."
-                         % (frames.shape[2], frames.shape[1], track["width"], track["height"]))
+        raise ValueError("Stabilize: the frames are %dx%d but the track was measured on %dx%d. Connect the frames "
+                         "Track Camera measured." % (frames.shape[2], frames.shape[1], track["width"], track["height"]))
     if frames.shape[0] > len(track["matrices"]):
-        raise ValueError("%d frames but the track has only %d." % (frames.shape[0], len(track["matrices"])))
+        raise ValueError("Stabilize: the frames have %d frames but the track only %d. Connect the frames Track "
+                         "Camera measured." % (frames.shape[0], len(track["matrices"])))
 
 
 class Stabilize(io.ComfyNode):
@@ -227,6 +253,7 @@ class Stabilize(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompStabilize",
             display_name="FilmComp: Stabilize",
+            search_aliases=["filmcomp", "stabilize", "stabilise", "steady", "remove camera shake", "gate weave"],
             category=CATEGORY,
             description="Warps frames onto the track's reference frame so the camera holds still. By default the "
                         "canvas gets margins so that every frame fits whole: nothing a frame shows is cut off, so "
@@ -235,8 +262,8 @@ class Stabilize(io.ComfyNode):
                         "offset_x/offset_y say where the reference frame sits on the canvas (add them to a box you "
                         "drew on the frame).",
             inputs=[
-                io.Image.Input("frames"),
-                CameraTrack.Input("track"),
+                io.Image.Input("frames", tooltip="The shot the track was measured on."),
+                CameraTrack.Input("track", tooltip="From Track Camera."),
                 io.Mask.Input("mask", optional=True,
                               tooltip="A mask in the shot's own frame (one or one per frame), e.g. the region to "
                                       "regenerate. It is warped the same way."),
@@ -251,15 +278,19 @@ class Stabilize(io.ComfyNode):
                                        "reaches the edge of the picture). same size: the reference frame only; the "
                                        "parts of other frames that fall outside it are lost."),
             ],
-            outputs=[io.Image.Output(display_name="frames"), io.Mask.Output(display_name="mask"),
-                     io.Mask.Output(display_name="unseen"), io.Int.Output(display_name="offset_x"),
-                     io.Int.Output(display_name="offset_y")],
+            outputs=[io.Image.Output(display_name="frames"),
+                     io.Mask.Output(display_name="mask", tooltip="The mask input warped onto the canvas (all frames "
+                                                                 "combined or per frame, see mask_mode)."),
+                     io.Mask.Output(display_name="unseen", tooltip="Per frame, where the canvas is outside the picture (1 = no picture there)."),
+                     io.Int.Output(display_name="offset_x", tooltip="Where the original frame's left edge sits on the canvas: add it to an x of the original frame."),
+                     io.Int.Output(display_name="offset_y", tooltip="Where the original frame's top edge sits on the canvas: add it to a y of the original frame.")],
         )
 
     @classmethod
     def execute(cls, frames, track, mask_mode, mark_unseen, canvas=CANVAS[0], mask=None) -> io.NodeOutput:
         _check(track, frames)
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
+        mask = _frames(mask, n, "Stabilize", "mask")
         ox, oy, CW, CH = _margins(track) if canvas == cls.CANVAS[0] else (0, 0, W, H)
         out = torch.empty((n, CH, CW, frames.shape[3]), dtype=frames.dtype)
         masks, unseen = [], []
@@ -283,7 +314,10 @@ class Stabilize(io.ComfyNode):
                 m = np.maximum(m, (unseen.max(0, keepdims=True) > 0.001).astype(np.float32))
         elif mark_unseen:
             m = np.maximum(m, (unseen > 0.001).astype(np.float32))
-        return io.NodeOutput(out, torch.from_numpy(np.clip(m, 0, 1)), torch.from_numpy(unseen), ox, oy)
+        info = ("%d frames on a %dx%d canvas; the original frame sits at offset (%d, %d). %.1f%% of the canvas is "
+                "outside the picture in at least one frame." % (n, CW, CH, ox, oy, 100.0 * float(unseen.max(0).mean())))
+        return io.NodeOutput(out, torch.from_numpy(np.clip(m, 0, 1)), torch.from_numpy(unseen), ox, oy,
+                             ui=ui.PreviewText(info))
 
 
 class RestoreCameraMove(io.ComfyNode):
@@ -292,30 +326,35 @@ class RestoreCameraMove(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompRestoreCameraMove",
             display_name="FilmComp: Restore Camera Move",
+            search_aliases=["filmcomp", "destabilize", "unstabilize", "restore camera", "matchmove"],
             category=CATEGORY,
             description="Warps stabilized frames back with the same track, so they move exactly like the original "
                         "shot again. Use it on the result of whatever you did on the stabilized frames (with or "
                         "without Stabilize's margins; it tells them apart by size).",
             inputs=[
                 io.Image.Input("frames", tooltip="Frames in the stabilized (reference) frame."),
-                CameraTrack.Input("track"),
+                CameraTrack.Input("track", tooltip="The same track that stabilized the frames."),
                 io.Mask.Input("mask", optional=True, tooltip="A stabilized mask to bring back too (one or per frame)."),
             ],
-            outputs=[io.Image.Output(display_name="frames"), io.Mask.Output(display_name="mask")],
+            outputs=[io.Image.Output(display_name="frames"),
+                     io.Mask.Output(display_name="mask", tooltip="The mask input moved back with the camera.")],
         )
 
     @classmethod
     def execute(cls, frames, track, mask=None) -> io.NodeOutput:
         n, CH, CW = frames.shape[0], frames.shape[1], frames.shape[2]
+        mask = _frames(mask, n, "Restore Camera Move", "mask")
         W, H = track["width"], track["height"]
         ox, oy, mw, mh = _margins(track)
         if (CW, CH) == (W, H):
             ox = oy = 0
         elif (CW, CH) != (mw, mh):
-            raise ValueError("The frames are %dx%d; this track's stabilized canvas is %dx%d (or %dx%d without "
-                             "margins)." % (CW, CH, mw, mh, W, H))
+            raise ValueError("Restore Camera Move: the frames are %dx%d; this track's stabilized canvas is %dx%d (or "
+                             "%dx%d without margins). Connect frames made on Stabilize's output with the same track."
+                             % (CW, CH, mw, mh, W, H))
         if n > len(track["matrices"]):
-            raise ValueError("%d frames but the track has only %d." % (n, len(track["matrices"])))
+            raise ValueError("Restore Camera Move: the frames have %d frames but the track only %d. Use the track "
+                             "of the shot these frames came from." % (n, len(track["matrices"])))
         out = torch.empty((n, H, W, frames.shape[3]), dtype=frames.dtype)
         masks = []
         pbar = comfy.utils.ProgressBar(n)

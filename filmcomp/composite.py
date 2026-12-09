@@ -8,7 +8,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, _background_flows, _blur, _dilate, _mask_resize, _moving_fill, _resize, _sample, _track_one_object
+from .ops import BATCH, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill, _resize, _sample, _track_one_object
 
 CATEGORY = "FilmComp/Composite"
 
@@ -318,11 +318,12 @@ class ReplacementComposite(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompReplacementComposite",
             display_name="FilmComp: Replacement Composite",
+            search_aliases=["filmcomp", "composite", "replace person", "color match", "matte", "merge", "comp"],
             category=CATEGORY,
             description="Pastes only the replaced person from a character-replacement render back onto the original footage: "
                         "the original person's mask plus the new person's mask (limited to the area around the original "
                         "person, so other people in the generated frame are ignored), grown and feathered. The generated "
-                        "layer is color-matched to the plate in a ring around the person and given the plate's grain.",
+                        "layer is color-matched to the footage in a ring around the person and given the footage's grain.",
             inputs=[
                 io.Image.Input("original", tooltip="The source footage at full resolution."),
                 io.Image.Input("generated", tooltip="The replacement render; resized to the original if smaller."),
@@ -361,7 +362,7 @@ class ReplacementComposite(io.ComfyNode):
                              tooltip="How far around the original person the generated person's mask may reach (the new "
                                      "person can be taller or wider). Generated-mask pixels further away are ignored."),
                 io.Combo.Input("matte", options=["per frame", "whole shot", "full frame"], default="per frame",
-                               tooltip="whole shot: one fixed area (every frame's mask combined) for the whole shot, so no "
+                               tooltip="per frame: the cutout follows the person frame by frame. whole shot: one fixed area (every frame's mask combined) for the whole shot, so no "
                                        "cutout edge moves over the background. Best for close-ups, where the person sweeps "
                                        "through much of the frame and the background is soft. full frame: the whole render, "
                                        "no cutout at all (still color- and grain-matched to the footage)."),
@@ -394,7 +395,8 @@ class ReplacementComposite(io.ComfyNode):
                                  tooltip="Match the generated layer's per-channel mean/contrast to the plate in a ring "
                                          "around the person, where both show the same background."),
                 io.Float.Input("grain", default=1.0, min=0.0, max=3.0, step=0.05,
-                               tooltip="Grain added to the generated layer: 1.0 matches the plate's measured grain."),
+                               tooltip="Grain added to the generated layer: 1.0 matches the footage's measured grain. "
+                                       "Set 0 when Film Grain Match adds grain at the end, so it goes on once."),
                 io.Combo.Input("edge", options=["snap to the render", "grow and feather"], default="snap to the render",
                                tooltip="How the new person's outline is cut from the render (needs generated_mask; per "
                                        "frame matte). snap to the render: the mask is snapped to his real edges in the "
@@ -446,9 +448,12 @@ class ReplacementComposite(io.ComfyNode):
                 io.Boolean.Input("single_person", default=True, advanced=True,
                                  tooltip="Keep the original-person mask to one tracked person (the piece continuing from the "
                                          "previous frame), so a bystander the detector tags for a few frames isn't swapped."),
-                io.Int.Input("seed", default=0, min=0, max=2**31 - 1, advanced=True),
+                io.Int.Input("seed", default=0, min=0, max=2**31 - 1, advanced=True,
+                             control_after_generate=io.ControlAfterGenerate.fixed,
+                             tooltip="Seed of the added grain."),
             ],
-            outputs=[io.Image.Output(display_name="composite"), io.Mask.Output(display_name="mask")],
+            outputs=[io.Image.Output(display_name="composite"),
+                     io.Mask.Output(display_name="mask", tooltip="The soft matte of what was pasted, per frame.")],
         )
 
     @classmethod
@@ -458,7 +463,15 @@ class ReplacementComposite(io.ComfyNode):
                 edge="snap to the render", edge_radius=12, detail_match=True, soften=0.0, remnant_cleanup=True, edge_blur=1.0, clean_plate=None,
                 clean_plate_valid=None, revealed_background="render", reveal_search=48, reveal_frames=2,
                 black_match=0.0, limit_mask=None, match_smoothing=4, tone_lock=0.0, shrink=0, snap_paste=False) -> io.NodeOutput:
-        n = min(original.shape[0], generated.shape[0], original_mask.shape[0])
+        n = min(original.shape[0], generated.shape[0])
+        node = "Replacement Composite"
+        original_mask = _frames(original_mask, n, node, "original_mask")
+        generated_mask = _frames(generated_mask, n, node, "generated_mask")
+        original_props_mask = _frames(original_props_mask, n, node, "original_props_mask")
+        exclude_mask = _frames(exclude_mask, n, node, "exclude_mask")
+        limit_mask = _frames(limit_mask, n, node, "limit_mask")
+        clean_plate = _frames(clean_plate, n, node, "clean_plate")
+        clean_plate_valid = _frames(clean_plate_valid, n, node, "clean_plate_valid")
         h, w = original.shape[1], original.shape[2]
         dev = comfy.model_management.get_torch_device()
         gen_g = torch.Generator(device=dev).manual_seed(seed)
@@ -728,18 +741,28 @@ class ReplacementComposite(io.ComfyNode):
             a = soft[..., None]
             out[s:e] = (plate * (1 - a) + gen * a).to(out.dtype).cpu()
             soft_all[s:e] = soft.cpu()
-        info = "%d frames at %dx%d; person covers %.1f%% of the frame on average" % (
+        info = "%d frames at %dx%d\nthe pasted layer covers %.1f%% of the frame on average" % (
             n, w, h, 100.0 * float(soft_all.mean(dtype=torch.float64)))
         if stats:
-            info += "; grain added %.4f" % (sum(stats) / len(stats))
+            info += "\ngrain added %.4f" % (sum(stats) / len(stats))
         if rem_log:
-            info += "; original-person remnants cleaned %.0f px/frame" % (sum(rem_log) / len(rem_log))
+            info += "\noriginal-person remnants cleaned %.0f px/frame" % (sum(rem_log) / len(rem_log))
         if rev_need:
-            info += "; %.0f%% of the revealed background taken from the footage" % (100.0 * rev_got / rev_need)
+            info += "\n%.0f%% of the revealed background taken from the footage" % (100.0 * rev_got / rev_need)
         if black_log:
-            info += "; blacks lowered by " + " ".join("%.3f" % float(v) for v in torch.stack(black_log).mean(0))
+            info += "\nblacks lowered by " + " ".join("%.3f" % float(v) for v in torch.stack(black_log).mean(0))
         if band_log:
-            info += "; detail gains (fine to coarse) " + " ".join("%.2f" % float(v) for v in torch.stack(band_log).mean(0))
+            info += "\ndetail gains (fine to coarse) " + " ".join("%.2f" % float(v) for v in torch.stack(band_log).mean(0))
+        need = "needs generated_mask, matte per frame and edge snap to the render"
+        ignored = [name for name, used in (("clean_plate", clean_plate is None or snap),
+                                           ("revealed_background footage", revealed_background != "footage" or snap),
+                                           ("black_match", black_match <= 0 or generated_mask is not None))
+                   if not used]
+        if ignored:
+            info += "\nignored: %s (%s)" % (", ".join(ignored), need if ignored != ["black_match"] else "needs generated_mask")
+        if original.shape[0] != generated.shape[0]:
+            info = ("WARNING: original has %d frames and generated %d; the output has the shorter, %d.\n"
+                    % (original.shape[0], generated.shape[0], n)) + info
         return io.NodeOutput(out, soft_all, ui=ui.PreviewText(info))
 
 

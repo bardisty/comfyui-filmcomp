@@ -78,6 +78,7 @@ class MatchFilmLook(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompMatchFilmLook",
             display_name="FilmComp: Match Film Look",
+            search_aliases=["filmcomp", "color match", "grade", "black level", "soften", "sharpness match", "film look"],
             category=CATEGORY,
             description="Grades and softens a generated shot to the film it is cut into, using a reference shot from "
                         "the same film (usually the one it replaces). Maps the black point and the highlight ceiling "
@@ -88,12 +89,14 @@ class MatchFilmLook(io.ComfyNode):
                 io.Image.Input("film", tooltip="A reference shot from the film (the shot it replaces)."),
                 io.Boolean.Input("tone", default=True,
                                  tooltip="Map the black point and highlights to the film's (no clipped digital whites)."),
-                io.Float.Input("tone_strength", default=1.0, min=0.0, max=1.0, step=0.05),
+                io.Float.Input("tone_strength", default=1.0, min=0.0, max=1.0, step=0.05,
+                               tooltip="How far the tone mapping goes toward the film (1 = all the way)."),
                 io.Float.Input("soften", default=-1.0, min=-1.0, max=4.0, step=0.05,
                                tooltip="Blur (gaussian sigma, px). -1 = auto: match the film's fine-to-coarse detail "
                                        "ratio. 0 = off."),
             ],
-            outputs=[io.Image.Output(), io.String.Output(display_name="report")],
+            outputs=[io.Image.Output(display_name="images"),
+                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
         )
 
     @classmethod

@@ -21,6 +21,7 @@ import torch.nn.functional as F
 import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
+from .ops import _frames
 
 CATEGORY = "FilmComp/Grain"
 BANDS = [(0.0, 0.8), (0.8, 1.8), (1.8, 3.6)]   # fine, medium, coarse (difference-of-gaussian sigmas, px)
@@ -120,7 +121,8 @@ class _Matcher:
         self.n = min(film.shape[0], render.shape[0])
         H, W = film.shape[1], film.shape[2]
         if tuple(render.shape[1:3]) != (H, W):
-            raise ValueError("film is %dx%d but render is %dx%d; they must be the same size"
+            raise ValueError("Film Grain Match: film is %dx%d but render is %dx%d. Connect the frames the render was "
+                             "pasted into as film, or resize the film reference to the render's size."
                              % (W, H, render.shape[2], render.shape[1]))
         # no region: a full-frame insert. The whole render gets grain, measured on the whole film frames
         self.whole = region is None
@@ -288,8 +290,10 @@ def _detect(m, base, seed, rounds=DETECT_ROUNDS, min_px=500, pbar=None):
     measured = sum(len(r) - 1 for r in runs)   # the first frame of each run has no neighbor to compare
     tones = m.region_tones([t for r in runs for t in r[::3]])
     notes = []
+    if measured == 0:
+        return base, ["it needs at least 2 frames to measure the grain that moves (connect the whole shot)"]
     if tones.size < 200:
-        return base, ["auto: the region is too small to measure, kept the current values"]
+        return base, ["the region is too small to measure (connect a larger region)"]
     lv = np.percentile(tones, [15, 50, 85])
     gap = 25.0   # keep the three levels apart so each tone has room to be measured
     lv[1] = np.clip(lv[1], gap + 5, 250 - gap)
@@ -303,10 +307,10 @@ def _detect(m, base, seed, rounds=DETECT_ROUNDS, min_px=500, pbar=None):
             a, b = m.run(r, s, seed, stats=True, pbar=pbar)
             sums += a
             cnt += b
-        ok = (cnt[0] >= min_px * measured) & (cnt[1] >= min_px * measured)   # tones measured in both film and ours
+        ok = (cnt[0] >= max(min_px * measured, 1)) & (cnt[1] >= max(min_px * measured, 1))   # tones measured in both film and ours
         if not ok.any():
-            notes.append("auto: no brightness range has enough flat pixels in both the film and the region, kept the "
-                         "current values (try a wider measure_ring)")
+            notes.append("no brightness range has enough flat pixels in both the film and the region (widen "
+                         "measure_ring)")
             return base, notes
         mean = sums[:, :3] / np.maximum(cnt[:, None, :], 1)      # [kind, size, tone]
         film, ours, own = mean[0], mean[1], mean[2]
@@ -338,6 +342,7 @@ class FilmGrainMatch(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompGrainMatch",
             display_name="FilmComp: Film Grain Match",
+            search_aliases=["filmcomp", "grain", "film grain", "noise match", "add grain", "regrain"],
             category=CATEGORY,
             description="Composites a regenerated region over the film (soft edge) and gives it grain that matches the "
                         "film around it. Measures the film's grain in three sizes (fine, medium, coarse), how it is "
@@ -353,7 +358,8 @@ class FilmGrainMatch(io.ComfyNode):
                               tooltip="Where the render replaces the film (one frame or one per frame). The core "
                                       "(> 0.5) is where the render's grain is measured. Leave it unconnected for a "
                                       "full-frame insert: the whole render gets grain, measured on the whole film "
-                                      "frames (connect the original shot as film, or any shot from the same film)."),
+                                      "frames (connect the original shot as film, or any shot from the same film that "
+                                      "is at least as long as the render: the output has the shorter length)."),
                 io.Boolean.Input("auto_detect", default=True,
                                  tooltip="Measure the film and set strength, the three gains, the three levels and "
                                          "fine/medium/coarse so the region's grain matches the film around it. The "
@@ -390,25 +396,42 @@ class FilmGrainMatch(io.ComfyNode):
                              tooltip="The film's grain is measured in a ring this wide (px) around the region, by brightness. "
                                      "Widen it when the region is much darker or brighter than its surroundings, "
                                      "such as a dark sign against the sky."),
-                io.Int.Input("seed", default=0, min=0, max=0xffffffff, control_after_generate=True),
+                io.Int.Input("seed", default=0, min=0, max=0xffffffff,
+                             control_after_generate=io.ControlAfterGenerate.fixed,
+                             tooltip="Seed of the added grain."),
             ],
-            outputs=[io.Image.Output(display_name="composite"), io.String.Output(display_name="report")],
+            outputs=[io.Image.Output(display_name="composite"),
+                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
         )
+
+    @classmethod
+    def fingerprint_inputs(cls, auto_detect=False, **kwargs):
+        # with auto_detect on, always run: a cached result would skip writing the detected values into the node
+        return float("nan") if auto_detect else None
 
     @classmethod
     def execute(cls, film, render, auto_detect, feather, strength, dark_gain, mid_gain, bright_gain,
                 dark_level, mid_level, bright_level, fine, medium, coarse, match, channel_link, smoothing, edge_grain,
                 measure_ring, seed, region=None) -> io.NodeOutput:
+        region = _frames(region, min(film.shape[0], render.shape[0]), "Film Grain Match", "region")
         m = _Matcher(film, render, region, feather, measure_ring, channel_link)
         if m.empty:
-            return io.NodeOutput(film[:m.n], "empty region: nothing to do")
+            return io.NodeOutput(film[:m.n], "empty region: nothing to do",
+                                 ui={"text": ("The region mask is empty: nothing to do.",)})
         s = _Settings(strength, [dark_gain, mid_gain, bright_gain], [dark_level, mid_level, bright_level],
                       [fine, medium, coarse], match == MATCH[0], smoothing, edge_grain)
         notes, detected = [], None
         calib = DETECT_ROUNDS * sum(len(r) for r in _sample_frames(m.n)) if auto_detect else 0
         pbar = comfy.utils.ProgressBar(calib + m.n)
         if auto_detect:
-            s, notes = _detect(m, s, seed, pbar=pbar)
+            measured, notes = _detect(m, s, seed, pbar=pbar)
+        failed = auto_detect and measured is s
+        if failed:
+            # nothing measured: keep auto_detect on, so the next run (e.g. with a wider measure_ring) tries again
+            notes = ["WARNING: auto_detect could not measure the film: %s. The current values were used, and "
+                     "auto_detect stays on for the next run." % "; ".join(notes)]
+        elif auto_detect:
+            s = measured
             detected = {"auto_detect": False, "strength": round(s.strength, 2),
                         "dark_gain": round(float(s.gains[0]), 2), "mid_gain": round(float(s.gains[1]), 2),
                         "bright_gain": round(float(s.gains[2]), 2), "dark_level": int(s.levels[0]),
@@ -422,8 +445,16 @@ class FilmGrainMatch(io.ComfyNode):
         out = film[:m.n].clone()
         sums, cnt = m.run(range(m.n), s, seed, out=out, stats=True, pbar=pbar)
 
-        lines = ["Film Grain Match (%s), R/G/B correlation %s"
-                 % (match, [round(float(v), 2) for v in m.corr[[0, 0, 1], [1, 2, 2]]])]
+        if m.n < 2:
+            lines = ["Film Grain Match (%s)" % match]
+            if match == MATCH[0]:
+                lines.insert(0, "WARNING: moving grain is measured between frames, and there is only one, so no grain "
+                                "was added. Connect two or more frames, or set match to grain per frame.")
+        else:
+            lines = ["Film Grain Match (%s), R/G/B correlation %s"
+                     % (match, [round(float(v), 2) for v in m.corr[[0, 0, 1], [1, 2, 2]]])]
+        if failed:
+            lines.insert(0, notes[0])
         if detected:
             lines.append("Auto-detected: levels %d/%d/%d, gains %.2f/%.2f/%.2f, sizes %.2f/%.2f/%.2f "
                          "(written into the node; auto_detect is now off)"
@@ -438,6 +469,10 @@ class FilmGrainMatch(io.ComfyNode):
             else:
                 lines.append("  %-10s too few flat pixels in this tone to compare" % name)
         lines.append("These numbers are a guide: check by eye, ideally on the encoded video.")
+        if render.shape[0] > film.shape[0]:
+            lines.insert(0, "WARNING: render has %d frames but film only %d, so the output stops at frame %d. "
+                         "Connect a film reference at least as long as the render."
+                         % (render.shape[0], film.shape[0], m.n))
         text = "\n".join(lines)
         ui_out = {"text": (text,)}
         if detected:

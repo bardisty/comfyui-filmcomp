@@ -21,16 +21,8 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "file",
-     "locked": null,
      "name": "file",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "file"
@@ -38,16 +30,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "choose file to upload",
-     "locked": null,
      "name": "upload",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGEUPLOAD",
      "widget": {
       "name": "upload"
@@ -57,19 +41,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "VIDEO",
-     "locked": null,
      "name": "VIDEO",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
-     "slot_index": null,
      "links": [
       1
      ]
@@ -77,14 +51,15 @@
    ],
    "title": "Read: the shot",
    "properties": {
-    "Node name for S&R": "LoadVideo"
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
-    "filmcomp_examples/traffic.mp4",
+    "traffic.mp4",
     "image"
    ],
    "widgets_values_named": {
-    "file": "filmcomp_examples/traffic.mp4",
+    "file": "traffic.mp4",
     "upload": "image"
    },
    "color": "#223",
@@ -107,36 +82,17 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "video",
-     "locked": null,
      "name": "video",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
      "link": 1
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       3,
       7,
@@ -146,75 +102,36 @@
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "audio",
-     "locked": null,
      "name": "audio",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "AUDIO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
-     "pos": null,
-     "slot_index": null,
      "links": [
       29,
       32
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bit_depth",
-     "locked": null,
      "name": "bit_depth",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "color_space",
-     "locked": null,
      "name": "color_space",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "properties": {
-    "Node name for S&R": "GetVideoComponents"
+    "Node name for S&R": "GetVideoComponents",
+    "cnr_id": "comfy-core"
    }
   },
   {
@@ -234,16 +151,8 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "ckpt_name",
-     "locked": null,
      "name": "ckpt_name",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "ckpt_name"
@@ -253,55 +162,25 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "MODEL",
-     "locked": null,
      "name": "MODEL",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MODEL",
-     "pos": null,
-     "slot_index": null,
      "links": [
       4
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "CLIP",
-     "locked": null,
      "name": "CLIP",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "CLIP",
-     "pos": null,
-     "slot_index": null,
      "links": [
       2
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "VAE",
-     "locked": null,
      "name": "VAE",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VAE",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
@@ -314,7 +193,8 @@
       "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
       "directory": "checkpoints"
      }
-    ]
+    ],
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "sam3.1_multiplex_fp16.safetensors"
@@ -342,31 +222,14 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "clip",
-     "locked": null,
      "name": "clip",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "CLIP",
-     "pos": null,
      "link": 2
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "text",
-     "locked": null,
      "name": "text",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
      "widget": {
       "name": "text"
@@ -376,19 +239,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "CONDITIONING",
-     "locked": null,
      "name": "CONDITIONING",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "CONDITIONING",
-     "pos": null,
-     "slot_index": null,
      "links": [
       5
      ]
@@ -396,7 +249,8 @@
    ],
    "title": "What moves through the shot (SAM 3 text)",
    "properties": {
-    "Node name for S&R": "CLIPTextEncode"
+    "Node name for S&R": "CLIPTextEncode",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "car"
@@ -413,7 +267,7 @@
     130
    ],
    "size": [
-    400,
+    425,
     200
    ],
    "flags": {},
@@ -422,76 +276,34 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 3
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "model",
-     "locked": null,
      "name": "model",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MODEL",
-     "pos": null,
      "link": 4
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "initial_mask",
-     "locked": null,
      "name": "initial_mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "conditioning",
-     "locked": null,
      "name": "conditioning",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "CONDITIONING",
-     "pos": null,
      "link": 5
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "detection_threshold",
-     "locked": null,
      "name": "detection_threshold",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "detection_threshold"
@@ -499,16 +311,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "max_objects",
-     "locked": null,
      "name": "max_objects",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "max_objects"
@@ -516,16 +320,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "detect_interval",
-     "locked": null,
      "name": "detect_interval",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "detect_interval"
@@ -535,19 +331,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "track_data",
-     "locked": null,
      "name": "track_data",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "SAM3_TRACK_DATA",
-     "pos": null,
-     "slot_index": null,
      "links": [
       6
      ]
@@ -555,7 +341,8 @@
    ],
    "title": "Track every car (SAM 3; max_objects 0 = up to 64)",
    "properties": {
-    "Node name for S&R": "SAM3_VideoTrack"
+    "Node name for S&R": "SAM3_VideoTrack",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     0.4,
@@ -585,31 +372,14 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "track_data",
-     "locked": null,
      "name": "track_data",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "SAM3_TRACK_DATA",
-     "pos": null,
      "link": 6
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "object_indices",
-     "locked": null,
      "name": "object_indices",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
      "widget": {
       "name": "object_indices"
@@ -619,19 +389,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "masks",
-     "locked": null,
      "name": "masks",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MASK",
-     "pos": null,
-     "slot_index": null,
      "links": [
       8,
       16,
@@ -641,7 +401,8 @@
    ],
    "title": "SAM 3 track to mask",
    "properties": {
-    "Node name for S&R": "SAM3_TrackToMask"
+    "Node name for S&R": "SAM3_TrackToMask",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     ""
@@ -667,46 +428,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "frames",
-     "locked": null,
      "name": "frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 7
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "exclude",
-     "locked": null,
      "name": "exclude",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": 8
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "model",
-     "locked": null,
      "name": "model",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "model"
@@ -714,16 +450,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "reference_frame",
-     "locked": null,
      "name": "reference_frame",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "reference_frame"
@@ -731,16 +459,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "exclude_grow",
-     "locked": null,
      "name": "exclude_grow",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "exclude_grow"
@@ -750,19 +470,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "track",
-     "locked": null,
      "name": "track",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FILMCOMP_CAMERA_TRACK",
-     "pos": null,
-     "slot_index": null,
      "links": [
       11,
       15,
@@ -770,19 +480,9 @@
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "report",
-     "locked": null,
      "name": "report",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": [
       9
      ]
@@ -790,7 +490,8 @@
    ],
    "title": "Track the camera (drift and gate weave)",
    "properties": {
-    "Node name for S&R": "FilmCompTrackCamera"
+    "Node name for S&R": "FilmCompTrackCamera",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     "homography (pan, tilt, zoom)",
@@ -820,42 +521,24 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "source",
-     "locked": null,
      "name": "source",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "*",
-     "pos": null,
      "link": 9
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "STRING",
-     "locked": null,
      "name": "STRING",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Check: camera track report",
    "properties": {
-    "Node name for S&R": "PreviewAny"
+    "Node name for S&R": "PreviewAny",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [],
    "widgets_values_named": {}
@@ -877,61 +560,27 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "frames",
-     "locked": null,
      "name": "frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 10
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "track",
-     "locked": null,
      "name": "track",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FILMCOMP_CAMERA_TRACK",
-     "pos": null,
      "link": 11
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": 12
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask_mode",
-     "locked": null,
      "name": "mask_mode",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "mask_mode"
@@ -939,16 +588,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mark_unseen",
-     "locked": null,
      "name": "mark_unseen",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "mark_unseen"
@@ -956,16 +597,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "canvas",
-     "locked": null,
      "name": "canvas",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "canvas"
@@ -975,96 +608,47 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "frames",
-     "locked": null,
      "name": "frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       13,
       21
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MASK",
-     "pos": null,
-     "slot_index": null,
      "links": [
       14
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "unseen",
-     "locked": null,
      "name": "unseen",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MASK",
-     "pos": null,
-     "slot_index": null,
      "links": [
       22
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "offset_x",
-     "locked": null,
      "name": "offset_x",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "offset_y",
-     "locked": null,
      "name": "offset_y",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Stabilize (hold the picture still)",
    "properties": {
-    "Node name for S&R": "FilmCompStabilize"
+    "Node name for S&R": "FilmCompStabilize",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     "all frames combined",
@@ -1082,10 +666,10 @@
    "type": "SolidMask",
    "pos": [
     4725,
-    405
+    605
    ],
    "size": [
-    500,
+    525,
     125
    ],
    "flags": {},
@@ -1094,16 +678,8 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "value",
-     "locked": null,
      "name": "value",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "value"
@@ -1111,16 +687,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "width",
-     "locked": null,
      "name": "width",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "width"
@@ -1128,16 +696,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "height",
-     "locked": null,
      "name": "height",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "height"
@@ -1147,19 +707,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "MASK",
-     "locked": null,
      "name": "MASK",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MASK",
-     "pos": null,
-     "slot_index": null,
      "links": [
       12
      ]
@@ -1167,7 +717,8 @@
    ],
    "title": "Area to clean: the whole frame (Stabilize moves it onto the canvas)",
    "properties": {
-    "Node name for S&R": "SolidMask"
+    "Node name for S&R": "SolidMask",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     1,
@@ -1188,7 +739,7 @@
     205
    ],
    "size": [
-    425,
+    475,
     300
    ],
    "flags": {},
@@ -1197,76 +748,34 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "frames",
-     "locked": null,
      "name": "frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 13
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MASK",
-     "pos": null,
      "link": 14
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "track",
-     "locked": null,
      "name": "track",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "FILMCOMP_CAMERA_TRACK",
-     "pos": null,
      "link": 15
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "exclude",
-     "locked": null,
      "name": "exclude",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": 16
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "exclude_grow",
-     "locked": null,
      "name": "exclude_grow",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "exclude_grow"
@@ -1274,16 +783,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "min_frames",
-     "locked": null,
      "name": "min_frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "min_frames"
@@ -1291,16 +792,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fill_unseen",
-     "locked": null,
      "name": "fill_unseen",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "fill_unseen"
@@ -1308,16 +801,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "grow",
-     "locked": null,
      "name": "grow",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "grow"
@@ -1325,16 +810,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "feather",
-     "locked": null,
      "name": "feather",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "feather"
@@ -1342,16 +819,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "percentile",
-     "locked": null,
      "name": "percentile",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "percentile"
@@ -1361,44 +830,25 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "frames",
-     "locked": null,
      "name": "frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       17,
       23
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MASK",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Clean Static Area: per-pixel median where no car covers it",
    "properties": {
-    "Node name for S&R": "FilmCompCleanStaticArea"
+    "Node name for S&R": "FilmCompCleanStaticArea",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     16,
@@ -1434,91 +884,46 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "frames",
-     "locked": null,
      "name": "frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 17
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "track",
-     "locked": null,
      "name": "track",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FILMCOMP_CAMERA_TRACK",
-     "pos": null,
      "link": 18
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "frames",
-     "locked": null,
      "name": "frames",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       24,
       26
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "MASK",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Restore the camera move",
    "properties": {
-    "Node name for S&R": "FilmCompRestoreCameraMove"
+    "Node name for S&R": "FilmCompRestoreCameraMove",
+    "cnr_id": "filmcomp"
    }
   },
   {
@@ -1538,46 +943,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 19
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": 20
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -1585,16 +965,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "max_width",
-     "locked": null,
      "name": "max_width",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "max_width"
@@ -1605,7 +977,8 @@
    "outputs": [],
    "title": "Preview: what SAM 3 masks (yellow)",
    "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo"
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     24,
@@ -1624,7 +997,7 @@
     355
    ],
    "size": [
-    375,
+    400,
     150
    ],
    "flags": {},
@@ -1633,46 +1006,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 21
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": 22
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -1680,16 +1028,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "max_width",
-     "locked": null,
      "name": "max_width",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "max_width"
@@ -1700,7 +1040,8 @@
    "outputs": [],
    "title": "Preview: stabilized (yellow = outside this frame)",
    "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo"
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     24,
@@ -1728,46 +1069,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 23
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -1775,16 +1091,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "max_width",
-     "locked": null,
      "name": "max_width",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "max_width"
@@ -1795,7 +1103,8 @@
    "outputs": [],
    "title": "Preview: Clean Static Area, on the canvas",
    "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo"
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     24,
@@ -1814,7 +1123,7 @@
     105
    ],
    "size": [
-    350,
+    375,
     150
    ],
    "flags": {},
@@ -1823,46 +1132,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 24
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -1870,16 +1154,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "max_width",
-     "locked": null,
      "name": "max_width",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "max_width"
@@ -1890,7 +1166,8 @@
    "outputs": [],
    "title": "Preview: camera move restored, before grain",
    "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo"
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     24,
@@ -1909,7 +1186,7 @@
     380
    ],
    "size": [
-    425,
+    450,
     625
    ],
    "flags": {},
@@ -1918,61 +1195,27 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "film",
-     "locked": null,
      "name": "film",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 25
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "render",
-     "locked": null,
      "name": "render",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 26
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "region",
-     "locked": null,
      "name": "region",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "auto_detect",
-     "locked": null,
      "name": "auto_detect",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "auto_detect"
@@ -1980,16 +1223,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "feather",
-     "locked": null,
      "name": "feather",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "feather"
@@ -1997,16 +1232,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "strength",
-     "locked": null,
      "name": "strength",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "strength"
@@ -2014,16 +1241,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "dark_gain",
-     "locked": null,
      "name": "dark_gain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "dark_gain"
@@ -2031,16 +1250,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mid_gain",
-     "locked": null,
      "name": "mid_gain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "mid_gain"
@@ -2048,16 +1259,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bright_gain",
-     "locked": null,
      "name": "bright_gain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "bright_gain"
@@ -2065,16 +1268,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "dark_level",
-     "locked": null,
      "name": "dark_level",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "dark_level"
@@ -2082,16 +1277,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mid_level",
-     "locked": null,
      "name": "mid_level",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "mid_level"
@@ -2099,16 +1286,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bright_level",
-     "locked": null,
      "name": "bright_level",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "bright_level"
@@ -2116,16 +1295,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fine",
-     "locked": null,
      "name": "fine",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fine"
@@ -2133,16 +1304,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "medium",
-     "locked": null,
      "name": "medium",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "medium"
@@ -2150,16 +1313,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "coarse",
-     "locked": null,
      "name": "coarse",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "coarse"
@@ -2167,16 +1322,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "match",
-     "locked": null,
      "name": "match",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "match"
@@ -2184,16 +1331,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "channel_link",
-     "locked": null,
      "name": "channel_link",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "channel_link"
@@ -2201,16 +1340,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "smoothing",
-     "locked": null,
      "name": "smoothing",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "smoothing"
@@ -2218,16 +1349,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "edge_grain",
-     "locked": null,
      "name": "edge_grain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "edge_grain"
@@ -2235,16 +1358,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "measure_ring",
-     "locked": null,
      "name": "measure_ring",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "measure_ring"
@@ -2252,16 +1367,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "seed",
-     "locked": null,
      "name": "seed",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "seed"
@@ -2271,38 +1378,18 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "composite",
-     "locked": null,
      "name": "composite",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       28,
       31
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "report",
-     "locked": null,
      "name": "report",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": [
       27
      ]
@@ -2310,7 +1397,8 @@
    ],
    "title": "Film Grain Match (the median has no grain that moves)",
    "properties": {
-    "Node name for S&R": "FilmCompGrainMatch"
+    "Node name for S&R": "FilmCompGrainMatch",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     true,
@@ -2331,7 +1419,7 @@
     true,
     200,
     0,
-    "randomize"
+    "fixed"
    ],
    "widgets_values_named": {
     "auto_detect": true,
@@ -2352,7 +1440,7 @@
     "edge_grain": true,
     "measure_ring": 200,
     "seed": 0,
-    "control_after_generate": "randomize"
+    "control_after_generate": "fixed"
    }
   },
   {
@@ -2364,7 +1452,7 @@
    ],
    "size": [
     350,
-    150
+    300
    ],
    "flags": {},
    "order": 23,
@@ -2372,42 +1460,24 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "source",
-     "locked": null,
      "name": "source",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "*",
-     "pos": null,
      "link": 27
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "STRING",
-     "locked": null,
      "name": "STRING",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Check: grain report",
    "properties": {
-    "Node name for S&R": "PreviewAny"
+    "Node name for S&R": "PreviewAny",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [],
    "widgets_values_named": {}
@@ -2429,46 +1499,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 28
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "audio",
-     "locked": null,
      "name": "audio",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "AUDIO",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -2476,15 +1521,8 @@
      "link": 29
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bit_depth",
-     "locked": null,
      "name": "bit_depth",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -2493,15 +1531,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "color_space",
-     "locked": null,
      "name": "color_space",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -2510,15 +1541,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "chroma_subsampling",
-     "locked": null,
      "name": "chroma_subsampling",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -2527,15 +1551,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "codec",
-     "locked": null,
      "name": "codec",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -2546,26 +1563,17 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "VIDEO",
-     "locked": null,
      "name": "VIDEO",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
-     "slot_index": null,
      "links": [
       30
      ]
     }
    ],
    "properties": {
-    "Node name for S&R": "CreateVideo"
+    "Node name for S&R": "CreateVideo",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     30,
@@ -2599,31 +1607,14 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "video",
-     "locked": null,
      "name": "video",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
      "link": 30
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "filename_prefix",
-     "locked": null,
      "name": "filename_prefix",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
      "widget": {
       "name": "filename_prefix"
@@ -2631,16 +1622,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "format",
-     "locked": null,
      "name": "format",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
       "name": "format"
@@ -2648,16 +1631,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "codec",
-     "locked": null,
      "name": "format.codec",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
       "name": "format.codec"
@@ -2665,15 +1640,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "encoding",
-     "locked": null,
      "name": "format.codec.encoding",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
@@ -2682,16 +1650,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "crf",
-     "locked": null,
      "name": "format.codec.encoding.crf",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "format.codec.encoding.crf"
@@ -2699,15 +1659,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "codec",
-     "locked": null,
      "name": "codec",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
@@ -2718,24 +1671,16 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "video",
-     "locked": null,
      "name": "video",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Write: preview (mp4)",
-   "properties": {},
+   "properties": {
+    "cnr_id": "comfy-core"
+   },
    "widgets_values": [
     "filmcomp_examples/traffic_removed",
     "mp4",
@@ -2763,7 +1708,7 @@
     405
    ],
    "size": [
-    350,
+    375,
     200
    ],
    "flags": {},
@@ -2772,61 +1717,27 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 31
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
-     "pos": null,
      "link": 32
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "audio",
-     "locked": null,
      "name": "audio",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "AUDIO",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "filename_prefix",
-     "locked": null,
      "name": "filename_prefix",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
      "widget": {
       "name": "filename_prefix"
@@ -2834,16 +1745,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "format",
-     "locked": null,
      "name": "format",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "format"
@@ -2851,16 +1754,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "review_copy",
-     "locked": null,
      "name": "review_copy",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "review_copy"
@@ -2870,25 +1765,16 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "path",
-     "locked": null,
      "name": "path",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Write: master (ProRes 10-bit + review mp4)",
    "properties": {
-    "Node name for S&R": "FilmCompWriteVideo"
+    "Node name for S&R": "FilmCompWriteVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     "filmcomp_examples/traffic_removed_master",
@@ -2923,10 +1809,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "**Remove the passing traffic from a film shot.** In this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\nNo generative model is used.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Copy `examples/media/*.mp4` to `ComfyUI/input/filmcomp_examples/`."
+    "**Remove the passing traffic from a film shot.** In this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\nNo generative model is used.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then run."
    ],
    "widgets_values_named": {
-    "text": "**Remove the passing traffic from a film shot.** In this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\nNo generative model is used.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Copy `examples/media/*.mp4` to `ComfyUI/input/filmcomp_examples/`."
+    "text": "**Remove the passing traffic from a film shot.** In this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\nNo generative model is used.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then run."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -3274,7 +2160,6 @@
    "VIDEO"
   ]
  ],
- "floatingLinks": null,
  "groups": [
   {
    "id": 1,
@@ -3331,23 +2216,21 @@
     8475,
     0,
     2025,
-    1250
+    1325
    ],
    "color": "#6a2f2f",
    "flags": {}
   }
  ],
- "definitions": null,
  "config": {},
  "extra": {
   "ds": {
    "scale": 0.45,
    "offset": [
-    40,
-    40
+    170,
+    200
    ]
-  },
-  "reroutes": null
+  }
  },
  "version": 0.4
 }

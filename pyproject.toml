@@ -1,7 +1,7 @@
 [project]
 name = "filmcomp"
 description = "ComfyUI nodes that make generated material hold up in real film footage, with color, grain, sharpness and edge matching, region crops, camera stabilizing, mattes, clean plates and a Topaz upscaler."
-version = "0.1.3"
+version = "0.2.0"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 classifiers = ["Operating System :: OS Independent"]

@@ -6,7 +6,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, _blur, _dilate, _mask_resize
+from .ops import BATCH, _blur, _dilate, _frames, _mask_resize
 
 CATEGORY = "FilmComp/Matte"
 
@@ -54,17 +54,19 @@ class PickTrackedPerson(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompPickTrackedPerson",
             display_name="FilmComp: Pick Tracked Person",
+            search_aliases=["filmcomp", "sam3 pick", "select object", "pick mask", "matte"],
             category=CATEGORY,
             description="From a SAM3 video track (e.g. 'person', which finds everyone), outputs only the tracked object that "
                         "overlaps the reference mask most over the clip: the new person in the render, picked by where the "
                         "original person was. Unlike merging all objects, people touching them stay separate.",
             inputs=[
-                io.Custom("SAM3_TRACK_DATA").Input("track_data"),
+                io.Custom("SAM3_TRACK_DATA").Input("track_data", tooltip="From SAM3 Video Track on the render."),
                 io.Mask.Input("reference", tooltip="Where the person should be (the original person's mask)."),
                 io.Int.Input("grow_reference", default=24, min=0, max=256,
                              tooltip="Pixels the reference is grown before measuring overlap."),
             ],
-            outputs=[io.Mask.Output(display_name="mask"), io.Mask.Output(display_name="others")],
+            outputs=[io.Mask.Output(display_name="mask", tooltip="The picked object, per frame."),
+                     io.Mask.Output(display_name="others", tooltip="Everyone else the track found.")],
         )
 
     @classmethod
@@ -78,10 +80,16 @@ class PickTrackedPerson(io.ComfyNode):
         n, n_obj = packed.shape[0], packed.shape[1]
         objs = [unpack_masks(packed[:, i]).float() for i in range(n_obj)]  # each [N, Hm, Wm]
         hm, wm = objs[0].shape[1:]
-        ref = _mask_resize(reference[:n].float(), hm, wm)
+        reference = _frames(reference, n, "Pick Tracked Person", "reference")
+        ref = _mask_resize(reference.float(), hm, wm)
         ref = (_dilate((ref > 0.5).float(), max(0, round(grow_reference * hm / H))) > 0).float()
         scores = [float((o[:len(ref)] * ref[:len(o)]).sum()) for o in objs]
         best = max(range(n_obj), key=lambda i: scores[i])
+        if scores[best] <= 0:
+            raise ValueError("Pick Tracked Person: none of the %d tracked objects touches the reference mask%s, so "
+                             "there is no one to pick. Check that the reference mask isn't empty (its SAM3 prompt "
+                             "found the person) and that it comes from the same shot, at the same position."
+                             % (n_obj, " (it is empty)" if not bool(ref.any()) else ""))
         out = F.interpolate(objs[best][:, None], size=(H, W), mode="bilinear", align_corners=False)[:, 0]
         rest = [o for i, o in enumerate(objs) if i != best]
         others = torch.stack(rest).amax(0) if rest else torch.zeros_like(objs[best])
@@ -97,14 +105,16 @@ class DetailStrengthMask(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompDetailStrengthMask",
             display_name="FilmComp: Detail Strength Mask",
+            search_aliases=["filmcomp", "strength mask", "denoise mask", "face mask", "refine mask"],
             category=CATEGORY,
-            description="Builds the per-region refine strength for Frames to AV Latent: the head refined at full "
+            description="Builds the per-region refine strength for MiniMax H3 Pro's Frames to AV Latent: the head refined at full "
                         "strength, the mouth at a lower strength (so it stays in sync with the original performance "
                         "while the face is rebuilt around it), everything else untouched.",
             inputs=[
                 io.Mask.Input("head", tooltip="Head mask at the crop's size (SAM3 'head' on the crop)."),
                 io.Mask.Input("mouth", optional=True, tooltip="Mouth mask at the crop's size (SAM3 'mouth' on the crop)."),
-                io.Float.Input("head_strength", default=1.0, min=0.0, max=1.0, step=0.05),
+                io.Float.Input("head_strength", default=1.0, min=0.0, max=1.0, step=0.05,
+                               tooltip="Strength over the head (1 = fully regenerated)."),
                 io.Float.Input("mouth_strength", default=0.35, min=0.0, max=1.0, step=0.05,
                                tooltip="0 keeps the mouth exactly as rendered; 1 refines it like the rest of the face."),
                 io.Float.Input("grow", default=0.08, min=0.0, max=0.5, step=0.01,
@@ -116,13 +126,14 @@ class DetailStrengthMask(io.ComfyNode):
                                        "glasses (below the brows to below the frames), at head_strength; the rest stays "
                                        "as rendered. For fixing glasses or eyes without touching the mouth and brows."),
             ],
-            outputs=[io.Mask.Output(display_name="strength")],
+            outputs=[io.Mask.Output(display_name="strength", tooltip="Per-pixel refine strength (0 keeps, 1 regenerates).")],
         )
 
     @classmethod
     def execute(cls, head, head_strength, mouth_strength, grow, mouth_grow, mouth=None, region="head") -> io.NodeOutput:
         dev = comfy.model_management.get_torch_device()
         n, h, w = head.shape
+        mouth = _frames(mouth, n, "Detail Strength Mask", "mouth")
         short = min(h, w)
         out = torch.empty((n, h, w))
         for s in range(0, n, BATCH):

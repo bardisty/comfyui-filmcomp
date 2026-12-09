@@ -132,7 +132,9 @@ def _interpolation_options():
                          tooltip="Slow-motion factor: 2 makes the clip twice as long. Above 1 costs more."),
             io.Boolean.Input("remove_duplicates", default=False, advanced=True,
                              tooltip="Detect and replace duplicate frames in the source."),
-            io.Float.Input("duplicate_threshold", default=0.01, min=0.001, max=0.1, step=0.001, advanced=True),
+            io.Float.Input("duplicate_threshold", default=0.01, min=0.001, max=0.1, step=0.001, advanced=True,
+                           tooltip="How alike two frames must be to count as a duplicate that interpolation replaces. "
+                                   "Lower catches only near-identical frames."),
         ]))
     return options
 
@@ -245,13 +247,14 @@ class TopazVideoUpscale(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompTopazUpscale",
             display_name="FilmComp: Topaz Video Upscale (own API key)",
+            search_aliases=["filmcomp", "upscale", "topaz", "super resolution", "starlight"],
             category="FilmComp/Upscale",
             description="Enhances a video with a Topaz model in Topaz's cloud, billed to your Topaz API account: Starlight "
                         "and Astra (generative), the Precision models (Proteus, Rhea, Iris, Artemis, Gaia, Theia) and "
                         "optional frame interpolation. The key comes from TOPAZ_API_KEY or <user dir>/topaz_api_key.txt. "
                         "Topaz's file is saved to the output folder as delivered, without re-encoding.",
             inputs=[
-                io.Video.Input("video"),
+                io.Video.Input("video", tooltip="The shot to upscale, e.g. from Create Video."),
                 io.DynamicCombo.Input("model", options=_model_options(),
                                       tooltip="Starlight / Astra: generative, best for AI video and heavy restoration, billed "
                                               "per output frame. Precision models: classic enhancement, much cheaper."),
@@ -265,12 +268,14 @@ class TopazVideoUpscale(io.ComfyNode):
                                tooltip="Topaz's output encoding. H264 is limited to 4096 px per side."),
                 io.Combo.Input("compression", options=["Low", "Mid", "High"], default="Low",
                                tooltip="dynamicCompressionLevel for H265/H264/AV1. Low = largest file, best quality."),
-                io.String.Input("filename_prefix", default="video/H3_Pro/topaz"),
+                io.String.Input("filename_prefix", default="video/topaz",
+                                tooltip="Path under ComfyUI's output folder; a counter and the extension are added."),
                 io.Int.Input("upload_crf", default=10, min=0, max=30, advanced=True,
                              tooltip="H.264 quality of the upload when the input video is not already an mp4 file "
                                      "(lower is better; 10 is visually lossless)."),
             ],
-            outputs=[io.Video.Output(), io.String.Output(display_name="report")],
+            outputs=[io.Video.Output(display_name="video"),
+                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
             is_output_node=True,
         )
 
@@ -334,7 +339,8 @@ class TopazVideoUpscale(io.ComfyNode):
         ])
         logging.info("Topaz: %s", report.replace("\n", " | "))
         result = ui.SavedResult(filename, subfolder, io.FolderType.output)
-        return io.NodeOutput(InputImpl.VideoFromFile(final), report, ui=ui.PreviewVideo([result]))
+        return io.NodeOutput(InputImpl.VideoFromFile(final), report,
+                             ui={**ui.PreviewVideo([result]).as_dict(), "text": (report,)})
 
     @staticmethod
     def _upload_file(video, workdir, crf):

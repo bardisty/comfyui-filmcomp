@@ -12,7 +12,7 @@
     755
    ],
    "size": [
-    375,
+    425,
     175
    ],
    "flags": {},
@@ -21,46 +21,20 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 3
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "film",
-     "locked": null,
      "name": "film",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 4
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "tone",
-     "locked": null,
      "name": "tone",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "tone"
@@ -68,16 +42,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "tone_strength",
-     "locked": null,
      "name": "tone_strength",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "tone_strength"
@@ -85,16 +51,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "soften",
-     "locked": null,
      "name": "soften",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "soften"
@@ -104,38 +62,18 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "IMAGE",
-     "locked": null,
      "name": "IMAGE",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       6,
       7
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "report",
-     "locked": null,
      "name": "report",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": [
       5
      ]
@@ -143,7 +81,8 @@
    ],
    "title": "Match Film Look (black point, highlights, softness)",
    "properties": {
-    "Node name for S&R": "FilmCompMatchFilmLook"
+    "Node name for S&R": "FilmCompMatchFilmLook",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     true,
@@ -161,11 +100,11 @@
    "type": "PreviewAny",
    "pos": [
     2700,
-    1030
+    1050
    ],
    "size": [
     350,
-    150
+    300
    ],
    "flags": {},
    "order": 9,
@@ -173,42 +112,24 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "source",
-     "locked": null,
      "name": "source",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "*",
-     "pos": null,
      "link": 5
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "STRING",
-     "locked": null,
      "name": "STRING",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Check: look report",
    "properties": {
-    "Node name for S&R": "PreviewAny"
+    "Node name for S&R": "PreviewAny",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [],
    "widgets_values_named": {}
@@ -221,7 +142,7 @@
     755
    ],
    "size": [
-    350,
+    400,
     175
    ],
    "flags": {},
@@ -230,46 +151,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 6
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "shutter",
-     "locked": null,
      "name": "shutter",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "shutter"
@@ -277,16 +173,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "samples",
-     "locked": null,
      "name": "samples",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "samples"
@@ -294,16 +182,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "min_motion",
-     "locked": null,
      "name": "min_motion",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "min_motion"
@@ -313,44 +193,25 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "IMAGE",
-     "locked": null,
      "name": "IMAGE",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       8,
       10
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "report",
-     "locked": null,
      "name": "report",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Match Motion Blur (shutter blur on fast moves)",
    "properties": {
-    "Node name for S&R": "FilmCompMatchMotionBlur"
+    "Node name for S&R": "FilmCompMatchMotionBlur",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     0.2,
@@ -380,46 +241,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 7
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -427,16 +263,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "max_width",
-     "locked": null,
      "name": "max_width",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "max_width"
@@ -447,7 +275,8 @@
    "outputs": [],
    "title": "Preview: after Match Film Look",
    "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo"
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     24,
@@ -463,7 +292,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     3175,
-    1105
+    1285
    ],
    "size": [
     350,
@@ -475,46 +304,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 8
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mask",
-     "locked": null,
      "name": "mask",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -522,16 +326,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "max_width",
-     "locked": null,
      "name": "max_width",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "max_width"
@@ -542,7 +338,8 @@
    "outputs": [],
    "title": "Preview: after Match Motion Blur",
    "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo"
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     24,
@@ -561,7 +358,7 @@
     380
    ],
    "size": [
-    350,
+    375,
     625
    ],
    "flags": {},
@@ -570,61 +367,27 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "film",
-     "locked": null,
      "name": "film",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 9
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "render",
-     "locked": null,
      "name": "render",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 10
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "region",
-     "locked": null,
      "name": "region",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "MASK",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "auto_detect",
-     "locked": null,
      "name": "auto_detect",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "auto_detect"
@@ -632,16 +395,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "feather",
-     "locked": null,
      "name": "feather",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "feather"
@@ -649,16 +404,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "strength",
-     "locked": null,
      "name": "strength",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "strength"
@@ -666,16 +413,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "dark_gain",
-     "locked": null,
      "name": "dark_gain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "dark_gain"
@@ -683,16 +422,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mid_gain",
-     "locked": null,
      "name": "mid_gain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "mid_gain"
@@ -700,16 +431,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bright_gain",
-     "locked": null,
      "name": "bright_gain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "bright_gain"
@@ -717,16 +440,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "dark_level",
-     "locked": null,
      "name": "dark_level",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "dark_level"
@@ -734,16 +449,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "mid_level",
-     "locked": null,
      "name": "mid_level",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "mid_level"
@@ -751,16 +458,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bright_level",
-     "locked": null,
      "name": "bright_level",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "bright_level"
@@ -768,16 +467,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fine",
-     "locked": null,
      "name": "fine",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fine"
@@ -785,16 +476,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "medium",
-     "locked": null,
      "name": "medium",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "medium"
@@ -802,16 +485,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "coarse",
-     "locked": null,
      "name": "coarse",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "coarse"
@@ -819,16 +494,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "match",
-     "locked": null,
      "name": "match",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "match"
@@ -836,16 +503,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "channel_link",
-     "locked": null,
      "name": "channel_link",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "channel_link"
@@ -853,16 +512,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "smoothing",
-     "locked": null,
      "name": "smoothing",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "smoothing"
@@ -870,16 +521,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "edge_grain",
-     "locked": null,
      "name": "edge_grain",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "edge_grain"
@@ -887,16 +530,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "measure_ring",
-     "locked": null,
      "name": "measure_ring",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "measure_ring"
@@ -904,16 +539,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "seed",
-     "locked": null,
      "name": "seed",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "INT",
      "widget": {
       "name": "seed"
@@ -923,38 +550,18 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "composite",
-     "locked": null,
      "name": "composite",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       12,
       15
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "report",
-     "locked": null,
      "name": "report",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": [
       11
      ]
@@ -962,7 +569,8 @@
    ],
    "title": "Film Grain Match (no region: the whole shot)",
    "properties": {
-    "Node name for S&R": "FilmCompGrainMatch"
+    "Node name for S&R": "FilmCompGrainMatch",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     true,
@@ -983,7 +591,7 @@
     true,
     200,
     0,
-    "randomize"
+    "fixed"
    ],
    "widgets_values_named": {
     "auto_detect": true,
@@ -1004,7 +612,7 @@
     "edge_grain": true,
     "measure_ring": 200,
     "seed": 0,
-    "control_after_generate": "randomize"
+    "control_after_generate": "fixed"
    }
   },
   {
@@ -1016,7 +624,7 @@
    ],
    "size": [
     350,
-    150
+    300
    ],
    "flags": {},
    "order": 14,
@@ -1024,42 +632,24 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "source",
-     "locked": null,
      "name": "source",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "*",
-     "pos": null,
      "link": 11
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "STRING",
-     "locked": null,
      "name": "STRING",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Check: grain report (film vs ours, by tone)",
    "properties": {
-    "Node name for S&R": "PreviewAny"
+    "Node name for S&R": "PreviewAny",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [],
    "widgets_values_named": {}
@@ -1081,46 +671,21 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 12
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "audio",
-     "locked": null,
      "name": "audio",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "AUDIO",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "fps"
@@ -1128,15 +693,8 @@
      "link": 13
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bit_depth",
-     "locked": null,
      "name": "bit_depth",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -1145,15 +703,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "color_space",
-     "locked": null,
      "name": "color_space",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -1162,15 +713,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "chroma_subsampling",
-     "locked": null,
      "name": "chroma_subsampling",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -1179,15 +723,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "codec",
-     "locked": null,
      "name": "codec",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMBO",
      "widget": {
@@ -1198,26 +735,17 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "VIDEO",
-     "locked": null,
      "name": "VIDEO",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
-     "slot_index": null,
      "links": [
       14
      ]
     }
    ],
    "properties": {
-    "Node name for S&R": "CreateVideo"
+    "Node name for S&R": "CreateVideo",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     30,
@@ -1251,31 +779,14 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "video",
-     "locked": null,
      "name": "video",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
      "link": 14
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "filename_prefix",
-     "locked": null,
      "name": "filename_prefix",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
      "widget": {
       "name": "filename_prefix"
@@ -1283,16 +794,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "format",
-     "locked": null,
      "name": "format",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
       "name": "format"
@@ -1300,16 +803,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "codec",
-     "locked": null,
      "name": "format.codec",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
       "name": "format.codec"
@@ -1317,15 +812,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "encoding",
-     "locked": null,
      "name": "format.codec.encoding",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
@@ -1334,16 +822,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "crf",
-     "locked": null,
      "name": "format.codec.encoding.crf",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
      "widget": {
       "name": "format.codec.encoding.crf"
@@ -1351,15 +831,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "codec",
-     "locked": null,
      "name": "codec",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "COMFY_DYNAMICCOMBO_V3",
      "widget": {
@@ -1370,24 +843,16 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "video",
-     "locked": null,
      "name": "video",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Write: finished (mp4)",
-   "properties": {},
+   "properties": {
+    "cnr_id": "comfy-core"
+   },
    "widgets_values": [
     "filmcomp_examples/convertible_finished",
     "mp4",
@@ -1415,7 +880,7 @@
     405
    ],
    "size": [
-    350,
+    375,
     200
    ],
    "flags": {},
@@ -1424,61 +889,27 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
      "link": 15
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
-     "pos": null,
      "link": 16
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "audio",
-     "locked": null,
      "name": "audio",
-     "nameLocked": null,
-     "removable": null,
      "shape": 7,
      "type": "AUDIO",
-     "pos": null,
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "filename_prefix",
-     "locked": null,
      "name": "filename_prefix",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
      "widget": {
       "name": "filename_prefix"
@@ -1486,16 +917,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "format",
-     "locked": null,
      "name": "format",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "format"
@@ -1503,16 +926,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "review_copy",
-     "locked": null,
      "name": "review_copy",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "BOOLEAN",
      "widget": {
       "name": "review_copy"
@@ -1522,25 +937,16 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "path",
-     "locked": null,
      "name": "path",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "STRING",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "title": "Write: master (ProRes 10-bit + review mp4)",
    "properties": {
-    "Node name for S&R": "FilmCompWriteVideo"
+    "Node name for S&R": "FilmCompWriteVideo",
+    "cnr_id": "filmcomp"
    },
    "widgets_values": [
     "filmcomp_examples/convertible_finished_master",
@@ -1563,7 +969,7 @@
     105
    ],
    "size": [
-    375,
+    400,
     325
    ],
    "flags": {},
@@ -1572,16 +978,8 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "file",
-     "locked": null,
      "name": "file",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "file"
@@ -1589,16 +987,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "choose file to upload",
-     "locked": null,
      "name": "upload",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGEUPLOAD",
      "widget": {
       "name": "upload"
@@ -1608,19 +998,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "VIDEO",
-     "locked": null,
      "name": "VIDEO",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
-     "slot_index": null,
      "links": [
       1
      ]
@@ -1628,14 +1008,15 @@
    ],
    "title": "Read: the film shot (the look and grain to match)",
    "properties": {
-    "Node name for S&R": "LoadVideo"
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
-    "filmcomp_examples/convertible.mp4",
+    "convertible.mp4",
     "image"
    ],
    "widgets_values_named": {
-    "file": "filmcomp_examples/convertible.mp4",
+    "file": "convertible.mp4",
     "upload": "image"
    },
    "color": "#223",
@@ -1658,108 +1039,50 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "video",
-     "locked": null,
      "name": "video",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
      "link": 1
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       4,
       9
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "audio",
-     "locked": null,
      "name": "audio",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "AUDIO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bit_depth",
-     "locked": null,
      "name": "bit_depth",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "color_space",
-     "locked": null,
      "name": "color_space",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "properties": {
-    "Node name for S&R": "GetVideoComponents"
+    "Node name for S&R": "GetVideoComponents",
+    "cnr_id": "comfy-core"
    }
   },
   {
@@ -1779,16 +1102,8 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "file",
-     "locked": null,
      "name": "file",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
      "widget": {
       "name": "file"
@@ -1796,16 +1111,8 @@
      "link": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "choose file to upload",
-     "locked": null,
      "name": "upload",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGEUPLOAD",
      "widget": {
       "name": "upload"
@@ -1815,19 +1122,9 @@
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "VIDEO",
-     "locked": null,
      "name": "VIDEO",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
-     "slot_index": null,
      "links": [
       2
      ]
@@ -1835,14 +1132,15 @@
    ],
    "title": "Read: the generated shot",
    "properties": {
-    "Node name for S&R": "LoadVideo"
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
-    "filmcomp_examples/convertible_h3_render.mp4",
+    "convertible_h3_render.mp4",
     "image"
    ],
    "widgets_values_named": {
-    "file": "filmcomp_examples/convertible_h3_render.mp4",
+    "file": "convertible_h3_render.mp4",
     "upload": "image"
    },
    "color": "#223",
@@ -1865,110 +1163,52 @@
    "showAdvanced": null,
    "inputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "video",
-     "locked": null,
      "name": "video",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "VIDEO",
-     "pos": null,
      "link": 2
     }
    ],
    "outputs": [
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "images",
-     "locked": null,
      "name": "images",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "IMAGE",
-     "pos": null,
-     "slot_index": null,
      "links": [
       3
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "audio",
-     "locked": null,
      "name": "audio",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "AUDIO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "fps",
-     "locked": null,
      "name": "fps",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "FLOAT",
-     "pos": null,
-     "slot_index": null,
      "links": [
       13,
       16
      ]
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "bit_depth",
-     "locked": null,
      "name": "bit_depth",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     },
     {
-     "color_off": null,
-     "color_on": null,
-     "dir": null,
-     "label": null,
      "localized_name": "color_space",
-     "locked": null,
      "name": "color_space",
-     "nameLocked": null,
-     "removable": null,
-     "shape": null,
      "type": "COMBO",
-     "pos": null,
-     "slot_index": null,
      "links": null
     }
    ],
    "properties": {
-    "Node name for S&R": "GetVideoComponents"
+    "Node name for S&R": "GetVideoComponents",
+    "cnr_id": "comfy-core"
    }
   },
   {
@@ -1991,10 +1231,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "**Finish a generated shot to match the film around it.** The generated shot is the raw H3 render from example 02, which is included, so this runs with FilmComp alone. It runs Match Film Look, Match Motion Blur and Film Grain Match against the film shot that it continues.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Copy `examples/media/*.mp4` to `ComfyUI/input/filmcomp_examples/`."
+    "**Finish a generated shot to match the film around it.** The generated shot is the raw H3 render from example 02, which is included, so this runs with FilmComp alone. It runs Match Film Look, Match Motion Blur and Film Grain Match against the film shot that it continues.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then run."
    ],
    "widgets_values_named": {
-    "text": "**Finish a generated shot to match the film around it.** The generated shot is the raw H3 render from example 02, which is included, so this runs with FilmComp alone. It runs Match Film Look, Match Motion Blur and Film Grain Match against the film shot that it continues.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Copy `examples/media/*.mp4` to `ComfyUI/input/filmcomp_examples/`."
+    "text": "**Finish a generated shot to match the film around it.** The generated shot is the raw H3 render from example 02, which is included, so this runs with FilmComp alone. It runs Match Film Look, Match Motion Blur and Film Grain Match against the film shot that it continues.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then run."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -2158,7 +1398,6 @@
    "VIDEO"
   ]
  ],
- "floatingLinks": null,
  "groups": [
   {
    "id": 1,
@@ -2185,17 +1424,15 @@
    "flags": {}
   }
  ],
- "definitions": null,
  "config": {},
  "extra": {
   "ds": {
    "scale": 0.45,
    "offset": [
-    40,
-    40
+    170,
+    200
    ]
-  },
-  "reroutes": null
+  }
  },
  "version": 0.4
 }

@@ -7,7 +7,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, _background_flows, _blur, _dilate, _mask_resize, _moving_fill
+from .ops import BATCH, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill
 
 CATEGORY = "FilmComp/Plate"
 
@@ -40,6 +40,7 @@ class TemporalCleanPlate(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompTemporalCleanPlate",
             display_name="FilmComp: Temporal Clean Plate",
+            search_aliases=["filmcomp", "clean plate", "object removal", "remove person", "inpaint"],
             category=CATEGORY,
             description="Removes a person from footage using the real background from other frames: each pixel the "
                         "person covers is filled from the nearest frames where it is visible (camera: locked off), "
@@ -57,24 +58,33 @@ class TemporalCleanPlate(io.ComfyNode):
                 io.Int.Input("frames_averaged", default=3, min=1, max=16,
                              tooltip="Each pixel averages this many of the nearest frames where it is visible (fresh grain "
                                      "is added back), so a long hold doesn't show frozen grain."),
-                io.Int.Input("seed", default=0, min=0, max=2**31 - 1, advanced=True),
+                io.Int.Input("seed", default=0, min=0, max=2**31 - 1, advanced=True,
+                             control_after_generate=io.ControlAfterGenerate.fixed,
+                             tooltip="Seed of the grain added back to averaged pixels."),
                 io.Combo.Input("camera", options=["locked off", "moving"], default="locked off", optional=True,
-                               tooltip="moving: for pans and tracking shots. Each covered pixel is followed along "
-                                       "the background's motion (optical flow) into the frames before and after "
-                                       "until the person no longer covers it there. Background the person never "
-                                       "uncovers within search_frames stays the render's."),
+                               tooltip="locked off: for a camera on a tripod, or a stabilized shot. moving: for pans "
+                                       "and tracking shots. Each covered pixel is followed along the background's "
+                                       "motion (optical flow) into the frames before and after until the person no "
+                                       "longer covers it there. Background the person never uncovers within "
+                                       "search_frames keeps the original (valid = 0 there)."),
                 io.Int.Input("search_frames", default=24, min=1, max=96, optional=True, advanced=True,
                              tooltip="camera: moving. How many frames before and after are searched for each "
                                      "covered pixel. Further is less exact (the background's motion is followed "
                                      "frame by frame)."),
             ],
-            outputs=[io.Image.Output(display_name="clean_plate"), io.Mask.Output(display_name="valid")],
+            outputs=[io.Image.Output(display_name="clean_plate", tooltip="The footage with the person replaced by background from other frames."),
+                     io.Mask.Output(display_name="valid", tooltip="1 where the plate is background from other frames, "
+                                                                  "0 where it kept the original.")],
         )
 
     @classmethod
     def execute(cls, original, remove_mask, grow, frames_averaged, props_mask=None, exclude_mask=None,
                 seed=0, camera="locked off", search_frames=24) -> io.NodeOutput:
-        n = min(original.shape[0], remove_mask.shape[0])
+        n = original.shape[0]
+        node = "Temporal Clean Plate"
+        remove_mask = _frames(remove_mask, n, node, "remove_mask")
+        props_mask = _frames(props_mask, n, node, "props_mask")
+        exclude_mask = _frames(exclude_mask, n, node, "exclude_mask")
         h, w = original.shape[1], original.shape[2]
         dev = comfy.model_management.get_torch_device()
 
@@ -102,8 +112,9 @@ class TemporalCleanPlate(io.ComfyNode):
             out, valid, filled, total = _moving_clean_plate(original, need, busy, n, h, w, int(search_frames),
                                                             int(frames_averaged),
                                                             torch.Generator(device=dev).manual_seed(seed), dev)
-            info = "filled %.1f%% of the removed area from other frames along the background's motion (the rest " \
-                   "uses the render)" % (100.0 * filled / max(total, 1))
+            info = ("filled %.1f%% of the removed area from other frames along the background's motion; the rest is "
+                    "uncovered nowhere within search_frames and keeps the original (valid = 0 there)"
+                    % (100.0 * filled / max(total, 1)))
             return io.NodeOutput(out, valid, ui=ui.PreviewText(info))
         ys, xs = torch.nonzero(need.any(0), as_tuple=True)
         y0, y1, x0, x1 = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
@@ -164,9 +175,12 @@ class TemporalCleanPlate(io.ComfyNode):
             filled += int((nd & got).sum())
             total += int(nd.sum())
             pbar.update(1)
-        info = "filled %.1f%% of the removed area from other frames (the rest uses the render); background change "                "between frames %.1f levels" % (100.0 * filled / max(total, 1), worst)
+        info = ("filled %.1f%% of the removed area from other frames; the rest is never uncovered and keeps the "
+                "original (valid = 0 there). Background change between frames: %.1f levels"
+                % (100.0 * filled / max(total, 1), worst))
         if worst > 6:
-            info += " -- the camera moves: this clean plate needs a locked-off shot (use VOID instead)"
+            info = ("WARNING: the camera moves, so locked off fills from the wrong places. Set camera to moving, or "
+                    "stabilize the shot first (Track Camera, Stabilize).\n") + info
         return io.NodeOutput(out, valid, ui=ui.PreviewText(info))
 
 class CleanStaticArea(io.ComfyNode):
@@ -176,6 +190,7 @@ class CleanStaticArea(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompCleanStaticArea",
             display_name="FilmComp: Clean Static Area",
+            search_aliases=["filmcomp", "clean plate", "object removal", "remove cars", "median"],
             category=CATEGORY,
             description="Removes what moves across an area that holds still (a person in front of a parked car, a "
                         "reflection sliding over its door): every pixel of the area becomes its median over the frames "
@@ -206,7 +221,8 @@ class CleanStaticArea(io.ComfyNode):
                 io.Int.Input("percentile", default=50, min=1, max=99,
                              tooltip="50 = median of the frames that count."),
             ],
-            outputs=[io.Image.Output(display_name="frames"), io.Mask.Output(display_name="mask")],
+            outputs=[io.Image.Output(display_name="frames"),
+                     io.Mask.Output(display_name="mask", tooltip="Where the frames were cleaned, with its soft edge.")],
         )
 
     @classmethod
@@ -214,10 +230,15 @@ class CleanStaticArea(io.ComfyNode):
                 exclude=None) -> io.NodeOutput:
         import cv2
         import numpy as np
+        exclude = _frames(exclude, frames.shape[0], "Clean Static Area", "exclude")
         from .camera import _margins, _shifted
         dev = comfy.model_management.get_torch_device()
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         moved = track is not None and (W, H) != (track["width"], track["height"])
+        if track is not None and n > len(track["matrices"]):
+            raise ValueError("Clean Static Area: the frames have %d frames but the track has only %d. Connect the "
+                             "frames the track was measured on (or their stabilized canvas)."
+                             % (n, len(track["matrices"])))
         ox, oy = _margins(track)[:2] if moved else (0, 0)
 
         def to_frames(m2d, t):
@@ -239,7 +260,7 @@ class CleanStaticArea(io.ComfyNode):
         if grow > 0:
             hard = _dilate(hard[None].to(dev), grow)[0].cpu()
         if not bool(hard.any()):
-            return io.NodeOutput(frames, torch.zeros((1, H, W)))
+            return io.NodeOutput(frames, torch.zeros((1, H, W)), ui=ui.PreviewText("the mask is empty: nothing to clean"))
         ys, xs = torch.nonzero(hard, as_tuple=True)
         pad = int(3 * feather) + 2
         y0, y1 = max(int(ys.min()) - pad, 0), min(int(ys.max()) + pad + 1, H)
@@ -277,6 +298,13 @@ class CleanStaticArea(io.ComfyNode):
             plate[r:r1] = torch.nanquantile(strip, q, dim=0).nan_to_num(0.0).cpu()
             pbar.update(r1 - r)
         seen = (count >= min_frames)
+        inside = hard[y0:y1, x0:x1] > 0.5
+        clear = float((inside & seen).sum()) / max(float(inside.sum()), 1.0)
+        info = "cleaned %.1f%% of the area from frames where it is clear (at least min_frames = %d)" % (
+            100 * clear, min_frames)
+        if clear < 0.999:
+            info += ("; the other %.1f%% is %s" % (100 * (1 - clear), "filled from the pixels around it"
+                     if fill_unseen else "left as it is (turn on fill_unseen or lower min_frames)"))
         if fill_unseen:
             holes = (~seen).numpy().astype(np.uint8)   # every unseen pixel of the box, so none feeds the fill as black
             if ((hard[y0:y1, x0:x1] > 0.5) & ~seen).any():
@@ -294,7 +322,7 @@ class CleanStaticArea(io.ComfyNode):
         out[:, y0:y1, x0:x1] = (frames[:, y0:y1, x0:x1] * (1 - a) + plate[None] * a).to(out.dtype)
         full = torch.zeros((1, H, W))
         full[0, y0:y1, x0:x1] = alpha.cpu()
-        return io.NodeOutput(out, full)
+        return io.NodeOutput(out, full, ui=ui.PreviewText(info))
 
 
 NODES = [TemporalCleanPlate, CleanStaticArea]

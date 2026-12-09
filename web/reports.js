@@ -1,0 +1,112 @@
+// Every FilmComp node that reports something after a run (crop sizes, fill percentages, grain by tone, warnings)
+// shows it in a read-only box at the bottom of the node, sized to the text, so it can be read without wiring a
+// Preview Any node. Warnings come first in each report.
+const { app } = window.comfyAPI.app;
+
+const WIDGET = "report";
+const LINE = 15; // px per line at the box's font size
+const PAD = 12; // the box's vertical padding
+const MAX = 24 * LINE + PAD; // longer reports scroll inside the box
+const boxes = new WeakMap(); // node -> { box, text, height }
+
+// before the first layout: lines, with wrapping estimated from the node width (monospace, ~6.6 px per character)
+function estimate(node, text) {
+  const perLine = Math.max(Math.floor((node.size[0] - 40) / 6.6), 20);
+  const lines = text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+  return Math.min(lines * LINE + PAD, MAX);
+}
+
+function setHeight(r, h) {
+  r.height = h;
+  // fixed on all three, so a flex layout (Nodes 2.0) can neither stretch nor squash the box
+  r.box.style.height = r.box.style.minHeight = r.box.style.maxHeight = h + "px";
+}
+
+// the classic canvas needs the node resized around the box; Nodes 2.0 lays the node out itself, and computeSize there
+// would also count the hidden advanced widgets
+function fit(node, exact) {
+  if (app.extensionManager?.setting?.get?.("Comfy.VueNodes.Enabled")) {
+    node.setDirtyCanvas?.(true, true);
+    return;
+  }
+  const size = node.computeSize();
+  node.setSize([Math.max(node.size[0], size[0]), exact ? size[1] : Math.max(node.size[1], size[1])]);
+  node.setDirtyCanvas?.(true, true);
+}
+
+function makeBox() {
+  const box = document.createElement("div");
+  Object.assign(box.style, {
+    flex: "0 0 auto",
+    alignSelf: "flex-start",
+    width: "100%",
+    boxSizing: "border-box",
+    overflowY: "auto",
+    padding: PAD / 2 + "px 6px",
+    borderRadius: "6px",
+    background: "var(--comfy-input-bg, #222)",
+    color: "var(--input-text, #ddd)",
+    cursor: "text",
+    userSelect: "text",
+  });
+  // the text lives in its own element, whose height is the text's whatever the box is stretched to
+  const text = document.createElement("div");
+  Object.assign(text.style, {
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    font: `11px/${LINE}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`,
+  });
+  box.appendChild(text);
+  // scrolling a long report must not zoom the canvas
+  box.addEventListener("wheel", (e) => {
+    if (box.scrollHeight > box.clientHeight) e.stopPropagation();
+  }, { passive: true });
+  return { box, text, height: 0, message: "" };
+}
+
+function showReport(node, message) {
+  let r = boxes.get(node);
+  if (!r) {
+    r = makeBox();
+    const widget = node.addDOMWidget(WIDGET, "filmcomp_report", r.box, {
+      serialize: false,
+      hideOnZoom: false,
+      getValue: () => r.message,
+      setValue: () => {},
+      getMinHeight: () => r.height,
+      getMaxHeight: () => r.height,
+    });
+    widget.serialize = false;
+    boxes.set(node, r);
+  }
+  r.message = message;
+  // one element per line, so warnings can stand out in color
+  r.text.replaceChildren(...message.split("\n").map((line) => {
+    const el = document.createElement("div");
+    el.textContent = line || " ";
+    if (line.startsWith("WARNING")) el.style.color = "var(--p-yellow-400, #f5c542)";
+    return el;
+  }));
+  setHeight(r, estimate(node, message));
+  r.box.scrollTop = 0;
+  fit(node, false);
+  // once laid out at its real width, size the box to the text exactly
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!r.text.isConnected || r.text.offsetHeight === 0) return;
+    setHeight(r, Math.min(r.text.offsetHeight + PAD, MAX));
+    fit(node, true);
+  }));
+}
+
+app.registerExtension({
+  name: "FilmComp.Reports",
+  async beforeRegisterNodeDef(nodeType, nodeData) {
+    if (!nodeData.name?.startsWith("FilmComp")) return;
+    const onExecuted = nodeType.prototype.onExecuted;
+    nodeType.prototype.onExecuted = function (message) {
+      onExecuted?.apply(this, arguments);
+      const text = message?.text;
+      if (Array.isArray(text) && text.length) showReport(this, text.join("\n"));
+    };
+  },
+});

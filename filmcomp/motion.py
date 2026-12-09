@@ -14,7 +14,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import _mask_resize
+from .ops import _frames, _mask_resize
 
 CATEGORY = "FilmComp/Motion"
 
@@ -30,13 +30,14 @@ class MatchMotionBlur(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompMatchMotionBlur",
             display_name="FilmComp: Match Motion Blur",
+            search_aliases=["filmcomp", "motion blur", "shutter", "blur"],
             category=CATEGORY,
             description="Adds the film's shutter blur to generated frames: measures each frame's motion with optical "
                         "flow and averages every pixel along its own motion over the shutter's share of a frame "
                         "(a 180-degree shutter is 0.5; 0.2 by default, see the tooltip). Fast hands and props smear like the film's; still areas stay sharp. "
                         "Run it before Film Grain Match.",
             inputs=[
-                io.Image.Input("images"),
+                io.Image.Input("images", tooltip="The shot to blur."),
                 io.Mask.Input("mask", optional=True, tooltip="Only blur here (e.g. the new person or the comp's matte)."),
                 io.Float.Input("shutter", default=0.2, min=0.0, max=1.0, step=0.05,
                                tooltip="Share of a frame's motion the blur covers. A 180-degree film shutter is 0.5, "
@@ -48,15 +49,18 @@ class MatchMotionBlur(io.ComfyNode):
                                tooltip="Motion (px per frame) below which nothing is blurred; full blur from twice "
                                        "this (flow noise on still areas is about 1 px)."),
             ],
-            outputs=[io.Image.Output(), io.String.Output(display_name="report")],
+            outputs=[io.Image.Output(display_name="images"),
+                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
         )
 
     @classmethod
     def execute(cls, images, shutter, samples, min_motion, mask=None) -> io.NodeOutput:
         dev = comfy.model_management.get_torch_device()
         n, H, W = images.shape[0], images.shape[1], images.shape[2]
+        mask = _frames(mask, n, "Match Motion Blur", "mask")
         if n < 3 or shutter <= 0:
-            return io.NodeOutput(images, "nothing to do")
+            why = "shutter is 0" if shutter <= 0 else "fewer than 3 frames"
+            return io.NodeOutput(images, "nothing to do: " + why, ui=ui.PreviewText("Nothing to do: %s." % why))
         scale = min(1.0, 960.0 / W)
         dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
         small = [_gray_small(images[t], scale) for t in range(n)]
@@ -89,10 +93,13 @@ class MatchMotionBlur(io.ComfyNode):
             res = img * (1 - w) + blurred * w
             out[t, ..., :3] = res[0].movedim(0, -1).clamp(0, 1).to(out.device, out.dtype)
             moved.append(float((on > 0.5).float().mean()))
-            peak = max(peak, float((speed * (on > 0.5)).max()))
+            sp = speed[on > 0.5]
+            if sp.numel():
+                # the 99th percentile, not the single fastest vector, which flow noise can inflate
+                peak = max(peak, float(torch.quantile(sp[::max(1, sp.numel() // 200000)].float(), 0.99)))
             pbar.update(1)
         text = ("Motion blur, shutter %.2f: %d of %d frames have motion above %.1f px; up to %.0f%% of a frame "
-                "blurred, fastest %.1f px per frame (a blur of %.1f px)" % (
+                "blurred; fast moves reach %.1f px per frame (99th percentile), a blur of %.1f px" % (
                     shutter, len(moved), n, min_motion, 100 * max(moved or [0]), peak, peak * shutter))
         return io.NodeOutput(out, text, ui=ui.PreviewText(text))
 

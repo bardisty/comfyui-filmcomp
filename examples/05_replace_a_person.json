@@ -1,8 +1,8 @@
 {
  "id": "ba5f601e-5ced-4ac0-bb24-3dc2a110877d",
  "revision": 0,
- "last_node_id": 120,
- "last_link_id": 163,
+ "last_node_id": 131,
+ "last_link_id": 190,
  "nodes": [
   {
    "id": 1,
@@ -176,7 +176,8 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      5
+      5,
+      168
      ]
     }
    ],
@@ -314,7 +315,8 @@
      "type": "CLIP",
      "links": [
       3,
-      160
+      160,
+      166
      ]
     }
    ],
@@ -376,7 +378,8 @@
      "type": "VAE",
      "links": [
       4,
-      12
+      12,
+      167
      ]
     }
    ],
@@ -478,8 +481,7 @@
      "name": "positive",
      "type": "CONDITIONING",
      "links": [
-      6,
-      8
+      172
      ]
     },
     {
@@ -487,11 +489,11 @@
      "name": "LATENT",
      "type": "LATENT",
      "links": [
-      10
+      174
      ]
     }
    ],
-   "title": "H3-Image edit: who replaces him (<Picture 1> is the frame)",
+   "title": "H3-Image edit from the prompt: who replaces him (<Picture 1> is the frame)",
    "properties": {
     "Node name for S&R": "MiniMaxH3ImageConditioning",
     "cnr_id": "comfy-core"
@@ -512,7 +514,7 @@
    "type": "ConditioningZeroOut",
    "pos": [
     3700,
-    380
+    730
    ],
    "size": [
     350,
@@ -527,7 +529,7 @@
      "localized_name": "conditioning",
      "name": "conditioning",
      "type": "CONDITIONING",
-     "link": 6
+     "link": 177
     }
    ],
    "outputs": [
@@ -572,7 +574,7 @@
      "localized_name": "positive",
      "name": "positive",
      "type": "CONDITIONING",
-     "link": 8
+     "link": 176
     },
     {
      "localized_name": "negative",
@@ -584,7 +586,7 @@
      "localized_name": "latent_image",
      "name": "latent_image",
      "type": "LATENT",
-     "link": 10
+     "link": 178
     },
     {
      "localized_name": "seed",
@@ -3321,7 +3323,8 @@
      "links": [
       66,
       72,
-      79
+      79,
+      183
      ]
     },
     {
@@ -3331,7 +3334,8 @@
      "links": [
       67,
       73,
-      80
+      80,
+      184
      ]
     },
     {
@@ -3339,7 +3343,8 @@
      "name": "length",
      "type": "INT",
      "links": [
-      81
+      81,
+      185
      ]
     }
    ],
@@ -3693,7 +3698,8 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      77
+      77,
+      181
      ]
     }
    ],
@@ -4032,7 +4038,7 @@
      "name": "positive",
      "type": "CONDITIONING",
      "links": [
-      86
+      188
      ]
     },
     {
@@ -4204,7 +4210,7 @@
      "localized_name": "conditioning",
      "name": "conditioning",
      "type": "CONDITIONING",
-     "link": 86
+     "link": 190
     }
    ],
    "outputs": [
@@ -5515,10 +5521,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "**Replace a person in a film shot.** A couple ride through Paris in 1950. H3-Image repaints one frame with an older man in the young man's place, Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate), the SAM 3 checkpoint, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) pack, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro), [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. Download [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) into `ComfyUI/input/`, then run."
+    "**Replace a person in a film shot.** A couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place: an older man described in its prompt, or the man in a photo you give it. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate), the SAM 3 checkpoint, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) pack, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro), [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress. Download [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then run."
    ],
    "widgets_values_named": {
-    "text": "**Replace a person in a film shot.** A couple ride through Paris in 1950. H3-Image repaints one frame with an older man in the young man's place, Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate), the SAM 3 checkpoint, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) pack, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro), [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. Download [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) into `ComfyUI/input/`, then run."
+    "text": "**Replace a person in a film shot.** A couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place: an older man described in its prompt, or the man in a photo you give it. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate), the SAM 3 checkpoint, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) pack, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro), [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress. Download [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then run."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -5543,10 +5549,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "**H3-Image** repaints one frame of the shot with the new person in his place. The repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Change the prompt to change who he becomes, and check the preview before running the rest."
+    "**H3-Image** repaints one frame of the shot with the new person in his place. With **Use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead, with his face, hair and clothes from the photo: H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the preview before running the rest."
    ],
    "widgets_values_named": {
-    "text": "**H3-Image** repaints one frame of the shot with the new person in his place. The repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Change the prompt to change who he becomes, and check the preview before running the rest."
+    "text": "**H3-Image** repaints one frame of the shot with the new person in his place. With **Use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead, with his face, hair and clothes from the photo: H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the preview before running the rest."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -5655,10 +5661,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "A face this small comes out of Viggle soft. **Person Crop** cuts his head out at H3's canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint."
+    "A face this small comes out of Viggle soft. **Person Crop** cuts his head out at H3's canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
    ],
    "widgets_values_named": {
-    "text": "A face this small comes out of Viggle soft. **Person Crop** cuts his head out at H3's canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint."
+    "text": "A face this small comes out of Viggle soft. **Person Crop** cuts his head out at H3's canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -7401,7 +7407,8 @@
      "name": "CLIP",
      "type": "CLIP",
      "links": [
-      161
+      161,
+      179
      ]
     }
    ],
@@ -7438,7 +7445,8 @@
      "name": "VAE",
      "type": "VAE",
      "links": [
-      162
+      162,
+      180
      ]
     }
    ],
@@ -7475,7 +7483,8 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      163
+      163,
+      182
      ]
     }
    ],
@@ -7490,6 +7499,743 @@
    "widgets_values_named": {
     "Constant": "REPAINTED_FRAME"
    }
+  },
+  {
+   "id": 121,
+   "type": "PrimitiveBoolean",
+   "pos": [
+    1625,
+    780
+   ],
+   "size": [
+    425,
+    60
+   ],
+   "inputs": [
+    {
+     "localized_name": "value",
+     "name": "value",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "value"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "BOOLEAN",
+     "name": "BOOLEAN",
+     "type": "BOOLEAN",
+     "links": [
+      164,
+      170,
+      171
+     ]
+    }
+   ],
+   "title": "Use a photo of the new person (off: the prompt describes him)",
+   "properties": {
+    "Node name for S&R": "PrimitiveBoolean",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    false
+   ],
+   "widgets_values_named": {
+    "value": false
+   },
+   "color": "#232",
+   "bgcolor": "#353",
+   "flags": {},
+   "order": 320,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 122,
+   "type": "SetNode",
+   "pos": [
+    1625,
+    905
+   ],
+   "size": [
+    325,
+    100
+   ],
+   "inputs": [
+    {
+     "name": "BOOLEAN",
+     "type": "BOOLEAN",
+     "link": 164
+    }
+   ],
+   "outputs": [
+    {
+     "name": "BOOLEAN",
+     "type": "BOOLEAN",
+     "links": null
+    }
+   ],
+   "title": "Set_USE_PHOTO",
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "USE_PHOTO"
+   },
+   "widgets_values": [
+    "USE_PHOTO"
+   ],
+   "widgets_values_named": {
+    "Constant": "USE_PHOTO"
+   },
+   "color": "#2a363b",
+   "bgcolor": "#3f5159",
+   "flags": {},
+   "order": 321,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 123,
+   "type": "LoadImage",
+   "pos": [
+    2175,
+    1280
+   ],
+   "size": [
+    350,
+    475
+   ],
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "COMBO",
+     "widget": {
+      "name": "image"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "IMAGE",
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      165,
+      169
+     ]
+    },
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": []
+    }
+   ],
+   "title": "Read: a photo of the new person (used when Use a photo is on)",
+   "properties": {
+    "Node name for S&R": "LoadImage",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "garage_mechanic.jpg",
+    "image"
+   ],
+   "widgets_values_named": {
+    "image": "garage_mechanic.jpg",
+    "upload": "image"
+   },
+   "flags": {},
+   "order": 322,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 124,
+   "type": "SetNode",
+   "pos": [
+    2650,
+    1280
+   ],
+   "size": [
+    325,
+    100
+   ],
+   "inputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "link": 165
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": null
+    }
+   ],
+   "title": "Set_NEW_PERSON_PHOTO",
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "NEW_PERSON_PHOTO"
+   },
+   "widgets_values": [
+    "NEW_PERSON_PHOTO"
+   ],
+   "widgets_values_named": {
+    "Constant": "NEW_PERSON_PHOTO"
+   },
+   "color": "#2a363b",
+   "bgcolor": "#3f5159",
+   "flags": {},
+   "order": 323,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 125,
+   "type": "MiniMaxH3ImageConditioning",
+   "pos": [
+    3125,
+    1080
+   ],
+   "size": [
+    475,
+    300
+   ],
+   "inputs": [
+    {
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 166
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": 167
+    },
+    {
+     "localized_name": "image_0",
+     "name": "images.image_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 168
+    },
+    {
+     "localized_name": "image_1",
+     "name": "images.image_1",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 169
+    },
+    {
+     "localized_name": "image_2",
+     "name": "images.image_2",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "localized_name": "prompt",
+     "name": "prompt",
+     "type": "STRING",
+     "widget": {
+      "name": "prompt"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "width",
+     "name": "width",
+     "type": "INT",
+     "widget": {
+      "name": "width"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "height",
+     "name": "height",
+     "type": "INT",
+     "widget": {
+      "name": "height"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "positive",
+     "name": "positive",
+     "type": "CONDITIONING",
+     "links": [
+      173
+     ]
+    },
+    {
+     "localized_name": "LATENT",
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      175
+     ]
+    }
+   ],
+   "title": "H3-Image edit from the photo (<Picture 1> is the frame, <Picture 2> the photo)",
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ImageConditioning",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "The man in <Picture 2> is <Subject 1>. The woman in the teal dress and pearl necklace seated on the left in <Picture 1> is <Subject 2>. The white seat and folded hood of the open carriage in <Picture 1> are <Subject 3>. The Paris street with its cars, buildings and pedestrians behind the carriage in <Picture 1> is <Subject 4>. The target image is the same 1950 film frame with <Subject 1> riding in the carriage in place of the young man in the dark suit, who is no longer there. <Subject 1> is partially preserved; his face, facial features, age, hair, headwear and clothing remain while his pose changes to sitting in the carriage, turned toward the woman. <Subject 2> is fully preserved. <Subject 3> is fully preserved. <Subject 4> is fully preserved. <Subject 1> sits on <Subject 3> on the right, beside <Subject 2>, where the young man sat, with his head and shoulders at the same size and place in the frame, his face in three-quarter view as he smiles toward her. The same bright sunlight that falls on <Subject 2> lights his face and clothes, with the same direction, warmth and soft shadows. He has the look of the rest of the frame: soft 16 mm focus, warm faded colors, gentle glow in the highlights and fine film grain, with no sharper detail than <Subject 2>.",
+    0,
+    0
+   ],
+   "widgets_values_named": {
+    "prompt": "The man in <Picture 2> is <Subject 1>. The woman in the teal dress and pearl necklace seated on the left in <Picture 1> is <Subject 2>. The white seat and folded hood of the open carriage in <Picture 1> are <Subject 3>. The Paris street with its cars, buildings and pedestrians behind the carriage in <Picture 1> is <Subject 4>. The target image is the same 1950 film frame with <Subject 1> riding in the carriage in place of the young man in the dark suit, who is no longer there. <Subject 1> is partially preserved; his face, facial features, age, hair, headwear and clothing remain while his pose changes to sitting in the carriage, turned toward the woman. <Subject 2> is fully preserved. <Subject 3> is fully preserved. <Subject 4> is fully preserved. <Subject 1> sits on <Subject 3> on the right, beside <Subject 2>, where the young man sat, with his head and shoulders at the same size and place in the frame, his face in three-quarter view as he smiles toward her. The same bright sunlight that falls on <Subject 2> lights his face and clothes, with the same direction, warmth and soft shadows. He has the look of the rest of the frame: soft 16 mm focus, warm faded colors, gentle glow in the highlights and fine film grain, with no sharper detail than <Subject 2>.",
+    "width": 0,
+    "height": 0
+   },
+   "flags": {},
+   "order": 324,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 126,
+   "type": "ComfySwitchNode",
+   "pos": [
+    3700,
+    380
+   ],
+   "size": [
+    350,
+    100
+   ],
+   "inputs": [
+    {
+     "localized_name": "switch",
+     "name": "switch",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "switch"
+     },
+     "link": 170
+    },
+    {
+     "localized_name": "on_false",
+     "name": "on_false",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 172
+    },
+    {
+     "localized_name": "on_true",
+     "name": "on_true",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 173
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "output",
+     "name": "output",
+     "type": "CONDITIONING",
+     "links": [
+      176,
+      177
+     ]
+    }
+   ],
+   "title": "Prompt or photo: conditioning",
+   "properties": {
+    "Node name for S&R": "ComfySwitchNode",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    false
+   ],
+   "widgets_values_named": {
+    "switch": false
+   },
+   "flags": {},
+   "order": 325,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 127,
+   "type": "ComfySwitchNode",
+   "pos": [
+    3700,
+    555
+   ],
+   "size": [
+    350,
+    100
+   ],
+   "inputs": [
+    {
+     "localized_name": "switch",
+     "name": "switch",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "switch"
+     },
+     "link": 171
+    },
+    {
+     "localized_name": "on_false",
+     "name": "on_false",
+     "shape": 7,
+     "type": "LATENT",
+     "link": 174
+    },
+    {
+     "localized_name": "on_true",
+     "name": "on_true",
+     "shape": 7,
+     "type": "LATENT",
+     "link": 175
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "output",
+     "name": "output",
+     "type": "LATENT",
+     "links": [
+      178
+     ]
+    }
+   ],
+   "title": "Prompt or photo: latent",
+   "properties": {
+    "Node name for S&R": "ComfySwitchNode",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    false
+   ],
+   "widgets_values_named": {
+    "switch": false
+   },
+   "flags": {},
+   "order": 326,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 128,
+   "type": "MiniMaxH3ReferenceToVideo",
+   "pos": [
+    19575,
+    155
+   ],
+   "size": [
+    525,
+    375
+   ],
+   "inputs": [
+    {
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 179
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": 180
+    },
+    {
+     "localized_name": "audio_vae",
+     "name": "audio_vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": null
+    },
+    {
+     "localized_name": "ref_image_0",
+     "name": "ref_images.ref_image_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 181
+    },
+    {
+     "localized_name": "ref_image_1",
+     "name": "ref_images.ref_image_1",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 182
+    },
+    {
+     "localized_name": "ref_image_2",
+     "name": "ref_images.ref_image_2",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 186
+    },
+    {
+     "localized_name": "ref_image_3",
+     "name": "ref_images.ref_image_3",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "localized_name": "ref_video_0",
+     "name": "ref_videos.ref_video_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "localized_name": "ref_video_audio_0",
+     "name": "ref_video_audios.ref_video_audio_0",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "localized_name": "ref_audio_0",
+     "name": "ref_audios.ref_audio_0",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "localized_name": "prompt",
+     "name": "prompt",
+     "type": "STRING",
+     "widget": {
+      "name": "prompt"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "width",
+     "name": "width",
+     "type": "INT",
+     "widget": {
+      "name": "width"
+     },
+     "link": 183
+    },
+    {
+     "localized_name": "height",
+     "name": "height",
+     "type": "INT",
+     "widget": {
+      "name": "height"
+     },
+     "link": 184
+    },
+    {
+     "localized_name": "length",
+     "name": "length",
+     "type": "INT",
+     "widget": {
+      "name": "length"
+     },
+     "link": 185
+    },
+    {
+     "localized_name": "ref_image_size",
+     "name": "ref_image_size",
+     "type": "COMBO",
+     "widget": {
+      "name": "ref_image_size"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "positive",
+     "name": "positive",
+     "type": "CONDITIONING",
+     "links": [
+      189
+     ]
+    },
+    {
+     "localized_name": "LATENT",
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": []
+    }
+   ],
+   "title": "ref2va prompt with the photo: the face of <Picture 3>, the clothes of <Picture 2>",
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ReferenceToVideo",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "subject_definitions:\n[Subject 1] The man of <Picture 3>, riding in an open carriage. His face, facial features, age and hair are those of <Picture 3>; his headwear, clothes and build are those of <Picture 2>; the turn of his head and his place in the frame are those of <Picture 1>.\n\nsummary:\n[reference generation] In a close-up in an open carriage on a sunny Paris street, Subject 1 rides beside a woman and talks to her.\n\nretention_analysis:\nSubject 1: face, facial features, age and hair fully_preserved from <Picture 3>; headwear, clothing and build fully_preserved from <Picture 2>.\n\ndetailed_description:\n[Shot 1] A close-up from the seat in front frames Subject 1 on the white seat of an open carriage, turning his head as he talks and smiles, with Paris traffic and pedestrians behind him. Bright 1950 sunlight, soft focus, warm faded 16 mm color film with fine grain, natural detail in his face, eyes and hair.\n\noverall_soundscape:\nStreet traffic and hooves on cobblestones.\n\nnon_diegetic_music:\nN/A",
+    1344,
+    768,
+    124,
+    "match"
+   ],
+   "widgets_values_named": {
+    "prompt": "subject_definitions:\n[Subject 1] The man of <Picture 3>, riding in an open carriage. His face, facial features, age and hair are those of <Picture 3>; his headwear, clothes and build are those of <Picture 2>; the turn of his head and his place in the frame are those of <Picture 1>.\n\nsummary:\n[reference generation] In a close-up in an open carriage on a sunny Paris street, Subject 1 rides beside a woman and talks to her.\n\nretention_analysis:\nSubject 1: face, facial features, age and hair fully_preserved from <Picture 3>; headwear, clothing and build fully_preserved from <Picture 2>.\n\ndetailed_description:\n[Shot 1] A close-up from the seat in front frames Subject 1 on the white seat of an open carriage, turning his head as he talks and smiles, with Paris traffic and pedestrians behind him. Bright 1950 sunlight, soft focus, warm faded 16 mm color film with fine grain, natural detail in his face, eyes and hair.\n\noverall_soundscape:\nStreet traffic and hooves on cobblestones.\n\nnon_diegetic_music:\nN/A",
+    "width": 1344,
+    "height": 768,
+    "length": 124,
+    "ref_image_size": "match"
+   },
+   "flags": {},
+   "order": 327,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 129,
+   "type": "GetNode",
+   "pos": [
+    19000,
+    955
+   ],
+   "size": [
+    225,
+    100
+   ],
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      186
+     ]
+    }
+   ],
+   "title": "Get_NEW_PERSON_PHOTO",
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
+   "widgets_values": [
+    "NEW_PERSON_PHOTO"
+   ],
+   "widgets_values_named": {
+    "Constant": "NEW_PERSON_PHOTO"
+   },
+   "flags": {},
+   "order": 328,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 130,
+   "type": "GetNode",
+   "pos": [
+    20175,
+    380
+   ],
+   "size": [
+    225,
+    100
+   ],
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "BOOLEAN",
+     "type": "BOOLEAN",
+     "links": [
+      187
+     ]
+    }
+   ],
+   "title": "Get_USE_PHOTO",
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
+   "widgets_values": [
+    "USE_PHOTO"
+   ],
+   "widgets_values_named": {
+    "Constant": "USE_PHOTO"
+   },
+   "flags": {},
+   "order": 329,
+   "mode": 0,
+   "showAdvanced": null
+  },
+  {
+   "id": 131,
+   "type": "ComfySwitchNode",
+   "pos": [
+    20175,
+    555
+   ],
+   "size": [
+    350,
+    100
+   ],
+   "inputs": [
+    {
+     "localized_name": "switch",
+     "name": "switch",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "switch"
+     },
+     "link": 187
+    },
+    {
+     "localized_name": "on_false",
+     "name": "on_false",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 188
+    },
+    {
+     "localized_name": "on_true",
+     "name": "on_true",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 189
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "output",
+     "name": "output",
+     "type": "CONDITIONING",
+     "links": [
+      190
+     ]
+    }
+   ],
+   "title": "Prompt or photo: ref2va conditioning",
+   "properties": {
+    "Node name for S&R": "ComfySwitchNode",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    false
+   ],
+   "widgets_values_named": {
+    "switch": false
+   },
+   "flags": {},
+   "order": 330,
+   "mode": 0,
+   "showAdvanced": null
   }
  ],
  "links": [
@@ -7502,14 +8248,6 @@
    "VIDEO"
   ],
   [
-   6,
-   7,
-   0,
-   8,
-   0,
-   "CONDITIONING"
-  ],
-  [
    7,
    4,
    0,
@@ -7518,28 +8256,12 @@
    "MODEL"
   ],
   [
-   8,
-   7,
-   0,
-   9,
-   1,
-   "CONDITIONING"
-  ],
-  [
    9,
    8,
    0,
    9,
    2,
    "CONDITIONING"
-  ],
-  [
-   10,
-   7,
-   1,
-   9,
-   3,
-   "LATENT"
   ],
   [
    11,
@@ -7932,14 +8654,6 @@
    52,
    0,
    "MODEL"
-  ],
-  [
-   86,
-   49,
-   0,
-   52,
-   1,
-   "CONDITIONING"
   ],
   [
    87,
@@ -8540,6 +9254,222 @@
    49,
    12,
    "INT"
+  ],
+  [
+   164,
+   121,
+   0,
+   122,
+   0,
+   "BOOLEAN"
+  ],
+  [
+   165,
+   123,
+   0,
+   124,
+   0,
+   "IMAGE"
+  ],
+  [
+   166,
+   5,
+   0,
+   125,
+   0,
+   "CLIP"
+  ],
+  [
+   167,
+   6,
+   0,
+   125,
+   1,
+   "VAE"
+  ],
+  [
+   168,
+   3,
+   0,
+   125,
+   2,
+   "IMAGE"
+  ],
+  [
+   169,
+   123,
+   0,
+   125,
+   3,
+   "IMAGE"
+  ],
+  [
+   170,
+   121,
+   0,
+   126,
+   0,
+   "BOOLEAN"
+  ],
+  [
+   171,
+   121,
+   0,
+   127,
+   0,
+   "BOOLEAN"
+  ],
+  [
+   172,
+   7,
+   0,
+   126,
+   1,
+   "CONDITIONING"
+  ],
+  [
+   173,
+   125,
+   0,
+   126,
+   2,
+   "CONDITIONING"
+  ],
+  [
+   174,
+   7,
+   1,
+   127,
+   1,
+   "LATENT"
+  ],
+  [
+   175,
+   125,
+   1,
+   127,
+   2,
+   "LATENT"
+  ],
+  [
+   176,
+   126,
+   0,
+   9,
+   1,
+   "CONDITIONING"
+  ],
+  [
+   177,
+   126,
+   0,
+   8,
+   0,
+   "CONDITIONING"
+  ],
+  [
+   178,
+   127,
+   0,
+   9,
+   3,
+   "LATENT"
+  ],
+  [
+   179,
+   118,
+   0,
+   128,
+   0,
+   "CLIP"
+  ],
+  [
+   180,
+   119,
+   0,
+   128,
+   1,
+   "VAE"
+  ],
+  [
+   181,
+   46,
+   0,
+   128,
+   3,
+   "IMAGE"
+  ],
+  [
+   182,
+   120,
+   0,
+   128,
+   4,
+   "IMAGE"
+  ],
+  [
+   183,
+   41,
+   3,
+   128,
+   11,
+   "INT"
+  ],
+  [
+   184,
+   41,
+   4,
+   128,
+   12,
+   "INT"
+  ],
+  [
+   185,
+   41,
+   5,
+   128,
+   13,
+   "INT"
+  ],
+  [
+   186,
+   129,
+   0,
+   128,
+   5,
+   "IMAGE"
+  ],
+  [
+   187,
+   130,
+   0,
+   131,
+   0,
+   "BOOLEAN"
+  ],
+  [
+   188,
+   49,
+   0,
+   131,
+   1,
+   "CONDITIONING"
+  ],
+  [
+   189,
+   128,
+   0,
+   131,
+   2,
+   "CONDITIONING"
+  ],
+  [
+   190,
+   131,
+   0,
+   52,
+   1,
+   "CONDITIONING"
   ]
  ],
  "groups": [
@@ -8557,12 +9487,12 @@
   },
   {
    "id": 2,
-   "title": "02 THE NEW PERSON (H3-Image)",
+   "title": "02 THE NEW PERSON (H3-Image, from a prompt or a photo)",
    "bounding": [
     1575,
     0,
     4025,
-    1250
+    1855
    ],
    "color": "#5a3d6a",
    "flags": {}

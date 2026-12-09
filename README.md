@@ -125,6 +125,11 @@ An older man takes a young man's seat on a carriage ride through Paris. H3-Image
 renders him into the shot, and Replacement Composite keeps the woman beside him and the street as real film. A ref2va
 pass refines his face. It follows the [Replace a person](#replace-a-person) recipe.
 
+To put someone from a photo in his place instead, turn on **Use a photo of the new person** in group 02 and load the
+photo. H3-Image puts the man from the photo into the frame, clothes and all, in the shot's light, focus and grain,
+and the face pass takes the photo as a reference too. The photo prompts work for any clear photo of a man, so you only
+swap the photo. The example photo is a 1943 Kodachrome of a garage mechanic.
+
 It needs the MiniMax H3 models, the SAM 3 checkpoint, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3)
 pack, two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and
 [Photo Finish](https://github.com/bardisty/comfyui-photo-finish), and
@@ -133,6 +138,7 @@ workflow. The Viggle render takes 5 of its 12 minutes.
 
 - Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
 - Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
+- Photo, for the photo mode: [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg)
 
 ### 06 Change a sign in a moving shot
 
@@ -152,7 +158,9 @@ MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass. It needs the MiniMax 
 
 Examples 01, 02, 03 and 06 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy
 Films, 1959), and 04 and 05 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window)
-(Kenneth Richter for Linjebuss, 1950). Both are public-domain films from the Prelinger Archives.
+(Kenneth Richter for Linjebuss, 1950). Both are public-domain films from the Prelinger Archives. The photo in example
+05 is [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the
+Office of War Information, 1943), from the Library of Congress's public-domain FSA/OWI color photographs.
 
 ## Recipes
 

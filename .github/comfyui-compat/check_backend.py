@@ -1,0 +1,164 @@
+"""Check a running ComfyUI server for one node pack, without a browser.
+
+  1. the pack imported cleanly (server log)
+  2. every node the pack defines is registered (/object_info)
+  3. every node type the example workflows use exists, apart from frontend-only notes and nodes from other packs
+     that compat.json lists
+  4. the pack's web scripts are served
+  5. the smoke prompts in compat.json run and return their text reports
+
+usage: python check_backend.py --url http://127.0.0.1:8188 --pack-dir PATH --config compat.json [--log server.log]
+"""
+import argparse
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+FRONTEND_ONLY = {"Note", "MarkdownNote", "Reroute", "PrimitiveNode"}
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def get(url, timeout=60):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return r.status, r.read()
+
+
+def post(url, payload):
+    req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return {"http_error": e.code, "body": e.read().decode("utf8", "ignore")}
+
+
+def node_types(workflow):
+    """node types in a UI-format workflow, subgraphs included"""
+    nodes = list(workflow.get("nodes", []))
+    for sg in (workflow.get("definitions") or {}).get("subgraphs", []):
+        nodes += sg.get("nodes", [])
+    return {n.get("type") for n in nodes if n.get("type") and not UUID_RE.match(n["type"])}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", default="http://127.0.0.1:8188")
+    ap.add_argument("--pack-dir", required=True)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--log")
+    args = ap.parse_args()
+    url = args.url.rstrip("/")
+    pack = Path(args.pack_dir).resolve()
+    cfg_path = Path(args.config)
+    cfg = json.loads(cfg_path.read_text())
+    fails, warns = [], []
+
+    def fail(msg):
+        fails.append(msg)
+        print("FAIL:", msg, flush=True)
+
+    # 1. import
+    if args.log and Path(args.log).exists():
+        log = Path(args.log).read_text("utf8", "ignore")
+        for line in log.splitlines():
+            if "IMPORT FAILED" in line and pack.name in line:
+                fail(f"ComfyUI could not import the pack: {line.strip()}")
+        m = re.search(r"Traceback \(most recent call last\):(?:.|\n)*?" + re.escape(pack.name) + r"(?:.|\n)*?\n(\S[^\n]*Error[^\n]*)", log)
+        if m:
+            fail(f"a traceback in the server log mentions the pack: {m.group(1)}")
+
+    # 2. registration
+    _, body = get(url + "/object_info")
+    info = json.loads(body)
+    declared = set()
+    for py in pack.rglob("*.py"):
+        if "tests" in py.parts or ".github" in py.parts:
+            continue
+        declared |= set(re.findall(r"node_id\s*=\s*[\"']([\w.-]+)[\"']", py.read_text("utf8", "ignore")))
+    declared |= set(cfg.get("nodes", []))
+    missing = sorted(declared - set(info))
+    print(f"{len(declared)} nodes declared in the pack, {len(declared) - len(missing)} registered")
+    for t in missing:
+        fail(f"node {t} is defined in the pack but ComfyUI did not register it")
+    prefix = cfg.get("node_prefix")
+    if prefix and not any(k.startswith(prefix) for k in info):
+        fail(f"no registered node starts with {prefix}")
+
+    # 3. example workflows
+    external = set(cfg.get("external_nodes", []))
+    ext_prefixes = tuple(cfg.get("external_prefixes", []))
+    for wf in sorted((pack / cfg.get("examples_dir", "examples")).glob("*.json")):
+        try:
+            types = node_types(json.loads(wf.read_text()))
+        except Exception as e:  # noqa: BLE001
+            fail(f"{wf.name} is not readable JSON: {e}")
+            continue
+        gone = sorted(t for t in types if t not in info and t not in FRONTEND_ONLY)
+        for t in gone:
+            if t in external or (ext_prefixes and t.startswith(ext_prefixes)):
+                warns.append(f"{wf.name}: {t} comes from another pack, not checked")
+            else:
+                fail(f"{wf.name} uses node {t}, which this ComfyUI does not have (renamed or removed?)")
+
+    # 4. web scripts
+    _, body = get(url + "/extensions")
+    served = json.loads(body)
+    web = cfg.get("web_dir")
+    if web:
+        local = sorted(p.relative_to(pack / web).as_posix() for p in (pack / web).rglob("*.js"))
+        for rel in local:
+            hits = [s for s in served if s.endswith("/" + rel) and pack.name in s]
+            if not hits:
+                fail(f"ComfyUI does not list the pack's script {web}/{rel} under /extensions")
+                continue
+            status, _ = get(url + hits[0])
+            if status != 200:
+                fail(f"{hits[0]} answered {status}")
+        print(f"{len(local)} web script(s) served")
+
+    # 5. smoke prompts
+    for item in cfg.get("smoke_prompts", []):
+        path = cfg_path.parent / item["file"]
+        prompt = json.loads(path.read_text())
+        client = str(uuid.uuid4())
+        res = post(url + "/prompt", {"prompt": prompt, "client_id": client})
+        if "prompt_id" not in res or res.get("node_errors"):
+            fail(f"{path.name} was refused: {json.dumps(res)[:600]}")
+            continue
+        pid, deadline, entry = res["prompt_id"], time.time() + item.get("timeout", 300), None
+        while time.time() < deadline:
+            _, body = get(f"{url}/history/{pid}")
+            entry = json.loads(body).get(pid)
+            if entry and entry.get("status"):  # history gets the entry once the run has ended
+                break
+            time.sleep(1)
+        else:
+            fail(f"{path.name} did not finish within {item.get('timeout', 300)} s")
+            continue
+        status = entry["status"]
+        if status.get("status_str") != "success":
+            err = next((m[1] for m in status.get("messages", []) if m[0] == "execution_error"), {})
+            fail(f"{path.name} failed in {err.get('node_type')}: {err.get('exception_message', '').strip()}")
+            continue
+        outputs = entry.get("outputs", {})
+        for nid in item.get("expect_text", []):
+            text = outputs.get(str(nid), {}).get("text")
+            if not text or not any(str(t).strip() for t in text):
+                fail(f"{path.name}: node {nid} ({prompt[str(nid)]['class_type']}) returned no report text")
+        print(f"{path.name} ran")
+
+    for w in warns:
+        print("note:", w)
+    if fails:
+        print(f"{len(fails)} problem(s)")
+        sys.exit(1)
+    print("Backend checks passed.")
+
+
+if __name__ == "__main__":
+    main()

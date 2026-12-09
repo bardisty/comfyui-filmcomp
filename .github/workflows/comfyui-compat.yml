@@ -1,0 +1,198 @@
+name: ComfyUI compatibility
+
+# Tests this node pack against the newest ComfyUI and frontend.
+# Once a day a quick job looks up the current versions; the full test runs only when a version (or this pack's code)
+# changed since the last passing run. Run it by hand from the Actions tab to test now or to pin versions.
+
+on:
+  schedule:
+    - cron: "17 13 * * *" # every day, 5:17 AM Pacific
+  workflow_dispatch:
+    inputs:
+      comfyui:
+        description: "ComfyUI: latest (newest release), master, or a tag like v0.48.0"
+        default: latest
+      frontend:
+        description: "Frontend: both (pinned and newest), pinned, latest, or a version like 1.61.17"
+        default: both
+      force:
+        description: "Run even if these versions already passed"
+        type: boolean
+        default: true
+  push:
+    paths:
+      - ".github/comfyui-compat/**"
+      - ".github/workflows/comfyui-compat.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # also on a Windows runner of your own, through Git Bash
+
+concurrency:
+  group: comfyui-compat
+  cancel-in-progress: false
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+      summary: ${{ steps.resolve.outputs.summary }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/comfyui-compat
+      - id: resolve
+        run: python .github/comfyui-compat/resolve_versions.py --comfyui "${{ inputs.comfyui || 'latest' }}" --frontend "${{ inputs.frontend || 'both' }}"
+
+  test:
+    needs: versions
+    name: ${{ matrix.lane }} (ComfyUI ${{ matrix.comfyui_label }}, frontend ${{ matrix.frontend }})
+    runs-on: ${{ vars.COMFYUI_COMPAT_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    env:
+      # nothing in these tests may call a paid API
+      ANTHROPIC_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pack
+
+      - name: Name this combination of versions and code
+        env:
+          CODE: ${{ hashFiles('pack/**/*.py', 'pack/**/*.js', 'pack/**/requirements*.txt', 'pack/.github/comfyui-compat/**') }}
+        run: echo "PASS_KEY=compat-pass-${{ matrix.lane }}-${{ matrix.comfyui_label }}-${{ matrix.frontend }}-$CODE" >> "$GITHUB_ENV"
+
+      # skip when these exact versions and this exact code already passed
+      - id: seen
+        if: github.event_name == 'schedule' || inputs.force == false
+        uses: actions/cache/restore@v4
+        with:
+          path: .compat-pass
+          key: ${{ env.PASS_KEY }}
+          lookup-only: true
+
+      - name: Already tested
+        if: steps.seen.outputs.cache-hit == 'true'
+        run: echo "ComfyUI ${{ matrix.comfyui_label }} with frontend ${{ matrix.frontend }} already passed with this code; nothing to do."
+
+      - uses: actions/setup-python@v5
+        if: steps.seen.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pack/**/requirements*.txt
+
+      - name: Install ComfyUI ${{ matrix.comfyui_label }} (CPU) and frontend ${{ matrix.frontend }}
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: |
+          if [ "${{ matrix.comfyui }}" = "master" ]; then
+            git clone --depth 1 https://github.com/comfyanonymous/ComfyUI
+          else
+            git clone --depth 1 --branch "${{ matrix.comfyui }}" https://github.com/comfyanonymous/ComfyUI
+          fi
+          python -m pip install --upgrade pip
+          # the CPU build of torch is a fraction of the default CUDA download
+          python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r ComfyUI/requirements.txt
+          python -m pip install "comfyui-frontend-package==${{ matrix.frontend }}" playwright
+          if [ -f pack/requirements.txt ]; then python -m pip install -r pack/requirements.txt; fi
+          ln -s "$GITHUB_WORKSPACE/pack" "ComfyUI/custom_nodes/${{ github.event.repository.name }}"
+
+      - name: Copy the example media into ComfyUI's input folder
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: |
+          python - <<'EOF'
+          import json, shutil
+          from pathlib import Path
+          cfg = json.loads(Path("pack/.github/comfyui-compat/compat.json").read_text())
+          for m in cfg.get("media", []):
+              src, dst = Path("pack") / m["from"], Path("ComfyUI/input") / m.get("to", "")
+              if src.is_dir():
+                  shutil.copytree(src, dst, dirs_exist_ok=True)
+          EOF
+
+      - name: Start ComfyUI
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: |
+          cd ComfyUI
+          nohup python main.py --cpu --listen 127.0.0.1 --port 8188 > ../server.log 2>&1 &
+          for i in $(seq 1 120); do
+            if curl -sf http://127.0.0.1:8188/object_info > /dev/null; then echo "ComfyUI is up"; exit 0; fi
+            sleep 2
+          done
+          cat ../server.log
+          exit 1
+
+      - name: Frontend API names the pack's scripts use
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: python pack/.github/comfyui-compat/check_js_api.py --pack-dir pack
+
+      - name: Nodes register, examples' nodes exist, smoke prompts run
+        if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
+        run: >
+          python pack/.github/comfyui-compat/check_backend.py --pack-dir pack
+          --config pack/.github/comfyui-compat/compat.json --log server.log
+
+      - name: Cache the browser
+        if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pack/.github/comfyui-compat/*.py') }}
+
+      - name: Scripts work in the browser (classic canvas and Nodes 2.0)
+        if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
+        run: |
+          python -m playwright install --with-deps chromium
+          python pack/.github/comfyui-compat/check_frontend.py --pack-dir pack \
+            --config pack/.github/comfyui-compat/compat.json --shots shots
+
+      - name: Keep the server log and screenshots
+        if: failure() && steps.seen.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-${{ matrix.lane }}
+          path: |
+            server.log
+            shots/
+          if-no-files-found: ignore
+
+      - name: Remember that these versions passed
+        if: success() && steps.seen.outputs.cache-hit != 'true'
+        run: mkdir -p .compat-pass && echo "${{ env.PASS_KEY }}" > .compat-pass/key
+      - if: success() && steps.seen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .compat-pass
+          key: ${{ env.PASS_KEY }}
+
+  # one open issue while it fails, closed again once it passes; GitHub emails you about both
+  report:
+    needs: [versions, test]
+    if: always() && needs.versions.result == 'success' && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.test.result }}
+          SUMMARY: ${{ needs.versions.outputs.summary }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="ComfyUI compatibility check is failing"
+          OPEN=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = "failure" ]; then
+            BODY=$(printf 'The compatibility check failed for: %s\n\nRun with the details and logs: %s' "$SUMMARY" "$RUN_URL")
+            if [ -n "$OPEN" ]; then gh issue comment "$OPEN" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
+          elif [ "$RESULT" = "success" ] && [ -n "$OPEN" ]; then
+            gh issue close "$OPEN" --comment "Passing again: $SUMMARY ($RUN_URL)"
+          fi

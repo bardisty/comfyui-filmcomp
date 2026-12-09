@@ -1,0 +1,21 @@
+{
+  "node_prefix": "FilmComp",
+  "web_dir": "web",
+  "examples_dir": "examples",
+  "external_nodes": ["SetNode", "GetNode", "ViggleTextCondLoader", "ViggleAnimateConditioningWindowed"],
+  "external_prefixes": ["MiniMaxH3Pro", "PhotoFinish"],
+  "media": [{"from": "examples/media", "to": ""}],
+  "smoke_prompts": [
+    {"file": "smoke_film_finish.json", "expect_text": [4, 5, 6], "timeout": 300}
+  ],
+  "frontend": {
+    "extensions": ["FilmComp.Reports", "FilmComp.GrainMatchDetect"],
+    "report_widget": {"prefix": "FilmComp", "widget": "report"},
+    "on_executed": [
+      {"node": "FilmCompGrainMatch", "message": {"filmcomp_detected": [{"strength": 0.42}]}, "expect_widget_values": {"strength": 0.42}}
+    ],
+    "widgets_on_create": {},
+    "run_smoke_prompts": true,
+    "run_examples": []
+  }
+}

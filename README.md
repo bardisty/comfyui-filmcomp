@@ -23,8 +23,10 @@ The nodes' own reports on the public-domain examples below show what that means 
 
 Search for FilmComp in ComfyUI-Manager and install it, then restart ComfyUI. To install it by hand, clone this repo
 into `ComfyUI/custom_nodes/` and run `pip install -r requirements.txt` with ComfyUI's Python. FilmComp also needs
-`ffmpeg` on PATH for Write Video, and a SAM 3 checkpoint (such as `sam3.1_multiplex_fp16.safetensors`) for the mattes.
-The SAM 3 nodes are part of core ComfyUI.
+`ffmpeg` on PATH for Write Video, and a SAM 3 checkpoint for the mattes, such as
+[`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors)
+(1.7 GB) in `ComfyUI/models/checkpoints/`. The SAM 3 nodes are part of core ComfyUI, and the example workflows offer
+to download the checkpoint if it's missing.
 
 The Comfy Registry's automatic scan may flag a version of FilmComp, as it flags many packs. ComfyUI-Manager still
 installs a flagged version when ComfyUI listens only on localhost, which is the default. If your ComfyUI listens on a

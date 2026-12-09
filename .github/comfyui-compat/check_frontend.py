@@ -177,11 +177,21 @@ class Run:
     def queue_current(self, page, mode, label, timeout):
         res = page.evaluate(
             """async () => {
-              try {
-                const p = await window.app.graphToPrompt();
-                const r = await window.comfyAPI.api.api.queuePrompt(0, p);
-                return { id: r?.prompt_id ?? null, errors: r?.node_errors ?? null };
-              } catch (e) { return { id: null, errors: String(e?.message || e) + " " + JSON.stringify(e?.response ?? "") }; }
+              // Queue the way the Run button does, so the frontend ties the job to the open workflow
+              // (it ignores results for jobs it can't tie to the open workflow). The api call is
+              // wrapped only to read the job id from the server's answer.
+              const api = window.comfyAPI.api.api;
+              const original = api.queuePrompt;
+              let answer = null, thrown = null;
+              api.queuePrompt = async function (...args) {
+                try { answer = await original.apply(this, args); return answer; }
+                catch (e) { thrown = e; throw e; }
+              };
+              try { await window.app.queuePrompt(0, 1); }
+              catch (e) { thrown = thrown || e; }
+              finally { api.queuePrompt = original; }
+              if (thrown) return { id: null, errors: String(thrown?.message || thrown) + " " + JSON.stringify(thrown?.response ?? "") };
+              return { id: answer?.prompt_id ?? null, errors: answer?.node_errors ?? (answer ? null : "the frontend did not queue the graph") };
             }""")
         if not res.get("id") or (res.get("errors") and res["errors"] != {}):
             self.fail(mode, f"{label} was refused: {json.dumps(res['errors'])[:600]}")

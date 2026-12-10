@@ -5549,10 +5549,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "**H3-Image** repaints one frame of the shot with the new person in his place. With **Use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead, with his face, hair and clothes from the photo: H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the preview before running the rest."
+    "**H3-Image** repaints one frame of the shot with the new person in the original man's place. With **Use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead. He keeps his face, hair and clothes from the photo, and H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the preview before running the rest."
    ],
    "widgets_values_named": {
-    "text": "**H3-Image** repaints one frame of the shot with the new person in his place. With **Use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead, with his face, hair and clothes from the photo: H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the preview before running the rest."
+    "text": "**H3-Image** repaints one frame of the shot with the new person in the original man's place. With **Use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead. He keeps his face, hair and clothes from the photo, and H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the preview before running the rest."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -5605,10 +5605,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "SAM 3 tracks the man being replaced and the woman in the shot, and every man in the render. The man being replaced is tracked as one object: men in dark suits also walk behind the carriage, and one who touched his outline would be replaced too. **Pick Tracked Person** keeps only the one in the render who sits where the original man sat. The woman becomes the exclude mask: she stays real film everywhere."
+    "SAM 3 tracks the man being replaced and the woman in the shot, and every man in the render. The man being replaced is tracked as one object, because men in dark suits also walk behind the carriage, and one who touched his outline would be replaced too. **Pick Tracked Person** keeps only the one in the render who sits where the original man sat. The woman becomes the exclude mask, so she stays real film everywhere."
    ],
    "widgets_values_named": {
-    "text": "SAM 3 tracks the man being replaced and the woman in the shot, and every man in the render. The man being replaced is tracked as one object: men in dark suits also walk behind the carriage, and one who touched his outline would be replaced too. **Pick Tracked Person** keeps only the one in the render who sits where the original man sat. The woman becomes the exclude mask: she stays real film everywhere."
+    "text": "SAM 3 tracks the man being replaced and the woman in the shot, and every man in the render. The man being replaced is tracked as one object, because men in dark suits also walk behind the carriage, and one who touched his outline would be replaced too. **Pick Tracked Person** keeps only the one in the render who sits where the original man sat. The woman becomes the exclude mask, so she stays real film everywhere."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -5661,10 +5661,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "A face this small comes out of Viggle soft. **Person Crop** cuts his head out at H3's canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
+    "A face this small comes out of Viggle soft. **Person Crop** cuts out his head and scales it to an H3 canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
    ],
    "widgets_values_named": {
-    "text": "A face this small comes out of Viggle soft. **Person Crop** cuts his head out at H3's canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
+    "text": "A face this small comes out of Viggle soft. **Person Crop** cuts out his head and scales it to an H3 canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the refined face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
    },
    "color": "#432",
    "bgcolor": "#653"

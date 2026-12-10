@@ -4016,10 +4016,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "**Crop a Fixed Box** cuts the sign out of the stabilized canvas twice: at preview size and at twice that for the hi-res pass. **H3-Image** edits one frame of the crop into the new sign. Check its spelling in the preview: H3-Image redraws all the lettering, so ask for as few changes as you can, and try another seed if a word comes out wrong."
+    "**Crop a Fixed Box** cuts the sign out of the stabilized canvas twice: at preview size and at twice that for the hi-res pass. **H3-Image** edits one frame of the crop into the new sign. Check its spelling in the preview. H3-Image redraws all the lettering, so ask for as few changes as you can, and try another seed if a word comes out wrong."
    ],
    "widgets_values_named": {
-    "text": "**Crop a Fixed Box** cuts the sign out of the stabilized canvas twice: at preview size and at twice that for the hi-res pass. **H3-Image** edits one frame of the crop into the new sign. Check its spelling in the preview: H3-Image redraws all the lettering, so ask for as few changes as you can, and try another seed if a word comes out wrong."
+    "text": "**Crop a Fixed Box** cuts the sign out of the stabilized canvas twice: at preview size and at twice that for the hi-res pass. **H3-Image** edits one frame of the crop into the new sign. Check its spelling in the preview. H3-Image redraws all the lettering, so ask for as few changes as you can, and try another seed if a word comes out wrong."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -4044,10 +4044,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength: the sign is redrawn and everything else in the crop is kept. This pass is small and fast, so hunt for a good seed here."
+    "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength, so the sign is redrawn and everything else in the crop is kept. This pass is small and fast, so hunt for a good seed here."
    ],
    "widgets_values_named": {
-    "text": "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength: the sign is redrawn and everything else in the crop is kept. This pass is small and fast, so hunt for a good seed here."
+    "text": "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength, so the sign is redrawn and everything else in the crop is kept. This pass is small and fast, so hunt for a good seed here."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -4100,10 +4100,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it, so the sky around it stays film. **Restore Camera Move** puts the drift back.\n\nThere is no Film Grain Match here: the hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
+    "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it, so the sky around it stays film. **Restore Camera Move** puts the drift back.\n\nThere is no Film Grain Match here. The hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
    ],
    "widgets_values_named": {
-    "text": "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it, so the sky around it stays film. **Restore Camera Move** puts the drift back.\n\nThere is no Film Grain Match here: the hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
+    "text": "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it, so the sky around it stays film. **Restore Camera Move** puts the drift back.\n\nThere is no Film Grain Match here. The hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
    },
    "color": "#432",
    "bgcolor": "#653"

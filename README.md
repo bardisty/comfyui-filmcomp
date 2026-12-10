@@ -257,6 +257,8 @@ can't handle. Track Camera, Match Film Look, Match Motion Blur, Film Grain Match
 - **Detail Strength Mask** builds a strength map for a refine pass, such as the head at full strength with the mouth
   lighter, or only the band across the eyes.
   Example: [05](#05-replace-a-person).
+- **Mask Present** checks whether a mask covers anything large enough to refine in at least `min_frames` frames, so an
+  If/Else Switch can skip a person or head pass quietly when the shot has nobody.
 
 **Composite** (`FilmComp/Composite`)
 - **Replacement Composite** puts a re-rendered person or frame onto the footage. It matches color, tone, sharpness and

@@ -1893,10 +1893,10 @@
    "title": "Note",
    "properties": {},
    "widgets_values": [
-    "A median has no grain that moves from frame to frame, so the cleaned road would look frozen. **Film Grain Match** with no region gives the whole frame the shot’s own moving grain back; auto_detect measures it on the first run."
+    "A median has no grain that moves from frame to frame, so the cleaned road would look frozen. **Film Grain Match** with no region gives the whole frame the shot's own moving grain back; auto_detect measures it on the first run."
    ],
    "widgets_values_named": {
-    "text": "A median has no grain that moves from frame to frame, so the cleaned road would look frozen. **Film Grain Match** with no region gives the whole frame the shot’s own moving grain back; auto_detect measures it on the first run."
+    "text": "A median has no grain that moves from frame to frame, so the cleaned road would look frozen. **Film Grain Match** with no region gives the whole frame the shot's own moving grain back; auto_detect measures it on the first run."
    },
    "color": "#432",
    "bgcolor": "#653"

@@ -1,4 +1,6 @@
-"""Mattes: pick the tracked person, strength masks for region refines."""
+"""Mattes: pick the tracked person, check whether a mask is present, strength masks for region refines."""
+import math
+
 import torch
 import torch.nn.functional as F
 
@@ -153,4 +155,96 @@ class DetailStrengthMask(io.ComfyNode):
         return io.NodeOutput(out)
 
 
-NODES = [PickTrackedPerson, DetailStrengthMask]
+def _mask_present(mask, min_size=0.04, min_frames=1, threshold=0.5):
+    """Whether a [N, H, W] (or [H, W]) mask covers at least min_size of the frame's short side in at least min_frames
+    frames. Returns (found, count, info)."""
+    if mask.ndim == 2:
+        mask = mask[None]
+    n, H, W = mask.shape
+    if n == 0 or H == 0 or W == 0:
+        return False, 0, "not found: mask is empty"
+    short = min(H, W)
+    min_px = min_size * short
+    min_area = 0.25 * min_px * min_px
+    present_any = 0
+    matched = []
+    largest = (0, 0)
+    largest_area = 0
+    largest_rank = (-1.0, -1)
+    for s in range(0, n, BATCH):
+        fg = mask[s:min(n, s + BATCH)] > threshold
+        areas = fg.flatten(1).sum(dim=1)
+        for idx in torch.nonzero(areas > 0, as_tuple=False).flatten().tolist():
+            present_any += 1
+            area = int(areas[idx])
+            frame = fg[idx]
+            ys = torch.nonzero(frame.any(dim=1), as_tuple=False)
+            xs = torch.nonzero(frame.any(dim=0), as_tuple=False)
+            bh = int(ys[-1] - ys[0]) + 1
+            bw = int(xs[-1] - xs[0]) + 1
+            rank = (float(min(bw, bh)) if area >= min_area else math.sqrt(area), area)
+            if rank > largest_rank:
+                largest_rank = rank
+                largest, largest_area = (bw, bh), area
+            if min_px <= 0 or (min(bw, bh) >= min_px and area >= min_area):
+                matched.append((bw, bh))
+    count = len(matched)
+    found = count >= min_frames
+    unit = "frame" if n == 1 else "frames"
+    if found:
+        ws = sorted(b[0] for b in matched)
+        hs = sorted(b[1] for b in matched)
+        mw, mh = ws[count // 2], hs[count // 2]
+        pct = 100.0 * min(mw, mh) / short
+        info = "found in %d/%d %s (median %dx%d px, %.0f%% of short side)" % (count, n, unit, mw, mh, pct)
+    elif present_any == 0:
+        info = "not found: mask is empty" if n == 1 else "not found: mask is empty in all %d frames" % n
+    elif count == 0:
+        if min(largest) < min_px:
+            info = "not found: mask in %d/%d %s, largest %dx%d px (below %.0f px min_size)" % (
+                present_any, n, unit, largest[0], largest[1], min_px)
+        else:
+            info = "not found: mask in %d/%d %s, too sparse (%d px area, need %.0f)" % (
+                present_any, n, unit, largest_area, min_area)
+    else:
+        info = "not found: met min_size in %d/%d %s (need %d)" % (count, n, unit, min_frames)
+    return found, count, info
+
+
+class MaskPresent(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="FilmCompMaskPresent",
+            display_name="FilmComp: Mask Present",
+            search_aliases=["filmcomp", "has mask", "mask empty", "mask check", "person check", "matte", "switch"],
+            category=CATEGORY,
+            **REPORTING,
+            description="Checks whether a mask (from SAM 3, say) covers anything big enough to work on. Wire found to an "
+                        "If/Else Switch so a person or head pass skips quietly when the shot has nobody (or only a "
+                        "speck) instead of failing Person Crop.",
+            inputs=[
+                io.Mask.Input("mask", tooltip="Single mask or per-frame masks, e.g. from SAM3 Track to Mask."),
+                io.Float.Input("min_size", default=0.04, min=0.0, max=1.0, step=0.01,
+                               tooltip="Minimum box short side as a fraction of the frame's short side (0.04 is about "
+                                       "46 px at 1152p, or 92 px at 4K). Masks smaller than this count as absent, "
+                                       "skipping specks and distant figures too small to refine. 0 accepts any "
+                                       "non-empty mask."),
+                io.Int.Input("min_frames", default=1, min=1, max=10000,
+                             tooltip="At least this many frames must have a mask meeting min_size."),
+                io.Float.Input("threshold", default=0.5, min=0.01, max=1.0, step=0.01, advanced=True,
+                               tooltip="Mask value that counts as foreground (matches Person Crop's 0.5)."),
+            ],
+            outputs=[
+                io.Boolean.Output(display_name="found", tooltip="True when at least min_frames frames meet min_size."),
+                io.Int.Output(display_name="frames", tooltip="Number of frames where the mask met min_size."),
+            ],
+        )
+
+    @classmethod
+    def execute(cls, mask, min_size=0.04, min_frames=1, threshold=0.5) -> io.NodeOutput:
+        found, count, info = _mask_present(mask, min_size=min_size, min_frames=min_frames, threshold=threshold)
+        return io.NodeOutput(found, count, ui=ui.PreviewText(info))
+
+
+NODES = [PickTrackedPerson, DetailStrengthMask, MaskPresent]

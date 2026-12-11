@@ -182,11 +182,13 @@ See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Vi
 2. Run **Match Film Look**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected.
 3. Export with **Write Video**.
 
+If the shot doesn't cut into any film (a fully generated piece meant to look shot on film), there's no reference to match. In step 2, run **Match Motion Blur** and then **Film Grain** instead, choosing a stock and gauge.
+
 See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-finish-a-generated-shot).
 
 ## Nodes
 
-Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, and **Topaz Video Upscale** also expose a `report` string output.
+Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
 
 ### Camera (`FilmComp/Camera`)
 
@@ -223,6 +225,7 @@ Nodes that measure the footage print a live report directly on the node after ea
 - **Match Film Look** (`FilmComp/Grade`) maps a generated shot's black point and highlight ceiling to a reference shot from the film with a smooth roll-off, then blurs until its fine-to-coarse detail ratio matches. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot))*
 - **Match Motion Blur** (`FilmComp/Motion`) smears fast movement along its optical flow to mimic a film shutter while leaving still areas sharp. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
 - **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
+- **Film Grain** (`FilmComp/Grain`) adds film grain to a shot that has no film to match. Pick a `stock` and a `gauge`: grain is made fresh every frame on the GPU, sized for the gauge and the frame size, partly colored, and strongest in the mid-tones, without lifting blacks or dulling whites. The `16 mm color, 1950s (measured)` stock is fitted to the scanned film in the examples. On the H3 render from Example 03, with no film connected, it gave 97-124% of the original film's moving grain across darks, mid-tones, and highlights. Its report shows the grain it added in **Film Grain Match**'s units.
 
 ### Output and upscaling
 
@@ -248,6 +251,9 @@ Nodes that measure the footage print a live report directly on the node after ea
 - Always add grain last. Running **Match Motion Blur** after grain smears the grain out.
 - **Match Motion Blur** defaults to a `0.2` shutter instead of a textbook 180-degree shutter (`0.5`). Optical flow tends to overestimate motion when hands cross a face, and in testing `0.5` softened faces too much while `0.2` matched the plate.
 - **Film Grain Match**'s `auto_detect` writes its measured values into the node and turns itself off. Start from those numbers, then tune by eye on the encoded video.
+- **Film Grain** works in film units, so the same stock and gauge look the same at 1080p and 4K, and a smaller gauge gives bigger, stronger grain (8 mm is very grainy, 65 mm barely). `size` and `strength` adjust from there.
+- Only the `16 mm color, 1950s (measured)` stock is measured. The other stocks are starting points based on how those films behave, so tune them by eye. Black-and-white stocks add colorless grain but don't desaturate the picture.
+- Judge **Film Grain** on the encoded master. Its report shows how much of the grain is finer than 0.8 px: ProRes 422 HQ and `libx264` at `crf 10` keep that fine grain, but `crf 18` or NVENC keep only about a fifth of it. Little color grain survives delivery encodes.
 - **Film Grain Match** measures grain by brightness in a ring around the region. If your region is much darker or brighter than its immediate surroundings (such as a dark sign against a bright sky), widen `measure_ring` until the report has enough matching tones to compare.
 
 ## Video I/O

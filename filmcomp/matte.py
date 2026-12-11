@@ -102,6 +102,78 @@ class PickTrackedPerson(io.ComfyNode):
         return io.NodeOutput(out, others, ui=ui.PreviewText(info))
 
 
+def _temporal_median_binary(mask, window):
+    """Odd-window temporal median of a [N, H, W] binary (0/1) mask, edge-padded. Removes isolated dropouts or spikes
+    up to (window - 1) // 2 frames long without lagging smooth motion."""
+    n = mask.shape[0]
+    if window <= 1 or n < 3:
+        return mask
+    k = min(window | 1, n if n % 2 == 1 else n - 1)
+    if k < 3:
+        return mask
+    r = k // 2
+    thresh = (k + 1) // 2
+    b = (mask > 0.5).to(torch.int16)
+    out = torch.empty_like(mask)
+    acc = b[0] * (r + 1)
+    for j in range(1, r + 1):
+        acc = acc + b[min(n - 1, j)]
+    out[0] = (acc >= thresh).to(mask.dtype)
+    for t in range(1, n):
+        acc = acc - b[max(0, t - 1 - r)] + b[min(n - 1, t + r)]
+        out[t] = (acc >= thresh).to(mask.dtype)
+    return out
+
+
+def _temporal_gaussian(mask, sigma):
+    """1D Gaussian smoothing along frame dim 0 of [N, H, W], edge-padded."""
+    n = mask.shape[0]
+    if sigma <= 0 or n < 2:
+        return mask
+    r = max(1, int(math.ceil(sigma * 3)))
+    t = torch.arange(-r, r + 1, dtype=torch.float32)
+    w = torch.exp(-(t * t) / (2 * sigma * sigma))
+    w = (w / w.sum()).tolist()
+    out = torch.zeros_like(mask)
+    for off, wi in zip(range(-r, r + 1), w):
+        for f in range(n):
+            out[f].add_(mask[min(max(f + off, 0), n - 1)], alpha=wi)
+    return out.clamp(0, 1)
+
+
+def _detail_strength_mask(head, head_strength, mouth_strength, grow, mouth_grow, mouth=None, region="head",
+                          temporal_smooth=0, dev="cpu"):
+    """Build per-frame refine/blend strength mask from head (and optional mouth) masks. Pure tensor helper."""
+    n, h, w = head.shape
+    mouth = _frames(mouth, n, "Detail Strength Mask", "mouth")
+    head_bin = (head > 0.5).float()
+    if temporal_smooth > 1 and n >= 3:
+        head_bin = _temporal_median_binary(head_bin, temporal_smooth)
+    mouth_bin = None
+    if mouth is not None:
+        mouth_bin = (_mask_resize(mouth.float(), h, w) > 0.5).float()
+        if temporal_smooth > 1 and n >= 3:
+            mouth_bin = _temporal_median_binary(mouth_bin, temporal_smooth)
+    short = min(h, w)
+    out = torch.empty((n, h, w))
+    for s in range(0, n, BATCH):
+        e = min(n, s + BATCH)
+        hb = head_bin[s:e].to(dev)
+        hm = (_dilate(hb, int(round(grow * short))) > 0).float() * head_strength
+        if region == "eyes band":
+            hm = hm * _eyes_band(hb)
+            out[s:e] = _blur(hm[:, None], 0.02 * short)[:, 0].clamp(0, 1).cpu()
+            continue
+        if mouth_bin is not None:
+            mm = _mouth_in_head(mouth_bin[s:e].to(dev), hb)
+            mm = (_dilate(mm, int(round(mouth_grow * short))) > 0).float()
+            hm = torch.where(mm > 0, torch.minimum(hm, torch.full_like(hm, mouth_strength)), hm)
+        out[s:e] = hm.cpu()
+    if temporal_smooth > 1 and n >= 3:
+        out = _temporal_gaussian(out, temporal_smooth / 5.0)
+    return out
+
+
 class DetailStrengthMask(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -114,7 +186,7 @@ class DetailStrengthMask(io.ComfyNode):
                         "strength, the mouth at a lower strength (so it stays in sync with the original performance "
                         "while the face is rebuilt around it), everything else untouched.",
             inputs=[
-                io.Mask.Input("head", tooltip="Head mask at the crop's size (SAM3 'head' on the crop)."),
+                io.Mask.Input("head", tooltip="Head or face mask at the crop's size (SAM3 'head' or 'face' on the crop)."),
                 io.Mask.Input("mouth", optional=True, tooltip="Mouth mask at the crop's size (SAM3 'mouth' on the crop)."),
                 io.Float.Input("head_strength", default=1.0, min=0.0, max=1.0, step=0.05,
                                tooltip="Strength over the head (1 = fully regenerated)."),
@@ -128,30 +200,20 @@ class DetailStrengthMask(io.ComfyNode):
                                tooltip="eyes band: refine only a horizontal band of the head across the eyes and "
                                        "glasses (below the brows to below the frames), at head_strength; the rest stays "
                                        "as rendered. For fixing glasses or eyes without touching the mouth and brows."),
+                io.Int.Input("temporal_smooth", default=0, min=0, max=15, optional=True,
+                             tooltip="Frame window for temporal smoothing (0 = off, 5 = 5-frame median + soft temporal "
+                                     "feather). Removes isolated single- or two-frame SAM 3 dropouts (ears on profile "
+                                     "turns, passing snow or hands) and softens mask entry/exit."),
             ],
             outputs=[io.Mask.Output(display_name="strength", tooltip="Per-pixel refine strength (0 keeps, 1 regenerates).")],
         )
 
     @classmethod
-    def execute(cls, head, head_strength, mouth_strength, grow, mouth_grow, mouth=None, region="head") -> io.NodeOutput:
+    def execute(cls, head, head_strength, mouth_strength, grow, mouth_grow, mouth=None, region="head",
+                temporal_smooth=0) -> io.NodeOutput:
         dev = comfy.model_management.get_torch_device()
-        n, h, w = head.shape
-        mouth = _frames(mouth, n, "Detail Strength Mask", "mouth")
-        short = min(h, w)
-        out = torch.empty((n, h, w))
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
-            hm = (_dilate((head[s:e].to(dev) > 0.5).float(), int(round(grow * short))) > 0).float() * head_strength
-            if region == "eyes band":
-                hm = hm * _eyes_band((head[s:e].to(dev) > 0.5).float())
-                out[s:e] = _blur(hm[:, None], 0.02 * short)[:, 0].clamp(0, 1).cpu()
-                continue
-            if mouth is not None:
-                mm = (_mask_resize(mouth[s:e].float(), h, w).to(dev) > 0.5).float()
-                mm = _mouth_in_head(mm, (head[s:e].to(dev) > 0.5).float())
-                mm = (_dilate(mm, int(round(mouth_grow * short))) > 0).float()
-                hm = torch.where(mm > 0, torch.minimum(hm, torch.full_like(hm, mouth_strength)), hm)
-            out[s:e] = hm.cpu()
+        out = _detail_strength_mask(head, head_strength, mouth_strength, grow, mouth_grow, mouth=mouth,
+                                    region=region, temporal_smooth=temporal_smooth, dev=dev)
         return io.NodeOutput(out)
 
 

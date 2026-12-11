@@ -206,7 +206,7 @@ See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-
 
 Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
 
-Each group below has a collapsed picture of its nodes as they look in ComfyUI. The reports in them come from runs of Examples [01](#01-remove-traffic-from-a-film-shot), [03](#03-finish-a-generated-shot), and [07](#07-add-film-grain-to-a-generated-shot).
+Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports in them come from runs of Examples [01](#01-remove-traffic-from-a-film-shot), [03](#03-finish-a-generated-shot), and [07](#07-add-film-grain-to-a-generated-shot).
 
 ### Camera (`FilmComp/Camera`)
 
@@ -217,7 +217,7 @@ Each group below has a collapsed picture of its nodes as they look in ComfyUI. T
 ![A stabilized shot: the picture holds still while the film frame's outline moves around the padded canvas](docs/images/stabilize.webp)
 
 <details>
-<summary>The nodes in ComfyUI</summary>
+<summary>Screenshot</summary>
 
 <img src="docs/images/nodes_camera.webp" width="878" alt="Track Camera, Stabilize, and Restore Camera Move in ComfyUI, with Track Camera's and Stabilize's reports from Example 01">
 
@@ -231,7 +231,7 @@ Each group below has a collapsed picture of its nodes as they look in ComfyUI. T
 ![Clean Static Area on Example 01: SAM 3 masks the cars, then the median over unobstructed frames clears the road](docs/images/clean_plate.webp)
 
 <details>
-<summary>The nodes in ComfyUI</summary>
+<summary>Screenshot</summary>
 
 <img src="docs/images/nodes_plate.webp" width="692" alt="Temporal Clean Plate and Clean Static Area in ComfyUI, with Clean Static Area's report from Example 01">
 
@@ -246,7 +246,7 @@ Each group below has a collapsed picture of its nodes as they look in ComfyUI. T
 - **Paste Crop** scales a processed crop back into its box, drops padding frames, and maps an optional crop-space mask back into frame space for blending. *(Examples [05](#05-replace-a-person), [06](#06-change-a-sign-in-a-moving-shot))*
 
 <details>
-<summary>The nodes in ComfyUI</summary>
+<summary>Screenshot</summary>
 
 <img src="docs/images/nodes_crop.webp" width="755" alt="Person Crop, Crop a Fixed Box, Crop With Box, Inpaint Crop, and Paste Crop in ComfyUI">
 
@@ -259,7 +259,7 @@ Each group below has a collapsed picture of its nodes as they look in ComfyUI. T
 - **Mask Present** checks whether a mask covers an area large enough to refine across at least `min_frames` frames, so a core **If/Else Switch** can skip a person or head pass cleanly when nobody is in the shot.
 
 <details>
-<summary>The nodes in ComfyUI</summary>
+<summary>Screenshot</summary>
 
 <img src="docs/images/nodes_matte.webp" width="710" alt="Pick Tracked Person, Detail Strength Mask, and Mask Present in ComfyUI">
 
@@ -274,7 +274,7 @@ Each group below has a collapsed picture of its nodes as they look in ComfyUI. T
 - **Film Grain** (`FilmComp/Grain`) adds film grain to a shot that has no film to match. Pick a `stock` and a `gauge`: grain is made fresh every frame on the GPU, sized for the gauge and the frame size, partly colored, and strongest in the mid-tones, without lifting blacks or dulling whites. The `16 mm color, 1950s (measured)` stock is fitted to the scanned film in the examples. On the H3 render from Example 03, with no film connected, it gave 97-124% of the original film's moving grain across darks, mid-tones, and highlights. Its report shows the grain it added in **Film Grain Match**'s units. *(Example [07](#07-add-film-grain-to-a-generated-shot))*
 
 <details>
-<summary>The nodes in ComfyUI</summary>
+<summary>Screenshot</summary>
 
 <img src="docs/images/nodes_finish.webp" width="848" alt="Replacement Composite, Match Film Look, Match Motion Blur, Film Grain Match, and Film Grain in ComfyUI, with the reports from Examples 03 and 07">
 
@@ -287,7 +287,7 @@ Each group below has a collapsed picture of its nodes as they look in ComfyUI. T
 - **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.
 
 <details>
-<summary>The nodes in ComfyUI</summary>
+<summary>Screenshot</summary>
 
 <img src="docs/images/nodes_output.webp" width="868" alt="Write Video, Preview Video, and Topaz Video Upscale in ComfyUI">
 

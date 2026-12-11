@@ -9,7 +9,6 @@ usage: python check_js_api.py --pack-dir PATH [--frontend-dir PATH]
 """
 import argparse
 import importlib.util
-import os
 import re
 import sys
 from pathlib import Path

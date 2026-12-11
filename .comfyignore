@@ -4,4 +4,6 @@ examples/media/
 .github/
 tests/
 requirements-dev.txt
+CONTRIBUTING.md
+SECURITY.md
 .comfyignore

@@ -108,7 +108,28 @@ def test_fixed_crop_box_does_not_move(m, focus, margin, short_edge):
     assert len(set(xy)) == 1
 
 
-@given(**crop_args)
+@st.composite
+def roomy_shots(draw):
+    """A mask shot where the focused box stays >= 32 px and well inside the frame, so aspect isn't clamped."""
+    n = draw(st.integers(1, 8))
+    H, W = draw(st.integers(240, 360)), draw(st.integers(240, 360))
+    m = torch.zeros(n, H, W)
+    w0, h0 = draw(st.integers(100, 140)), draw(st.integers(100, 140))
+    x0, y0 = draw(st.integers(20, W - w0 - 20)), draw(st.integers(20, H - h0 - 20))
+    present = draw(st.lists(st.booleans(), min_size=n, max_size=n).filter(any))
+    for t in range(n):
+        if not present[t]:
+            continue
+        w = max(100, min(W - 40, w0 + draw(st.integers(-8, 8))))
+        h = max(100, min(H - 40, h0 + draw(st.integers(-8, 8))))
+        x = max(0, min(W - w, x0 + draw(st.integers(-8, 8))))
+        y = max(0, min(H - h, y0 + draw(st.integers(-8, 8))))
+        m[t, y:y + h, x:x + w] = 1
+    return m
+
+
+@given(m=roomy_shots(), focus=st.sampled_from(sorted(FOCUS)), margin=st.floats(0, 0.3),
+       short_edge=short_edges, follow=st.booleans())
 def test_crop_box_follows_the_canvas_aspect(m, focus, margin, short_edge, follow):
     _, H, W = m.shape
     bw, bh, cw, ch, _, _ = _crop_boxes(m, focus, margin, short_edge, follow)

@@ -58,7 +58,7 @@ jobs:
       matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
     env:
       # nothing in these tests may call a paid API
-      ANTHROPIC_API_KEY: ""
+      TOPAZ_API_KEY: ""
     steps:
       - uses: actions/checkout@v7
         with:

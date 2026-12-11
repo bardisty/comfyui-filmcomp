@@ -122,3 +122,17 @@ def test_max_square_matches_one_square_max_pool(r, h, w, seed):
 def test_dilate_by_more_covers_dilate_by_less(px):
     m = (torch.rand(1, 32, 32, generator=torch.Generator().manual_seed(px)) > 0.97).float()
     assert (_dilate(m, px) >= _dilate(m, px - 1)).all()
+
+
+def test_pyproject_dependencies_match_requirements():
+    tomllib = pytest.importorskip("tomllib")
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    reqs = [
+        line.split("#", 1)[0].strip()
+        for line in (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if line.split("#", 1)[0].strip()
+    ]
+    assert pyproject["project"]["dependencies"] == reqs

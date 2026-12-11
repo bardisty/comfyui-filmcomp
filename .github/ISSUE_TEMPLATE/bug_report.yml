@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a problem with a FilmComp node or example workflow
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected to happen.
+    validations:
+      required: true
+
+  - type: input
+    id: node
+    attributes:
+      label: Affected node or example
+      placeholder: "e.g. FilmComp: Film Grain Match, or Example 05"
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: ComfyUI version, frontend mode (classic canvas or Nodes 2.0), OS, GPU, and how FilmComp was installed (ComfyUI-Manager or git clone).
+      placeholder: |
+        - ComfyUI: 0.48.0
+        - Frontend: Nodes 2.0 (or classic)
+        - OS / GPU: Windows 11, RTX 5080
+        - Install: ComfyUI-Manager (v0.2.2)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message, traceback, or node report
+      description: Paste any Python traceback, browser console error, or the report text printed on the node.
+      render: text

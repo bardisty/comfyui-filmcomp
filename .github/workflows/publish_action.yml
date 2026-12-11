@@ -18,7 +18,32 @@ jobs:
     # forks inherit this workflow; only publish from the original repo
     if: ${{ github.repository_owner == 'bardisty' }}
     steps:
+      - uses: actions/checkout@v7
+
+      - name: Check whether this version is already published
+        id: check
+        run: |
+          python3 - <<'EOF'
+          import json, os, tomllib, urllib.error, urllib.request
+
+          meta = tomllib.load(open("pyproject.toml", "rb"))["project"]
+          name, version = meta["name"], meta["version"]
+          skip = False
+          try:
+              with urllib.request.urlopen(f"https://api.comfy.org/nodes/{name}/versions", timeout=30) as r:
+                  versions = {v.get("version") for v in json.loads(r.read())}
+              if version in versions:
+                  print(f"{name} {version} is already published to the Comfy Registry; skipping.")
+                  skip = True
+          except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+              print(f"Could not check existing Registry versions ({e}); proceeding with publish.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"skip={'true' if skip else 'false'}\n")
+          EOF
+
       - name: Publish Custom Node
-        uses: Comfy-Org/publish-node-action@main
+        if: steps.check.outputs.skip != 'true'
+        uses: Comfy-Org/publish-node-action@d2366e7abb6ab16f3bb03e3520ae25c8cf749bc9 # main
         with:
           personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+          skip_checkout: true

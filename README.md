@@ -43,7 +43,7 @@ pip install -r comfyui-filmcomp/requirements.txt
 
 ## Examples
 
-All six examples are complete workflows built on public-domain 16 mm footage. Every intermediate stage feeds a **Preview Video** node so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
+All seven examples are complete workflows built on public-domain 16 mm footage. Every intermediate stage feeds a **Preview Video** node so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
 1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** group on the far left to start.
 2. Download the example's clip(s) into `ComfyUI/input/`. Direct download links are listed under each example and inside the workflow's first note.
@@ -57,6 +57,7 @@ All six examples are complete workflows built on public-domain 16 mm footage. Ev
 | [04 Remove two cyclists from a moving shot](#04-remove-two-cyclists-from-a-moving-shot) | SAM 3 | 85 s |
 | [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, 4 extra packs | about 12 min |
 | [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | [MiniMax H3 models](#models), SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
+| [07 Add film grain to a generated shot](#07-add-film-grain-to-a-generated-shot) | None (FilmComp only) | 20 s |
 
 ### 01 Remove traffic from a film shot
 
@@ -119,6 +120,13 @@ Changes an overhead freeway sign in a drifting 1959 shot from "Pasadena / Harbor
 - Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json)
 - Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
 
+### 07 Add film grain to a generated shot
+
+Adds 16 mm film grain to the same included H3 render as Example 03, but with no film to match: **Match Motion Blur**, then **Film Grain** with the `16 mm color, 1950s (measured)` stock. Use this pipeline when a generated shot isn't cut into any film and only needs to look shot on film. Compare its result with Example 03's, which matches the real film shot instead. It needs only FilmComp.
+
+- Workflow: [07_add_film_grain_to_a_generated_shot.json](examples/07_add_film_grain_to_a_generated_shot.json)
+- Clip: [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+
 ### Models
 
 Every workflow stores download metadata for its models, so ComfyUI prompts to download missing files automatically. If you prefer to fetch them manually, place each file in the listed folder under `ComfyUI/models/`:
@@ -141,7 +149,7 @@ Every workflow stores download metadata for its models, so ComfyUI prompts to do
 
 ### Source footage
 
-- Examples 01, 02, 03, and 06 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
+- Examples 01, 02, 03, 06, and 07 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
 - Examples 04 and 05 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode uses [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 
@@ -182,7 +190,7 @@ See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Vi
 2. Run **Match Film Look**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected.
 3. Export with **Write Video**.
 
-If the shot doesn't cut into any film (a fully generated piece meant to look shot on film), there's no reference to match. In step 2, run **Match Motion Blur** and then **Film Grain** instead, choosing a stock and gauge.
+If the shot doesn't cut into any film (a fully generated piece meant to look shot on film), there's no reference to match. In step 2, run **Match Motion Blur** and then **Film Grain** instead, choosing a stock and gauge, as [Example 07](#07-add-film-grain-to-a-generated-shot) does.
 
 See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-finish-a-generated-shot).
 
@@ -225,7 +233,7 @@ Nodes that measure the footage print a live report directly on the node after ea
 - **Match Film Look** (`FilmComp/Grade`) maps a generated shot's black point and highlight ceiling to a reference shot from the film with a smooth roll-off, then blurs until its fine-to-coarse detail ratio matches. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot))*
 - **Match Motion Blur** (`FilmComp/Motion`) smears fast movement along its optical flow to mimic a film shutter while leaving still areas sharp. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
 - **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
-- **Film Grain** (`FilmComp/Grain`) adds film grain to a shot that has no film to match. Pick a `stock` and a `gauge`: grain is made fresh every frame on the GPU, sized for the gauge and the frame size, partly colored, and strongest in the mid-tones, without lifting blacks or dulling whites. The `16 mm color, 1950s (measured)` stock is fitted to the scanned film in the examples. On the H3 render from Example 03, with no film connected, it gave 97-124% of the original film's moving grain across darks, mid-tones, and highlights. Its report shows the grain it added in **Film Grain Match**'s units.
+- **Film Grain** (`FilmComp/Grain`) adds film grain to a shot that has no film to match. Pick a `stock` and a `gauge`: grain is made fresh every frame on the GPU, sized for the gauge and the frame size, partly colored, and strongest in the mid-tones, without lifting blacks or dulling whites. The `16 mm color, 1950s (measured)` stock is fitted to the scanned film in the examples. On the H3 render from Example 03, with no film connected, it gave 97-124% of the original film's moving grain across darks, mid-tones, and highlights. Its report shows the grain it added in **Film Grain Match**'s units. *(Example [07](#07-add-film-grain-to-a-generated-shot))*
 
 ### Output and upscaling
 

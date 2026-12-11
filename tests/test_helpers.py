@@ -5,7 +5,7 @@ from fractions import Fraction
 import numpy as np
 import pytest
 import torch
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
@@ -78,9 +78,31 @@ vectors = arrays(np.float64, 3, elements=st.floats(-2, 2))
 def test_nnls_is_non_negative_and_no_worse_than_its_start(A, b):
     A, b = torch.from_numpy(A), torch.from_numpy(b)
     x = _nnls(A, b)
-    assert (x >= 0).all()
+    assert torch.isfinite(x).all() and (x >= 0).all()
     x0 = torch.clamp(torch.linalg.lstsq(A, b[:, None]).solution[:, 0], min=0)
-    assert torch.linalg.norm(A @ x - b) <= torch.linalg.norm(A @ x0 - b) + 1e-9
+    assume(torch.isfinite(x0).all())      # a degenerate A (subnormal entries) has no finite start to compare with
+    # a nearly singular A gives a huge least-squares start (|x0| ~ 1e14 at condition ~1e15), where float64 rounding
+    # in A @ x alone is ~0.1: allow that much (the usual bound, eps * |A| |x|, taken without squaring so it can't
+    # overflow), which stays ~1e-14 for the well-conditioned matrices the node uses
+    rounding = 64 * torch.finfo(torch.float64).eps * float((A.abs() @ (x0.abs() + x.abs())).sum())
+    assert torch.linalg.norm(A @ x - b) <= torch.linalg.norm(A @ x0 - b) + 1e-9 + rounding
+
+
+def test_nnls_is_finite_for_a_degenerate_matrix():
+    """Subnormal entries make the least-squares start infinite; the result must still be finite and >= 0."""
+    A = torch.full((3, 3), 2.22507386e-313, dtype=torch.float64)
+    x = _nnls(A, torch.ones(3, dtype=torch.float64))
+    assert torch.isfinite(x).all() and (x >= 0).all()
+
+
+def test_nnls_tolerates_a_nearly_singular_matrix():
+    """The kind of case that failed the property test at random: rank one plus 1e-14."""
+    g = torch.Generator().manual_seed(0)
+    A = torch.rand(3, 1, generator=g, dtype=torch.float64) @ torch.rand(1, 3, generator=g, dtype=torch.float64)
+    A = A + 1e-14 * torch.rand(3, 3, generator=g, dtype=torch.float64)
+    b = torch.tensor([1.0, -0.5, 0.25], dtype=torch.float64)
+    x = _nnls(A, b)
+    assert (x >= 0).all() and torch.isfinite(x).all()
 
 
 @given(st.integers(1, 6), st.integers(1, 6))

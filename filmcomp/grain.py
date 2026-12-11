@@ -88,8 +88,11 @@ def _robust(x, m):
 
 
 def _nnls(A, b, iters=200):
-    """Small non-negative least squares (projected gradient), A [3,3], b [3] -> x [3] >= 0."""
+    """Small non-negative least squares (projected gradient), A [3,3], b [3] -> x [3] >= 0. Starts from the clamped
+    least-squares solution, or from zero if that isn't finite (a degenerate A), so the result is never NaN."""
     x = torch.clamp(torch.linalg.lstsq(A, b[:, None]).solution[:, 0], min=0)
+    if not torch.isfinite(x).all():
+        x = torch.zeros_like(x)
     L = float(torch.linalg.matrix_norm(A, 2) ** 2) + 1e-9
     for _ in range(iters):
         x = torch.clamp(x - (A.T @ (A @ x - b)) / L, min=0)

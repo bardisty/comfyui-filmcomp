@@ -51,7 +51,7 @@ pip install -r comfyui-filmcomp/requirements.txt
 
 ## Examples
 
-All seven examples are complete workflows built on public-domain 16 mm footage. Every intermediate stage feeds a **Preview Video** node so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
+All eight examples are complete workflows built on public-domain 16 mm footage. Every intermediate stage feeds a **Preview Video** node so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
 1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** group on the far left to start.
 2. Download the example's clip(s) into `ComfyUI/input/`. Direct download links are listed under each example and inside the workflow's first note.
@@ -66,6 +66,7 @@ All seven examples are complete workflows built on public-domain 16 mm footage. 
 | [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, 4 extra packs | about 12 min |
 | [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | [MiniMax H3 models](#models), SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
 | [07 Add film grain to a generated shot](#07-add-film-grain-to-a-generated-shot) | None (FilmComp only) | 20 s |
+| [08 Composite a replacement render](#08-composite-a-replacement-render) | SAM 3 | 160 s |
 
 ### 01 Remove traffic from a film shot
 
@@ -109,7 +110,7 @@ Removes two cyclists from a 1950 panning shot along the Nyhavn quay in Copenhage
 
 ![The 1950 carriage ride with the young man, next to the result with an older man in his place](docs/images/example_replace.webp)
 
-Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot (about 5 of the 12 minutes), **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face. Follows the [Replace a person](#replace-a-person) recipe.
+Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot (about 5 of the 12 minutes), **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face. Follows the [Replace a person](#replace-a-person) recipe. To try the compositing on its own with an included render, see [Example 08](#08-composite-a-replacement-render).
 
 You can also replace him with someone from a photograph. Enable **Use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
 
@@ -135,6 +136,17 @@ Adds 16 mm film grain to the same included H3 render as Example 03, but with no 
 - Workflow: [07_add_film_grain_to_a_generated_shot.json](examples/07_add_film_grain_to_a_generated_shot.json)
 - Clip: [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
 
+### 08 Composite a replacement render
+
+![A raw character-replacement render of the 1950 carriage ride, next to the new man composited onto the real film](docs/images/example_composite.webp)
+
+Composites a ready-made character-replacement render onto the real film. The included render is Example 05's raw Viggle-Animate output in photo mode. Viggle-Animate redraws the whole frame, so the render's street and the woman beside him come out more saturated than the film. **Replacement Composite** keeps the real film everywhere except the new man. It snaps his matte to his edges in the render, matches his color, tone, and sharpness to the film, and cleans up about 1,000 px per frame of the young man that the render left around him. **Match Motion Blur** and **Film Grain Match** then finish him on his matte. Follows steps 1, 2, 4, and 5 of the [Replace a person](#replace-a-person) recipe.
+
+The compositing doesn't depend on Viggle-Animate. To use your own render from Wan Animate, VACE, or any other model, load it in place of the included one and change the SAM 3 text to the person you're replacing. It needs only FilmComp and the SAM 3 checkpoint.
+
+- Workflow: [08_composite_a_replacement_render.json](examples/08_composite_a_replacement_render.json)
+- Clips: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4)
+
 ### Models
 
 Every workflow stores download metadata for its models, so ComfyUI prompts to download missing files automatically. If you prefer to fetch them manually, place each file in the listed folder under `ComfyUI/models/`:
@@ -158,8 +170,8 @@ Every workflow stores download metadata for its models, so ComfyUI prompts to do
 ### Source footage
 
 - Examples 01, 02, 03, 06, and 07 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
-- Examples 04 and 05 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
-- Example 05's photo mode uses [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
+- Examples 04, 05, and 08 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
+- Example 05's photo mode and Example 08's render use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 
 All three sources are in the public domain.
 
@@ -175,7 +187,7 @@ In compositing, order of operations usually matters more than tweaking any singl
 4. Run **Match Motion Blur**, then **Film Grain Match**, both masked to the composite's matte.
 5. Export with **Write Video**.
 
-See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Viggle-Animate.
+See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Viggle-Animate, and [Example 08](#08-composite-a-replacement-render) for steps 1, 2, 4, and 5 on an included render.
 
 ### Regenerate a region on a moving camera
 
@@ -254,7 +266,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Mattes (`FilmComp/Matte`)
 
-- **Pick Tracked Person** extracts a single subject from a multi-person SAM 3 video track by selecting the object with the highest overlap against a reference mask. *(Example [05](#05-replace-a-person))*
+- **Pick Tracked Person** extracts a single subject from a multi-person SAM 3 video track by selecting the object with the highest overlap against a reference mask. *(Examples [05](#05-replace-a-person), [08](#08-composite-a-replacement-render))*
 - **Detail Strength Mask** generates a per-pixel strength map for face/detail refinement (such as full strength on the head with a gentler mouth weight, or only a band across the eyes and glasses), with optional `temporal_smooth` to clean up isolated SAM 3 dropouts. *(Example [05](#05-replace-a-person))*
 - **Mask Present** checks whether a mask covers an area large enough to refine across at least `min_frames` frames, so a core **If/Else Switch** can skip a person or head pass cleanly when nobody is in the shot.
 
@@ -267,10 +279,10 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Compositing and finishing
 
-- **Replacement Composite** (`FilmComp/Composite`) composites a re-rendered person or frame onto the original plate. It matches color, tone, sharpness, and black level, snaps the matte to the new subject's edges, and fills gaps left by the original person from neighboring frames. Supports `per frame`, `whole shot`, and `full frame` matte modes. *(Example [05](#05-replace-a-person))*
+- **Replacement Composite** (`FilmComp/Composite`) composites a re-rendered person or frame onto the original plate. It matches color, tone, sharpness, and black level, snaps the matte to the new subject's edges, and fills gaps left by the original person from neighboring frames. Supports `per frame`, `whole shot`, and `full frame` matte modes. *(Examples [05](#05-replace-a-person), [08](#08-composite-a-replacement-render))*
 - **Match Film Look** (`FilmComp/Grade`) maps a generated shot's black point and highlight ceiling to a reference shot from the film with a smooth roll-off, then blurs until its fine-to-coarse detail ratio matches. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot))*
-- **Match Motion Blur** (`FilmComp/Motion`) smears fast movement along its optical flow to mimic a film shutter while leaving still areas sharp. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
-- **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
+- **Match Motion Blur** (`FilmComp/Motion`) smears fast movement along its optical flow to mimic a film shutter while leaving still areas sharp. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person), [07](#07-add-film-grain-to-a-generated-shot), [08](#08-composite-a-replacement-render))*
+- **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person), [08](#08-composite-a-replacement-render))*
 - **Film Grain** (`FilmComp/Grain`) adds film grain to a shot that has no film to match. Pick a `stock` and a `gauge`: grain is made fresh every frame on the GPU, sized for the gauge and the frame size, partly colored, and strongest in the mid-tones, without lifting blacks or dulling whites. The `16 mm color, 1950s (measured)` stock is fitted to the scanned film in the examples. On the H3 render from Example 03, with no film connected, it gave 97-124% of the original film's moving grain across darks, mid-tones, and highlights. Its report shows the grain it added in **Film Grain Match**'s units. *(Example [07](#07-add-film-grain-to-a-generated-shot))*
 
 <details>

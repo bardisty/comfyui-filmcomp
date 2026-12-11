@@ -2,6 +2,14 @@
 
 <h1 align="center">FilmComp</h1>
 
+<p align="center">
+  <a href="#installation">Install</a>&emsp;
+  <a href="#examples">Examples</a>&emsp;
+  <a href="#recipes">Recipes</a>&emsp;
+  <a href="#nodes">Nodes</a>&emsp;
+  <a href="#tips">Tips</a>
+</p>
+
 AI-generated video gives itself away the moment you cut it into real film. The grain stays frozen, blacks sit at the wrong level, fast motion looks too sharp, and edited patches slide against a moving camera.
 
 FilmComp is a ComfyUI node pack for fixing that. Whether you're replacing a person, regenerating part of a moving shot, removing objects, or cutting in a full generated clip, it matches the footage's camera motion, tone, softness, shutter blur, and grain, then writes 10-bit masters ready to edit back into the film. It works with any model.

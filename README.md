@@ -138,11 +138,11 @@ Adds 16 mm film grain to the same included H3 render as Example 03, but with no 
 
 ### 08 Composite a replacement render
 
-![A raw character-replacement render of the 1950 carriage ride, next to the new man composited onto the real film](docs/images/example_composite.webp)
+![The original 1950 carriage ride, the raw Viggle-Animate render, and the new man composited onto the real film](docs/images/example_composite.webp)
 
-Composites a ready-made character-replacement render onto the real film. The included render is Example 05's raw Viggle-Animate output in photo mode. Viggle-Animate redraws the whole frame, so the render's street and the woman beside him come out more saturated than the film. **Replacement Composite** keeps the real film everywhere except the new man. It snaps his matte to his edges in the render, matches his color, tone, and sharpness to the film, and cleans up about 1,000 px per frame of the young man that the render left around him. **Match Motion Blur** and **Film Grain Match** then finish him on his matte. Follows steps 1, 2, 4, and 5 of the [Replace a person](#replace-a-person) recipe.
+Composites an included raw render from Example 05's photo mode onto the original 1950 footage. Video replacement models redraw the whole frame, so the raw render in the middle makes the woman and the Paris street warmer and more saturated than the film on the left. SAM 3 tracks both clips and **Pick Tracked Person** isolates the new man. **Replacement Composite** puts only him onto the film plate, snapping the matte to his outline and matching his color and sharpness to the footage so the woman and the street stay untouched. **Match Motion Blur** and **Film Grain Match** then run on that matte alone.
 
-The compositing doesn't depend on Viggle-Animate. To use your own render from Wan Animate, VACE, or any other model, load it in place of the included one and change the SAM 3 text to the person you're replacing. It needs only FilmComp and the SAM 3 checkpoint.
+To use your own clip from Wan Animate, VACE, or another model, load it in place of the included render and update the SAM 3 prompts for whoever you're replacing. It follows the [Replace a person](#replace-a-person) recipe without the optional face refine, and requires only FilmComp and the SAM 3 checkpoint.
 
 - Workflow: [08_composite_a_replacement_render.json](examples/08_composite_a_replacement_render.json)
 - Clips: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4)
@@ -153,7 +153,7 @@ Every workflow stores download metadata for its models, so ComfyUI prompts to do
 
 | File | Folder | Size | Examples |
 |---|---|---|---|
-| [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 05, 06 |
+| [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 05, 06, 08 |
 | [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02 |
 | [`minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 02 |
 | [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02 |

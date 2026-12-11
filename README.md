@@ -206,6 +206,8 @@ See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-
 
 Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
 
+Each group below has a collapsed picture of its nodes as they look in ComfyUI. The reports in them come from runs of Examples [01](#01-remove-traffic-from-a-film-shot), [03](#03-finish-a-generated-shot), and [07](#07-add-film-grain-to-a-generated-shot).
+
 ### Camera (`FilmComp/Camera`)
 
 - **Track Camera** tracks background features outside an exclude mask and solves each frame's transform against a single reference frame, so tracking error doesn't build up over the shot. *(Examples [01](#01-remove-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot))*
@@ -214,12 +216,26 @@ Nodes that measure the footage print a live report directly on the node after ea
 
 ![A stabilized shot: the picture holds still while the film frame's outline moves around the padded canvas](docs/images/stabilize.webp)
 
+<details>
+<summary>The nodes in ComfyUI</summary>
+
+<img src="docs/images/nodes_camera.webp" width="878" alt="Track Camera, Stabilize, and Restore Camera Move in ComfyUI, with Track Camera's and Stabilize's reports from Example 01">
+
+</details>
+
 ### Clean plates (`FilmComp/Plate`)
 
 - **Temporal Clean Plate** rebuilds the real background behind a removed person from neighboring frames. It works on `locked off` shots and on `moving` pans or tracking shots via optical flow. *(Example [04](#04-remove-two-cyclists-from-a-moving-shot))*
 - **Clean Static Area** removes moving objects from a static background by taking each pixel's median over the frames where nothing covers it, with optional neighbor inpainting (`fill_unseen`) for pixels that are never clear. Connect the camera track on a stabilized canvas so each frame only contributes inside its valid footprint. *(Example [01](#01-remove-traffic-from-a-film-shot))*
 
 ![Clean Static Area on Example 01: SAM 3 masks the cars, then the median over unobstructed frames clears the road](docs/images/clean_plate.webp)
+
+<details>
+<summary>The nodes in ComfyUI</summary>
+
+<img src="docs/images/nodes_plate.webp" width="692" alt="Temporal Clean Plate and Clean Static Area in ComfyUI, with Clean Static Area's report from Example 01">
+
+</details>
 
 ### Cropping (`FilmComp/Crop`)
 
@@ -229,11 +245,25 @@ Nodes that measure the footage print a live report directly on the node after ea
 - **Inpaint Crop** crops around a subject and removal mask at a video inpainting model's native resolution (such as VOID at 672x384) so the fill stays sharp.
 - **Paste Crop** scales a processed crop back into its box, drops padding frames, and maps an optional crop-space mask back into frame space for blending. *(Examples [05](#05-replace-a-person), [06](#06-change-a-sign-in-a-moving-shot))*
 
+<details>
+<summary>The nodes in ComfyUI</summary>
+
+<img src="docs/images/nodes_crop.webp" width="755" alt="Person Crop, Crop a Fixed Box, Crop With Box, Inpaint Crop, and Paste Crop in ComfyUI">
+
+</details>
+
 ### Mattes (`FilmComp/Matte`)
 
 - **Pick Tracked Person** extracts a single subject from a multi-person SAM 3 video track by selecting the object with the highest overlap against a reference mask. *(Example [05](#05-replace-a-person))*
 - **Detail Strength Mask** generates a per-pixel strength map for face/detail refinement (such as full strength on the head with a gentler mouth weight, or only a band across the eyes and glasses), with optional `temporal_smooth` to clean up isolated SAM 3 dropouts. *(Example [05](#05-replace-a-person))*
 - **Mask Present** checks whether a mask covers an area large enough to refine across at least `min_frames` frames, so a core **If/Else Switch** can skip a person or head pass cleanly when nobody is in the shot.
+
+<details>
+<summary>The nodes in ComfyUI</summary>
+
+<img src="docs/images/nodes_matte.webp" width="710" alt="Pick Tracked Person, Detail Strength Mask, and Mask Present in ComfyUI">
+
+</details>
 
 ### Compositing and finishing
 
@@ -243,11 +273,25 @@ Nodes that measure the footage print a live report directly on the node after ea
 - **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
 - **Film Grain** (`FilmComp/Grain`) adds film grain to a shot that has no film to match. Pick a `stock` and a `gauge`: grain is made fresh every frame on the GPU, sized for the gauge and the frame size, partly colored, and strongest in the mid-tones, without lifting blacks or dulling whites. The `16 mm color, 1950s (measured)` stock is fitted to the scanned film in the examples. On the H3 render from Example 03, with no film connected, it gave 97-124% of the original film's moving grain across darks, mid-tones, and highlights. Its report shows the grain it added in **Film Grain Match**'s units. *(Example [07](#07-add-film-grain-to-a-generated-shot))*
 
+<details>
+<summary>The nodes in ComfyUI</summary>
+
+<img src="docs/images/nodes_finish.webp" width="848" alt="Replacement Composite, Match Film Look, Match Motion Blur, Film Grain Match, and Film Grain in ComfyUI, with the reports from Examples 03 and 07">
+
+</details>
+
 ### Output and upscaling
 
 - **Write Video** (`FilmComp/Write`) pipes 16-bit frames to `ffmpeg`, converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds, plus an optional browser-playable review copy. *(Used in every example)*
 - **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
 - **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.
+
+<details>
+<summary>The nodes in ComfyUI</summary>
+
+<img src="docs/images/nodes_output.webp" width="868" alt="Write Video, Preview Video, and Topaz Video Upscale in ComfyUI">
+
+</details>
 
 ## Tips
 

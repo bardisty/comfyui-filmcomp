@@ -261,3 +261,49 @@ def test_execute_at_strength_zero_with_a_mask_changes_nothing_and_does_not_warn(
 def test_execute_on_tiny_frames(cpu_node):
     out, text = cpu_node.execute(torch.rand(3, 5, 7, 3), cpu_node.STOCKS[0], "35 mm", 1.0, 1.0, 1.0, 1.0, 1.0, 0)
     assert out.shape == (3, 5, 7, 3) and "not measured" in text
+
+
+def test_a_low_mask_is_still_measured():
+    """A mask that only turns the grain down (0.4 everywhere) still gets its grain measured."""
+    x = still_clip()
+    y = fg.add_grain(x, grain(128, 128), 0, 1.0, 1.0, 1.0, mask=torch.full((3, 128, 128), 0.4))
+    mg = fg._moving_grain(x, y, torch.device("cpu"), mask=torch.full((3, 128, 128), 0.4))
+    assert not np.isnan(mg[0, 1]) and mg[1, 1] > 0
+
+
+def test_a_mask_that_switches_on_is_measured_only_where_it_was_on_in_both_frames():
+    x = still_clip(4)
+    m = torch.tensor([0.0, 1.0, 0.0, 1.0])[:, None, None].expand(4, 128, 128)
+    y = fg.add_grain(x, grain(128, 128), 0, 1.0, 1.0, 1.0, mask=m)
+    assert np.isnan(fg._moving_grain(x, y, torch.device("cpu"), mask=m)).all()
+
+
+def test_a_pair_across_a_cut_is_left_out():
+    """Two held stills cut together measure like one held still; unrelated frames measure nothing."""
+    a, b = still_clip(4, v=0.3), still_clip(4, v=0.7)
+    cut = torch.cat([a, b])
+    mg = fg._moving_grain(cut, cut, torch.device("cpu"))
+    assert np.nanmax(mg[0]) == 0
+    unrelated = torch.stack([still_clip(1, v=v)[0] for v in (0.25, 0.75, 0.3, 0.8, 0.2, 0.7)])
+    assert np.isnan(fg._moving_grain(unrelated, unrelated, torch.device("cpu"))).all()
+
+
+def test_execute_on_a_gray_batch_and_a_2d_mask(cpu_node):
+    x = torch.rand(3, 40, 48, 1)
+    out, _ = cpu_node.execute(x, cpu_node.STOCKS[0], "8 mm", 1.0, 1.0, 1.0, 1.0, 1.0, 0, mask=torch.ones(20, 24))
+    assert out.shape == (3, 40, 48, 3)
+    assert not torch.equal(out, x.expand(-1, -1, -1, 3))
+
+
+def test_a_single_small_mask_is_resized_then_repeated(cpu_node):
+    x = still_clip(3, size=64)
+    small = torch.zeros(1, 32, 32)
+    small[:, :, 16:] = 1
+    out, _ = cpu_node.execute(x, cpu_node.STOCKS[0], "16 mm", 1.0, 1.0, 1.0, 1.0, 1.0, 0, mask=small)
+    assert torch.equal(out[:, :, :28], x[:, :, :28])
+    assert not torch.equal(out[:, :, 36:], x[:, :, 36:])
+
+
+def test_chunk_follows_the_padded_size():
+    assert fg._chunk(1080 + 32, 1920 + 32) > fg._chunk(1080 + 471, 1920 + 471) >= 1
+    assert fg._chunk(8, 8) == 16

@@ -253,7 +253,7 @@ Nodes that measure the footage print a live report directly on the node after ea
 - **Film Grain Match**'s `auto_detect` writes its measured values into the node and turns itself off. Start from those numbers, then tune by eye on the encoded video.
 - **Film Grain** works in film units, so the same stock and gauge look the same at 1080p and 4K, and a smaller gauge gives bigger, stronger grain (8 mm is very grainy, 65 mm barely). `size` and `strength` adjust from there.
 - Only the `16 mm color, 1950s (measured)` stock is measured. The other stocks are starting points based on how those films behave, so tune them by eye. Black-and-white stocks add colorless grain but don't desaturate the picture.
-- Judge **Film Grain** on the encoded master. Its report shows how much of the grain is finer than 0.8 px: ProRes 422 HQ and `libx264` at `crf 10` keep that fine grain, but `crf 18` or NVENC keep only about a fifth of it. Little color grain survives delivery encodes.
+- Judge **Film Grain** on the encoded master. Its report shows how much of the grain is finer than 0.8 px: ProRes 422 HQ and `libx264` at `crf 10` keep that fine grain, but `crf 18` loses a good part of it and NVENC at its default settings nearly all. Little color grain survives delivery encodes.
 - **Film Grain Match** measures grain by brightness in a ring around the region. If your region is much darker or brighter than its immediate surroundings (such as a dark sign against a bright sky), widen `measure_ring` until the report has enough matching tones to compare.
 
 ## Video I/O

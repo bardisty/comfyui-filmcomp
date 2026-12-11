@@ -35,11 +35,13 @@ MAX_PAD = 512           # most (coarse grain at 4K needs a few correlation lengt
 MIN_MEASURE = 32        # px: smaller frames are too small for the moving-grain measurement's filters
 WARN_GRAIN = 0.7        # input moving grain (mean abs, 0-255) above which the report warns: scanned film measures
                         # 0.8-1.4 in examples/media, generated video's codec noise 0.25-0.5
+CUT = (24.0, 12.0, 4.0) # a frame pair whose median luma change (0-255) is over 24, or over 12 and 4x the clip's
+                        # median, is a cut, not one shot: within a shot examples/media measures 1.7-8.3, cuts 54-86
 
 # Width of film the picture spans, mm (full aperture; Super 35 for 35 mm, 5-perf for 65 mm).
 GAUGES = {"8 mm": 4.5, "Super 8": 5.79, "16 mm": 10.26, "Super 16": 12.52, "35 mm": 24.89, "65 mm": 52.48}
 
-# sigma: luma grain std (0-1) at the tone peak, at P_REF. nu0 (cycles/mm), q: the spectrum. rho: share of the grain
+# sigma: grain std (0-1) of each channel before its gain, at the tone peak, at P_REF. nu0 (cycles/mm), q: the spectrum. rho: share of the grain
 # that R, G and B have in common. chroma_scale: how much coarser each channel's own grain is. gains: R, G, B strength.
 # tone: (peak, width, floor) of the strength by brightness. gauge: the gauge "from stock" picks.
 STOCKS = {
@@ -93,8 +95,8 @@ def _var(p, nu0, q, n=256):
 
 
 def _pixel_std(stock, p, size):
-    """Luma grain std (0-1) at the tone peak for this sampling. size scales the grain in the picture without changing
-    its strength at the reference sampling."""
+    """Grain std (0-1) of each channel before its gain, at the tone peak, for this sampling. size scales the grain in
+    the picture without changing its strength at the reference sampling (elsewhere it stays about the same)."""
     nu0 = stock["nu0"] / size
     return stock["sigma"] * math.sqrt(_var(p, nu0, stock["q"]) / _var(P_REF, nu0, stock["q"]))
 
@@ -177,9 +179,9 @@ class _Grain:
         return torch.minimum((strength * self.std) * g, head)
 
 
-def _chunk(h, w):
-    """Frames per GPU batch: about 12 M noise pixels (4 fields) at a time."""
-    return int(max(1, min(16, 12_000_000 // ((h + PAD) * (w + PAD)))))
+def _chunk(hp, wp):
+    """Frames per GPU batch for noise of padded size hp x wp: about 12 M noise pixels (4 fields) at a time."""
+    return int(max(1, min(16, 12_000_000 // (hp * wp))))
 
 
 def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chunk=None, pbar=None):
@@ -187,7 +189,7 @@ def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chu
     in the frames' own [H, W, C] layout, so the result goes back to the CPU without another copy."""
     n = images.shape[0]
     out = torch.empty_like(images[..., :3])
-    step = chunk or _chunk(grain.h, grain.w)
+    step = chunk or _chunk(grain.hp, grain.wp)
     for s in range(0, n, step):
         e = min(n, s + step)
         x = images[s:e, ..., :3].to(grain.dev).float()
@@ -203,28 +205,35 @@ def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chu
 
 def _moving_grain(before, after, dev, mask=None, pairs=8):
     """Moving grain (mean abs of the frame-to-frame high-pass, 0-255, as Film Grain Match reports it) in darks,
-    mid-tones and highlights, before and after, on the same flat, still pixels (inside the mask, if given). Frames
-    identical to the one before (a held still) count as still everywhere. -> [2, 3] (nan: too few pixels)."""
+    mid-tones and highlights, before and after, on the same flat, still pixels (where the mask is on in both frames,
+    if given). Frames identical to the one before (a held still) count as still everywhere, and a pair that spans a
+    cut is left out. -> [2, 3] (nan: too few pixels)."""
     f = _Filters(dev)
     n = before.shape[0]
     ts = sorted(set(np.linspace(1, n - 1, min(pairs, n - 1)).round().astype(int).tolist()))
-    sums, cnt = np.zeros((2, 3)), np.zeros(3)
+    change, per = [], []
     for t in ts:
         a = before[t, ..., :3].to(dev).float().movedim(-1, 0) * 255
         b = before[t - 1, ..., :3].to(dev).float().movedim(-1, 0) * 255
+        change.append(float((a - b).mean(0).abs().flatten()[::7].median()))
         m = f.measurable(a) & (f.still(a, b) | (a == b).all(0))
         if mask is not None:
-            m = m & (mask[t].to(dev) > 0.5)
+            m = m & (mask[t].to(dev) > 0) & (mask[t - 1].to(dev) > 0)
         lum = f.blur(a.mean(0, keepdim=True), 3)[0]
         tones = [m & (lum < 85), m & (lum >= 85) & (lum < 170), m & (lum >= 170)]
         c = after[t, ..., :3].to(dev).float().movedim(-1, 0) * 255
         d = after[t - 1, ..., :3].to(dev).float().movedim(-1, 0) * 255
+        sums, cnt = np.zeros((2, 3)), np.array([float(mk.sum()) for mk in tones])
         for k, (x, y) in enumerate(((a, b), (c, d))):
             hp = f.band(((x - y) / math.sqrt(2)).mean(0, keepdim=True), *HIGHPASS)[0].abs()
             for j, mk in enumerate(tones):
-                sums[k, j] += float(hp[mk].sum())
-                if k == 0:
-                    cnt[j] += int(mk.sum())
+                sums[k, j] = float(hp[mk].sum())
+        per.append((sums, cnt))
+    top, floor, times = CUT
+    typical = float(np.median(change))
+    keep = [i for i, c in enumerate(change) if not (c > top or (c > floor and c > times * typical))]
+    sums = sum((per[i][0] for i in keep), np.zeros((2, 3)))
+    cnt = sum((per[i][1] for i in keep), np.zeros(3))
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(cnt > 2000, sums / cnt * MEAN_ABS, np.nan)
 
@@ -290,7 +299,8 @@ class FilmGrain(io.ComfyNode):
                 io.Float.Input("strength", default=1.0, min=0.0, max=4.0, step=0.01,
                                tooltip="Overall strength of the grain (1 = the stock's)."),
                 io.Float.Input("size", default=1.0, min=0.25, max=4.0, step=0.01,
-                               tooltip="Grain size relative to the stock's (strength stays the same)."),
+                               tooltip="Grain size relative to the stock's (strength stays about the same). Below 1 "
+                                       "sharpens the grain, for example for a 4K master."),
                 io.Float.Input("color", default=1.0, min=0.0, max=2.0, step=0.01,
                                tooltip="How much the grain differs between R, G and B. 0 = colorless grain, 1 = the "
                                        "stock's, 2 = twice as colorful. Color grain survives high-quality masters "
@@ -312,12 +322,16 @@ class FilmGrain(io.ComfyNode):
     @classmethod
     def execute(cls, images, stock, gauge, strength, size, color, shadows, highlights, seed, mask=None) -> io.NodeOutput:
         dev = comfy.model_management.get_torch_device()
+        if images.shape[-1] == 1:                          # a gray batch: grain it as RGB
+            images = images.expand(-1, -1, -1, 3)
         n, h, w = images.shape[:3]
         st = STOCKS[stock]
         gname = st["gauge"] if gauge == FROM_STOCK else gauge
         g = _Grain(st, h, w, GAUGES[gname], size, color, dev)
         if mask is not None:
-            mask = _mask_resize(_frames(mask, n, "Film Grain", "mask"), h, w)
+            # resize the mask's own frames, then repeat a single one (resizing after repeating copies it n times)
+            mask = mask[None] if mask.dim() == 2 else mask
+            mask = _frames(_mask_resize(mask[:n].float(), h, w), n, "Film Grain", "mask")
         out = add_grain(images, g, seed, strength, shadows, highlights, mask, pbar=comfy.utils.ProgressBar(n))
 
         mg = None

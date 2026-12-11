@@ -261,7 +261,8 @@ Nodes that measure the footage print a live report directly on the node after ea
 - **Film Grain Match**'s `auto_detect` writes its measured values into the node and turns itself off. Start from those numbers, then tune by eye on the encoded video.
 - **Film Grain** works in film units, so the same stock and gauge look the same at 1080p and 4K, and a smaller gauge gives bigger, stronger grain (8 mm is very grainy, 65 mm barely). `size` and `strength` adjust from there.
 - Only the `16 mm color, 1950s (measured)` stock is measured. The other stocks are starting points based on how those films behave, so tune them by eye. Black-and-white stocks add colorless grain but don't desaturate the picture.
-- Judge **Film Grain** on the encoded master. Its report shows how much of the grain is finer than 0.8 px: ProRes 422 HQ and `libx264` at `crf 10` keep that fine grain, but `crf 18` loses a good part of it and NVENC at its default settings nearly all. Little color grain survives delivery encodes.
+- The measured stock was fitted to 1024 px scans, so its finest detail is extrapolated. If its grain looks too soft on a 4K master, lower `size`.
+- Judge **Film Grain** on the encoded master, not in **Preview Video**, whose quick encode keeps only about a quarter of the finest grain. Film Grain's report shows how much of the grain is finer than 0.8 px: ProRes 422 HQ and **Write Video**'s H.264 keep that fine grain, but `crf 18` loses a good part of it and NVENC at its default settings nearly all. Little color grain survives delivery encodes.
 - **Film Grain Match** measures grain by brightness in a ring around the region. If your region is much darker or brighter than its immediate surroundings (such as a dark sign against a bright sky), widen `measure_ring` until the report has enough matching tones to compare.
 
 ## Video I/O
@@ -274,7 +275,7 @@ ComfyUI's built-in **Save Video** node truncates frames to 8-bit before YUV conv
 scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact
 ```
 
-and tag the output as BT.709. By default `ffmpeg` rounds down and writes untagged BT.601. For grainy H.264 exports, use `libx264` at `crf 8-10`. In testing, NVENC kept only 80-96% of the film's moving grain.
+and tag the output as BT.709. By default `ffmpeg` rounds down and writes untagged BT.601. For grainy H.264 exports, use `libx264` at `crf 8-10` with `-tune grain`, as **Write Video**'s H.264 does. On Film Grain's output at `crf 10`, `-tune grain` kept 89% of the finest grain instead of 67%, for about 40% more bitrate. In testing, NVENC kept only 80-96% of the film's moving grain.
 
 ## License
 

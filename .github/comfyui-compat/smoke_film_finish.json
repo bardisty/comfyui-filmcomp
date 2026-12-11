@@ -84,5 +84,31 @@
     0
    ]
   }
+ },
+ "8": {
+  "class_type": "FilmCompFilmGrain",
+  "inputs": {
+   "images": [
+    "2",
+    0
+   ],
+   "stock": "16 mm color, 1950s (measured)",
+   "gauge": "from stock",
+   "strength": 1.0,
+   "size": 1.0,
+   "color": 1.0,
+   "shadows": 1.0,
+   "highlights": 1.0,
+   "seed": 0
+  }
+ },
+ "9": {
+  "class_type": "PreviewImage",
+  "inputs": {
+   "images": [
+    "8",
+    0
+   ]
+  }
  }
 }

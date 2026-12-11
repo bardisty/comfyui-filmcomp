@@ -1,64 +1,127 @@
-<p align="center"><img src="docs/images/icon.png" width="128" alt=""></p>
+<p align="center"><img src="docs/images/icon.png" width="128" alt="FilmComp"></p>
 
 <h1 align="center">FilmComp</h1>
 
-FilmComp is a set of ComfyUI nodes that make generated video hold up next to real film footage, whether that's a
-replaced person, a regenerated region or a whole generated shot. They match the footage's color, grain, sharpness,
-motion blur and edges, rebuild what was behind something you removed, and write masters that cut back into the film.
-They work with any model.
+AI-generated video gives itself away the moment you cut it into real film. The grain stays frozen, blacks sit at the wrong level, fast motion looks too sharp, and edited patches slide against a moving camera.
+
+FilmComp is a ComfyUI node pack for fixing that. Whether you're replacing a person, regenerating part of a moving shot, removing objects, or cutting in a full generated clip, it matches the footage's camera motion, tone, softness, shutter blur, and grain, then writes 10-bit masters ready to edit back into the film. It works with any model.
 
 ![A 1959 film shot wiping to its traffic removed, and a generated continuation of another shot wiping from the raw render to the finished one](docs/images/before_after.webp)
 
-The nodes' own reports on the public-domain examples below show what that means in numbers.
+Measured results from the included 16 mm examples:
 
-- An H3 render that continues a 1959 shot had 20-31% of the film's frame-to-frame grain. After Film Grain Match it
-  had 92-109%.
-- Match Film Look raised the render's black point to the film's and softened it by 1.9 px, until its balance of fine
-  and coarse detail matched the film's.
-- Passing cars were removed from a shot whose camera drifts by up to 77 px, and the result still moves with the camera.
+- On a MiniMax H3 continuation of a 1959 shot, the raw render had only 20-31% of the film's frame-to-frame moving grain. **Film Grain Match** brought it to 92-109% across darks, mid-tones, and highlights.
+- **Match Film Look** lifted the render's black point from 0.023 to the film's 0.032 and softened it by 1.9 px so its fine-to-coarse detail ratio matched the film (0.70 down to 0.50).
+- In the traffic-removal example, **Track Camera**, **Stabilize**, and **Clean Static Area** cleared passing cars from a shot with up to 77 px of camera drift, and **Restore Camera Move** put the original camera motion back.
 
-![Moving grain by tone, as a share of the film's: the render and the result after Film Grain Match](docs/images/grain_by_tone.jpg)
+![Moving grain by tone compared against the original film: raw H3 render vs. after Film Grain Match](docs/images/grain_by_tone.jpg)
 
-## Install
+## Installation
 
-FilmComp needs a current ComfyUI: it was tested on 0.47.4, and it uses the core SAM 3 nodes and ComfyUI's current node
-API, which older versions don't have. Search for FilmComp in ComfyUI-Manager and install it, then restart ComfyUI. To
-install it by hand, clone this repo into `ComfyUI/custom_nodes/` and run `pip install -r requirements.txt` with
-ComfyUI's Python. FilmComp also needs `ffmpeg` on PATH for Write Video and Preview Video, and a SAM 3 checkpoint for
-the mattes, such as
-[`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors)
-(1.7 GB) in `ComfyUI/models/checkpoints/`. The SAM 3 nodes are part of core ComfyUI, and the example workflows offer
-to download the checkpoint if it's missing.
+### Requirements
 
-The Comfy Registry's automatic scan may flag a version of FilmComp, as it flags many packs. ComfyUI-Manager still
-installs a flagged version when ComfyUI listens only on localhost, which is the default. If your ComfyUI listens on a
-network address (for example `--listen 0.0.0.0`), add `filmcomp` to `nodepack-whitelist.list` next to
-ComfyUI-Manager's `config.ini`, or install by hand.
+- **ComfyUI** on a recent version (tested on 0.47.4). FilmComp uses ComfyUI's current node API and built-in SAM 3 nodes, which older versions don't have.
+- **ffmpeg** on `PATH` (required by **Write Video** and **Preview Video**).
+- **A SAM 3 checkpoint** for workflows that track or mask objects, such as [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) (1.7 GB) in `ComfyUI/models/checkpoints/`. The example workflows prompt to download it automatically if it's missing.
+
+### ComfyUI-Manager
+
+Search for **FilmComp** in ComfyUI-Manager, install it, and restart ComfyUI.
+
+> [!NOTE]
+> The Comfy Registry's automated scanner occasionally flags FilmComp, as it does with many custom node packs. ComfyUI-Manager still installs flagged packs when ComfyUI only listens on localhost (the default). If your ComfyUI binds to a network address such as `--listen 0.0.0.0`, add `filmcomp` to `nodepack-whitelist.list` next to ComfyUI-Manager's `config.ini`, or install manually below.
+
+### Manual install
+
+Clone the repository into `ComfyUI/custom_nodes/` and install its dependencies using ComfyUI's Python environment:
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/bardisty/comfyui-filmcomp.git
+pip install -r comfyui-filmcomp/requirements.txt
+```
 
 ## Examples
 
-Each example is a complete workflow that runs on public-domain 16 mm film, and every step shows its result in a
-Preview Video node, so you can watch what it does.
+All six examples are complete workflows built on public-domain 16 mm footage. Every intermediate stage feeds a **Preview Video** node so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
-1. Open the workflow. ComfyUI's template browser lists the examples under **filmcomp** (**comfyui-filmcomp** if you
-   cloned the repo), or you can download the `.json` below and drag it into ComfyUI. From the template browser the
-   workflow opens zoomed out to fit, so zoom in on the group **01 READ** at the far left to start.
-2. Download its clips (linked under each example, and in the workflow's first note) into `ComfyUI/input/`.
-3. Run it. The times are on an RTX 5080.
+1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** group on the far left to start.
+2. Download the example's clip(s) into `ComfyUI/input/`. Direct download links are listed under each example and inside the workflow's first note.
+3. Queue the workflow. ComfyUI prompts to download any missing models automatically, or you can fetch them ahead of time from the [Models](#models) table.
 
-| Example | Needs | Time |
+| Example | Extra requirements | Time (RTX 5080) |
 |---|---|---|
-| [01 Remove the traffic from a film shot](#01-remove-the-traffic-from-a-film-shot) | SAM 3 | 190 s |
+| [01 Remove traffic from a film shot](#01-remove-traffic-from-a-film-shot) | SAM 3 | 190 s |
 | [02 Continue a film shot with MiniMax H3](#02-continue-a-film-shot-with-minimax-h3) | [MiniMax H3 models](#models) | 170 s |
-| [03 Finish a generated shot](#03-finish-a-generated-shot) | FilmComp only | 70 s |
+| [03 Finish a generated shot](#03-finish-a-generated-shot) | None (FilmComp only) | 70 s |
 | [04 Remove two cyclists from a moving shot](#04-remove-two-cyclists-from-a-moving-shot) | SAM 3 | 85 s |
-| [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, four more packs | about 12 min |
+| [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, 4 extra packs | about 12 min |
 | [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | [MiniMax H3 models](#models), SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
+
+### 01 Remove traffic from a film shot
+
+![The 1959 shot with passing cars, next to the result with the traffic removed](docs/images/example_traffic.webp)
+
+Clears passing cars from a 1959 highway shot without using a generative model. SAM 3 tracks the cars, **Track Camera** and **Stabilize** hold the background steady, and **Clean Static Area** replaces the traffic with the median pixels from unobstructed frames. **Restore Camera Move** and **Film Grain Match** then put back the original camera drift and moving grain.
+
+- Workflow: [01_remove_traffic_from_a_film_shot.json](examples/01_remove_traffic_from_a_film_shot.json)
+- Clip: [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
+
+Here is the core of the graph in ComfyUI, from the SAM 3 car masks through **Film Grain Match**:
+
+![Example 01's core nodes in ComfyUI: SAM 3 car masks, Track Camera, Stabilize, Clean Static Area, Restore Camera Move, and Film Grain Match wired together](docs/images/example_workflow.png)
+
+### 02 Continue a film shot with MiniMax H3
+
+![The end of the 1959 shot cutting into its continuation: the raw H3 render vs. the same frames finished with FilmComp](docs/images/example_continue.webp)
+
+Extends a 1959 shot from its final frame using MiniMax H3 (the models from ComfyUI's H3 image-to-video template), then runs **Match Film Look**, **Match Motion Blur**, and **Film Grain Match** so the cut into the generated footage holds up against the original film.
+
+- Workflow: [02_continue_a_film_shot_with_h3.json](examples/02_continue_a_film_shot_with_h3.json)
+- Clip: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4)
+
+### 03 Finish a generated shot
+
+Runs the finishing pass from Example 02 on an included pre-rendered H3 clip. Because it needs only FilmComp, it's the fastest way to try the pack.
+
+- Workflow: [03_finish_a_generated_shot.json](examples/03_finish_a_generated_shot.json)
+- Clips: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+
+### 04 Remove two cyclists from a moving shot
+
+![The 1950 pan along the Nyhavn quay with two cyclists, next to the same pan with the cyclists removed](docs/images/example_cyclists.webp)
+
+Removes two cyclists from a 1950 panning shot along the Nyhavn quay in Copenhagen without a generative model. **Temporal Clean Plate** (with `camera` set to `moving`) follows the pan via optical flow and fills the masked area with the real quay, railing, and road from earlier and later frames.
+
+- Workflow: [04_remove_cyclists_from_a_moving_shot.json](examples/04_remove_cyclists_from_a_moving_shot.json)
+- Clip: [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4)
+
+### 05 Replace a person
+
+![The 1950 carriage ride with the young man, next to the result with an older man in his place](docs/images/example_replace.webp)
+
+Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot (about 5 of the 12 minutes), **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face. Follows the [Replace a person](#replace-a-person) recipe.
+
+You can also replace him with someone from a photograph. Enable **Use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
+
+Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) (for the Set and Get nodes that route links across the graph), and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish).
+
+- Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
+- Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
+- Photo (for photo mode): [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg)
+
+### 06 Change a sign in a moving shot
+
+![The 1959 freeway sign reading Pasadena and Harbor Freeway, next to the result reading Hollywood and Ventura Freeway](docs/images/example_sign.webp)
+
+Changes an overhead freeway sign in a drifting 1959 shot from "Pasadena / Harbor Freeway" to "Hollywood / Ventura Freeway". It follows the [Regenerate a region on a moving camera](#regenerate-a-region-on-a-moving-camera) recipe and uses MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass. Requires the MiniMax H3 models, the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro), and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes).
+
+- Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json)
+- Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
 
 ### Models
 
-The workflows link every model they load, so ComfyUI offers to download any that are missing. These are the files, if
-you'd rather fetch them yourself. Each goes in the folder under `ComfyUI/models/`.
+Every workflow stores download metadata for its models, so ComfyUI prompts to download missing files automatically. If you prefer to fetch them manually, place each file in the listed folder under `ComfyUI/models/`:
 
 | File | Folder | Size | Examples |
 |---|---|---|---|
@@ -76,255 +139,129 @@ you'd rather fetch them yourself. Each goes in the folder under `ComfyUI/models/
 | [`fixed_embed_fwd_anyframe.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/text_cond/fixed_embed_fwd_anyframe.safetensors) | `text_cond` | 4 MB | 05 |
 | [`minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors`](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors) | `latent_upscale_models` | 0.7 GB | 06 |
 
-### 01 Remove the traffic from a film shot
+### Source footage
 
-![The 1959 shot with passing cars, next to the result with the traffic removed](docs/images/example_traffic.webp)
+- Examples 01, 02, 03, and 06 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
+- Examples 04 and 05 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
+- Example 05's photo mode uses [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 
-SAM 3 finds the passing cars, and Clean Static Area removes them on stabilized frames. Restore Camera Move and Film
-Grain Match then put the camera drift and the film's grain back. No generative model is used.
-
-- Workflow: [01_remove_traffic_from_a_film_shot.json](examples/01_remove_traffic_from_a_film_shot.json)
-- Clip: [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
-
-This is the core of the workflow in ComfyUI, from the SAM 3 masks to Film Grain Match.
-
-![Example 01's core nodes in ComfyUI: SAM 3 car masks, Track Camera, Stabilize, Clean Static Area, Restore Camera Move and Film Grain Match, wired together](docs/images/example_workflow.png)
-
-### 02 Continue a film shot with MiniMax H3
-
-![The end of the 1959 shot cutting into its continuation: the raw H3 render, and the same frames finished with FilmComp](docs/images/example_continue.webp)
-
-H3 continues a shot from its last frame, and the finish matches the render to the film's look, motion blur and grain.
-It needs the models from ComfyUI's H3 image-to-video template.
-
-- Workflow: [02_continue_a_film_shot_with_h3.json](examples/02_continue_a_film_shot_with_h3.json)
-- Clip: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4)
-
-### 03 Finish a generated shot
-
-The same finish as example 02, run on example 02's render, which is included, so it needs only FilmComp.
-
-- Workflow: [03_finish_a_generated_shot.json](examples/03_finish_a_generated_shot.json)
-- Clips: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
-
-### 04 Remove two cyclists from a moving shot
-
-![The 1950 pan along the Nyhavn quay with two cyclists, next to the same pan with the cyclists removed](docs/images/example_cyclists.webp)
-
-The camera pans along a Copenhagen quay with two cyclists. Temporal Clean Plate fills them in with the quay, railing
-and road from the frames before and after, following the pan. No generative model is used.
-
-- Workflow: [04_remove_cyclists_from_a_moving_shot.json](examples/04_remove_cyclists_from_a_moving_shot.json)
-- Clip: [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4)
-
-### 05 Replace a person
-
-![The 1950 carriage ride with the young man, next to the result with an older man in his place](docs/images/example_replace.webp)
-
-An older man takes a young man's seat on a carriage ride through Paris. H3-Image repaints one frame, Viggle-Animate
-renders him into the shot, and Replacement Composite keeps the woman beside him and the street as real film. A ref2va
-pass refines his face. It follows the [Replace a person](#replace-a-person) recipe.
-
-To put someone from a photo in his place instead, turn on **Use a photo of the new person** in group 02 and load the
-photo. H3-Image puts the man from the photo into the frame, clothes and all, in the shot's light, focus and grain,
-and the face pass takes the photo as a reference too. The photo prompts work for any clear photo of a man, so you only
-swap the photo. The example photo is a 1943 Kodachrome of a garage mechanic.
-
-It needs the MiniMax H3 models, the SAM 3 checkpoint, the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3)
-pack, two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and
-[Photo Finish](https://github.com/bardisty/comfyui-photo-finish), and
-[ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for the Set and Get nodes that carry links across the
-workflow. The Viggle render takes 5 of its 12 minutes.
-
-- Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
-- Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
-- Photo, for the photo mode: [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg)
-
-### 06 Change a sign in a moving shot
-
-![The 1959 freeway sign reading Pasadena and Harbor Freeway, next to the result reading Hollywood and Ventura Freeway](docs/images/example_sign.webp)
-
-The camera drifts under an overhead freeway sign, and the workflow changes it to read Hollywood Freeway and Ventura
-Freeway. It follows the
-[Regenerate a region when the camera moves](#regenerate-a-region-when-the-camera-moves) recipe, with
-MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass. It needs the MiniMax H3 models, the SAM 3 checkpoint,
-[MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and
-[ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for its Set and Get nodes.
-
-- Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json)
-- Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
-
-### The footage
-
-Examples 01, 02, 03 and 06 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy
-Films, 1959), and 04 and 05 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window)
-(Kenneth Richter for Linjebuss, 1950). Both are public-domain films from the Prelinger Archives. The photo in example
-05 is [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the
-Office of War Information, 1943), from the Library of Congress's public-domain FSA/OWI color photographs.
+All three sources are in the public domain.
 
 ## Recipes
 
-Each node does one job, and the order matters more than any single setting. (core) marks nodes from core ComfyUI.
+In compositing, order of operations usually matters more than tweaking any single slider. Here are the three main pipelines FilmComp is built around (`(core)` marks built-in ComfyUI nodes).
 
 ### Replace a person
 
-1. Track the original person with **SAM3 Video Track** (core), for example as "man", and the new person in the
-   render as "person". **Pick Tracked Person** picks the right one by overlap; everyone else stays real film.
-2. **Replacement Composite** puts the render on the footage. Give it both mattes, any props that the original person
-   held, and the other people as the exclude mask. Set its grain to 0, since grain goes on once at the end.
-3. To refine the face, crop the new head with **Person Crop**, build a **Detail Strength Mask** (for example only
-   the eyes and glasses), and refine the crop at low denoise (0.4 worked). **Paste Crop** puts the whole crop back
-   and returns that mask in frame space; blend with it in **Image Composite Masked** (core) so only the refined part
-   changes.
-4. **Match Motion Blur**, then **Film Grain Match**, both on the composite's matte.
-5. **Write Video**.
+1. Track the original subject with **SAM3 Video Track** (core) (for example, `"man"`), and track the rendered replacement (for example, `"person"`). Feed the render track and original mask into **Pick Tracked Person** to isolate the right subject by overlap so everyone else stays real film.
+2. Composite the render onto the plate with **Replacement Composite**. Pass both mattes, any held props, and other people as `exclude_mask`. Set `grain` to `0` so grain goes on once at the end.
+3. *(Optional face refine)* Crop the new head with **Person Crop**, build a **Detail Strength Mask** (such as eyes and glasses only, or full strength on the head with lighter strength on the mouth), and refine the crop at low denoise (`0.4` worked well). **Paste Crop** puts the crop back and maps your crop-space mask into frame space. Blend with that mask in **Image Composite Masked** (core) so only the refined area changes.
+4. Run **Match Motion Blur**, then **Film Grain Match**, both masked to the composite's matte.
+5. Export with **Write Video**.
 
-[Example 05](#05-replace-a-person) follows these steps, with H3-Image and Viggle-Animate making the render.
+See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Viggle-Animate.
 
-### Regenerate a region when the camera moves
+### Regenerate a region on a moving camera
 
 ![Example 01 step by step: stabilized canvas, SAM 3 car masks, Clean Static Area, and the restored, grained result](docs/images/recipe_region.jpg)
 
-1. **Track Camera** with the region masked out, then **Stabilize** with margins, so the region stands still and no
-   frame loses its edges.
-2. **Clean Static Area** rebuilds anything solid behind what you remove, such as a parked car, using per-frame SAM 3
-   masks.
-3. Subtract the cleaned area from the region (**MaskComposite**, core), so the model only redraws what is still
-   missing.
-4. **Crop a Fixed Box**, run your model, and put the result back with **Paste Crop**.
-5. **Restore Camera Move** with the same track, so the new material moves with the film.
-6. **Match Motion Blur**, **Film Grain Match** and **Write Video**.
+1. Run **Track Camera** with the target region masked out, then **Stabilize** with margins enabled so the region holds still without clipping frame edges.
+2. Run **Clean Static Area** with per-frame SAM 3 masks to rebuild static background behind moving occluders (such as passing cars).
+3. Subtract the cleaned area from your region using **MaskComposite** (core) so the generative model only redraws what's still missing.
+4. Cut out the working region with **Crop a Fixed Box**, run your generative model, and stitch the output back with **Paste Crop**.
+5. Run **Restore Camera Move** with the same track so the regenerated material moves with the original camera.
+6. Finish with **Match Motion Blur**, **Film Grain Match**, and **Write Video**.
 
-The picture shows [example 01](#01-remove-the-traffic-from-a-film-shot), which skips steps 3 and 4 because it only
-removes things. [Example 06](#06-change-a-sign-in-a-moving-shot) skips steps 2 and 3 instead, because nothing covers
-the sign, and runs H3 twice in step 4: a preview at half size, then a hi-res pass with MiniMax H3 Pro's Region Hi-Res
-Latent. It also leaves out Film Grain Match, because the hi-res pass refines the real footage at denoise 0.4 and keeps
-the film's grain.
+[Example 01](#01-remove-traffic-from-a-film-shot) (shown above) skips steps 3 and 4 because it only removes traffic. [Example 06](#06-change-a-sign-in-a-moving-shot) skips steps 2 and 3 because nothing crosses in front of the sign, and runs two H3 passes in step 4 (a half-size preview followed by MiniMax H3 Pro's Region Hi-Res Latent). It also skips **Film Grain Match**, since the `0.4`-denoise hi-res pass keeps the film's own grain.
 
 ### Finish a generated shot
 
-![Example 03: the raw H3 render and the same frame after Match Film Look, Match Motion Blur and Film Grain Match](docs/images/recipe_insert.jpg)
+![Example 03: the raw H3 render beside the same frame after Match Film Look, Match Motion Blur, and Film Grain Match](docs/images/recipe_insert.jpg)
 
-Upscale to the film's size with RTX Video Super Resolution (Comfy-Org's
-[ComfyUI Nvidia VFX Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes)) or **Topaz Video Upscale**. Then
-run **Match Film Look**, **Match Motion Blur** and **Film Grain Match**, with the replaced shot as the film and no
-region, and **Write Video**.
+1. Upscale the render to match the film's resolution with RTX Video Super Resolution ([ComfyUI Nvidia VFX Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes)) or **Topaz Video Upscale**.
+2. Run **Match Film Look**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected.
+3. Export with **Write Video**.
+
+See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-finish-a-generated-shot).
 
 ## Nodes
 
-Nodes that measure something show a report on the node after each run: the camera path, crop sizes, how much of a
-clean plate came from other frames, the grain by tone, and warnings such as a camera move that a locked-off clean plate
-can't handle. Track Camera, Match Film Look, Match Motion Blur, Film Grain Match and Topaz Video Upscale also have a
-`report` output.
+Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, and **Topaz Video Upscale** also expose a `report` string output.
 
-**Camera** (`FilmComp/Camera`)
-- **Track Camera** measures how each frame sits against a reference frame, using features outside an exclude mask.
-  It refines every frame against the reference, so errors don't add up over the shot.
-  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot).
-- **Stabilize** warps the frames and a mask onto the reference so the camera holds still, on a canvas with margins
-  so that no frame loses its edges.
-  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot).
-- **Restore Camera Move** puts the move back with the same track.
-  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot).
+### Camera (`FilmComp/Camera`)
 
-  ![A stabilized shot: the picture holds still while the film frame's outline moves around the canvas](docs/images/stabilize.webp)
+- **Track Camera** tracks background features outside an exclude mask and solves each frame's transform against a single reference frame, so tracking error doesn't build up over the shot. *(Examples [01](#01-remove-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot))*
+- **Stabilize** warps frames and an optional mask onto the reference frame to lock the camera down, adding canvas margins by default so no frame edges get clipped. *(Examples [01](#01-remove-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot))*
+- **Restore Camera Move** applies the inverse track to put the original camera motion back. *(Examples [01](#01-remove-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot))*
 
-**Plate** (`FilmComp/Plate`)
-- **Temporal Clean Plate** rebuilds the background behind a person from other frames.
-  Example: [04](#04-remove-two-cyclists-from-a-moving-shot).
-- **Clean Static Area** removes what moves across something that holds still. Each pixel becomes its median over the
-  frames where nothing covers it, and pixels that are never clear can be filled from their neighbors. On a stabilized
-  canvas, connect the track so that each frame only counts inside its own picture.
-  Example: [01](#01-remove-the-traffic-from-a-film-shot).
+![A stabilized shot: the picture holds still while the film frame's outline moves around the padded canvas](docs/images/stabilize.webp)
 
-  ![Clean Static Area on example 01: SAM 3 masks the cars, then the median over more and more frames clears the road](docs/images/clean_plate.webp)
+### Clean plates (`FilmComp/Plate`)
 
-**Crop** (`FilmComp/Crop`)
-- **Person Crop** follows a tracked person and scales the crop to a model's canvas and frame grid.
-  Example: [05](#05-replace-a-person).
-- **Crop a Fixed Box** crops a fixed box and its region mask the same way.
-  Example: [06](#06-change-a-sign-in-a-moving-shot).
-- **Crop With Box** crops other images with the same box.
-  Example: [05](#05-replace-a-person).
-- **Inpaint Crop** crops around a person for a video inpainting model.
-- **Paste Crop** scales a crop back into its box in the frames. It pastes the whole box, and returns a crop-space
-  mask in frame space to blend the paste with.
-  Examples: [05](#05-replace-a-person), [06](#06-change-a-sign-in-a-moving-shot).
+- **Temporal Clean Plate** rebuilds the real background behind a removed person from neighboring frames. It works on `locked off` shots and on `moving` pans or tracking shots via optical flow. *(Example [04](#04-remove-two-cyclists-from-a-moving-shot))*
+- **Clean Static Area** removes moving objects from a static background by taking each pixel's median over the frames where nothing covers it, with optional neighbor inpainting (`fill_unseen`) for pixels that are never clear. Connect the camera track on a stabilized canvas so each frame only contributes inside its valid footprint. *(Example [01](#01-remove-traffic-from-a-film-shot))*
 
-**Matte** (`FilmComp/Matte`)
-- **Pick Tracked Person** picks one object from a SAM 3 track by its overlap with a reference mask.
-  Example: [05](#05-replace-a-person).
-- **Detail Strength Mask** builds a strength map for a refine pass, such as the head at full strength with the mouth
-  lighter, or only the band across the eyes.
-  Example: [05](#05-replace-a-person).
-- **Mask Present** checks whether a mask covers anything large enough to refine in at least `min_frames` frames, so an
-  If/Else Switch can skip a person or head pass quietly when the shot has nobody.
+![Clean Static Area on Example 01: SAM 3 masks the cars, then the median over unobstructed frames clears the road](docs/images/clean_plate.webp)
 
-**Composite** (`FilmComp/Composite`)
-- **Replacement Composite** puts a re-rendered person or frame onto the footage. It matches color, tone, sharpness and
-  black level, snaps the matte to the new person's edges, and fills the gaps that the original person leaves from
-  neighboring frames. The matte can follow the person, cover the whole shot, or take the full frame.
-  Example: [05](#05-replace-a-person).
+### Cropping (`FilmComp/Crop`)
 
-**Grade** (`FilmComp/Grade`)
-- **Match Film Look** maps a generated shot's black point and highlights to the film's, then softens it until its
-  balance of fine and coarse detail matches.
-  Examples: [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot).
+- **Person Crop** follows a tracked person with a smoothed box and scales the crop to a model's native canvas and frame grid. *(Example [05](#05-replace-a-person))*
+- **Crop a Fixed Box** crops a fixed rectangle and optional region mask the same way, padding the frame count to the model's grid. *(Example [06](#06-change-a-sign-in-a-moving-shot))*
+- **Crop With Box** reuses a box from another crop node to cut matching crops from reference stills or auxiliary clips. *(Example [05](#05-replace-a-person))*
+- **Inpaint Crop** crops around a subject and removal mask at a video inpainting model's native resolution (such as VOID at 672x384) so the fill stays sharp.
+- **Paste Crop** scales a processed crop back into its box, drops padding frames, and maps an optional crop-space mask back into frame space for blending. *(Examples [05](#05-replace-a-person), [06](#06-change-a-sign-in-a-moving-shot))*
 
-**Motion** (`FilmComp/Motion`)
-- **Match Motion Blur** smears fast movement along its optical flow, the way a film shutter does, and leaves still
-  areas sharp.
-  Examples: [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot),
-  [05](#05-replace-a-person).
+### Mattes (`FilmComp/Matte`)
 
-**Grain** (`FilmComp/Grain`)
-- **Film Grain Match** gives a region, or a whole shot, the film's grain. Generated video barely changes its fine
-  texture between frames, so the node matches the grain that moves from frame to frame, in three sizes and with the
-  film's color correlation. With auto_detect on, it measures the film first and writes the gains into the node, and
-  its report compares the film with the result tone by tone.
-  Examples: [01](#01-remove-the-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3),
-  [03](#03-finish-a-generated-shot), [05](#05-replace-a-person).
+- **Pick Tracked Person** extracts a single subject from a multi-person SAM 3 video track by selecting the object with the highest overlap against a reference mask. *(Example [05](#05-replace-a-person))*
+- **Detail Strength Mask** generates a per-pixel strength map for face/detail refinement (such as full strength on the head with a gentler mouth weight, or only a band across the eyes and glasses), with optional `temporal_smooth` to clean up isolated SAM 3 dropouts. *(Example [05](#05-replace-a-person))*
+- **Mask Present** checks whether a mask covers an area large enough to refine across at least `min_frames` frames, so a core **If/Else Switch** can skip a person or head pass cleanly when nobody is in the shot.
 
-**Write** (`FilmComp/Write`)
-- **Write Video** takes 16-bit frames, converts them with an explicit BT.709 matrix, tags them BT.709 and keeps the
-  exact frame rate (24000/1001). It writes ProRes 422 HQ 10-bit, H.264 or FFV1, with a sidecar JSON of the prompt
-  and its seeds.
-  Used in every example.
-- **Preview Video** plays frames in the node, with an optional mask tinted yellow over them, from a quick H.264 in
-  ComfyUI's temp folder. Use it to check the steps in between.
-  Used in every example.
+### Compositing and finishing
 
-**Upscale** (`FilmComp/Upscale`)
-- **Topaz Video Upscale** sends a shot through Topaz's upscaling API with your own key, which it reads from
-  `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`.
+- **Replacement Composite** (`FilmComp/Composite`) composites a re-rendered person or frame onto the original plate. It matches color, tone, sharpness, and black level, snaps the matte to the new subject's edges, and fills gaps left by the original person from neighboring frames. Supports `per frame`, `whole shot`, and `full frame` matte modes. *(Example [05](#05-replace-a-person))*
+- **Match Film Look** (`FilmComp/Grade`) maps a generated shot's black point and highlight ceiling to a reference shot from the film with a smooth roll-off, then blurs until its fine-to-coarse detail ratio matches. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot))*
+- **Match Motion Blur** (`FilmComp/Motion`) smears fast movement along its optical flow to mimic a film shutter while leaving still areas sharp. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
+- **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person))*
+
+### Output and upscaling
+
+- **Write Video** (`FilmComp/Write`) pipes 16-bit frames to `ffmpeg`, converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds, plus an optional browser-playable review copy. *(Used in every example)*
+- **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
+- **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.
 
 ## Tips
 
-- Film weaves in the gate, so a fixed "whole shot" matte can show its edge against it. If it does, use "full frame".
-- Keep Stabilize's margins on. Without them, the frame edges come back as streaks after Restore Camera Move.
-- Where something always covers part of Clean Static Area's area, set `min_frames` low and turn on `fill_unseen`.
-  Keep `percentile` at 50, because lower values pick up the colors of whatever passed in front.
-- Film Grain Match's auto_detect writes its values into the node and turns itself off. Start from those values and
-  tune by eye on the encoded video.
-- Film Grain Match measures the film's grain by brightness, in a ring around the region. If the region is much darker
-  or brighter than everything near it, such as a dark sign against the sky, widen `measure_ring` until the report
-  compares the region's tones.
-- Match Motion Blur defaults to a 0.2 shutter. A 180-degree shutter is 0.5, but optical flow overstates motion where
-  hands cross a face, and 0.5 made a face too soft.
-- Add grain once, last. Motion blur smears any grain added before it.
-- When someone who looks like the person you replace walks behind them, track the original person with `max_objects`
-  1. Otherwise the passer-by is replaced too wherever they touch the person's outline.
-- Temporal Clean Plate's exclude mask keeps other people out of the fill, but if they stand where the removed person
-  passes, nothing can fill those pixels. Leave it empty when they are far enough back to look like background.
+### Camera and clean plates
+
+- Keep **Stabilize** margins turned on. Without them, areas outside the reference frame get clipped and come back as stretched edge streaks after **Restore Camera Move**.
+- In **Clean Static Area**, if moving objects always cover part of the region, lower `min_frames` and turn on `fill_unseen`. Leave `percentile` at `50`, because lower values pull in dark colors from whatever passed in front.
+- In **Temporal Clean Plate**, `exclude_mask` keeps bystanders out of the background fill, but if someone stands directly where the removed person crosses, those pixels can't be filled. Leave it empty when bystanders are far enough back to blend into the background.
+
+### Mattes and person replacement
+
+- Real film weaves slightly in the gate, so a fixed `whole shot` matte in **Replacement Composite** can show a faint boundary. Switch to `full frame` if that edge becomes visible.
+- When someone resembling the person you're replacing walks behind them, track the original subject with SAM 3's `max_objects` set to `1`. Otherwise the passer-by gets swapped wherever the two silhouettes touch.
+
+### Motion blur and grain
+
+- Always add grain last. Running **Match Motion Blur** after grain smears the grain out.
+- **Match Motion Blur** defaults to a `0.2` shutter instead of a textbook 180-degree shutter (`0.5`). Optical flow tends to overestimate motion when hands cross a face, and in testing `0.5` softened faces too much while `0.2` matched the plate.
+- **Film Grain Match**'s `auto_detect` writes its measured values into the node and turns itself off. Start from those numbers, then tune by eye on the encoded video.
+- **Film Grain Match** measures grain by brightness in a ring around the region. If your region is much darker or brighter than its immediate surroundings (such as a dark sign against a bright sky), widen `measure_ring` until the report has enough matching tones to compare.
 
 ## Video I/O
 
-ComfyUI's own Save Video node truncates to 8 bit before converting, writes 4:2:0 and tags sRGB at 2997/125 fps, which is
-fine for previews. If you write frames with ffmpeg yourself, convert with
-`scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact` and tag the output BT.709,
-because ffmpeg's defaults round down and write untagged BT.601. For grainy footage use libx264 at crf 8-10; in tests,
-NVENC kept only 80-96% of the grain that moves from frame to frame.
+ComfyUI's built-in **Save Video** node truncates frames to 8-bit before YUV conversion, outputs 4:2:0, tags sRGB, and rounds 23.976 fps to `2997/125`. That's fine for quick previews, but it shifts untouched pixels slightly when you cut back into real film.
+
+**Write Video** avoids those shifts by piping 16-bit RGB into `ffmpeg` with explicit BT.709 color conversion and tags. If you run `ffmpeg` yourself, convert with:
+
+```text
+scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact
+```
+
+and tag the output as BT.709. By default `ffmpeg` rounds down and writes untagged BT.601. For grainy H.264 exports, use `libx264` at `crf 8-10`. In testing, NVENC kept only 80-96% of the film's moving grain.
 
 ## License
 
-GPL-3.0-or-later, the same license as ComfyUI. See [LICENSE](LICENSE). The example footage is in the public domain.
+GPL-3.0-or-later, the same license as ComfyUI. See [LICENSE](LICENSE). All example footage and sample photos are in the public domain.

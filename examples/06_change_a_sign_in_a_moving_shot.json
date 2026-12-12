@@ -1,8 +1,8 @@
 {
  "id": "d7b696b5-0a9b-41eb-bfa3-d6fac18051f9",
  "revision": 0,
- "last_node_id": 116,
- "last_link_id": 155,
+ "last_node_id": 122,
+ "last_link_id": 163,
  "nodes": [
   {
    "id": 1,
@@ -13,12 +13,16 @@
    ],
    "size": [
     350,
-    325
+    350
    ],
    "flags": {},
    "order": 0,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "file",
@@ -50,10 +54,6 @@
     }
    ],
    "title": "Read: the shot",
-   "properties": {
-    "Node name for S&R": "LoadVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "freeway_sign.mp4",
     "image"
@@ -77,9 +77,13 @@
     125
    ],
    "flags": {},
-   "order": 51,
+   "order": 56,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetVideoComponents",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "video",
@@ -123,11 +127,7 @@
      "type": "COMBO",
      "links": null
     }
-   ],
-   "properties": {
-    "Node name for S&R": "GetVideoComponents",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 3,
@@ -144,6 +144,17 @@
    "order": 1,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CheckpointLoaderSimple",
+    "models": [
+     {
+      "name": "sam3.1_multiplex_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
+      "directory": "checkpoints"
+     }
+    ],
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "ckpt_name",
@@ -182,17 +193,6 @@
     }
    ],
    "title": "SAM 3.1",
-   "properties": {
-    "Node name for S&R": "CheckpointLoaderSimple",
-    "models": [
-     {
-      "name": "sam3.1_multiplex_fp16.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
-      "directory": "checkpoints"
-     }
-    ],
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "sam3.1_multiplex_fp16.safetensors"
    ],
@@ -214,16 +214,14 @@
     125
    ],
    "flags": {},
-   "order": 52,
+   "order": 57,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CLIPTextEncode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
-    {
-     "localized_name": "clip",
-     "name": "clip",
-     "type": "CLIP",
-     "link": 2
-    },
     {
      "localized_name": "text",
      "name": "text",
@@ -232,6 +230,12 @@
       "name": "text"
      },
      "link": null
+    },
+    {
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 2
     }
    ],
    "outputs": [
@@ -245,10 +249,6 @@
     }
    ],
    "title": "What moves (SAM 3 text): kept out of the camera track",
-   "properties": {
-    "Node name for S&R": "CLIPTextEncode",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "vehicle"
    ],
@@ -268,16 +268,14 @@
     125
    ],
    "flags": {},
-   "order": 53,
+   "order": 58,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CLIPTextEncode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
-    {
-     "localized_name": "clip",
-     "name": "clip",
-     "type": "CLIP",
-     "link": 3
-    },
     {
      "localized_name": "text",
      "name": "text",
@@ -286,6 +284,12 @@
       "name": "text"
      },
      "link": null
+    },
+    {
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 3
     }
    ],
    "outputs": [
@@ -299,10 +303,6 @@
     }
    ],
    "title": "What changes (SAM 3 text)",
-   "properties": {
-    "Node name for S&R": "CLIPTextEncode",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "overhead road sign"
    ],
@@ -314,7 +314,7 @@
    "id": 6,
    "type": "SAM3_VideoTrack",
    "pos": [
-    3200,
+    3225,
     605
    ],
    "size": [
@@ -322,9 +322,13 @@
     200
    ],
    "flags": {},
-   "order": 70,
+   "order": 74,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_VideoTrack",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -337,20 +341,6 @@
      "name": "model",
      "type": "MODEL",
      "link": 5
-    },
-    {
-     "localized_name": "initial_mask",
-     "name": "initial_mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
-    },
-    {
-     "localized_name": "conditioning",
-     "name": "conditioning",
-     "shape": 7,
-     "type": "CONDITIONING",
-     "link": 6
     },
     {
      "localized_name": "detection_threshold",
@@ -378,6 +368,20 @@
       "name": "detect_interval"
      },
      "link": null
+    },
+    {
+     "localized_name": "initial_mask",
+     "name": "initial_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "conditioning",
+     "name": "conditioning",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 6
     }
    ],
    "outputs": [
@@ -391,10 +395,6 @@
     }
    ],
    "title": "Track the traffic",
-   "properties": {
-    "Node name for S&R": "SAM3_VideoTrack",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     0.4,
     0,
@@ -410,7 +410,7 @@
    "id": 7,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3675,
+    3700,
     655
    ],
    "size": [
@@ -418,9 +418,13 @@
     75
    ],
    "flags": {},
-   "order": 88,
+   "order": 93,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_TrackToMask",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "track_data",
@@ -449,10 +453,6 @@
     }
    ],
    "title": "SAM 3 track to mask",
-   "properties": {
-    "Node name for S&R": "SAM3_TrackToMask",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     ""
    ],
@@ -464,7 +464,7 @@
    "id": 8,
    "type": "SAM3_VideoTrack",
    "pos": [
-    3200,
+    3225,
     305
    ],
    "size": [
@@ -472,9 +472,13 @@
     200
    ],
    "flags": {},
-   "order": 71,
+   "order": 75,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_VideoTrack",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -487,20 +491,6 @@
      "name": "model",
      "type": "MODEL",
      "link": 9
-    },
-    {
-     "localized_name": "initial_mask",
-     "name": "initial_mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
-    },
-    {
-     "localized_name": "conditioning",
-     "name": "conditioning",
-     "shape": 7,
-     "type": "CONDITIONING",
-     "link": 10
     },
     {
      "localized_name": "detection_threshold",
@@ -528,6 +518,20 @@
       "name": "detect_interval"
      },
      "link": null
+    },
+    {
+     "localized_name": "initial_mask",
+     "name": "initial_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "conditioning",
+     "name": "conditioning",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 10
     }
    ],
    "outputs": [
@@ -541,10 +545,6 @@
     }
    ],
    "title": "Track the sign",
-   "properties": {
-    "Node name for S&R": "SAM3_VideoTrack",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     0.4,
     0,
@@ -560,7 +560,7 @@
    "id": 9,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3675,
+    3700,
     280
    ],
    "size": [
@@ -568,9 +568,13 @@
     75
    ],
    "flags": {},
-   "order": 89,
+   "order": 94,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_TrackToMask",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "track_data",
@@ -599,10 +603,6 @@
     }
    ],
    "title": "SAM 3 track to mask",
-   "properties": {
-    "Node name for S&R": "SAM3_TrackToMask",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     ""
    ],
@@ -614,7 +614,7 @@
    "id": 10,
    "type": "FilmCompTrackCamera",
    "pos": [
-    4150,
+    4175,
     455
    ],
    "size": [
@@ -622,22 +622,19 @@
     175
    ],
    "flags": {},
-   "order": 94,
+   "order": 99,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompTrackCamera",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "frames",
      "name": "frames",
      "type": "IMAGE",
      "link": 100
-    },
-    {
-     "localized_name": "exclude",
-     "name": "exclude",
-     "shape": 7,
-     "type": "MASK",
-     "link": 13
     },
     {
      "localized_name": "model",
@@ -665,6 +662,13 @@
       "name": "exclude_grow"
      },
      "link": null
+    },
+    {
+     "localized_name": "exclude",
+     "name": "exclude",
+     "shape": 7,
+     "type": "MASK",
+     "link": 13
     }
    ],
    "outputs": [
@@ -687,10 +691,6 @@
     }
    ],
    "title": "Track the camera (outside the traffic)",
-   "properties": {
-    "Node name for S&R": "FilmCompTrackCamera",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     "homography (pan, tilt, zoom)",
     -1,
@@ -706,17 +706,21 @@
    "id": 11,
    "type": "PreviewAny",
    "pos": [
-    4625,
-    690
+    4650,
+    680
    ],
    "size": [
     450,
     300
    ],
    "flags": {},
-   "order": 102,
+   "order": 106,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "PreviewAny",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "source",
@@ -734,10 +738,6 @@
     }
    ],
    "title": "Check: camera track report (canvas size and margins)",
-   "properties": {
-    "Node name for S&R": "PreviewAny",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [],
    "widgets_values_named": {}
   },
@@ -745,7 +745,7 @@
    "id": 12,
    "type": "FilmCompStabilize",
    "pos": [
-    4625,
+    4650,
     155
    ],
    "size": [
@@ -753,9 +753,13 @@
     225
    ],
    "flags": {},
-   "order": 100,
+   "order": 104,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompStabilize",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "frames",
@@ -768,13 +772,6 @@
      "name": "track",
      "type": "FILMCOMP_CAMERA_TRACK",
      "link": 16
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 17
     },
     {
      "localized_name": "mask_mode",
@@ -802,6 +799,13 @@
       "name": "canvas"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 17
     }
    ],
    "outputs": [
@@ -843,10 +847,6 @@
     }
    ],
    "title": "Stabilize: the sign holds still on the canvas",
-   "properties": {
-    "Node name for S&R": "FilmCompStabilize",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     "all frames combined",
     false,
@@ -862,7 +862,7 @@
    "id": 13,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    5150,
+    5225,
     155
    ],
    "size": [
@@ -870,22 +870,19 @@
     150
    ],
    "flags": {},
-   "order": 110,
+   "order": 115,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
      "link": 18
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 19
     },
     {
      "localized_name": "fps",
@@ -904,14 +901,17 @@
       "name": "max_width"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 19
     }
    ],
    "outputs": [],
    "title": "Preview: stabilized (yellow = the sign)",
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     24,
     960
@@ -925,30 +925,27 @@
    "id": 14,
    "type": "FilmCompFixedBoxCrop",
    "pos": [
-    6725,
-    1155
+    6800,
+    1255
    ],
    "size": [
     350,
     350
    ],
    "flags": {},
-   "order": 59,
+   "order": 63,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompFixedBoxCrop",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "frames",
      "name": "frames",
      "type": "IMAGE",
      "link": 103
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 105
     },
     {
      "localized_name": "x",
@@ -1003,6 +1000,13 @@
       "name": "height"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 105
     }
    ],
    "outputs": [
@@ -1054,10 +1058,6 @@
     }
    ],
    "title": "Crop a Fixed Box: the sign, preview size",
-   "properties": {
-    "Node name for S&R": "FilmCompFixedBoxCrop",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     210,
     100,
@@ -1079,30 +1079,27 @@
    "id": 15,
    "type": "FilmCompFixedBoxCrop",
    "pos": [
-    6725,
-    1605
+    6800,
+    1705
    ],
    "size": [
     375,
     350
    ],
    "flags": {},
-   "order": 60,
+   "order": 64,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompFixedBoxCrop",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "frames",
      "name": "frames",
      "type": "IMAGE",
      "link": 106
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 107
     },
     {
      "localized_name": "x",
@@ -1157,6 +1154,13 @@
       "name": "height"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 107
     }
    ],
    "outputs": [
@@ -1211,10 +1215,6 @@
     }
    ],
    "title": "Crop a Fixed Box: the same box, hi-res size",
-   "properties": {
-    "Node name for S&R": "FilmCompFixedBoxCrop",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     210,
     100,
@@ -1236,17 +1236,21 @@
    "id": 16,
    "type": "ImageFromBatch",
    "pos": [
-    7200,
-    330
+    7300,
+    355
    ],
    "size": [
     350,
     100
    ],
    "flags": {},
-   "order": 77,
+   "order": 83,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "ImageFromBatch",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "image",
@@ -1284,10 +1288,6 @@
     }
    ],
    "title": "One frame of the crop",
-   "properties": {
-    "Node name for S&R": "ImageFromBatch",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     60,
     1
@@ -1301,7 +1301,7 @@
    "id": 17,
    "type": "UNETLoader",
    "pos": [
-    8200,
+    8300,
     105
    ],
    "size": [
@@ -1312,6 +1312,17 @@
    "order": 2,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "UNETLoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "unet_name",
@@ -1343,17 +1354,6 @@
     }
    ],
    "title": "Model: H3-Image",
-   "properties": {
-    "Node name for S&R": "UNETLoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_image_pruned_int8_convrot.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
-      "directory": "diffusion_models"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_image_pruned_int8_convrot.safetensors",
     "default"
@@ -1369,8 +1369,8 @@
    "id": 18,
    "type": "CLIPLoader",
    "pos": [
-    6250,
-    905
+    6325,
+    1030
    ],
    "size": [
     350,
@@ -1380,6 +1380,17 @@
    "order": 3,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CLIPLoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "clip_name",
@@ -1416,23 +1427,11 @@
      "name": "CLIP",
      "type": "CLIP",
      "links": [
-      25,
       137
      ]
     }
    ],
    "title": "Model: H3 text encoder",
-   "properties": {
-    "Node name for S&R": "CLIPLoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-      "directory": "text_encoders"
-     }
-    ]
-   },
    "widgets_values": [
     "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
     "minimax",
@@ -1450,8 +1449,8 @@
    "id": 19,
    "type": "VAELoader",
    "pos": [
-    7200,
-    730
+    7300,
+    755
    ],
    "size": [
     350,
@@ -1461,6 +1460,17 @@
    "order": 4,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_image_vae_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors",
+      "directory": "vae"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "vae_name",
@@ -1484,17 +1494,6 @@
     }
    ],
    "title": "Model: H3-Image VAE",
-   "properties": {
-    "Node name for S&R": "VAELoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_image_vae_fp16.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors",
-      "directory": "vae"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_image_vae_fp16.safetensors"
    ],
@@ -1508,44 +1507,27 @@
    "id": 20,
    "type": "MiniMaxH3ImageConditioning",
    "pos": [
-    7675,
-    355
+    7775,
+    330
    ],
    "size": [
     400,
-    225
+    250
    ],
    "flags": {},
-   "order": 90,
+   "order": 96,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ImageConditioning",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "clip",
      "name": "clip",
      "type": "CLIP",
-     "link": 25
-    },
-    {
-     "localized_name": "vae",
-     "name": "vae",
-     "shape": 7,
-     "type": "VAE",
-     "link": 26
-    },
-    {
-     "localized_name": "image_0",
-     "name": "images.image_0",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": 27
-    },
-    {
-     "localized_name": "image_1",
-     "name": "images.image_1",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": null
+     "link": 159
     },
     {
      "localized_name": "prompt",
@@ -1573,6 +1555,32 @@
       "name": "height"
      },
      "link": null
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": 26
+    },
+    {
+     "name": "images",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "image_0",
+     "name": "images.image_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 27
+    },
+    {
+     "localized_name": "image_1",
+     "name": "images.image_1",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
     }
    ],
    "outputs": [
@@ -1595,10 +1603,6 @@
     }
    ],
    "title": "H3-Image edit: what the sign says now",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ImageConditioning",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "Edit <Picture 1>. On the overhead freeway sign, change only two words: \"Pasadena\" becomes \"Hollywood\" and \"Harbor\" becomes \"Ventura\". The sign then reads \"Hollywood Freeway\" on the top line and \"Ventura Freeway\" on the line below, in the same white lettering on the same dark green board. Every other letter stays exactly as it is, including both words \"Freeway\" and \"Santa Ana Freeway\" on the left, and so do the 66 shield, the arrows, the two white lane bars, the catwalk, the steel gantry, the cloudy sky, the soft focus, the faded 1959 16 mm film colors and the fine film grain.",
     0,
@@ -1614,7 +1618,7 @@
    "id": 21,
    "type": "ConditioningZeroOut",
    "pos": [
-    8200,
+    8300,
     380
    ],
    "size": [
@@ -1622,9 +1626,13 @@
     50
    ],
    "flags": {},
-   "order": 95,
+   "order": 101,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "ConditioningZeroOut",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "conditioning",
@@ -1643,17 +1651,13 @@
      ]
     }
    ],
-   "title": "ConditioningZeroOut",
-   "properties": {
-    "Node name for S&R": "ConditioningZeroOut",
-    "cnr_id": "comfy-core"
-   }
+   "title": "ConditioningZeroOut"
   },
   {
    "id": 22,
    "type": "KSampler",
    "pos": [
-    8675,
+    8775,
     255
    ],
    "size": [
@@ -1661,33 +1665,19 @@
     275
    ],
    "flags": {},
-   "order": 103,
+   "order": 109,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "KSampler",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "model",
      "name": "model",
      "type": "MODEL",
      "link": 29
-    },
-    {
-     "localized_name": "positive",
-     "name": "positive",
-     "type": "CONDITIONING",
-     "link": 30
-    },
-    {
-     "localized_name": "negative",
-     "name": "negative",
-     "type": "CONDITIONING",
-     "link": 31
-    },
-    {
-     "localized_name": "latent_image",
-     "name": "latent_image",
-     "type": "LATENT",
-     "link": 32
     },
     {
      "localized_name": "seed",
@@ -1735,6 +1725,24 @@
      "link": null
     },
     {
+     "localized_name": "positive",
+     "name": "positive",
+     "type": "CONDITIONING",
+     "link": 30
+    },
+    {
+     "localized_name": "negative",
+     "name": "negative",
+     "type": "CONDITIONING",
+     "link": 31
+    },
+    {
+     "localized_name": "latent_image",
+     "name": "latent_image",
+     "type": "LATENT",
+     "link": 32
+    },
+    {
      "localized_name": "denoise",
      "name": "denoise",
      "type": "FLOAT",
@@ -1755,10 +1763,6 @@
     }
    ],
    "title": "Edit (6 steps)",
-   "properties": {
-    "Node name for S&R": "KSampler",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     2024,
     "fixed",
@@ -1784,7 +1788,7 @@
    "id": 23,
    "type": "VAEDecode",
    "pos": [
-    9150,
+    9250,
     630
    ],
    "size": [
@@ -1792,9 +1796,13 @@
     75
    ],
    "flags": {},
-   "order": 112,
+   "order": 118,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAEDecode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "samples",
@@ -1819,17 +1827,13 @@
       139
      ]
     }
-   ],
-   "properties": {
-    "Node name for S&R": "VAEDecode",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 24,
    "type": "PreviewImage",
    "pos": [
-    9625,
+    9725,
     630
    ],
    "size": [
@@ -1837,9 +1841,13 @@
     50
    ],
    "flags": {},
-   "order": 114,
+   "order": 120,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "PreviewImage",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -1856,18 +1864,14 @@
      "links": null
     }
    ],
-   "title": "Check: the new sign (check the spelling!)",
-   "properties": {
-    "Node name for S&R": "PreviewImage",
-    "cnr_id": "comfy-core"
-   }
+   "title": "Check: the new sign (check the spelling!)"
   },
   {
    "id": 25,
    "type": "UNETLoader",
    "pos": [
-    10725,
-    505
+    10825,
+    105
    ],
    "size": [
     350,
@@ -1877,6 +1881,17 @@
    "order": 5,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "UNETLoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "unet_name",
@@ -1903,23 +1918,11 @@
      "name": "MODEL",
      "type": "MODEL",
      "links": [
-      36,
-      108
+      156
      ]
     }
    ],
    "title": "Model: H3 ref2va",
-   "properties": {
-    "Node name for S&R": "UNETLoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-      "directory": "diffusion_models"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
     "default"
@@ -1935,8 +1938,8 @@
    "id": 26,
    "type": "VAELoader",
    "pos": [
-    10725,
-    1305
+    10825,
+    2055
    ],
    "size": [
     350,
@@ -1946,6 +1949,17 @@
    "order": 6,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_video_vae_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+      "directory": "vae"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "vae_name",
@@ -1963,25 +1977,11 @@
      "name": "VAE",
      "type": "VAE",
      "links": [
-      39,
-      51,
-      61,
       118
      ]
     }
    ],
    "title": "Model: H3 video VAE",
-   "properties": {
-    "Node name for S&R": "VAELoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_video_vae_int8_convrot.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors",
-      "directory": "vae"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_video_vae_int8_convrot.safetensors"
    ],
@@ -1995,23 +1995,27 @@
    "id": 27,
    "type": "MiniMaxH3ProSamplingPreset",
    "pos": [
-    11200,
-    855
+    12000,
+    755
    ],
    "size": [
     525,
     275
    ],
    "flags": {},
-   "order": 55,
+   "order": 76,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ProSamplingPreset",
+    "aux_id": "bardisty/comfyui-minimax-h3-pro"
+   },
    "inputs": [
     {
      "localized_name": "model",
      "name": "model",
      "type": "MODEL",
-     "link": 36
+     "link": 157
     },
     {
      "localized_name": "preset",
@@ -2095,10 +2099,6 @@
     }
    ],
    "title": "Sampling Preset: Turbo LoRA, 8 steps, denoise 1 (MiniMax H3 Pro)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ProSamplingPreset",
-    "aux_id": "bardisty/comfyui-minimax-h3-pro"
-   },
    "widgets_values": [
     "Turbo LoRA 768p: 8 steps, shift 6/3",
     "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
@@ -2120,72 +2120,27 @@
    "id": 28,
    "type": "MiniMaxH3ReferenceToVideo",
    "pos": [
-    11200,
-    405
+    11300,
+    655
    ],
    "size": [
     425,
-    350
+    425
    ],
    "flags": {},
-   "order": 66,
+   "order": 70,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ReferenceToVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "clip",
      "name": "clip",
      "type": "CLIP",
      "link": 138
-    },
-    {
-     "localized_name": "vae",
-     "name": "vae",
-     "shape": 7,
-     "type": "VAE",
-     "link": 39
-    },
-    {
-     "localized_name": "audio_vae",
-     "name": "audio_vae",
-     "shape": 7,
-     "type": "VAE",
-     "link": null
-    },
-    {
-     "localized_name": "ref_image_0",
-     "name": "ref_images.ref_image_0",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": 140
-    },
-    {
-     "localized_name": "ref_image_1",
-     "name": "ref_images.ref_image_1",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": null
-    },
-    {
-     "localized_name": "ref_video_0",
-     "name": "ref_videos.ref_video_0",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": null
-    },
-    {
-     "localized_name": "ref_video_audio_0",
-     "name": "ref_video_audios.ref_video_audio_0",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
-    },
-    {
-     "localized_name": "ref_audio_0",
-     "name": "ref_audios.ref_audio_0",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
     },
     {
      "localized_name": "prompt",
@@ -2231,6 +2186,75 @@
       "name": "ref_image_size"
      },
      "link": null
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": 160
+    },
+    {
+     "localized_name": "audio_vae",
+     "name": "audio_vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": null
+    },
+    {
+     "name": "ref_images",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_image_0",
+     "name": "ref_images.ref_image_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 140
+    },
+    {
+     "localized_name": "ref_image_1",
+     "name": "ref_images.ref_image_1",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "ref_videos",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_video_0",
+     "name": "ref_videos.ref_video_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "ref_video_audios",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_video_audio_0",
+     "name": "ref_video_audios.ref_video_audio_0",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "name": "ref_audios",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_audio_0",
+     "name": "ref_audios.ref_audio_0",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
     }
    ],
    "outputs": [
@@ -2250,10 +2274,6 @@
     }
    ],
    "title": "ref2va prompt: the sign of <Picture 1> (preview size)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ReferenceToVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "subject_definitions:\n[Subject 1] A dark green overhead freeway sign with white lettering on a steel gantry. It reads \"Hollywood Freeway\" on the top line and \"Ventura Freeway\" below, with a 66 shield and a bent arrow, and \"Santa Ana Freeway\" with an up arrow on the left. It is the sign of <Picture 1>.\n\nsummary:\n[reference generation] A static view of Subject 1 over a 1959 Los Angeles freeway, under a grey cloudy sky.\n\nretention_analysis:\nSubject 1: lettering, shield, arrows, colors and shape fully_preserved from <Picture 1>.\n\ndetailed_description:\n[Shot 1] A static shot looks up at Subject 1 against drifting grey clouds. The sign does not move and its lettering stays sharp and unchanged. Soft focus, faded 1959 16 mm color film with fine grain.\n\noverall_soundscape:\nFreeway traffic.\n\nnon_diegetic_music:\nN/A",
     1344,
@@ -2273,17 +2293,21 @@
    "id": 29,
    "type": "MiniMaxH3ProEncodeFrames",
    "pos": [
-    11200,
-    1230
+    11300,
+    1180
    ],
    "size": [
     575,
     150
    ],
    "flags": {},
-   "order": 62,
+   "order": 71,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ProEncodeFrames",
+    "aux_id": "bardisty/comfyui-minimax-h3-pro"
+   },
    "inputs": [
     {
      "localized_name": "frames",
@@ -2295,7 +2319,7 @@
      "localized_name": "vae",
      "name": "vae",
      "type": "VAE",
-     "link": 51
+     "link": 161
     },
     {
      "localized_name": "strength",
@@ -2317,6 +2341,13 @@
      "shape": 7,
      "type": "VAE",
      "link": null
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "shape": 7,
+     "type": "FLOAT",
+     "link": null
     }
    ],
    "outputs": [
@@ -2327,20 +2358,22 @@
      "links": [
       59
      ]
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "type": "INT",
+     "links": null
     }
    ],
-   "title": "Frames to AV Latent: the sign at full strength, the rest kept (MiniMax H3 Pro)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ProEncodeFrames",
-    "aux_id": "bardisty/comfyui-minimax-h3-pro"
-   }
+   "title": "Frames to AV Latent: the sign at full strength, the rest kept (MiniMax H3 Pro)"
   },
   {
    "id": 30,
    "type": "RandomNoise",
    "pos": [
-    11875,
-    580
+    10825,
+    2230
    ],
    "size": [
     350,
@@ -2350,6 +2383,10 @@
    "order": 7,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "RandomNoise",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "noise_seed",
@@ -2367,16 +2404,11 @@
      "name": "NOISE",
      "type": "NOISE",
      "links": [
-      55,
       122
      ]
     }
    ],
    "title": "Seed",
-   "properties": {
-    "Node name for S&R": "RandomNoise",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     1959,
     "fixed"
@@ -2390,17 +2422,21 @@
    "id": 31,
    "type": "BasicGuider",
    "pos": [
-    11875,
-    780
+    12650,
+    655
    ],
    "size": [
     350,
     75
    ],
    "flags": {},
-   "order": 86,
+   "order": 95,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "BasicGuider",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "model",
@@ -2425,33 +2461,33 @@
      ]
     }
    ],
-   "title": "BasicGuider",
-   "properties": {
-    "Node name for S&R": "BasicGuider",
-    "cnr_id": "comfy-core"
-   }
+   "title": "BasicGuider"
   },
   {
    "id": 32,
    "type": "SamplerCustomAdvanced",
    "pos": [
-    12350,
-    805
+    13125,
+    730
    ],
    "size": [
     350,
     125
    ],
    "flags": {},
-   "order": 92,
+   "order": 100,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SamplerCustomAdvanced",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "noise",
      "name": "noise",
      "type": "NOISE",
-     "link": 55
+     "link": 163
     },
     {
      "localized_name": "guider",
@@ -2496,10 +2532,6 @@
     }
    ],
    "title": "Render: preview of the sign",
-   "properties": {
-    "Node name for S&R": "SamplerCustomAdvanced",
-    "cnr_id": "comfy-core"
-   },
    "color": "#332922",
    "bgcolor": "#593930"
   },
@@ -2507,17 +2539,21 @@
    "id": 33,
    "type": "VAEDecode",
    "pos": [
-    12825,
-    1105
+    13600,
+    1055
    ],
    "size": [
     350,
     75
    ],
    "flags": {},
-   "order": 97,
+   "order": 107,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAEDecode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "samples",
@@ -2529,7 +2565,7 @@
      "localized_name": "vae",
      "name": "vae",
      "type": "VAE",
-     "link": 61
+     "link": 162
     }
    ],
    "outputs": [
@@ -2541,40 +2577,33 @@
       62
      ]
     }
-   ],
-   "properties": {
-    "Node name for S&R": "VAEDecode",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 34,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    13300,
-    1105
+    14075,
+    1055
    ],
    "size": [
     375,
     150
    ],
    "flags": {},
-   "order": 107,
+   "order": 117,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
      "link": 62
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
     },
     {
      "localized_name": "fps",
@@ -2593,14 +2622,17 @@
       "name": "max_width"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [],
    "title": "Preview: the preview pass (hunt seeds here)",
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     24,
     960
@@ -2614,7 +2646,7 @@
    "id": 35,
    "type": "LatentUpscaleModelLoader",
    "pos": [
-    14400,
+    15200,
     1505
    ],
    "size": [
@@ -2625,6 +2657,17 @@
    "order": 8,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LatentUpscaleModelLoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+      "url": "https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+      "directory": "latent_upscale_models"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "model_name",
@@ -2647,17 +2690,6 @@
     }
    ],
    "title": "Model: H3 latent upscaler",
-   "properties": {
-    "Node name for S&R": "LatentUpscaleModelLoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
-      "url": "https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
-      "directory": "latent_upscale_models"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors"
    ],
@@ -2671,7 +2703,7 @@
    "id": 36,
    "type": "MiniMaxH3LatentUpscaleWithModel",
    "pos": [
-    14875,
+    15675,
     1480
    ],
    "size": [
@@ -2679,9 +2711,13 @@
     125
    ],
    "flags": {},
-   "order": 63,
+   "order": 66,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3LatentUpscaleWithModel",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "model",
@@ -2725,10 +2761,6 @@
     }
    ],
    "title": "Upscale the preview latent 2x",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3LatentUpscaleWithModel",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     1344,
     704
@@ -2742,7 +2774,7 @@
    "id": 37,
    "type": "MiniMaxH3ProEncodeFrames",
    "pos": [
-    14875,
+    15675,
     1705
    ],
    "size": [
@@ -2750,9 +2782,13 @@
     150
    ],
    "flags": {},
-   "order": 64,
+   "order": 67,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ProEncodeFrames",
+    "aux_id": "bardisty/comfyui-minimax-h3-pro"
+   },
    "inputs": [
     {
      "localized_name": "frames",
@@ -2786,6 +2822,13 @@
      "shape": 7,
      "type": "VAE",
      "link": null
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "shape": 7,
+     "type": "FLOAT",
+     "link": null
     }
    ],
    "outputs": [
@@ -2796,19 +2839,21 @@
      "links": [
       69
      ]
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "type": "INT",
+     "links": null
     }
    ],
-   "title": "Frames to AV Latent: hi-res crop (MiniMax H3 Pro)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ProEncodeFrames",
-    "aux_id": "bardisty/comfyui-minimax-h3-pro"
-   }
+   "title": "Frames to AV Latent: hi-res crop (MiniMax H3 Pro)"
   },
   {
    "id": 38,
    "type": "MiniMaxH3ProRegionHiRes",
    "pos": [
-    15500,
+    16325,
     1380
    ],
    "size": [
@@ -2816,9 +2861,13 @@
     100
    ],
    "flags": {},
-   "order": 84,
+   "order": 90,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ProRegionHiRes",
+    "aux_id": "bardisty/comfyui-minimax-h3-pro"
+   },
    "inputs": [
     {
      "localized_name": "preview",
@@ -2843,17 +2892,13 @@
      ]
     }
    ],
-   "title": "Region Hi-Res Latent: the preview inside the sign, the film outside (MiniMax H3 Pro)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ProRegionHiRes",
-    "aux_id": "bardisty/comfyui-minimax-h3-pro"
-   }
+   "title": "Region Hi-Res Latent: the preview inside the sign, the film outside (MiniMax H3 Pro)"
   },
   {
    "id": 39,
    "type": "MiniMaxH3ProSamplingPreset",
    "pos": [
-    14875,
+    15675,
     1105
    ],
    "size": [
@@ -2861,9 +2906,13 @@
     275
    ],
    "flags": {},
-   "order": 61,
+   "order": 65,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ProSamplingPreset",
+    "aux_id": "bardisty/comfyui-minimax-h3-pro"
+   },
    "inputs": [
     {
      "localized_name": "model",
@@ -2953,10 +3002,6 @@
     }
    ],
    "title": "Sampling Preset: hi-res pass, 4 steps, denoise 0.4 (MiniMax H3 Pro)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ProSamplingPreset",
-    "aux_id": "bardisty/comfyui-minimax-h3-pro"
-   },
    "widgets_values": [
     "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
     "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
@@ -2978,72 +3023,27 @@
    "id": 40,
    "type": "MiniMaxH3ReferenceToVideo",
    "pos": [
-    14875,
-    655
+    15675,
+    580
    ],
    "size": [
     425,
-    350
+    425
    ],
    "flags": {},
-   "order": 67,
+   "order": 69,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ReferenceToVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "clip",
      "name": "clip",
      "type": "CLIP",
      "link": 141
-    },
-    {
-     "localized_name": "vae",
-     "name": "vae",
-     "shape": 7,
-     "type": "VAE",
-     "link": 142
-    },
-    {
-     "localized_name": "audio_vae",
-     "name": "audio_vae",
-     "shape": 7,
-     "type": "VAE",
-     "link": null
-    },
-    {
-     "localized_name": "ref_image_0",
-     "name": "ref_images.ref_image_0",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": 143
-    },
-    {
-     "localized_name": "ref_image_1",
-     "name": "ref_images.ref_image_1",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": null
-    },
-    {
-     "localized_name": "ref_video_0",
-     "name": "ref_videos.ref_video_0",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": null
-    },
-    {
-     "localized_name": "ref_video_audio_0",
-     "name": "ref_video_audios.ref_video_audio_0",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
-    },
-    {
-     "localized_name": "ref_audio_0",
-     "name": "ref_audios.ref_audio_0",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
     },
     {
      "localized_name": "prompt",
@@ -3089,6 +3089,75 @@
       "name": "ref_image_size"
      },
      "link": null
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": 142
+    },
+    {
+     "localized_name": "audio_vae",
+     "name": "audio_vae",
+     "shape": 7,
+     "type": "VAE",
+     "link": null
+    },
+    {
+     "name": "ref_images",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_image_0",
+     "name": "ref_images.ref_image_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 143
+    },
+    {
+     "localized_name": "ref_image_1",
+     "name": "ref_images.ref_image_1",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "ref_videos",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_video_0",
+     "name": "ref_videos.ref_video_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "ref_video_audios",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_video_audio_0",
+     "name": "ref_video_audios.ref_video_audio_0",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "name": "ref_audios",
+     "type": "COMFY_AUTOGROW_V3",
+     "link": null
+    },
+    {
+     "localized_name": "ref_audio_0",
+     "name": "ref_audios.ref_audio_0",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
     }
    ],
    "outputs": [
@@ -3108,10 +3177,6 @@
     }
    ],
    "title": "ref2va prompt: the sign of <Picture 1> (hi-res size)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ReferenceToVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "subject_definitions:\n[Subject 1] A dark green overhead freeway sign with white lettering on a steel gantry. It reads \"Hollywood Freeway\" on the top line and \"Ventura Freeway\" below, with a 66 shield and a bent arrow, and \"Santa Ana Freeway\" with an up arrow on the left. It is the sign of <Picture 1>.\n\nsummary:\n[reference generation] A static view of Subject 1 over a 1959 Los Angeles freeway, under a grey cloudy sky.\n\nretention_analysis:\nSubject 1: lettering, shield, arrows, colors and shape fully_preserved from <Picture 1>.\n\ndetailed_description:\n[Shot 1] A static shot looks up at Subject 1 against drifting grey clouds. The sign does not move and its lettering stays sharp and unchanged. Soft focus, faded 1959 16 mm color film with fine grain.\n\noverall_soundscape:\nFreeway traffic.\n\nnon_diegetic_music:\nN/A",
     1344,
@@ -3131,7 +3196,7 @@
    "id": 41,
    "type": "BasicGuider",
    "pos": [
-    15500,
+    16325,
     1030
    ],
    "size": [
@@ -3139,9 +3204,13 @@
     75
    ],
    "flags": {},
-   "order": 87,
+   "order": 92,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "BasicGuider",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "model",
@@ -3166,17 +3235,13 @@
      ]
     }
    ],
-   "title": "BasicGuider",
-   "properties": {
-    "Node name for S&R": "BasicGuider",
-    "cnr_id": "comfy-core"
-   }
+   "title": "BasicGuider"
   },
   {
    "id": 42,
    "type": "SamplerCustomAdvanced",
    "pos": [
-    16225,
+    17075,
     1105
    ],
    "size": [
@@ -3184,9 +3249,13 @@
     125
    ],
    "flags": {},
-   "order": 93,
+   "order": 98,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SamplerCustomAdvanced",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "noise",
@@ -3236,10 +3305,6 @@
     }
    ],
    "title": "Render: hi-res pass of the sign",
-   "properties": {
-    "Node name for S&R": "SamplerCustomAdvanced",
-    "cnr_id": "comfy-core"
-   },
    "color": "#332922",
    "bgcolor": "#593930"
   },
@@ -3247,7 +3312,7 @@
    "id": 43,
    "type": "VAEDecode",
    "pos": [
-    16700,
+    17550,
     1430
    ],
    "size": [
@@ -3255,9 +3320,13 @@
     75
    ],
    "flags": {},
-   "order": 99,
+   "order": 103,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAEDecode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "samples",
@@ -3281,17 +3350,13 @@
       126
      ]
     }
-   ],
-   "properties": {
-    "Node name for S&R": "VAEDecode",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 44,
    "type": "FilmCompPasteCrop",
    "pos": [
-    18250,
+    19100,
     355
    ],
    "size": [
@@ -3299,9 +3364,13 @@
     125
    ],
    "flags": {},
-   "order": 65,
+   "order": 68,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPasteCrop",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "frames",
@@ -3331,8 +3400,8 @@
    ],
    "outputs": [
     {
-     "localized_name": "IMAGE",
-     "name": "IMAGE",
+     "localized_name": "frames",
+     "name": "frames",
      "type": "IMAGE",
      "links": [
       85
@@ -3347,17 +3416,13 @@
      ]
     }
    ],
-   "title": "Paste Crop: back onto the stabilized canvas",
-   "properties": {
-    "Node name for S&R": "FilmCompPasteCrop",
-    "cnr_id": "filmcomp"
-   }
+   "title": "Paste Crop: back onto the stabilized canvas"
   },
   {
    "id": 45,
    "type": "GrowMask",
    "pos": [
-    18725,
+    19600,
     405
    ],
    "size": [
@@ -3365,9 +3430,13 @@
     100
    ],
    "flags": {},
-   "order": 85,
+   "order": 91,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GrowMask",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "mask",
@@ -3406,10 +3475,6 @@
     }
    ],
    "title": "The sign, grown 8 px",
-   "properties": {
-    "Node name for S&R": "GrowMask",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     8,
     true
@@ -3423,7 +3488,7 @@
    "id": 46,
    "type": "ImageCompositeMasked",
    "pos": [
-    19200,
+    20075,
     205
    ],
    "size": [
@@ -3431,9 +3496,13 @@
     175
    ],
    "flags": {},
-   "order": 91,
+   "order": 97,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "ImageCompositeMasked",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "destination",
@@ -3446,13 +3515,6 @@
      "name": "source",
      "type": "IMAGE",
      "link": 85
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 86
     },
     {
      "localized_name": "x",
@@ -3480,6 +3542,13 @@
       "name": "resize_source"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 86
     }
    ],
    "outputs": [
@@ -3493,10 +3562,6 @@
     }
    ],
    "title": "Only the sign from the render",
-   "properties": {
-    "Node name for S&R": "ImageCompositeMasked",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     0,
     0,
@@ -3512,7 +3577,7 @@
    "id": 47,
    "type": "FilmCompRestoreCameraMove",
    "pos": [
-    19675,
+    20550,
     455
    ],
    "size": [
@@ -3520,9 +3585,13 @@
     100
    ],
    "flags": {},
-   "order": 96,
+   "order": 102,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompRestoreCameraMove",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "frames",
@@ -3564,17 +3633,13 @@
      ]
     }
    ],
-   "title": "Restore the camera move",
-   "properties": {
-    "Node name for S&R": "FilmCompRestoreCameraMove",
-    "cnr_id": "filmcomp"
-   }
+   "title": "Restore the camera move"
   },
   {
    "id": 48,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    20150,
+    21025,
     455
    ],
    "size": [
@@ -3582,22 +3647,19 @@
     150
    ],
    "flags": {},
-   "order": 106,
+   "order": 112,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
      "link": 90
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 91
     },
     {
      "localized_name": "fps",
@@ -3616,14 +3678,17 @@
       "name": "max_width"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 91
     }
    ],
    "outputs": [],
    "title": "Preview: finished (yellow = the new sign)",
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     24,
     960
@@ -3637,7 +3702,7 @@
    "id": 49,
    "type": "CreateVideo",
    "pos": [
-    20150,
+    21025,
     155
    ],
    "size": [
@@ -3645,22 +3710,19 @@
     200
    ],
    "flags": {},
-   "order": 104,
+   "order": 110,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CreateVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
      "link": 92
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
     },
     {
      "localized_name": "fps",
@@ -3670,6 +3732,13 @@
       "name": "fps"
      },
      "link": 135
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
     },
     {
      "localized_name": "bit_depth",
@@ -3722,10 +3791,6 @@
      ]
     }
    ],
-   "properties": {
-    "Node name for S&R": "CreateVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     30,
     "auto",
@@ -3745,17 +3810,20 @@
    "id": 50,
    "type": "SaveVideo",
    "pos": [
-    20625,
+    21525,
     155
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
-   "order": 113,
+   "order": 119,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "video",
@@ -3829,9 +3897,6 @@
     }
    ],
    "title": "Write: finished (mp4)",
-   "properties": {
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "filmcomp_examples/freeway_sign_changed",
     "mp4",
@@ -3855,7 +3920,7 @@
    "id": 51,
    "type": "FilmCompWriteVideo",
    "pos": [
-    20150,
+    21025,
     1005
    ],
    "size": [
@@ -3863,9 +3928,13 @@
     200
    ],
    "flags": {},
-   "order": 105,
+   "order": 111,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompWriteVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -3878,13 +3947,6 @@
      "name": "fps",
      "type": "FLOAT",
      "link": 136
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
     },
     {
      "localized_name": "filename_prefix",
@@ -3912,6 +3974,13 @@
       "name": "review_copy"
      },
      "link": null
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
     }
    ],
    "outputs": [
@@ -3923,10 +3992,6 @@
     }
    ],
    "title": "Write: master (ProRes 10-bit + review mp4)",
-   "properties": {
-    "Node name for S&R": "FilmCompWriteVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     "filmcomp_examples/freeway_sign_changed_master",
     "ProRes 422 HQ, 10-bit (.mov, master)",
@@ -3955,15 +4020,15 @@
    "order": 9,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
-    "**Change a sign in a moving shot.** In this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, the latent upscaler), the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`, then run."
+    "**Change a sign in a moving shot.** In this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, the latent upscaler), the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`, then run."
    ],
    "widgets_values_named": {
-    "text": "**Change a sign in a moving shot.** In this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, the latent upscaler), the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`, then run."
+    "text": "**Change a sign in a moving shot.** In this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\nNeeds the MiniMax H3 models (H3-Image, ref2va, the latent upscaler), the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`, then run."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -3983,10 +4048,10 @@
    "order": 10,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "**Track Camera** measures the camera's drift against everything except the passing traffic (SAM 3). **Stabilize** holds the sign still on a canvas with margins, so one fixed box covers it in every frame. The report gives the canvas size, which the crop box below refers to."
    ],
@@ -4000,8 +4065,8 @@
    "id": 54,
    "type": "MarkdownNote",
    "pos": [
-    5700,
-    705
+    5775,
+    830
    ],
    "size": [
     425,
@@ -4011,10 +4076,10 @@
    "order": 11,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "**Crop a Fixed Box** cuts the sign out of the stabilized canvas twice: at preview size and at twice that for the hi-res pass. **H3-Image** edits one frame of the crop into the new sign. Check its spelling in the preview. H3-Image redraws all the lettering, so ask for as few changes as you can, and try another seed if a word comes out wrong."
    ],
@@ -4028,7 +4093,7 @@
    "id": 55,
    "type": "MarkdownNote",
    "pos": [
-    10175,
+    10275,
     105
    ],
    "size": [
@@ -4039,15 +4104,15 @@
    "order": 12,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
-    "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength, so the sign is redrawn and everything else in the crop is kept. This pass is small and fast, so hunt for a good seed here."
+    "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength, so the sign is redrawn and everything else in the crop is kept. **Fast Sampling** after the model speeds up this pass and the hi-res pass. This pass is small and fast, so hunt for a good seed here."
    ],
    "widgets_values_named": {
-    "text": "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength, so the sign is redrawn and everything else in the crop is kept. This pass is small and fast, so hunt for a good seed here."
+    "text": "H3 ref2va renders the sign across the whole shot from the edited frame (<Picture 1>). MiniMax H3 Pro's **Frames to AV Latent** takes the crop with the sign mask as its strength, so the sign is redrawn and everything else in the crop is kept. **Fast Sampling** after the model speeds up this pass and the hi-res pass. This pass is small and fast, so hunt for a good seed here."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -4056,7 +4121,7 @@
    "id": 56,
    "type": "MarkdownNote",
    "pos": [
-    13850,
+    14650,
     105
    ],
    "size": [
@@ -4067,10 +4132,10 @@
    "order": 13,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "H3's latent upscaler doubles the preview. MiniMax H3 Pro's **Region Hi-Res Latent** puts it into the hi-res crop's latent inside the sign and keeps the footage outside, and a 4-step pass at denoise 0.4 adds the detail."
    ],
@@ -4084,7 +4149,7 @@
    "id": 57,
    "type": "MarkdownNote",
    "pos": [
-    17250,
+    18100,
     105
    ],
    "size": [
@@ -4095,10 +4160,10 @@
    "order": 14,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it, so the sky around it stays film. **Restore Camera Move** puts the drift back.\n\nThere is no Film Grain Match here. The hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
    ],
@@ -4120,9 +4185,14 @@
     100
    ],
    "flags": {},
-   "order": 68,
+   "order": 72,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "FILM_FRAMES"
+   },
    "inputs": [
     {
      "name": "IMAGE",
@@ -4138,11 +4208,6 @@
     }
    ],
    "title": "Set_FILM_FRAMES",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "FILM_FRAMES"
-   },
    "widgets_values": [
     "FILM_FRAMES"
    ],
@@ -4167,6 +4232,10 @@
    "order": 15,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4178,10 +4247,6 @@
     }
    ],
    "title": "Get_FILM_FRAMES",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "FILM_FRAMES"
    ],
@@ -4204,6 +4269,10 @@
    "order": 16,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4215,10 +4284,6 @@
     }
    ],
    "title": "Get_FILM_FRAMES",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "FILM_FRAMES"
    ],
@@ -4230,7 +4295,7 @@
    "id": 61,
    "type": "GetNode",
    "pos": [
-    3675,
+    3700,
     455
    ],
    "size": [
@@ -4241,6 +4306,10 @@
    "order": 17,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4252,10 +4321,6 @@
     }
    ],
    "title": "Get_FILM_FRAMES",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "FILM_FRAMES"
    ],
@@ -4267,7 +4332,7 @@
    "id": 62,
    "type": "GetNode",
    "pos": [
-    4150,
+    4175,
     155
    ],
    "size": [
@@ -4278,6 +4343,10 @@
    "order": 18,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4289,10 +4358,6 @@
     }
    ],
    "title": "Get_FILM_FRAMES",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "FILM_FRAMES"
    ],
@@ -4304,17 +4369,22 @@
    "id": 63,
    "type": "SetNode",
    "pos": [
-    6250,
-    705
+    6325,
+    830
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 109,
+   "order": 114,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "STABILIZED_CANVAS"
+   },
    "inputs": [
     {
      "name": "IMAGE",
@@ -4330,11 +4400,6 @@
     }
    ],
    "title": "Set_STABILIZED_CANVAS",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "STABILIZED_CANVAS"
-   },
    "widgets_values": [
     "STABILIZED_CANVAS"
    ],
@@ -4348,8 +4413,8 @@
    "id": 64,
    "type": "GetNode",
    "pos": [
-    6250,
-    1130
+    6325,
+    1255
    ],
    "size": [
     325,
@@ -4359,6 +4424,10 @@
    "order": 19,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4370,10 +4439,6 @@
     }
    ],
    "title": "Get_STABILIZED_CANVAS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "STABILIZED_CANVAS"
    ],
@@ -4385,17 +4450,22 @@
    "id": 65,
    "type": "SetNode",
    "pos": [
-    6250,
-    1930
+    6325,
+    2055
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 111,
+   "order": 116,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "SIGN_MASK_ON_CANVAS"
+   },
    "inputs": [
     {
      "name": "MASK",
@@ -4411,11 +4481,6 @@
     }
    ],
    "title": "Set_SIGN_MASK_ON_CANVAS",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "SIGN_MASK_ON_CANVAS"
-   },
    "widgets_values": [
     "SIGN_MASK_ON_CANVAS"
    ],
@@ -4429,8 +4494,8 @@
    "id": 66,
    "type": "GetNode",
    "pos": [
-    6250,
-    1330
+    6325,
+    1455
    ],
    "size": [
     325,
@@ -4440,6 +4505,10 @@
    "order": 20,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4451,10 +4520,6 @@
     }
    ],
    "title": "Get_SIGN_MASK_ON_CANVAS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "SIGN_MASK_ON_CANVAS"
    ],
@@ -4466,8 +4531,8 @@
    "id": 67,
    "type": "GetNode",
    "pos": [
-    6250,
-    1530
+    6325,
+    1655
    ],
    "size": [
     225,
@@ -4477,6 +4542,10 @@
    "order": 21,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4488,10 +4557,6 @@
     }
    ],
    "title": "Get_STABILIZED_CANVAS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "STABILIZED_CANVAS"
    ],
@@ -4503,17 +4568,21 @@
    "id": 68,
    "type": "GetNode",
    "pos": [
-    6250,
-    1730
+    6325,
+    1855
    ],
    "size": [
-    225,
+    250,
     100
    ],
    "flags": {},
    "order": 22,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4525,10 +4594,6 @@
     }
    ],
    "title": "Get_SIGN_MASK_ON_CANVAS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "SIGN_MASK_ON_CANVAS"
    ],
@@ -4540,22 +4605,27 @@
    "id": 69,
    "type": "SetNode",
    "pos": [
-    11200,
-    205
+    12000,
+    480
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 56,
+   "order": 77,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "H3_REF2VA"
+   },
    "inputs": [
     {
      "name": "MODEL",
      "type": "MODEL",
-     "link": 108
+     "link": 158
     }
    ],
    "outputs": [
@@ -4566,11 +4636,6 @@
     }
    ],
    "title": "Set_H3_REF2VA",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "H3_REF2VA"
-   },
    "widgets_values": [
     "H3_REF2VA"
    ],
@@ -4584,7 +4649,7 @@
    "id": 70,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     1305
    ],
    "size": [
@@ -4595,6 +4660,10 @@
    "order": 23,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4606,32 +4675,35 @@
     }
    ],
    "title": "Get_H3_REF2VA",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "H3_REF2VA"
    ],
    "widgets_values_named": {
     "Constant": "H3_REF2VA"
-   }
+   },
+   "color": "#223",
+   "bgcolor": "#335"
   },
   {
    "id": 71,
    "type": "SetNode",
    "pos": [
-    7200,
-    530
+    7300,
+    555
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 72,
+   "order": 78,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "PREVIEW_CROP"
+   },
    "inputs": [
     {
      "name": "IMAGE",
@@ -4647,11 +4719,6 @@
     }
    ],
    "title": "Set_PREVIEW_CROP",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "PREVIEW_CROP"
-   },
    "widgets_values": [
     "PREVIEW_CROP"
    ],
@@ -4665,7 +4732,7 @@
    "id": 72,
    "type": "GetNode",
    "pos": [
-    10725,
+    10825,
     1480
    ],
    "size": [
@@ -4676,6 +4743,10 @@
    "order": 24,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4687,10 +4758,6 @@
     }
    ],
    "title": "Get_PREVIEW_CROP",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "PREVIEW_CROP"
    ],
@@ -4702,17 +4769,22 @@
    "id": 73,
    "type": "SetNode",
    "pos": [
-    7200,
-    905
+    7300,
+    930
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 73,
+   "order": 79,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "PREVIEW_CROP_MASK"
+   },
    "inputs": [
     {
      "name": "MASK",
@@ -4728,11 +4800,6 @@
     }
    ],
    "title": "Set_PREVIEW_CROP_MASK",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "PREVIEW_CROP_MASK"
-   },
    "widgets_values": [
     "PREVIEW_CROP_MASK"
    ],
@@ -4746,8 +4813,8 @@
    "id": 74,
    "type": "GetNode",
    "pos": [
-    10725,
-    1680
+    10825,
+    1855
    ],
    "size": [
     325,
@@ -4757,6 +4824,10 @@
    "order": 25,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4768,10 +4839,6 @@
     }
    ],
    "title": "Get_PREVIEW_CROP_MASK",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "PREVIEW_CROP_MASK"
    ],
@@ -4783,7 +4850,7 @@
    "id": 75,
    "type": "SetNode",
    "pos": [
-    14400,
+    15200,
     2680
    ],
    "size": [
@@ -4791,9 +4858,14 @@
     100
    ],
    "flags": {},
-   "order": 98,
+   "order": 108,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "PREVIEW_LATENT"
+   },
    "inputs": [
     {
      "name": "LATENT",
@@ -4809,11 +4881,6 @@
     }
    ],
    "title": "Set_PREVIEW_LATENT",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "PREVIEW_LATENT"
-   },
    "widgets_values": [
     "PREVIEW_LATENT"
    ],
@@ -4827,7 +4894,7 @@
    "id": 76,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     1680
    ],
    "size": [
@@ -4838,6 +4905,10 @@
    "order": 26,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4849,10 +4920,6 @@
     }
    ],
    "title": "Get_PREVIEW_LATENT",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "PREVIEW_LATENT"
    ],
@@ -4864,17 +4931,22 @@
    "id": 77,
    "type": "SetNode",
    "pos": [
-    7200,
-    1705
+    7300,
+    1730
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 78,
+   "order": 84,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HIRES_CROP"
+   },
    "inputs": [
     {
      "name": "IMAGE",
@@ -4890,11 +4962,6 @@
     }
    ],
    "title": "Set_HIRES_CROP",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "HIRES_CROP"
-   },
    "widgets_values": [
     "HIRES_CROP"
    ],
@@ -4908,7 +4975,7 @@
    "id": 78,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     1880
    ],
    "size": [
@@ -4919,6 +4986,10 @@
    "order": 27,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -4930,10 +5001,6 @@
     }
    ],
    "title": "Get_HIRES_CROP",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_CROP"
    ],
@@ -4945,17 +5012,22 @@
    "id": 79,
    "type": "SetNode",
    "pos": [
-    11200,
-    1505
+    11300,
+    1430
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 57,
+   "order": 61,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "H3_VIDEO_VAE"
+   },
    "inputs": [
     {
      "name": "VAE",
@@ -4971,11 +5043,6 @@
     }
    ],
    "title": "Set_H3_VIDEO_VAE",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "H3_VIDEO_VAE"
-   },
    "widgets_values": [
     "H3_VIDEO_VAE"
    ],
@@ -4989,7 +5056,7 @@
    "id": 80,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     2080
    ],
    "size": [
@@ -5000,6 +5067,10 @@
    "order": 28,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5011,10 +5082,6 @@
     }
    ],
    "title": "Get_H3_VIDEO_VAE",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "H3_VIDEO_VAE"
    ],
@@ -5026,17 +5093,22 @@
    "id": 81,
    "type": "SetNode",
    "pos": [
-    7200,
-    1905
+    7300,
+    1930
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 79,
+   "order": 85,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HIRES_CROP_MASK"
+   },
    "inputs": [
     {
      "name": "MASK",
@@ -5052,11 +5124,6 @@
     }
    ],
    "title": "Set_HIRES_CROP_MASK",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "HIRES_CROP_MASK"
-   },
    "widgets_values": [
     "HIRES_CROP_MASK"
    ],
@@ -5070,7 +5137,7 @@
    "id": 82,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     2280
    ],
    "size": [
@@ -5081,6 +5148,10 @@
    "order": 29,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5092,10 +5163,6 @@
     }
    ],
    "title": "Get_HIRES_CROP_MASK",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_CROP_MASK"
    ],
@@ -5107,7 +5174,7 @@
    "id": 83,
    "type": "SetNode",
    "pos": [
-    14400,
+    15200,
     2480
    ],
    "size": [
@@ -5115,9 +5182,14 @@
     100
    ],
    "flags": {},
-   "order": 58,
+   "order": 62,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "SEED"
+   },
    "inputs": [
     {
      "name": "NOISE",
@@ -5133,11 +5205,6 @@
     }
    ],
    "title": "Set_SEED",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "SEED"
-   },
    "widgets_values": [
     "SEED"
    ],
@@ -5151,7 +5218,7 @@
    "id": 84,
    "type": "GetNode",
    "pos": [
-    15500,
+    16325,
     830
    ],
    "size": [
@@ -5162,6 +5229,10 @@
    "order": 30,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5173,10 +5244,6 @@
     }
    ],
    "title": "Get_SEED",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "SEED"
    ],
@@ -5188,7 +5255,7 @@
    "id": 85,
    "type": "GetNode",
    "pos": [
-    16225,
+    17075,
     1780
    ],
    "size": [
@@ -5199,6 +5266,10 @@
    "order": 31,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5210,10 +5281,6 @@
     }
    ],
    "title": "Get_H3_VIDEO_VAE",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "H3_VIDEO_VAE"
    ],
@@ -5225,7 +5292,7 @@
    "id": 86,
    "type": "GetNode",
    "pos": [
-    17800,
+    18650,
     105
    ],
    "size": [
@@ -5236,6 +5303,10 @@
    "order": 32,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5247,10 +5318,6 @@
     }
    ],
    "title": "Get_STABILIZED_CANVAS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "STABILIZED_CANVAS"
    ],
@@ -5262,7 +5329,7 @@
    "id": 87,
    "type": "SetNode",
    "pos": [
-    17800,
+    18650,
     905
    ],
    "size": [
@@ -5270,9 +5337,14 @@
     100
    ],
    "flags": {},
-   "order": 108,
+   "order": 113,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HIRES_RENDER"
+   },
    "inputs": [
     {
      "name": "IMAGE",
@@ -5288,11 +5360,6 @@
     }
    ],
    "title": "Set_HIRES_RENDER",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "HIRES_RENDER"
-   },
    "widgets_values": [
     "HIRES_RENDER"
    ],
@@ -5306,7 +5373,7 @@
    "id": 88,
    "type": "GetNode",
    "pos": [
-    17800,
+    18650,
     305
    ],
    "size": [
@@ -5317,6 +5384,10 @@
    "order": 33,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5328,10 +5399,6 @@
     }
    ],
    "title": "Get_HIRES_RENDER",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_RENDER"
    ],
@@ -5343,17 +5410,22 @@
    "id": 89,
    "type": "SetNode",
    "pos": [
-    7200,
-    2105
+    7300,
+    2130
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 80,
+   "order": 86,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HIRES_BOX"
+   },
    "inputs": [
     {
      "name": "STRING",
@@ -5369,11 +5441,6 @@
     }
    ],
    "title": "Set_HIRES_BOX",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "HIRES_BOX"
-   },
    "widgets_values": [
     "HIRES_BOX"
    ],
@@ -5387,7 +5454,7 @@
    "id": 90,
    "type": "GetNode",
    "pos": [
-    17800,
+    18650,
     505
    ],
    "size": [
@@ -5398,6 +5465,10 @@
    "order": 34,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5409,10 +5480,6 @@
     }
    ],
    "title": "Get_HIRES_BOX",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_BOX"
    ],
@@ -5424,7 +5491,7 @@
    "id": 91,
    "type": "GetNode",
    "pos": [
-    17800,
+    18650,
     705
    ],
    "size": [
@@ -5435,6 +5502,10 @@
    "order": 35,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5446,10 +5517,6 @@
     }
    ],
    "title": "Get_HIRES_CROP_MASK",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_CROP_MASK"
    ],
@@ -5461,7 +5528,7 @@
    "id": 92,
    "type": "GetNode",
    "pos": [
-    18725,
+    19600,
     130
    ],
    "size": [
@@ -5472,6 +5539,10 @@
    "order": 36,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5483,10 +5554,6 @@
     }
    ],
    "title": "Get_STABILIZED_CANVAS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "STABILIZED_CANVAS"
    ],
@@ -5498,17 +5565,22 @@
    "id": 93,
    "type": "SetNode",
    "pos": [
-    4625,
-    490
+    4650,
+    480
    ],
    "size": [
     400,
     100
    ],
    "flags": {},
-   "order": 101,
+   "order": 105,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "CAMERA_TRACK"
+   },
    "inputs": [
     {
      "name": "FILMCOMP_CAMERA_TRACK",
@@ -5524,11 +5596,6 @@
     }
    ],
    "title": "Set_CAMERA_TRACK",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "CAMERA_TRACK"
-   },
    "widgets_values": [
     "CAMERA_TRACK"
    ],
@@ -5542,7 +5609,7 @@
    "id": 94,
    "type": "GetNode",
    "pos": [
-    19200,
+    20075,
     480
    ],
    "size": [
@@ -5553,6 +5620,10 @@
    "order": 37,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5564,10 +5635,6 @@
     }
    ],
    "title": "Get_CAMERA_TRACK",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "CAMERA_TRACK"
    ],
@@ -5587,9 +5654,14 @@
     100
    ],
    "flags": {},
-   "order": 69,
+   "order": 73,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "FILM_FPS"
+   },
    "inputs": [
     {
      "name": "FLOAT",
@@ -5605,11 +5677,6 @@
     }
    ],
    "title": "Set_FILM_FPS",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "FILM_FPS"
-   },
    "widgets_values": [
     "FILM_FPS"
    ],
@@ -5623,7 +5690,7 @@
    "id": 96,
    "type": "GetNode",
    "pos": [
-    19675,
+    20550,
     255
    ],
    "size": [
@@ -5634,6 +5701,10 @@
    "order": 38,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5645,10 +5716,6 @@
     }
    ],
    "title": "Get_FILM_FPS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "FILM_FPS"
    ],
@@ -5660,7 +5727,7 @@
    "id": 97,
    "type": "GetNode",
    "pos": [
-    19675,
+    20550,
     655
    ],
    "size": [
@@ -5671,6 +5738,10 @@
    "order": 39,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5682,10 +5753,6 @@
     }
    ],
    "title": "Get_FILM_FPS",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "FILM_FPS"
    ],
@@ -5697,17 +5764,22 @@
    "id": 98,
    "type": "SetNode",
    "pos": [
-    6725,
-    955
+    6800,
+    1055
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 54,
+   "order": 59,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "H3_TEXT_ENCODER"
+   },
    "inputs": [
     {
      "name": "CLIP",
@@ -5723,11 +5795,6 @@
     }
    ],
    "title": "Set_H3_TEXT_ENCODER",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "H3_TEXT_ENCODER"
-   },
    "widgets_values": [
     "H3_TEXT_ENCODER"
    ],
@@ -5741,8 +5808,8 @@
    "id": 99,
    "type": "GetNode",
    "pos": [
-    10725,
-    105
+    10825,
+    305
    ],
    "size": [
     325,
@@ -5752,6 +5819,10 @@
    "order": 40,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5763,10 +5834,6 @@
     }
    ],
    "title": "Get_H3_TEXT_ENCODER",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "H3_TEXT_ENCODER"
    ],
@@ -5778,17 +5845,22 @@
    "id": 100,
    "type": "SetNode",
    "pos": [
-    10725,
-    1880
+    10825,
+    2430
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 115,
+   "order": 121,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "NEW_SIGN_FRAME"
+   },
    "inputs": [
     {
      "name": "IMAGE",
@@ -5804,11 +5876,6 @@
     }
    ],
    "title": "Set_NEW_SIGN_FRAME",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "NEW_SIGN_FRAME"
-   },
    "widgets_values": [
     "NEW_SIGN_FRAME"
    ],
@@ -5822,8 +5889,8 @@
    "id": 101,
    "type": "GetNode",
    "pos": [
-    10725,
-    305
+    10825,
+    680
    ],
    "size": [
     325,
@@ -5833,6 +5900,10 @@
    "order": 41,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5844,10 +5915,6 @@
     }
    ],
    "title": "Get_NEW_SIGN_FRAME",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "NEW_SIGN_FRAME"
    ],
@@ -5859,7 +5926,7 @@
    "id": 102,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     105
    ],
    "size": [
@@ -5870,6 +5937,10 @@
    "order": 42,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5881,10 +5952,6 @@
     }
    ],
    "title": "Get_H3_TEXT_ENCODER",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "H3_TEXT_ENCODER"
    ],
@@ -5896,7 +5963,7 @@
    "id": 103,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     305
    ],
    "size": [
@@ -5907,6 +5974,10 @@
    "order": 43,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5918,10 +5989,6 @@
     }
    ],
    "title": "Get_H3_VIDEO_VAE",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "H3_VIDEO_VAE"
    ],
@@ -5933,7 +6000,7 @@
    "id": 104,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     505
    ],
    "size": [
@@ -5944,6 +6011,10 @@
    "order": 44,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -5955,10 +6026,6 @@
     }
    ],
    "title": "Get_NEW_SIGN_FRAME",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "NEW_SIGN_FRAME"
    ],
@@ -5970,17 +6037,22 @@
    "id": 105,
    "type": "SetNode",
    "pos": [
-    7200,
-    1105
+    7300,
+    1130
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 74,
+   "order": 80,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "PREVIEW_WIDTH"
+   },
    "inputs": [
     {
      "name": "INT",
@@ -5996,11 +6068,6 @@
     }
    ],
    "title": "Set_PREVIEW_WIDTH",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "PREVIEW_WIDTH"
-   },
    "widgets_values": [
     "PREVIEW_WIDTH"
    ],
@@ -6014,8 +6081,8 @@
    "id": 106,
    "type": "GetNode",
    "pos": [
-    10725,
-    705
+    10825,
+    880
    ],
    "size": [
     325,
@@ -6025,6 +6092,10 @@
    "order": 45,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -6036,10 +6107,6 @@
     }
    ],
    "title": "Get_PREVIEW_WIDTH",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "PREVIEW_WIDTH"
    ],
@@ -6051,17 +6118,22 @@
    "id": 107,
    "type": "SetNode",
    "pos": [
-    7200,
-    1305
+    7300,
+    1330
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 75,
+   "order": 81,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "PREVIEW_HEIGHT"
+   },
    "inputs": [
     {
      "name": "INT",
@@ -6077,11 +6149,6 @@
     }
    ],
    "title": "Set_PREVIEW_HEIGHT",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "PREVIEW_HEIGHT"
-   },
    "widgets_values": [
     "PREVIEW_HEIGHT"
    ],
@@ -6095,8 +6162,8 @@
    "id": 108,
    "type": "GetNode",
    "pos": [
-    10725,
-    905
+    10825,
+    1080
    ],
    "size": [
     325,
@@ -6106,6 +6173,10 @@
    "order": 46,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -6117,10 +6188,6 @@
     }
    ],
    "title": "Get_PREVIEW_HEIGHT",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "PREVIEW_HEIGHT"
    ],
@@ -6132,17 +6199,22 @@
    "id": 109,
    "type": "SetNode",
    "pos": [
-    7200,
-    1505
+    7300,
+    1530
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 76,
+   "order": 82,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "PREVIEW_LENGTH"
+   },
    "inputs": [
     {
      "name": "INT",
@@ -6158,11 +6230,6 @@
     }
    ],
    "title": "Set_PREVIEW_LENGTH",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "PREVIEW_LENGTH"
-   },
    "widgets_values": [
     "PREVIEW_LENGTH"
    ],
@@ -6176,8 +6243,8 @@
    "id": 110,
    "type": "GetNode",
    "pos": [
-    10725,
-    1105
+    10825,
+    1280
    ],
    "size": [
     325,
@@ -6187,6 +6254,10 @@
    "order": 47,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -6198,10 +6269,6 @@
     }
    ],
    "title": "Get_PREVIEW_LENGTH",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "PREVIEW_LENGTH"
    ],
@@ -6213,17 +6280,22 @@
    "id": 111,
    "type": "SetNode",
    "pos": [
-    7200,
-    2305
+    7300,
+    2330
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 81,
+   "order": 87,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HIRES_WIDTH"
+   },
    "inputs": [
     {
      "name": "INT",
@@ -6239,11 +6311,6 @@
     }
    ],
    "title": "Set_HIRES_WIDTH",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "HIRES_WIDTH"
-   },
    "widgets_values": [
     "HIRES_WIDTH"
    ],
@@ -6257,7 +6324,7 @@
    "id": 112,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     705
    ],
    "size": [
@@ -6268,6 +6335,10 @@
    "order": 48,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -6279,10 +6350,6 @@
     }
    ],
    "title": "Get_HIRES_WIDTH",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_WIDTH"
    ],
@@ -6294,17 +6361,22 @@
    "id": 113,
    "type": "SetNode",
    "pos": [
-    7200,
-    2505
+    7300,
+    2530
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 82,
+   "order": 88,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HIRES_HEIGHT"
+   },
    "inputs": [
     {
      "name": "INT",
@@ -6320,11 +6392,6 @@
     }
    ],
    "title": "Set_HIRES_HEIGHT",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "HIRES_HEIGHT"
-   },
    "widgets_values": [
     "HIRES_HEIGHT"
    ],
@@ -6338,7 +6405,7 @@
    "id": 114,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     905
    ],
    "size": [
@@ -6349,6 +6416,10 @@
    "order": 49,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -6360,10 +6431,6 @@
     }
    ],
    "title": "Get_HIRES_HEIGHT",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_HEIGHT"
    ],
@@ -6375,17 +6442,22 @@
    "id": 115,
    "type": "SetNode",
    "pos": [
-    7200,
-    2705
+    7300,
+    2730
    ],
    "size": [
     325,
     100
    ],
    "flags": {},
-   "order": 83,
+   "order": 89,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HIRES_LENGTH"
+   },
    "inputs": [
     {
      "name": "INT",
@@ -6401,11 +6473,6 @@
     }
    ],
    "title": "Set_HIRES_LENGTH",
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "HIRES_LENGTH"
-   },
    "widgets_values": [
     "HIRES_LENGTH"
    ],
@@ -6419,7 +6486,7 @@
    "id": 116,
    "type": "GetNode",
    "pos": [
-    14400,
+    15200,
     1105
    ],
    "size": [
@@ -6430,6 +6497,10 @@
    "order": 50,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
    "inputs": [],
    "outputs": [
     {
@@ -6441,15 +6512,251 @@
     }
    ],
    "title": "Get_HIRES_LENGTH",
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes"
-   },
    "widgets_values": [
     "HIRES_LENGTH"
    ],
    "widgets_values_named": {
     "Constant": "HIRES_LENGTH"
+   }
+  },
+  {
+   "id": 117,
+   "type": "MiniMaxH3ProFastSampling",
+   "pos": [
+    11300,
+    480
+   ],
+   "size": [
+    350,
+    75
+   ],
+   "flags": {},
+   "order": 60,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ProFastSampling",
+    "aux_id": "bardisty/comfyui-minimax-h3-pro"
+   },
+   "inputs": [
+    {
+     "localized_name": "model",
+     "name": "model",
+     "type": "MODEL",
+     "link": 156
+    },
+    {
+     "localized_name": "speed",
+     "name": "speed",
+     "type": "COMBO",
+     "widget": {
+      "name": "speed"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MODEL",
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      157,
+      158
+     ]
+    }
+   ],
+   "title": "Fast Sampling (MiniMax H3 Pro)",
+   "widgets_values": [
+    "auto"
+   ],
+   "widgets_values_named": {
+    "speed": "auto"
+   }
+  },
+  {
+   "id": 118,
+   "type": "GetNode",
+   "pos": [
+    7300,
+    180
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 51,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      159
+     ]
+    }
+   ],
+   "title": "Get_H3_TEXT_ENCODER",
+   "widgets_values": [
+    "H3_TEXT_ENCODER"
+   ],
+   "widgets_values_named": {
+    "Constant": "H3_TEXT_ENCODER"
+   }
+  },
+  {
+   "id": 119,
+   "type": "GetNode",
+   "pos": [
+    10825,
+    505
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 52,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      160
+     ]
+    }
+   ],
+   "title": "Get_H3_VIDEO_VAE",
+   "widgets_values": [
+    "H3_VIDEO_VAE"
+   ],
+   "widgets_values_named": {
+    "Constant": "H3_VIDEO_VAE"
+   }
+  },
+  {
+   "id": 120,
+   "type": "GetNode",
+   "pos": [
+    10825,
+    1680
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 53,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      161
+     ]
+    }
+   ],
+   "title": "Get_H3_VIDEO_VAE",
+   "widgets_values": [
+    "H3_VIDEO_VAE"
+   ],
+   "widgets_values_named": {
+    "Constant": "H3_VIDEO_VAE"
+   }
+  },
+  {
+   "id": 121,
+   "type": "GetNode",
+   "pos": [
+    13125,
+    1405
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 54,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      162
+     ]
+    }
+   ],
+   "title": "Get_H3_VIDEO_VAE",
+   "widgets_values": [
+    "H3_VIDEO_VAE"
+   ],
+   "widgets_values_named": {
+    "Constant": "H3_VIDEO_VAE"
+   }
+  },
+  {
+   "id": 122,
+   "type": "GetNode",
+   "pos": [
+    12650,
+    480
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 55,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "NOISE",
+     "type": "NOISE",
+     "links": [
+      163
+     ]
+    }
+   ],
+   "title": "Get_SEED",
+   "widgets_values": [
+    "SEED"
+   ],
+   "widgets_values_named": {
+    "Constant": "SEED"
    }
   }
  ],
@@ -6463,36 +6770,12 @@
    "VIDEO"
   ],
   [
-   2,
-   3,
-   1,
-   4,
-   0,
-   "CLIP"
-  ],
-  [
-   3,
-   3,
-   1,
-   5,
-   0,
-   "CLIP"
-  ],
-  [
    5,
    3,
    0,
    6,
    1,
    "MODEL"
-  ],
-  [
-   6,
-   4,
-   0,
-   6,
-   3,
-   "CONDITIONING"
   ],
   [
    7,
@@ -6509,14 +6792,6 @@
    8,
    1,
    "MODEL"
-  ],
-  [
-   10,
-   5,
-   0,
-   8,
-   3,
-   "CONDITIONING"
   ],
   [
    11,
@@ -6525,14 +6800,6 @@
    9,
    0,
    "SAM3_TRACK_DATA"
-  ],
-  [
-   13,
-   7,
-   0,
-   10,
-   1,
-   "MASK"
   ],
   [
    14,
@@ -6551,28 +6818,12 @@
    "FILMCOMP_CAMERA_TRACK"
   ],
   [
-   17,
-   9,
-   0,
-   12,
-   2,
-   "MASK"
-  ],
-  [
    18,
    12,
    0,
    13,
    0,
    "IMAGE"
-  ],
-  [
-   19,
-   12,
-   1,
-   13,
-   1,
-   "MASK"
   ],
   [
    24,
@@ -6599,30 +6850,6 @@
    "MODEL"
   ],
   [
-   30,
-   20,
-   0,
-   22,
-   1,
-   "CONDITIONING"
-  ],
-  [
-   31,
-   21,
-   0,
-   22,
-   2,
-   "CONDITIONING"
-  ],
-  [
-   32,
-   20,
-   1,
-   22,
-   3,
-   "LATENT"
-  ],
-  [
    33,
    22,
    0,
@@ -6647,22 +6874,6 @@
    "IMAGE"
   ],
   [
-   36,
-   25,
-   0,
-   27,
-   0,
-   "MODEL"
-  ],
-  [
-   51,
-   26,
-   0,
-   29,
-   1,
-   "VAE"
-  ],
-  [
    53,
    27,
    0,
@@ -6677,14 +6888,6 @@
    31,
    1,
    "CONDITIONING"
-  ],
-  [
-   55,
-   30,
-   0,
-   32,
-   0,
-   "NOISE"
   ],
   [
    56,
@@ -6725,14 +6928,6 @@
    33,
    0,
    "LATENT"
-  ],
-  [
-   61,
-   26,
-   0,
-   33,
-   1,
-   "VAE"
   ],
   [
    62,
@@ -6839,14 +7034,6 @@
    "IMAGE"
   ],
   [
-   86,
-   45,
-   0,
-   46,
-   2,
-   "MASK"
-  ],
-  [
    87,
    46,
    0,
@@ -6869,14 +7056,6 @@
    48,
    0,
    "IMAGE"
-  ],
-  [
-   91,
-   47,
-   1,
-   48,
-   1,
-   "MASK"
   ],
   [
    92,
@@ -6959,36 +7138,12 @@
    "MASK"
   ],
   [
-   105,
-   66,
-   0,
-   14,
-   1,
-   "MASK"
-  ],
-  [
    106,
    67,
    0,
    15,
    0,
    "IMAGE"
-  ],
-  [
-   107,
-   68,
-   0,
-   15,
-   1,
-   "MASK"
-  ],
-  [
-   108,
-   25,
-   0,
-   69,
-   0,
-   "MODEL"
   ],
   [
    109,
@@ -7199,14 +7354,6 @@
    "FLOAT"
   ],
   [
-   135,
-   96,
-   0,
-   49,
-   2,
-   "FLOAT"
-  ],
-  [
    136,
    97,
    0,
@@ -7279,8 +7426,176 @@
    "INT"
   ],
   [
+   2,
+   3,
+   1,
+   4,
+   1,
+   "CLIP"
+  ],
+  [
+   3,
+   3,
+   1,
+   5,
+   1,
+   "CLIP"
+  ],
+  [
+   6,
+   4,
+   0,
+   6,
+   6,
+   "CONDITIONING"
+  ],
+  [
+   10,
+   5,
+   0,
+   8,
+   6,
+   "CONDITIONING"
+  ],
+  [
+   13,
+   7,
+   0,
+   10,
+   4,
+   "MASK"
+  ],
+  [
+   17,
+   9,
+   0,
+   12,
+   5,
+   "MASK"
+  ],
+  [
+   19,
+   12,
+   1,
+   13,
+   3,
+   "MASK"
+  ],
+  [
+   105,
+   66,
+   0,
+   14,
+   7,
+   "MASK"
+  ],
+  [
+   107,
+   68,
+   0,
+   15,
+   7,
+   "MASK"
+  ],
+  [
+   30,
+   20,
+   0,
+   22,
+   6,
+   "CONDITIONING"
+  ],
+  [
+   31,
+   21,
+   0,
+   22,
+   7,
+   "CONDITIONING"
+  ],
+  [
+   32,
+   20,
+   1,
+   22,
+   8,
+   "LATENT"
+  ],
+  [
+   86,
+   45,
+   0,
+   46,
+   5,
+   "MASK"
+  ],
+  [
+   91,
+   47,
+   1,
+   48,
+   3,
+   "MASK"
+  ],
+  [
+   135,
+   96,
+   0,
+   49,
+   1,
+   "FLOAT"
+  ],
+  [
+   156,
    25,
-   18,
+   0,
+   117,
+   0,
+   "MODEL"
+  ],
+  [
+   157,
+   117,
+   0,
+   27,
+   0,
+   "MODEL"
+  ],
+  [
+   158,
+   117,
+   0,
+   69,
+   0,
+   "MODEL"
+  ],
+  [
+   161,
+   120,
+   0,
+   29,
+   1,
+   "VAE"
+  ],
+  [
+   162,
+   121,
+   0,
+   33,
+   1,
+   "VAE"
+  ],
+  [
+   163,
+   122,
+   0,
+   32,
+   0,
+   "NOISE"
+  ],
+  [
+   159,
+   118,
    0,
    20,
    0,
@@ -7291,7 +7606,7 @@
    19,
    0,
    20,
-   1,
+   4,
    "VAE"
   ],
   [
@@ -7299,7 +7614,7 @@
    16,
    0,
    20,
-   2,
+   6,
    "IMAGE"
   ],
   [
@@ -7311,11 +7626,35 @@
    "CLIP"
   ],
   [
-   39,
-   26,
+   145,
+   106,
    0,
    28,
-   1,
+   2,
+   "INT"
+  ],
+  [
+   147,
+   108,
+   0,
+   28,
+   3,
+   "INT"
+  ],
+  [
+   149,
+   110,
+   0,
+   28,
+   4,
+   "INT"
+  ],
+  [
+   160,
+   119,
+   0,
+   28,
+   6,
    "VAE"
   ],
   [
@@ -7323,7 +7662,7 @@
    101,
    0,
    28,
-   3,
+   9,
    "IMAGE"
   ],
   [
@@ -7335,11 +7674,35 @@
    "CLIP"
   ],
   [
+   151,
+   112,
+   0,
+   40,
+   2,
+   "INT"
+  ],
+  [
+   153,
+   114,
+   0,
+   40,
+   3,
+   "INT"
+  ],
+  [
+   155,
+   116,
+   0,
+   40,
+   4,
+   "INT"
+  ],
+  [
    142,
    103,
    0,
    40,
-   1,
+   6,
    "VAE"
   ],
   [
@@ -7347,7 +7710,7 @@
    104,
    0,
    40,
-   3,
+   9,
    "IMAGE"
   ],
   [
@@ -7357,54 +7720,6 @@
    50,
    0,
    "VIDEO"
-  ],
-  [
-   145,
-   106,
-   0,
-   28,
-   9,
-   "INT"
-  ],
-  [
-   147,
-   108,
-   0,
-   28,
-   10,
-   "INT"
-  ],
-  [
-   149,
-   110,
-   0,
-   28,
-   11,
-   "INT"
-  ],
-  [
-   151,
-   112,
-   0,
-   40,
-   9,
-   "INT"
-  ],
-  [
-   153,
-   114,
-   0,
-   40,
-   10,
-   "INT"
-  ],
-  [
-   155,
-   116,
-   0,
-   40,
-   11,
-   "INT"
   ]
  ],
  "groups": [
@@ -7415,7 +7730,7 @@
     0,
     0,
     1475,
-    525
+    550
    ],
    "color": "#2f5070",
    "flags": {}
@@ -7426,7 +7741,7 @@
    "bounding": [
     1575,
     0,
-    3975,
+    4050,
     1100
    ],
    "color": "#6a4a2a",
@@ -7436,10 +7751,10 @@
    "id": 3,
    "title": "03 THE NEW SIGN (H3-Image)",
    "bounding": [
-    5650,
+    5725,
     0,
-    4375,
-    2900
+    4400,
+    2925
    ],
    "color": "#5a3d6a",
    "flags": {}
@@ -7448,10 +7763,10 @@
    "id": 4,
    "title": "04 PREVIEW PASS (H3 ref2va)",
    "bounding": [
-    10125,
+    10225,
     0,
-    3575,
-    2075
+    4275,
+    2625
    ],
    "color": "#2f4a6a",
    "flags": {}
@@ -7460,9 +7775,9 @@
    "id": 5,
    "title": "05 HI-RES PASS (Region Hi-Res Latent)",
    "bounding": [
-    13800,
+    14600,
     0,
-    3300,
+    3350,
     2875
    ],
    "color": "#3d5c3d",
@@ -7472,9 +7787,9 @@
    "id": 6,
    "title": "06 PUT IT BACK AND WRITE",
    "bounding": [
-    17200,
+    18050,
     0,
-    3825,
+    3875,
     1600
    ],
    "color": "#6a2f2f",
@@ -7486,8 +7801,8 @@
   "ds": {
    "scale": 0.45,
    "offset": [
-    170,
-    200
+    40,
+    40
    ]
   }
  },

@@ -114,7 +114,7 @@ Replaces a young man on a 1950 Paris carriage ride with an older man while keepi
 
 You can also replace him with someone from a photograph. Enable **Use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
 
-Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) (for the Set and Get nodes that route links across the graph), and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish).
+Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) (for the Set and Get nodes that route links across the graph), and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (v0.7.0 or later) and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish).
 
 - Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
 - Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
@@ -124,7 +124,7 @@ Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3
 
 ![The 1959 freeway sign reading Pasadena and Harbor Freeway, next to the result reading Hollywood and Ventura Freeway](docs/images/example_sign.webp)
 
-Changes an overhead freeway sign in a drifting 1959 shot from "Pasadena / Harbor Freeway" to "Hollywood / Ventura Freeway". It follows the [Regenerate a region on a moving camera](#regenerate-a-region-on-a-moving-camera) recipe and uses MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass. Requires the MiniMax H3 models, the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro), and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes).
+Changes an overhead freeway sign in a drifting 1959 shot from "Pasadena / Harbor Freeway" to "Hollywood / Ventura Freeway". It follows the [Regenerate a region on a moving camera](#regenerate-a-region-on-a-moving-camera) recipe and uses MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass. Requires the MiniMax H3 models, the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (v0.7.0 or later), and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes).
 
 - Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json)
 - Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)

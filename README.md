@@ -216,7 +216,7 @@ See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-
 
 ## Nodes
 
-[Camera](#camera-filmcompcamera) (3)&emsp;[Clean plates](#clean-plates-filmcompplate) (2)&emsp;[Cropping](#cropping-filmcompcrop) (5)&emsp;[Mattes](#mattes-filmcompmatte) (3)&emsp;[Compositing and finishing](#compositing-and-finishing) (5)&emsp;[Output and upscaling](#output-and-upscaling) (3)
+[Camera](#camera-filmcompcamera) (3)&emsp;[Clean plates](#clean-plates-filmcompplate) (2)&emsp;[Cropping](#cropping-filmcompcrop) (5)&emsp;[Mattes](#mattes-filmcompmatte) (3)&emsp;[Compositing](#compositing-and-finishing) (5)&emsp;[Output](#output-and-upscaling) (3)
 
 Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
 

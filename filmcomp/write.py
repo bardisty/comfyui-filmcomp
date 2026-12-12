@@ -4,7 +4,8 @@ ComfyUI's own video save truncates to 8 bit before the YUV conversion (untouched
 darker), writes 4:2:0, and tags the transfer as sRGB with the frame rate rounded to 2997/125. This writer converts
 16-bit RGB with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, keeps the exact rate
 (24000/1001), and writes a sidecar JSON next to the video with the prompt that made it (seeds and all settings), so
-every take can be traced and re-made. Its H.264 (and Preview Video's) uses x264's grain tuning, which keeps film grain
+every take can be traced and re-made. Like ComfyUI's own savers, it leaves the prompt out when ComfyUI runs with
+--disable-metadata. Its H.264 (and Preview Video's) uses x264's grain tuning, which keeps film grain
 instead of smoothing it away: on Film Grain's output at crf 10 it kept 89% of the finest grain instead of 67%, for
 about 40% more bitrate.
 """
@@ -20,6 +21,7 @@ import wave
 import torch
 
 import folder_paths
+from comfy.cli_args import args
 from comfy_api.latest import io, ui
 from .ops import _frames
 
@@ -110,6 +112,17 @@ def _write(path, images, rate, fmt, audio=None):
             os.unlink(tmp.name)
 
 
+def sidecar(path, review, frames, w, h, rate, fmt, prompt):
+    """The sidecar JSON's contents. The prompt holds every widget value in the workflow, so it is left out when ComfyUI
+    runs with --disable-metadata, as ComfyUI's own savers do."""
+    side = {"file": os.path.basename(path), "review": os.path.basename(review) if review else None,
+            "frames": frames, "size": [w, h], "fps": rate, "format": fmt,
+            "color": "BT.709 matrix/primaries/transfer, limited range"}
+    if not args.disable_metadata:
+        side["prompt"] = prompt
+    return side
+
+
 class WriteVideo(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -121,7 +134,7 @@ class WriteVideo(io.ComfyNode):
             description="Writes a finished shot for going back into the film: 16-bit in, explicit BT.709 conversion "
                         "with accurate rounding, BT.709 tags, the exact frame rate (24000/1001 for 23.976), and the "
                         "original footage's audio. A sidecar JSON next to it records the prompt that made it (seeds and all "
-                        "settings). Optionally a review copy (H.264) that plays in the browser.",
+                        "settings), unless ComfyUI runs with --disable-metadata. Optionally a review copy (H.264) that plays in the browser.",
             inputs=[
                 io.Image.Input("images", tooltip="The finished frames, at full precision."),
                 io.Float.Input("fps", default=23.976, min=1.0, max=240.0, step=0.001, force_input=True,
@@ -158,9 +171,7 @@ class WriteVideo(io.ComfyNode):
             results.append(ui.SavedResult(os.path.basename(review), sub, io.FolderType.output))
         elif ext == "mp4":
             results.append(ui.SavedResult(os.path.basename(path), sub, io.FolderType.output))
-        side = {"file": os.path.basename(path), "review": os.path.basename(review) if review else None,
-                "frames": int(images.shape[0]), "size": [w, h], "fps": rate, "format": format,
-                "color": "BT.709 matrix/primaries/transfer, limited range", "prompt": cls.hidden.prompt}
+        side = sidecar(path, review, int(images.shape[0]), w, h, rate, format, cls.hidden.prompt)
         with open(os.path.join(full, base + ".json"), "w", encoding="utf-8") as f:
             json.dump(side, f, indent=1, ensure_ascii=False, default=str)
         rel = os.path.relpath(path, out_dir)

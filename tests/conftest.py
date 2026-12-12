@@ -33,7 +33,7 @@ class _ComfyExtension:
 
 
 comfy = _stub("comfy")
-for sub in ("model_management", "nested_tensor", "utils"):
+for sub in ("cli_args", "model_management", "nested_tensor", "utils"):
     setattr(comfy, sub, _stub("comfy." + sub))
 _stub("folder_paths")
 _stub("comfy_api")

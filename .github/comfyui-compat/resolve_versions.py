@@ -9,6 +9,8 @@
   --frontend 1.61.17 that version
 
 Needs no token: tags come from git, the pin from ComfyUI's requirements.txt, the newest frontend from PyPI.
+Every value is checked against a strict pattern before it reaches the matrix, because the workflow passes the matrix
+to shell commands.
 """
 import argparse
 import json
@@ -19,6 +21,14 @@ import urllib.request
 
 COMFY = "https://github.com/comfyanonymous/ComfyUI"
 SEMVER = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+FRONTEND = re.compile(r"^\d+(\.\d+){1,3}$")  # a comfyui-frontend-package version, like 1.61.17
+SHA = re.compile(r"^[0-9a-f]{10}$")
+
+
+def checked(value, pattern, what):
+    if not pattern.fullmatch(value):
+        raise SystemExit(f"not a valid {what}: {value!r}")
+    return value
 
 
 def fetch(url):
@@ -36,7 +46,7 @@ def latest_tag():
 
 def commit_of(ref):
     out = subprocess.run(["git", "ls-remote", COMFY, ref], check=True, capture_output=True, text=True).stdout
-    return out.split()[0][:10] if out.strip() else ""
+    return checked(out.split()[0][:10], SHA, "commit") if out.strip() else ""
 
 
 def pinned_frontend(ref):
@@ -44,11 +54,12 @@ def pinned_frontend(ref):
     m = re.search(r"^comfyui-frontend-package==([\w.]+)", reqs, re.M)
     if not m:
         raise SystemExit(f"could not find the frontend pin in ComfyUI {ref}'s requirements.txt")
-    return m.group(1)
+    return checked(m.group(1), FRONTEND, "frontend version")
 
 
 def newest_frontend():
-    return json.loads(fetch("https://pypi.org/pypi/comfyui-frontend-package/json"))["info"]["version"]
+    return checked(json.loads(fetch("https://pypi.org/pypi/comfyui-frontend-package/json"))["info"]["version"],
+                   FRONTEND, "frontend version")
 
 
 def main():
@@ -57,6 +68,10 @@ def main():
     ap.add_argument("--frontend", default="both")
     a = ap.parse_args()
     ref = latest_tag() if a.comfyui in ("", "latest") else a.comfyui
+    if ref != "master":
+        checked(ref, SEMVER, "ComfyUI version (latest, master or a tag like v0.48.0)")
+    if a.frontend not in ("both", "pinned", "latest", ""):
+        checked(a.frontend, FRONTEND, "frontend (both, pinned, latest or a version like 1.61.17)")
     sha = commit_of(ref if ref == "master" else f"refs/tags/{ref}")
     label = f"master@{sha}" if ref == "master" else ref
     pinned = pinned_frontend(ref)

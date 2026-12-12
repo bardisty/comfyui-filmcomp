@@ -46,7 +46,11 @@ jobs:
         with:
           sparse-checkout: .github/comfyui-compat
       - id: resolve
-        run: python .github/comfyui-compat/resolve_versions.py --comfyui "${{ inputs.comfyui || 'latest' }}" --frontend "${{ inputs.frontend || 'both' }}"
+        # inputs go through env, never into the script text; resolve_versions.py checks them
+        env:
+          COMFYUI: ${{ inputs.comfyui || 'latest' }}
+          FRONTEND: ${{ inputs.frontend || 'both' }}
+        run: python .github/comfyui-compat/resolve_versions.py --comfyui "$COMFYUI" --frontend "$FRONTEND"
 
   test:
     needs: versions
@@ -59,6 +63,12 @@ jobs:
     env:
       # nothing in these tests may call a paid API
       TOPAZ_API_KEY: ""
+      # the matrix reaches shell commands only through these variables
+      LANE: ${{ matrix.lane }}
+      COMFYUI_REF: ${{ matrix.comfyui }}
+      COMFYUI_LABEL: ${{ matrix.comfyui_label }}
+      FRONTEND: ${{ matrix.frontend }}
+      PACK_NAME: ${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,7 +77,7 @@ jobs:
       - name: Name this combination of versions and code
         env:
           CODE: ${{ hashFiles('pack/**/*.py', 'pack/**/*.js', 'pack/**/requirements*.txt', 'pack/.github/comfyui-compat/**', 'pack/.github/workflows/comfyui-compat.yml') }}
-        run: echo "PASS_KEY=compat-pass-${{ matrix.lane }}-${{ matrix.comfyui_label }}-${{ matrix.frontend }}-$CODE" >> "$GITHUB_ENV"
+        run: echo "PASS_KEY=compat-pass-$LANE-$COMFYUI_LABEL-$FRONTEND-$CODE" >> "$GITHUB_ENV"
 
       # skip when these exact versions and this exact code already passed
       - id: seen
@@ -80,7 +90,7 @@ jobs:
 
       - name: Already tested
         if: steps.seen.outputs.cache-hit == 'true'
-        run: echo "ComfyUI ${{ matrix.comfyui_label }} with frontend ${{ matrix.frontend }} already passed with this code; nothing to do."
+        run: echo "ComfyUI $COMFYUI_LABEL with frontend $FRONTEND already passed with this code; nothing to do."
 
       - uses: actions/setup-python@v7
         if: steps.seen.outputs.cache-hit != 'true'
@@ -92,18 +102,18 @@ jobs:
       - name: Install ComfyUI ${{ matrix.comfyui_label }} (CPU) and frontend ${{ matrix.frontend }}
         if: steps.seen.outputs.cache-hit != 'true'
         run: |
-          if [ "${{ matrix.comfyui }}" = "master" ]; then
+          if [ "$COMFYUI_REF" = "master" ]; then
             git clone --depth 1 https://github.com/comfyanonymous/ComfyUI
           else
-            git clone --depth 1 --branch "${{ matrix.comfyui }}" https://github.com/comfyanonymous/ComfyUI
+            git clone --depth 1 --branch "$COMFYUI_REF" https://github.com/comfyanonymous/ComfyUI
           fi
           python -m pip install --upgrade pip
           # the CPU build of torch is a fraction of the default CUDA download
           python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r ComfyUI/requirements.txt
-          python -m pip install "comfyui-frontend-package==${{ matrix.frontend }}" playwright
+          python -m pip install "comfyui-frontend-package==$FRONTEND" playwright
           if [ -f pack/requirements.txt ]; then python -m pip install -r pack/requirements.txt; fi
-          ln -s "$GITHUB_WORKSPACE/pack" "ComfyUI/custom_nodes/${{ github.event.repository.name }}"
+          ln -s "$GITHUB_WORKSPACE/pack" "ComfyUI/custom_nodes/$PACK_NAME"
 
       - name: Copy the example media into ComfyUI's input folder
         if: steps.seen.outputs.cache-hit != 'true'
@@ -139,7 +149,7 @@ jobs:
         run: >
           python pack/.github/comfyui-compat/check_backend.py --pack-dir pack
           --config pack/.github/comfyui-compat/compat.json --log server.log
-          --pack-name "${{ github.event.repository.name }}"
+          --pack-name "$PACK_NAME"
 
       - name: Cache the browser
         if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
@@ -154,7 +164,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python pack/.github/comfyui-compat/check_frontend.py --pack-dir pack \
             --config pack/.github/comfyui-compat/compat.json --shots shots \
-            --pack-name "${{ github.event.repository.name }}"
+            --pack-name "$PACK_NAME"
 
       - name: Keep the server log and screenshots
         if: failure() && steps.seen.outputs.cache-hit != 'true'
@@ -168,7 +178,7 @@ jobs:
 
       - name: Remember that these versions passed
         if: success() && steps.seen.outputs.cache-hit != 'true'
-        run: mkdir -p .compat-pass && echo "${{ env.PASS_KEY }}" > .compat-pass/key
+        run: mkdir -p .compat-pass && echo "$PASS_KEY" > .compat-pass/key
       - if: success() && steps.seen.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:

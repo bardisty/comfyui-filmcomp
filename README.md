@@ -63,7 +63,7 @@ All eight examples are complete workflows built on public-domain 16 mm footage. 
 | [02 Continue a film shot with MiniMax H3](#02-continue-a-film-shot-with-minimax-h3) | [MiniMax H3 models](#models) | 170 s |
 | [03 Finish a generated shot](#03-finish-a-generated-shot) | None (FilmComp only) | 70 s |
 | [04 Remove two cyclists from a moving shot](#04-remove-two-cyclists-from-a-moving-shot) | SAM 3 | 85 s |
-| [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, 4 extra packs | about 12 min |
+| [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, 4 extra packs | about 8 min |
 | [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | [MiniMax H3 models](#models), SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
 | [07 Add film grain to a generated shot](#07-add-film-grain-to-a-generated-shot) | None (FilmComp only) | 20 s |
 | [08 Composite a replacement render](#08-composite-a-replacement-render) | SAM 3 | 160 s |
@@ -110,7 +110,7 @@ Removes two cyclists from a 1950 panning shot along the Nyhavn quay in Copenhage
 
 ![The 1950 carriage ride with the young man, next to the result with an older man in his place](docs/images/example_replace.webp)
 
-Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot (about 5 of the 12 minutes), **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face. Follows the [Replace a person](#replace-a-person) recipe. To try the compositing on its own with an included render, see [Example 08](#08-composite-a-replacement-render).
+Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot (about 2 of the 8 minutes), **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face. Follows the [Replace a person](#replace-a-person) recipe. To try the compositing on its own with an included render, see [Example 08](#08-composite-a-replacement-render).
 
 You can also replace him with someone from a photograph. Enable **Use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
 

@@ -13,7 +13,8 @@ from filmcomp.camera import _margins, _shifted
 from filmcomp.grain import _nnls
 from filmcomp.look import _tone_lut
 from filmcomp.ops import _dilate, _frames, _max_square
-from filmcomp.write import frame_rate
+from filmcomp import write
+from filmcomp.write import frame_rate, sidecar
 
 
 @pytest.mark.parametrize("fps, rate", [(23.976, "24000/1001"), (24000 / 1001, "24000/1001"), (24.0, "24/1"),
@@ -28,6 +29,16 @@ def test_frame_rate_is_a_close_fraction(fps):
     assert num > 0 and 0 < den <= 1001
     assert abs(Fraction(num, den) - Fraction(fps)) <= Fraction(1, 1000)
 
+
+
+@pytest.mark.parametrize("disabled", [False, True])
+def test_sidecar_honors_disable_metadata(monkeypatch, disabled):
+    monkeypatch.setattr(write.args, "disable_metadata", disabled, raising=False)
+    prompt = {"1": {"class_type": "FilmCompWriteVideo", "inputs": {"filename_prefix": "video/shot"}}}
+    side = sidecar("/out/video/shot_00001_.mov", "/out/video/shot_00001_review.mp4", 48, 1920, 1080, "24000/1001",
+                   "fmt", prompt)
+    assert side["file"] == "shot_00001_.mov" and side["review"] == "shot_00001_review.mp4"
+    assert ("prompt" not in side) if disabled else (side["prompt"] is prompt)
 
 @st.composite
 def tracks(draw):

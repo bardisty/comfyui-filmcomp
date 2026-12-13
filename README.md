@@ -296,7 +296,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Output and upscaling
 
-- **Write Video** (`FilmComp/Write`) pipes 16-bit frames to `ffmpeg`, converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds, plus an optional browser-playable review copy. *(Used in every example)*
+- **Write Video** (`FilmComp/Write`) pipes 16-bit frames to `ffmpeg`, converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds (left out under `--disable-metadata`), plus an optional browser-playable review copy. *(Used in every example)*
 - **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
 - **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.
 

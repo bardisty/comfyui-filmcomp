@@ -1,8 +1,8 @@
 {
- "id": "af82514e-09f3-48d3-ac8f-29aed220f7b0",
+ "id": "9884b140-3e6d-494c-a6a9-64f5880af541",
  "revision": 0,
- "last_node_id": 12,
- "last_link_id": 13,
+ "last_node_id": 9,
+ "last_link_id": 9,
  "nodes": [
   {
    "id": 1,
@@ -103,10 +103,9 @@
      "name": "fps",
      "type": "FLOAT",
      "links": [
+      7,
       8,
-      11,
-      12,
-      13
+      9
      ]
     },
     {
@@ -128,7 +127,7 @@
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     2300,
-    405
+    580
    ],
    "size": [
     350,
@@ -218,7 +217,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     2775,
-    155
+    780
    ],
    "size": [
     350,
@@ -246,7 +245,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 12
+     "link": 8
     },
     {
      "localized_name": "max_width",
@@ -281,7 +280,7 @@
    "type": "FilmCompFilmGrain",
    "pos": [
     2775,
-    680
+    380
    ],
    "size": [
     475,
@@ -388,18 +387,15 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      6,
-      7,
-      10
+      5,
+      6
      ]
     },
     {
      "localized_name": "report",
      "name": "report",
      "type": "STRING",
-     "links": [
-      5
-     ]
+     "links": null
     }
    ],
    "title": "Change: Film Grain (no film to match: pick a stock and a gauge)",
@@ -430,49 +426,10 @@
   },
   {
    "id": 6,
-   "type": "PreviewAny",
-   "pos": [
-    3375,
-    1555
-   ],
-   "size": [
-    350,
-    150
-   ],
-   "flags": {},
-   "order": 10,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "PreviewAny",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "source",
-     "name": "source",
-     "type": "*",
-     "link": 5
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "STRING",
-     "name": "STRING",
-     "type": "STRING",
-     "links": null
-    }
-   ],
-   "title": "Check: grain report (added grain by tone)",
-   "widgets_values": [],
-   "widgets_values_named": {}
-  },
-  {
-   "id": 7,
    "type": "FilmCompPreviewVideo",
    "pos": [
     3375,
-    980
+    680
    ],
    "size": [
     425,
@@ -491,7 +448,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 6
+     "link": 5
     },
     {
      "localized_name": "fps",
@@ -500,7 +457,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 13
+     "link": 9
     },
     {
      "localized_name": "max_width",
@@ -531,236 +488,18 @@
    }
   },
   {
-   "id": 8,
-   "type": "CreateVideo",
-   "pos": [
-    3375,
-    105
-   ],
-   "size": [
-    350,
-    200
-   ],
-   "flags": {},
-   "order": 8,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "CreateVideo",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "images",
-     "name": "images",
-     "type": "IMAGE",
-     "link": 7
-    },
-    {
-     "localized_name": "fps",
-     "name": "fps",
-     "type": "FLOAT",
-     "widget": {
-      "name": "fps"
-     },
-     "link": 8
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
-    },
-    {
-     "localized_name": "bit_depth",
-     "name": "bit_depth",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "bit_depth"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "color_space",
-     "name": "color_space",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "color_space"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "chroma_subsampling",
-     "name": "chroma_subsampling",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "chroma_subsampling"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "codec",
-     "name": "codec",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "codec"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "VIDEO",
-     "name": "VIDEO",
-     "type": "VIDEO",
-     "links": [
-      9
-     ]
-    }
-   ],
-   "widgets_values": [
-    30,
-    "auto",
-    "sRGB",
-    "auto",
-    "none"
-   ],
-   "widgets_values_named": {
-    "fps": 30,
-    "bit_depth": "auto",
-    "color_space": "sRGB",
-    "chroma_subsampling": "auto",
-    "codec": "none"
-   }
-  },
-  {
-   "id": 9,
-   "type": "SaveVideo",
-   "pos": [
-    3925,
-    105
-   ],
-   "size": [
-    350,
-    200
-   ],
-   "flags": {},
-   "order": 11,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "video",
-     "name": "video",
-     "type": "VIDEO",
-     "link": 9
-    },
-    {
-     "localized_name": "filename_prefix",
-     "name": "filename_prefix",
-     "type": "STRING",
-     "widget": {
-      "name": "filename_prefix"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "format",
-     "name": "format",
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "format"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "codec",
-     "name": "format.codec",
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "format.codec"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "encoding",
-     "name": "format.codec.encoding",
-     "shape": 7,
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "format.codec.encoding"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "crf",
-     "name": "format.codec.encoding.crf",
-     "type": "FLOAT",
-     "widget": {
-      "name": "format.codec.encoding.crf"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "codec",
-     "name": "codec",
-     "shape": 7,
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "codec"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "video",
-     "name": "video",
-     "type": "VIDEO",
-     "links": null
-    }
-   ],
-   "title": "Write: finished (mp4)",
-   "widgets_values": [
-    "filmcomp_examples/convertible_grained",
-    "mp4",
-    "h264",
-    "re-encode",
-    10,
-    "auto"
-   ],
-   "widgets_values_named": {
-    "filename_prefix": "filmcomp_examples/convertible_grained",
-    "format": "mp4",
-    "format.codec": "h264",
-    "format.codec.encoding": "re-encode",
-    "format.codec.encoding.crf": 10,
-    "codec": "auto"
-   },
-   "color": "#322",
-   "bgcolor": "#533"
-  },
-  {
-   "id": 10,
+   "id": 7,
    "type": "FilmCompWriteVideo",
    "pos": [
     3375,
-    405
+    105
    ],
    "size": [
     350,
     175
    ],
    "flags": {},
-   "order": 9,
+   "order": 8,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -772,13 +511,13 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 10
+     "link": 6
     },
     {
      "localized_name": "fps",
      "name": "fps",
      "type": "FLOAT",
-     "link": 11
+     "link": 7
     },
     {
      "localized_name": "filename_prefix",
@@ -838,7 +577,7 @@
    "bgcolor": "#533"
   },
   {
-   "id": 11,
+   "id": 8,
    "type": "MarkdownNote",
    "pos": [
     50,
@@ -866,11 +605,11 @@
    "bgcolor": "#653"
   },
   {
-   "id": 12,
+   "id": 9,
    "type": "MarkdownNote",
    "pos": [
     1725,
-    405
+    580
    ],
    "size": [
     450,
@@ -930,10 +669,10 @@
   [
    5,
    5,
-   1,
+   0,
    6,
    0,
-   "STRING"
+   "IMAGE"
   ],
   [
    6,
@@ -945,38 +684,14 @@
   ],
   [
    7,
-   5,
-   0,
-   8,
-   0,
-   "IMAGE"
-  ],
-  [
-   8,
    2,
    2,
-   8,
+   7,
    1,
    "FLOAT"
   ],
   [
-   10,
-   5,
-   0,
-   10,
-   0,
-   "IMAGE"
-  ],
-  [
-   11,
-   2,
-   2,
-   10,
-   1,
-   "FLOAT"
-  ],
-  [
-   12,
+   8,
    2,
    2,
    4,
@@ -984,20 +699,12 @@
    "FLOAT"
   ],
   [
-   13,
+   9,
    2,
    2,
-   7,
+   6,
    1,
    "FLOAT"
-  ],
-  [
-   9,
-   8,
-   0,
-   9,
-   0,
-   "VIDEO"
   ]
  ],
  "groups": [
@@ -1019,8 +726,8 @@
    "bounding": [
     1675,
     0,
-    2650,
-    1800
+    2175,
+    1300
    ],
    "color": "#2f5a4a",
    "flags": {}

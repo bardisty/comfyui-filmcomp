@@ -1,15 +1,15 @@
 {
- "id": "24caec84-2524-4a9d-8e23-fadcb1675707",
+ "id": "bc7e7a38-ae7a-4cfe-84bf-b28558d2a4e6",
  "revision": 0,
- "last_node_id": 31,
- "last_link_id": 40,
+ "last_node_id": 27,
+ "last_link_id": 34,
  "nodes": [
   {
    "id": 1,
    "type": "FilmCompMatchFilmLook",
    "pos": [
     6900,
-    730
+    355
    ],
    "size": [
     375,
@@ -70,17 +70,15 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      26,
-      27
+      25,
+      26
      ]
     },
     {
      "localized_name": "report",
      "name": "report",
      "type": "STRING",
-     "links": [
-      25
-     ]
+     "links": null
     }
    ],
    "title": "Match Film Look (black point, highlights, softness)",
@@ -97,49 +95,10 @@
   },
   {
    "id": 2,
-   "type": "PreviewAny",
-   "pos": [
-    7400,
-    1005
-   ],
-   "size": [
-    350,
-    150
-   ],
-   "flags": {},
-   "order": 23,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "PreviewAny",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "source",
-     "name": "source",
-     "type": "*",
-     "link": 25
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "STRING",
-     "name": "STRING",
-     "type": "STRING",
-     "links": null
-    }
-   ],
-   "title": "Check: look report",
-   "widgets_values": [],
-   "widgets_values_named": {}
-  },
-  {
-   "id": 3,
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     7400,
-    755
+    630
    ],
    "size": [
     350,
@@ -158,7 +117,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 26
+     "link": 25
     },
     {
      "localized_name": "shutter",
@@ -201,8 +160,8 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      28,
-      30
+      27,
+      29
      ]
     },
     {
@@ -225,11 +184,11 @@
    }
   },
   {
-   "id": 4,
+   "id": 3,
    "type": "FilmCompPreviewVideo",
    "pos": [
     7400,
-    230
+    105
    ],
    "size": [
     350,
@@ -248,7 +207,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 27
+     "link": 26
     },
     {
      "localized_name": "fps",
@@ -257,7 +216,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 39
+     "link": 33
     },
     {
      "localized_name": "max_width",
@@ -288,18 +247,18 @@
    }
   },
   {
-   "id": 5,
+   "id": 4,
    "type": "FilmCompPreviewVideo",
    "pos": [
     7875,
-    1080
+    955
    ],
    "size": [
     350,
     125
    ],
    "flags": {},
-   "order": 25,
+   "order": 24,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -311,7 +270,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 28
+     "link": 27
     },
     {
      "localized_name": "fps",
@@ -320,7 +279,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 40
+     "link": 34
     },
     {
      "localized_name": "max_width",
@@ -351,18 +310,18 @@
    }
   },
   {
-   "id": 6,
+   "id": 5,
    "type": "FilmCompGrainMatch",
    "pos": [
     7875,
-    380
+    255
    ],
    "size": [
     350,
     600
    ],
    "flags": {},
-   "order": 26,
+   "order": 25,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -374,13 +333,13 @@
      "localized_name": "film",
      "name": "film",
      "type": "IMAGE",
-     "link": 29
+     "link": 28
     },
     {
      "localized_name": "render",
      "name": "render",
      "type": "IMAGE",
-     "link": 30
+     "link": 29
     },
     {
      "localized_name": "auto_detect",
@@ -558,17 +517,14 @@
      "name": "composite",
      "type": "IMAGE",
      "links": [
-      32,
-      35
+      30
      ]
     },
     {
      "localized_name": "report",
      "name": "report",
      "type": "STRING",
-     "links": [
-      31
-     ]
+     "links": null
     }
    ],
    "title": "Film Grain Match (no region: the whole shot)",
@@ -616,275 +572,18 @@
    }
   },
   {
-   "id": 7,
-   "type": "PreviewAny",
-   "pos": [
-    8350,
-    980
-   ],
-   "size": [
-    350,
-    150
-   ],
-   "flags": {},
-   "order": 29,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "PreviewAny",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "source",
-     "name": "source",
-     "type": "*",
-     "link": 31
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "STRING",
-     "name": "STRING",
-     "type": "STRING",
-     "links": null
-    }
-   ],
-   "title": "Check: grain report (film vs ours, by tone)",
-   "widgets_values": [],
-   "widgets_values_named": {}
-  },
-  {
-   "id": 8,
-   "type": "CreateVideo",
-   "pos": [
-    8350,
-    105
-   ],
-   "size": [
-    350,
-    200
-   ],
-   "flags": {},
-   "order": 27,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "CreateVideo",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "images",
-     "name": "images",
-     "type": "IMAGE",
-     "link": 32
-    },
-    {
-     "localized_name": "fps",
-     "name": "fps",
-     "type": "FLOAT",
-     "widget": {
-      "name": "fps"
-     },
-     "link": 33
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": 37
-    },
-    {
-     "localized_name": "bit_depth",
-     "name": "bit_depth",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "bit_depth"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "color_space",
-     "name": "color_space",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "color_space"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "chroma_subsampling",
-     "name": "chroma_subsampling",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "chroma_subsampling"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "codec",
-     "name": "codec",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "codec"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "VIDEO",
-     "name": "VIDEO",
-     "type": "VIDEO",
-     "links": [
-      34
-     ]
-    }
-   ],
-   "widgets_values": [
-    30,
-    "auto",
-    "sRGB",
-    "auto",
-    "none"
-   ],
-   "widgets_values_named": {
-    "fps": 30,
-    "bit_depth": "auto",
-    "color_space": "sRGB",
-    "chroma_subsampling": "auto",
-    "codec": "none"
-   }
-  },
-  {
-   "id": 9,
-   "type": "SaveVideo",
-   "pos": [
-    8825,
-    105
-   ],
-   "size": [
-    350,
-    200
-   ],
-   "flags": {},
-   "order": 30,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "video",
-     "name": "video",
-     "type": "VIDEO",
-     "link": 34
-    },
-    {
-     "localized_name": "filename_prefix",
-     "name": "filename_prefix",
-     "type": "STRING",
-     "widget": {
-      "name": "filename_prefix"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "format",
-     "name": "format",
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "format"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "codec",
-     "name": "format.codec",
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "format.codec"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "encoding",
-     "name": "format.codec.encoding",
-     "shape": 7,
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "format.codec.encoding"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "crf",
-     "name": "format.codec.encoding.crf",
-     "type": "FLOAT",
-     "widget": {
-      "name": "format.codec.encoding.crf"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "codec",
-     "name": "codec",
-     "shape": 7,
-     "type": "COMFY_DYNAMICCOMBO_V3",
-     "widget": {
-      "name": "codec"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "video",
-     "name": "video",
-     "type": "VIDEO",
-     "links": null
-    }
-   ],
-   "title": "Write: finished (mp4)",
-   "widgets_values": [
-    "filmcomp_examples/convertible_continued",
-    "mp4",
-    "h264",
-    "re-encode",
-    10,
-    "auto"
-   ],
-   "widgets_values_named": {
-    "filename_prefix": "filmcomp_examples/convertible_continued",
-    "format": "mp4",
-    "format.codec": "h264",
-    "format.codec.encoding": "re-encode",
-    "format.codec.encoding.crf": 10,
-    "codec": "auto"
-   },
-   "color": "#322",
-   "bgcolor": "#533"
-  },
-  {
-   "id": 10,
+   "id": 6,
    "type": "FilmCompWriteVideo",
    "pos": [
     8350,
-    405
+    255
    ],
    "size": [
     350,
     175
    ],
    "flags": {},
-   "order": 28,
+   "order": 26,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -896,13 +595,13 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 35
+     "link": 30
     },
     {
      "localized_name": "fps",
      "name": "fps",
      "type": "FLOAT",
-     "link": 36
+     "link": 31
     },
     {
      "localized_name": "filename_prefix",
@@ -936,7 +635,7 @@
      "name": "audio",
      "shape": 7,
      "type": "AUDIO",
-     "link": 38
+     "link": 32
     }
    ],
    "outputs": [
@@ -962,7 +661,7 @@
    "bgcolor": "#533"
   },
   {
-   "id": 11,
+   "id": 7,
    "type": "LoadVideo",
    "pos": [
     700,
@@ -1014,7 +713,7 @@
    "bgcolor": "#335"
   },
   {
-   "id": 12,
+   "id": 8,
    "type": "GetVideoComponents",
    "pos": [
     1175,
@@ -1048,7 +747,7 @@
      "links": [
       2,
       24,
-      29
+      28
      ]
     },
     {
@@ -1063,10 +762,9 @@
      "type": "FLOAT",
      "links": [
       21,
+      31,
       33,
-      36,
-      39,
-      40
+      34
      ]
     },
     {
@@ -1084,7 +782,7 @@
    ]
   },
   {
-   "id": 13,
+   "id": 9,
    "type": "ImageFromBatch",
    "pos": [
     1650,
@@ -1149,7 +847,7 @@
    }
   },
   {
-   "id": 14,
+   "id": 10,
    "type": "UNETLoader",
    "pos": [
     2775,
@@ -1217,7 +915,7 @@
    "bgcolor": "#000"
   },
   {
-   "id": 15,
+   "id": 11,
    "type": "LoraLoaderModelOnly",
    "pos": [
     3250,
@@ -1292,7 +990,7 @@
    "bgcolor": "#000"
   },
   {
-   "id": 16,
+   "id": 12,
    "type": "CLIPLoader",
    "pos": [
     2775,
@@ -1372,7 +1070,7 @@
    "bgcolor": "#000"
   },
   {
-   "id": 17,
+   "id": 13,
    "type": "VAELoader",
    "pos": [
     2775,
@@ -1430,7 +1128,7 @@
    "bgcolor": "#000"
   },
   {
-   "id": 18,
+   "id": 14,
    "type": "VAELoader",
    "pos": [
     4350,
@@ -1487,7 +1185,7 @@
    "bgcolor": "#000"
   },
   {
-   "id": 19,
+   "id": 15,
    "type": "MiniMaxH3ImageToVideo",
    "pos": [
     3250,
@@ -1604,7 +1302,7 @@
    "bgcolor": "#335"
   },
   {
-   "id": 20,
+   "id": 16,
    "type": "KSamplerSelect",
    "pos": [
     3875,
@@ -1651,7 +1349,7 @@
    }
   },
   {
-   "id": 21,
+   "id": 17,
    "type": "BasicScheduler",
    "pos": [
     3875,
@@ -1726,7 +1424,7 @@
    }
   },
   {
-   "id": 22,
+   "id": 18,
    "type": "RandomNoise",
    "pos": [
     3875,
@@ -1776,7 +1474,7 @@
    }
   },
   {
-   "id": 23,
+   "id": 19,
    "type": "BasicGuider",
    "pos": [
     3875,
@@ -1821,7 +1519,7 @@
    "title": "BasicGuider"
   },
   {
-   "id": 24,
+   "id": 20,
    "type": "SamplerCustomAdvanced",
    "pos": [
     4350,
@@ -1893,7 +1591,7 @@
    "bgcolor": "#593930"
   },
   {
-   "id": 25,
+   "id": 21,
    "type": "VAEDecode",
    "pos": [
     4825,
@@ -1938,7 +1636,7 @@
    ]
   },
   {
-   "id": 26,
+   "id": 22,
    "type": "VAEDecodeAudio",
    "pos": [
     4825,
@@ -1977,14 +1675,13 @@
      "type": "AUDIO",
      "links": [
       20,
-      37,
-      38
+      32
      ]
     }
    ]
   },
   {
-   "id": 27,
+   "id": 23,
    "type": "CreateVideo",
    "pos": [
     5300,
@@ -2092,7 +1789,7 @@
    }
   },
   {
-   "id": 28,
+   "id": 24,
    "type": "SaveVideo",
    "pos": [
     5775,
@@ -2103,7 +1800,7 @@
     200
    ],
    "flags": {},
-   "order": 24,
+   "order": 23,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2202,7 +1899,7 @@
    "bgcolor": "#533"
   },
   {
-   "id": 29,
+   "id": 25,
    "type": "MarkdownNote",
    "pos": [
     50,
@@ -2230,7 +1927,7 @@
    "bgcolor": "#653"
   },
   {
-   "id": 30,
+   "id": 26,
    "type": "MarkdownNote",
    "pos": [
     2200,
@@ -2258,11 +1955,11 @@
    "bgcolor": "#653"
   },
   {
-   "id": 31,
+   "id": 27,
    "type": "MarkdownNote",
    "pos": [
     6325,
-    730
+    355
    ],
    "size": [
     450,
@@ -2289,175 +1986,175 @@
  "links": [
   [
    1,
-   11,
+   7,
    0,
-   12,
+   8,
    0,
    "VIDEO"
   ],
   [
    2,
-   12,
+   8,
    0,
-   13,
+   9,
    0,
    "IMAGE"
   ],
   [
    3,
-   14,
+   10,
    0,
-   15,
+   11,
    0,
    "MODEL"
   ],
   [
    4,
-   16,
+   12,
    0,
-   19,
+   15,
    0,
    "CLIP"
   ],
   [
    5,
-   17,
+   13,
    0,
-   19,
+   15,
    1,
    "VAE"
   ],
   [
    6,
-   13,
+   9,
    0,
-   19,
+   15,
    6,
    "IMAGE"
   ],
   [
    7,
-   15,
+   11,
    0,
-   21,
+   17,
    0,
    "MODEL"
   ],
   [
    8,
-   15,
+   11,
    0,
-   23,
+   19,
    0,
    "MODEL"
   ],
   [
    9,
-   19,
+   15,
    0,
-   23,
+   19,
    1,
    "CONDITIONING"
   ],
   [
    10,
-   22,
+   18,
    0,
-   24,
+   20,
    0,
    "NOISE"
   ],
   [
    11,
-   23,
+   19,
    0,
-   24,
+   20,
    1,
    "GUIDER"
   ],
   [
    12,
-   20,
+   16,
    0,
-   24,
+   20,
    2,
    "SAMPLER"
   ],
   [
    13,
-   21,
+   17,
    0,
-   24,
+   20,
    3,
    "SIGMAS"
   ],
   [
    14,
-   19,
+   15,
    1,
-   24,
+   20,
    4,
    "LATENT"
   ],
   [
    15,
-   24,
+   20,
    0,
-   25,
+   21,
    0,
    "LATENT"
   ],
   [
    16,
-   17,
+   13,
    0,
-   25,
+   21,
    1,
    "VAE"
   ],
   [
    17,
-   24,
+   20,
    0,
-   26,
+   22,
    0,
    "LATENT"
   ],
   [
    18,
-   18,
+   14,
    0,
-   26,
+   22,
    1,
    "VAE"
   ],
   [
    19,
-   25,
+   21,
    0,
-   27,
+   23,
    0,
    "IMAGE"
   ],
   [
    20,
-   26,
+   22,
    0,
-   27,
+   23,
    2,
    "AUDIO"
   ],
   [
    21,
-   12,
+   8,
    2,
-   27,
+   23,
    1,
    "FLOAT"
   ],
   [
    23,
-   25,
+   21,
    0,
    1,
    0,
@@ -2465,7 +2162,7 @@
   ],
   [
    24,
-   12,
+   8,
    0,
    1,
    1,
@@ -2474,10 +2171,10 @@
   [
    25,
    1,
-   1,
+   0,
    2,
    0,
-   "STRING"
+   "IMAGE"
   ],
   [
    26,
@@ -2489,7 +2186,7 @@
   ],
   [
    27,
-   1,
+   2,
    0,
    4,
    0,
@@ -2497,7 +2194,7 @@
   ],
   [
    28,
-   3,
+   8,
    0,
    5,
    0,
@@ -2505,105 +2202,57 @@
   ],
   [
    29,
-   12,
+   2,
    0,
-   6,
-   0,
+   5,
+   1,
    "IMAGE"
   ],
   [
    30,
-   3,
+   5,
    0,
    6,
-   1,
+   0,
    "IMAGE"
   ],
   [
    31,
+   8,
+   2,
    6,
    1,
-   7,
-   0,
-   "STRING"
+   "FLOAT"
   ],
   [
    32,
+   22,
+   0,
    6,
-   0,
-   8,
-   0,
-   "IMAGE"
+   5,
+   "AUDIO"
   ],
   [
    33,
-   12,
-   2,
-   8,
-   1,
-   "FLOAT"
-  ],
-  [
-   35,
-   6,
-   0,
-   10,
-   0,
-   "IMAGE"
-  ],
-  [
-   36,
-   12,
-   2,
-   10,
-   1,
-   "FLOAT"
-  ],
-  [
-   37,
-   26,
-   0,
    8,
    2,
-   "AUDIO"
-  ],
-  [
-   38,
-   26,
-   0,
-   10,
-   5,
-   "AUDIO"
-  ],
-  [
-   39,
-   12,
-   2,
-   4,
-   1,
-   "FLOAT"
-  ],
-  [
-   40,
-   12,
-   2,
-   5,
+   3,
    1,
    "FLOAT"
   ],
   [
    34,
    8,
-   0,
-   9,
-   0,
-   "VIDEO"
+   2,
+   4,
+   1,
+   "FLOAT"
   ],
   [
    22,
-   27,
+   23,
    0,
-   28,
+   24,
    0,
    "VIDEO"
   ]
@@ -2639,8 +2288,8 @@
    "bounding": [
     6275,
     0,
-    2950,
-    1600
+    2475,
+    1475
    ],
    "color": "#2f5a4a",
    "flags": {}

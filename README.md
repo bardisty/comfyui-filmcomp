@@ -53,7 +53,7 @@ pip install -r comfyui-filmcomp/requirements.txt
 
 All eight examples are complete workflows built on public-domain 16 mm footage. Every intermediate stage feeds a **Preview Video** node so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
-1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** group on the far left to start.
+1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** group on the far left and read its **Start here** note. Blue nodes are the ones to set for your own shot.
 2. Download the example's clip(s) into `ComfyUI/input/`. Direct download links are listed under each example and inside the workflow's first note.
 3. Queue the workflow. ComfyUI prompts to download any missing models automatically, or you can fetch them ahead of time from the [Models](#models) table.
 
@@ -112,7 +112,7 @@ Removes two cyclists from a 1950 panning shot along the Nyhavn quay in Copenhage
 
 Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot (about 2 of the 8 minutes), **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face. Follows the [Replace a person](#replace-a-person) recipe. To try the compositing on its own with an included render, see [Example 08](#08-composite-a-replacement-render).
 
-You can also replace him with someone from a photograph. Enable **Use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
+You can also replace him with someone from a photograph. Turn on **Change: use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
 
 Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) (for the Set and Get nodes that route links across the graph), and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (v0.7.0 or later) and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish).
 

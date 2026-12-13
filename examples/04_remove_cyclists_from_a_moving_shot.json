@@ -1,5 +1,5 @@
 {
- "id": "9f0ce551-9c04-4665-93e0-286964ce26fa",
+ "id": "4d1f53ed-e991-4d8b-b379-0d9612412aa2",
  "revision": 0,
  "last_node_id": 19,
  "last_link_id": 28,
@@ -8,7 +8,7 @@
    "id": 1,
    "type": "LoadVideo",
    "pos": [
-    600,
+    700,
     105
    ],
    "size": [
@@ -60,7 +60,7 @@
    "id": 2,
    "type": "GetVideoComponents",
    "pos": [
-    1075,
+    1175,
     105
    ],
    "size": [
@@ -130,7 +130,7 @@
    "id": 3,
    "type": "CheckpointLoaderSimple",
    "pos": [
-    1625,
+    1725,
     280
    ],
    "size": [
@@ -203,7 +203,7 @@
    "id": 4,
    "type": "CLIPTextEncode",
    "pos": [
-    2100,
+    2200,
     205
    ],
    "size": [
@@ -245,19 +245,21 @@
      ]
     }
    ],
-   "title": "Who to remove (SAM 3 text)",
+   "title": "Change: who to remove (SAM 3 text)",
    "widgets_values": [
     "cyclist"
    ],
    "widgets_values_named": {
     "text": "cyclist"
-   }
+   },
+   "color": "#223",
+   "bgcolor": "#335"
   },
   {
    "id": 5,
    "type": "CLIPTextEncode",
    "pos": [
-    2100,
+    2200,
     480
    ],
    "size": [
@@ -299,19 +301,21 @@
      ]
     }
    ],
-   "title": "What they ride (SAM 3 text)",
+   "title": "Change: what they ride (SAM 3 text)",
    "widgets_values": [
     "bicycle"
    ],
    "widgets_values_named": {
     "text": "bicycle"
-   }
+   },
+   "color": "#223",
+   "bgcolor": "#335"
   },
   {
    "id": 6,
    "type": "SAM3_VideoTrack",
    "pos": [
-    2625,
+    2725,
     105
    ],
    "size": [
@@ -407,7 +411,7 @@
    "id": 7,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3100,
+    3200,
     155
    ],
    "size": [
@@ -462,7 +466,7 @@
    "id": 8,
    "type": "SAM3_VideoTrack",
    "pos": [
-    2625,
+    2725,
     405
    ],
    "size": [
@@ -558,7 +562,7 @@
    "id": 9,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3100,
+    3200,
     330
    ],
    "size": [
@@ -613,7 +617,7 @@
    "id": 10,
    "type": "MaskComposite",
    "pos": [
-    3575,
+    3675,
     230
    ],
    "size": [
@@ -695,7 +699,7 @@
    "id": 11,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    4050,
+    4150,
     205
    ],
    "size": [
@@ -758,7 +762,7 @@
    "id": 12,
    "type": "FilmCompTemporalCleanPlate",
    "pos": [
-    5150,
+    5275,
     105
    ],
    "size": [
@@ -890,7 +894,7 @@
    "id": 13,
    "type": "InvertMask",
    "pos": [
-    5800,
+    5925,
     180
    ],
    "size": [
@@ -929,7 +933,7 @@
    "id": 14,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    6275,
+    6400,
     105
    ],
    "size": [
@@ -992,7 +996,7 @@
    "id": 15,
    "type": "CreateVideo",
    "pos": [
-    6900,
+    7025,
     105
    ],
    "size": [
@@ -1100,7 +1104,7 @@
    "id": 16,
    "type": "SaveVideo",
    "pos": [
-    7375,
+    7500,
     105
    ],
    "size": [
@@ -1210,7 +1214,7 @@
    "id": 17,
    "type": "FilmCompWriteVideo",
    "pos": [
-    6900,
+    7025,
     405
    ],
    "size": [
@@ -1303,8 +1307,8 @@
     105
    ],
    "size": [
-    425,
-    275
+    525,
+    675
    ],
    "flags": {},
    "order": 2,
@@ -1313,12 +1317,12 @@
    "properties": {},
    "inputs": [],
    "outputs": [],
-   "title": "Note",
+   "title": "Start here",
    "widgets_values": [
-    "**Remove two cyclists from a moving shot.** In this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\nNo generative model is used.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. Download [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`, then run."
+    "**Remove two cyclists from a moving shot.** No generative model is used.\n\nDownload [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: who to remove** and **Change: what they ride**: SAM 3 text for the people and for anything they ride or carry, which leaves with them.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nIn this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Remove two cyclists from a moving shot.** In this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\nNo generative model is used.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. Download [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`, then run."
+    "text": "**Remove two cyclists from a moving shot.** No generative model is used.\n\nDownload [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: who to remove** and **Change: what they ride**: SAM 3 text for the people and for anything they ride or carry, which leaves with them.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nIn this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -1327,12 +1331,12 @@
    "id": 19,
    "type": "MarkdownNote",
    "pos": [
-    4600,
+    4700,
     105
    ],
    "size": [
-    425,
-    275
+    450,
+    350
    ],
    "flags": {},
    "order": 3,
@@ -1585,8 +1589,8 @@
    "bounding": [
     0,
     0,
-    1475,
-    525
+    1575,
+    875
    ],
    "color": "#2f5070",
    "flags": {}
@@ -1595,7 +1599,7 @@
    "id": 2,
    "title": "02 FIND THE CYCLISTS (SAM 3)",
    "bounding": [
-    1575,
+    1675,
     0,
     2875,
     725
@@ -1607,9 +1611,9 @@
    "id": 3,
    "title": "03 REMOVE THEM",
    "bounding": [
-    4550,
+    4650,
     0,
-    2200,
+    2225,
     675
    ],
    "color": "#2f5a4a",
@@ -1619,7 +1623,7 @@
    "id": 4,
    "title": "04 WRITE",
    "bounding": [
-    6850,
+    6975,
     0,
     925,
     975

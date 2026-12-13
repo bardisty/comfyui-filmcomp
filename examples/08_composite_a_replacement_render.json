@@ -1,5 +1,5 @@
 {
- "id": "8973ff4b-c46a-4829-b614-c8d7ab8cfe09",
+ "id": "e076ad47-016c-4c61-859f-c24fb34d6f22",
  "revision": 0,
  "last_node_id": 28,
  "last_link_id": 42,
@@ -8,7 +8,7 @@
    "id": 1,
    "type": "LoadVideo",
    "pos": [
-    600,
+    700,
     105
    ],
    "size": [
@@ -60,7 +60,7 @@
    "id": 2,
    "type": "GetVideoComponents",
    "pos": [
-    1075,
+    1175,
     205
    ],
    "size": [
@@ -131,7 +131,7 @@
    "id": 3,
    "type": "LoadVideo",
    "pos": [
-    600,
+    700,
     530
    ],
    "size": [
@@ -183,7 +183,7 @@
    "id": 4,
    "type": "GetVideoComponents",
    "pos": [
-    1075,
+    1175,
     430
    ],
    "size": [
@@ -247,7 +247,7 @@
    "id": 5,
    "type": "CheckpointLoaderSimple",
    "pos": [
-    2175,
+    2300,
     405
    ],
    "size": [
@@ -322,7 +322,7 @@
    "id": 6,
    "type": "CLIPTextEncode",
    "pos": [
-    2650,
+    2775,
     480
    ],
    "size": [
@@ -364,19 +364,21 @@
      ]
     }
    ],
-   "title": "Who is replaced (SAM 3 text, in the film)",
+   "title": "Change: who is replaced (SAM 3 text, in the film)",
    "widgets_values": [
     "man in a dark suit"
    ],
    "widgets_values_named": {
     "text": "man in a dark suit"
-   }
+   },
+   "color": "#223",
+   "bgcolor": "#335"
   },
   {
    "id": 7,
    "type": "CLIPTextEncode",
    "pos": [
-    2650,
+    2775,
     755
    ],
    "size": [
@@ -418,19 +420,21 @@
      ]
     }
    ],
-   "title": "Who stays (SAM 3 text, in the film)",
+   "title": "Change: who stays (SAM 3 text, in the film)",
    "widgets_values": [
     "woman"
    ],
    "widgets_values_named": {
     "text": "woman"
-   }
+   },
+   "color": "#223",
+   "bgcolor": "#335"
   },
   {
    "id": 8,
    "type": "CLIPTextEncode",
    "pos": [
-    2650,
+    2775,
     205
    ],
    "size": [
@@ -472,19 +476,21 @@
      ]
     }
    ],
-   "title": "The new person (SAM 3 text, in the render)",
+   "title": "Change: the new person (SAM 3 text, in the render)",
    "widgets_values": [
     "man"
    ],
    "widgets_values_named": {
     "text": "man"
-   }
+   },
+   "color": "#223",
+   "bgcolor": "#335"
   },
   {
    "id": 9,
    "type": "SAM3_VideoTrack",
    "pos": [
-    3175,
+    3300,
     405
    ],
    "size": [
@@ -580,7 +586,7 @@
    "id": 10,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3775,
+    3900,
     380
    ],
    "size": [
@@ -635,7 +641,7 @@
    "id": 11,
    "type": "SAM3_VideoTrack",
    "pos": [
-    3175,
+    3300,
     705
    ],
    "size": [
@@ -731,7 +737,7 @@
    "id": 12,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3775,
+    3900,
     555
    ],
    "size": [
@@ -785,7 +791,7 @@
    "id": 13,
    "type": "SAM3_VideoTrack",
    "pos": [
-    3175,
+    3300,
     105
    ],
    "size": [
@@ -881,7 +887,7 @@
    "id": 14,
    "type": "FilmCompPickTrackedPerson",
    "pos": [
-    4250,
+    4375,
     330
    ],
    "size": [
@@ -948,7 +954,7 @@
    "id": 15,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    4725,
+    4850,
     305
    ],
    "size": [
@@ -1011,7 +1017,7 @@
    "id": 16,
    "type": "FilmCompReplacementComposite",
    "pos": [
-    5825,
+    5975,
     105
    ],
    "size": [
@@ -1400,7 +1406,7 @@
    "id": 17,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    6300,
+    6450,
     105
    ],
    "size": [
@@ -1463,7 +1469,7 @@
    "id": 18,
    "type": "FilmCompMatchMotionBlur",
    "pos": [
-    7500,
+    7675,
     680
    ],
    "size": [
@@ -1552,7 +1558,7 @@
    "id": 19,
    "type": "FilmCompGrainMatch",
    "pos": [
-    7975,
+    8150,
     655
    ],
    "size": [
@@ -1818,7 +1824,7 @@
    "id": 20,
    "type": "PreviewAny",
    "pos": [
-    8450,
+    8625,
     1505
    ],
    "size": [
@@ -1857,7 +1863,7 @@
    "id": 21,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    8450,
+    8625,
     980
    ],
    "size": [
@@ -1920,7 +1926,7 @@
    "id": 22,
    "type": "CreateVideo",
    "pos": [
-    8450,
+    8625,
     105
    ],
    "size": [
@@ -2028,7 +2034,7 @@
    "id": 23,
    "type": "SaveVideo",
    "pos": [
-    8925,
+    9100,
     105
    ],
    "size": [
@@ -2138,7 +2144,7 @@
    "id": 24,
    "type": "FilmCompWriteVideo",
    "pos": [
-    8450,
+    8625,
     405
    ],
    "size": [
@@ -2231,8 +2237,8 @@
     105
    ],
    "size": [
-    425,
-    275
+    525,
+    850
    ],
    "flags": {},
    "order": 3,
@@ -2241,12 +2247,12 @@
    "properties": {},
    "inputs": [],
    "outputs": [],
-   "title": "Note",
+   "title": "Start here",
    "widgets_values": [
-    "**Composite a replacement render onto the film.** A character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level.\n\nThe render is the raw Viggle-Animate render from example 05 (with its photo mode), and it is included, so this runs with FilmComp and SAM 3 alone. To use your own, load any render of the same shot (Wan Animate, VACE or any other model) and change the SAM 3 text to who you replace.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress. Download [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then run."
+    "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. The render here is the raw Viggle-Animate render from example 05 in photo mode.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    ],
    "widgets_values_named": {
-    "text": "**Composite a replacement render onto the film.** A character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level.\n\nThe render is the raw Viggle-Animate render from example 05 (with its photo mode), and it is included, so this runs with FilmComp and SAM 3 alone. To use your own, load any render of the same shot (Wan Animate, VACE or any other model) and change the SAM 3 text to who you replace.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress. Download [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then run."
+    "text": "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. The render here is the raw Viggle-Animate render from example 05 in photo mode.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -2255,12 +2261,12 @@
    "id": 26,
    "type": "MarkdownNote",
    "pos": [
-    1625,
+    1725,
     405
    ],
    "size": [
-    425,
-    275
+    450,
+    250
    ],
    "flags": {},
    "order": 4,
@@ -2283,12 +2289,12 @@
    "id": 27,
    "type": "MarkdownNote",
    "pos": [
-    5275,
+    5400,
     105
    ],
    "size": [
-    425,
-    275
+    450,
+    475
    ],
    "flags": {},
    "order": 5,
@@ -2311,12 +2317,12 @@
    "id": 28,
    "type": "MarkdownNote",
    "pos": [
-    6950,
+    7100,
     680
    ],
    "size": [
-    425,
-    275
+    450,
+    125
    ],
    "flags": {},
    "order": 6,
@@ -2681,8 +2687,8 @@
    "bounding": [
     0,
     0,
-    1475,
-    950
+    1575,
+    1050
    ],
    "color": "#2f5070",
    "flags": {}
@@ -2691,9 +2697,9 @@
    "id": 2,
    "title": "02 MATTES (SAM 3)",
    "bounding": [
-    1575,
+    1675,
     0,
-    3550,
+    3575,
     1000
    ],
    "color": "#3d5c3d",
@@ -2703,9 +2709,9 @@
    "id": 3,
    "title": "03 COMPOSITE",
    "bounding": [
-    5225,
+    5350,
     0,
-    1575,
+    1600,
     1025
    ],
    "color": "#2f5a4a",
@@ -2715,9 +2721,9 @@
    "id": 4,
    "title": "04 FINISH AND WRITE",
    "bounding": [
-    6900,
+    7050,
     0,
-    2425,
+    2450,
     1750
    ],
    "color": "#6a2f2f",

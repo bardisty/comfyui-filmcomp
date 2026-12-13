@@ -1,5 +1,5 @@
 {
- "id": "a43cfc17-263a-4e96-8932-4eb487219dcd",
+ "id": "24caec84-2524-4a9d-8e23-fadcb1675707",
  "revision": 0,
  "last_node_id": 31,
  "last_link_id": 40,
@@ -8,7 +8,7 @@
    "id": 1,
    "type": "FilmCompMatchFilmLook",
    "pos": [
-    6650,
+    6900,
     730
    ],
    "size": [
@@ -99,7 +99,7 @@
    "id": 2,
    "type": "PreviewAny",
    "pos": [
-    7150,
+    7400,
     1005
    ],
    "size": [
@@ -138,7 +138,7 @@
    "id": 3,
    "type": "FilmCompMatchMotionBlur",
    "pos": [
-    7150,
+    7400,
     755
    ],
    "size": [
@@ -228,7 +228,7 @@
    "id": 4,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    7150,
+    7400,
     230
    ],
    "size": [
@@ -291,7 +291,7 @@
    "id": 5,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    7625,
+    7875,
     1080
    ],
    "size": [
@@ -354,7 +354,7 @@
    "id": 6,
    "type": "FilmCompGrainMatch",
    "pos": [
-    7625,
+    7875,
     380
    ],
    "size": [
@@ -619,7 +619,7 @@
    "id": 7,
    "type": "PreviewAny",
    "pos": [
-    8100,
+    8350,
     980
    ],
    "size": [
@@ -658,7 +658,7 @@
    "id": 8,
    "type": "CreateVideo",
    "pos": [
-    8100,
+    8350,
     105
    ],
    "size": [
@@ -766,7 +766,7 @@
    "id": 9,
    "type": "SaveVideo",
    "pos": [
-    8575,
+    8825,
     105
    ],
    "size": [
@@ -876,7 +876,7 @@
    "id": 10,
    "type": "FilmCompWriteVideo",
    "pos": [
-    8100,
+    8350,
     405
    ],
    "size": [
@@ -965,7 +965,7 @@
    "id": 11,
    "type": "LoadVideo",
    "pos": [
-    600,
+    700,
     105
    ],
    "size": [
@@ -1017,7 +1017,7 @@
    "id": 12,
    "type": "GetVideoComponents",
    "pos": [
-    1075,
+    1175,
     105
    ],
    "size": [
@@ -1087,7 +1087,7 @@
    "id": 13,
    "type": "ImageFromBatch",
    "pos": [
-    1550,
+    1650,
     105
    ],
    "size": [
@@ -1138,13 +1138,13 @@
      ]
     }
    ],
-   "title": "Its last frame (index = frames - 1)",
+   "title": "Its last frame (index -1)",
    "widgets_values": [
-    91,
+    -1,
     1
    ],
    "widgets_values_named": {
-    "batch_index": 91,
+    "batch_index": -1,
     "length": 1
    }
   },
@@ -1152,7 +1152,7 @@
    "id": 14,
    "type": "UNETLoader",
    "pos": [
-    2650,
+    2775,
     205
    ],
    "size": [
@@ -1220,7 +1220,7 @@
    "id": 15,
    "type": "LoraLoaderModelOnly",
    "pos": [
-    3125,
+    3250,
     280
    ],
    "size": [
@@ -1295,7 +1295,7 @@
    "id": 16,
    "type": "CLIPLoader",
    "pos": [
-    2650,
+    2775,
     580
    ],
    "size": [
@@ -1375,7 +1375,7 @@
    "id": 17,
    "type": "VAELoader",
    "pos": [
-    2650,
+    2775,
     405
    ],
    "size": [
@@ -1433,7 +1433,7 @@
    "id": 18,
    "type": "VAELoader",
    "pos": [
-    4125,
+    4350,
     1005
    ],
    "size": [
@@ -1490,11 +1490,11 @@
    "id": 19,
    "type": "MiniMaxH3ImageToVideo",
    "pos": [
-    3125,
+    3250,
     480
    ],
    "size": [
-    400,
+    500,
     250
    ],
    "flags": {},
@@ -1587,7 +1587,7 @@
      ]
     }
    ],
-   "title": "H3 image to video (from the last frame)",
+   "title": "Change: H3 image to video (what happens next, its size and length)",
    "widgets_values": [
     "1959 Eastmancolor 16 mm educational film about freeway driving: soft focus, warm faded color, fine film grain, a slight gate weave.\n\nTimeline:\n[0s-3.75s] The shot continues exactly from the first frame. A red 1958 convertible with a wide chrome grille drives toward the camera on a pale concrete freeway lane in afternoon sun, keeping its distance behind the camera car. The driver holds the wheel with both hands. The convertible drifts a little to the right within its lane. Other cars pass in the far lanes, and an overpass stands in the distance.\n\nThe camera is mounted on the car ahead and stays steady: no cuts, no zoom.\n\nAudio: steady engine and tire noise on concrete, and wind.",
     1024,
@@ -1599,13 +1599,15 @@
     "width": 1024,
     "height": 768,
     "length": 90
-   }
+   },
+   "color": "#223",
+   "bgcolor": "#335"
   },
   {
    "id": 20,
    "type": "KSamplerSelect",
    "pos": [
-    3650,
+    3875,
     480
    ],
    "size": [
@@ -1652,7 +1654,7 @@
    "id": 21,
    "type": "BasicScheduler",
    "pos": [
-    3650,
+    3875,
     655
    ],
    "size": [
@@ -1727,7 +1729,7 @@
    "id": 22,
    "type": "RandomNoise",
    "pos": [
-    3650,
+    3875,
     105
    ],
    "size": [
@@ -1777,7 +1779,7 @@
    "id": 23,
    "type": "BasicGuider",
    "pos": [
-    3650,
+    3875,
     305
    ],
    "size": [
@@ -1822,7 +1824,7 @@
    "id": 24,
    "type": "SamplerCustomAdvanced",
    "pos": [
-    4125,
+    4350,
     330
    ],
    "size": [
@@ -1894,7 +1896,7 @@
    "id": 25,
    "type": "VAEDecode",
    "pos": [
-    4600,
+    4825,
     255
    ],
    "size": [
@@ -1939,7 +1941,7 @@
    "id": 26,
    "type": "VAEDecodeAudio",
    "pos": [
-    4600,
+    4825,
     430
    ],
    "size": [
@@ -1985,7 +1987,7 @@
    "id": 27,
    "type": "CreateVideo",
    "pos": [
-    5075,
+    5300,
     330
    ],
    "size": [
@@ -2093,7 +2095,7 @@
    "id": 28,
    "type": "SaveVideo",
    "pos": [
-    5550,
+    5775,
     330
    ],
    "size": [
@@ -2207,8 +2209,8 @@
     105
    ],
    "size": [
-    425,
-    275
+    525,
+    700
    ],
    "flags": {},
    "order": 7,
@@ -2217,12 +2219,12 @@
    "properties": {},
    "inputs": [],
    "outputs": [],
-   "title": "Note",
+   "title": "Start here",
    "widgets_values": [
-    "**Continue a film shot with a video model, then make the new frames match the film.** MiniMax H3 continues a 1959 shot from its last frame. The render comes out clean, sharp and grainless; the finish matches it to the film shot's look, motion blur and grain.\n\nNeeds the MiniMax H3 models of ComfyUI's H3 image-to-video template. Example 03 runs the same finishing steps without them.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then run."
+    "**Continue a film shot with MiniMax H3, then make the new frames match the film.**\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then press **Run**. It needs the MiniMax H3 models of ComfyUI's H3 image-to-video template, and ComfyUI offers to download any that are missing. Example 03 runs the same finish without them.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. H3 starts from its last frame.\n- **Change: H3 image to video**: what happens next, and the render's size and length. Keep the length at or below your clip's frame count: the finish returns as many frames as the shorter of the two.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe render comes out clean, sharp and grainless. The finish matches it to the film shot's look, motion blur and grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Continue a film shot with a video model, then make the new frames match the film.** MiniMax H3 continues a 1959 shot from its last frame. The render comes out clean, sharp and grainless; the finish matches it to the film shot's look, motion blur and grain.\n\nNeeds the MiniMax H3 models of ComfyUI's H3 image-to-video template. Example 03 runs the same finishing steps without them.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then run."
+    "text": "**Continue a film shot with MiniMax H3, then make the new frames match the film.**\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then press **Run**. It needs the MiniMax H3 models of ComfyUI's H3 image-to-video template, and ComfyUI offers to download any that are missing. Example 03 runs the same finish without them.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. H3 starts from its last frame.\n- **Change: H3 image to video**: what happens next, and the render's size and length. Keep the length at or below your clip's frame count: the finish returns as many frames as the shorter of the two.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe render comes out clean, sharp and grainless. The finish matches it to the film shot's look, motion blur and grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -2231,12 +2233,12 @@
    "id": 30,
    "type": "MarkdownNote",
    "pos": [
-    2100,
+    2200,
     205
    ],
    "size": [
-    425,
-    275
+    450,
+    250
    ],
    "flags": {},
    "order": 8,
@@ -2259,12 +2261,12 @@
    "id": 31,
    "type": "MarkdownNote",
    "pos": [
-    6100,
+    6325,
     730
    ],
    "size": [
-    425,
-    275
+    450,
+    250
    ],
    "flags": {},
    "order": 9,
@@ -2613,8 +2615,8 @@
    "bounding": [
     0,
     0,
-    1950,
-    525
+    2050,
+    900
    ],
    "color": "#2f5070",
    "flags": {}
@@ -2623,21 +2625,21 @@
    "id": 2,
    "title": "02 CONTINUE THE SHOT (MiniMax H3)",
    "bounding": [
-    2050,
+    2150,
     0,
-    3900,
+    4025,
     1175
    ],
-   "color": "#6a4a2a",
+   "color": "#5a3d6a",
    "flags": {}
   },
   {
    "id": 3,
    "title": "03 FINISH TO MATCH THE FILM",
    "bounding": [
-    6050,
+    6275,
     0,
-    2925,
+    2950,
     1600
    ],
    "color": "#2f5a4a",

@@ -1,24 +1,28 @@
 {
- "id": "26a0a8b4-2007-45bc-802b-77b52d15757d",
+ "id": "a43cfc17-263a-4e96-8932-4eb487219dcd",
  "revision": 0,
  "last_node_id": 31,
- "last_link_id": 36,
+ "last_link_id": 40,
  "nodes": [
   {
    "id": 1,
    "type": "FilmCompMatchFilmLook",
    "pos": [
     6650,
-    755
+    730
    ],
    "size": [
-    425,
-    175
+    375,
+    150
    ],
    "flags": {},
    "order": 19,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompMatchFilmLook",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -62,8 +66,8 @@
    ],
    "outputs": [
     {
-     "localized_name": "IMAGE",
-     "name": "IMAGE",
+     "localized_name": "images",
+     "name": "images",
      "type": "IMAGE",
      "links": [
       26,
@@ -80,10 +84,6 @@
     }
    ],
    "title": "Match Film Look (black point, highlights, softness)",
-   "properties": {
-    "Node name for S&R": "FilmCompMatchFilmLook",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     true,
     1,
@@ -100,16 +100,20 @@
    "type": "PreviewAny",
    "pos": [
     7150,
-    1050
+    1005
    ],
    "size": [
     350,
-    300
+    150
    ],
    "flags": {},
    "order": 23,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "PreviewAny",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "source",
@@ -127,10 +131,6 @@
     }
    ],
    "title": "Check: look report",
-   "properties": {
-    "Node name for S&R": "PreviewAny",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [],
    "widgets_values_named": {}
   },
@@ -142,26 +142,23 @@
     755
    ],
    "size": [
-    400,
-    175
+    350,
+    150
    ],
    "flags": {},
    "order": 21,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompMatchMotionBlur",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
      "link": 26
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
     },
     {
      "localized_name": "shutter",
@@ -189,12 +186,19 @@
       "name": "min_motion"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
     {
-     "localized_name": "IMAGE",
-     "name": "IMAGE",
+     "localized_name": "images",
+     "name": "images",
      "type": "IMAGE",
      "links": [
       28,
@@ -209,10 +213,6 @@
     }
    ],
    "title": "Match Motion Blur (shutter blur on fast moves)",
-   "properties": {
-    "Node name for S&R": "FilmCompMatchMotionBlur",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     0.2,
     9,
@@ -229,16 +229,20 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     7150,
-    205
+    230
    ],
    "size": [
     350,
-    150
+    125
    ],
    "flags": {},
    "order": 22,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -247,20 +251,13 @@
      "link": 27
     },
     {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
-    },
-    {
      "localized_name": "fps",
      "name": "fps",
      "type": "FLOAT",
      "widget": {
       "name": "fps"
      },
-     "link": null
+     "link": 39
     },
     {
      "localized_name": "max_width",
@@ -270,14 +267,17 @@
       "name": "max_width"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [],
    "title": "Preview: after Match Film Look",
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     24,
     960
@@ -292,16 +292,20 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     7625,
-    1285
+    1080
    ],
    "size": [
     350,
-    150
+    125
    ],
    "flags": {},
    "order": 25,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -310,20 +314,13 @@
      "link": 28
     },
     {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
-    },
-    {
      "localized_name": "fps",
      "name": "fps",
      "type": "FLOAT",
      "widget": {
       "name": "fps"
      },
-     "link": null
+     "link": 40
     },
     {
      "localized_name": "max_width",
@@ -333,14 +330,17 @@
       "name": "max_width"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [],
    "title": "Preview: after Match Motion Blur",
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     24,
     960
@@ -358,13 +358,17 @@
     380
    ],
    "size": [
-    375,
-    625
+    350,
+    600
    ],
    "flags": {},
    "order": 26,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompGrainMatch",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "film",
@@ -377,13 +381,6 @@
      "name": "render",
      "type": "IMAGE",
      "link": 30
-    },
-    {
-     "localized_name": "region",
-     "name": "region",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
     },
     {
      "localized_name": "auto_detect",
@@ -546,6 +543,13 @@
       "name": "seed"
      },
      "link": null
+    },
+    {
+     "localized_name": "region",
+     "name": "region",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
@@ -568,10 +572,6 @@
     }
    ],
    "title": "Film Grain Match (no region: the whole shot)",
-   "properties": {
-    "Node name for S&R": "FilmCompGrainMatch",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     true,
     10,
@@ -620,16 +620,20 @@
    "type": "PreviewAny",
    "pos": [
     8100,
-    1005
+    980
    ],
    "size": [
     350,
-    300
+    150
    ],
    "flags": {},
    "order": 29,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "PreviewAny",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "source",
@@ -647,10 +651,6 @@
     }
    ],
    "title": "Check: grain report (film vs ours, by tone)",
-   "properties": {
-    "Node name for S&R": "PreviewAny",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [],
    "widgets_values_named": {}
   },
@@ -669,19 +669,16 @@
    "order": 27,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CreateVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
      "link": 32
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
     },
     {
      "localized_name": "fps",
@@ -691,6 +688,13 @@
       "name": "fps"
      },
      "link": 33
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": 37
     },
     {
      "localized_name": "bit_depth",
@@ -743,10 +747,6 @@
      ]
     }
    ],
-   "properties": {
-    "Node name for S&R": "CreateVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     30,
     "auto",
@@ -777,6 +777,9 @@
    "order": 30,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "video",
@@ -850,9 +853,6 @@
     }
    ],
    "title": "Write: finished (mp4)",
-   "properties": {
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "filmcomp_examples/convertible_continued",
     "mp4",
@@ -880,13 +880,17 @@
     405
    ],
    "size": [
-    375,
-    200
+    350,
+    175
    ],
    "flags": {},
    "order": 28,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompWriteVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -899,13 +903,6 @@
      "name": "fps",
      "type": "FLOAT",
      "link": 36
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
     },
     {
      "localized_name": "filename_prefix",
@@ -933,6 +930,13 @@
       "name": "review_copy"
      },
      "link": null
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": 38
     }
    ],
    "outputs": [
@@ -944,10 +948,6 @@
     }
    ],
    "title": "Write: master (ProRes 10-bit + review mp4)",
-   "properties": {
-    "Node name for S&R": "FilmCompWriteVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     "filmcomp_examples/convertible_continued_master",
     "ProRes 422 HQ, 10-bit (.mov, master)",
@@ -976,6 +976,10 @@
    "order": 0,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "file",
@@ -983,15 +987,6 @@
      "type": "COMBO",
      "widget": {
       "name": "file"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "choose file to upload",
-     "name": "upload",
-     "type": "IMAGEUPLOAD",
-     "widget": {
-      "name": "upload"
      },
      "link": null
     }
@@ -1007,10 +1002,6 @@
     }
    ],
    "title": "Read: the film shot",
-   "properties": {
-    "Node name for S&R": "LoadVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "convertible.mp4",
     "image"
@@ -1037,6 +1028,10 @@
    "order": 10,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetVideoComponents",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "video",
@@ -1069,7 +1064,9 @@
      "links": [
       21,
       33,
-      36
+      36,
+      39,
+      40
      ]
     },
     {
@@ -1084,11 +1081,7 @@
      "type": "COMBO",
      "links": null
     }
-   ],
-   "properties": {
-    "Node name for S&R": "GetVideoComponents",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 13,
@@ -1105,6 +1098,10 @@
    "order": 12,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "ImageFromBatch",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "image",
@@ -1142,10 +1139,6 @@
     }
    ],
    "title": "Its last frame (index = frames - 1)",
-   "properties": {
-    "Node name for S&R": "ImageFromBatch",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     91,
     1
@@ -1170,6 +1163,17 @@
    "order": 1,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "UNETLoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "unet_name",
@@ -1201,17 +1205,6 @@
     }
    ],
    "title": "Model: H3 fl2va",
-   "properties": {
-    "Node name for S&R": "UNETLoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
-      "directory": "diffusion_models"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
     "default"
@@ -1238,6 +1231,17 @@
    "order": 11,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+      "directory": "loras"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "model",
@@ -1276,17 +1280,6 @@
     }
    ],
    "title": "Turbo LoRA (6 steps)",
-   "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
-      "directory": "loras"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
     1
@@ -1313,6 +1306,17 @@
    "order": 2,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CLIPLoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "clip_name",
@@ -1354,17 +1358,6 @@
     }
    ],
    "title": "Model: H3 text encoder",
-   "properties": {
-    "Node name for S&R": "CLIPLoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-      "directory": "text_encoders"
-     }
-    ]
-   },
    "widgets_values": [
     "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
     "minimax",
@@ -1393,6 +1386,17 @@
    "order": 3,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_video_vae_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+      "directory": "vae"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "vae_name",
@@ -1416,17 +1420,6 @@
     }
    ],
    "title": "Model: H3 video VAE",
-   "properties": {
-    "Node name for S&R": "VAELoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_video_vae_int8_convrot.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors",
-      "directory": "vae"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_video_vae_int8_convrot.safetensors"
    ],
@@ -1451,6 +1444,17 @@
    "order": 4,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "minimax_h3_audio_vae_fp32.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
+      "directory": "vae"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "vae_name",
@@ -1473,17 +1477,6 @@
     }
    ],
    "title": "Model: H3 audio VAE",
-   "properties": {
-    "Node name for S&R": "VAELoader",
-    "cnr_id": "comfy-core",
-    "models": [
-     {
-      "name": "minimax_h3_audio_vae_fp32.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
-      "directory": "vae"
-     }
-    ]
-   },
    "widgets_values": [
     "minimax_h3_audio_vae_fp32.safetensors"
    ],
@@ -1508,6 +1501,10 @@
    "order": 14,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ImageToVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "clip",
@@ -1520,20 +1517,6 @@
      "name": "vae",
      "type": "VAE",
      "link": 5
-    },
-    {
-     "localized_name": "first_frame",
-     "name": "first_frame",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": 6
-    },
-    {
-     "localized_name": "last_frame",
-     "name": "last_frame",
-     "shape": 7,
-     "type": "IMAGE",
-     "link": null
     },
     {
      "localized_name": "prompt",
@@ -1570,6 +1553,20 @@
       "name": "length"
      },
      "link": null
+    },
+    {
+     "localized_name": "first_frame",
+     "name": "first_frame",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 6
+    },
+    {
+     "localized_name": "last_frame",
+     "name": "last_frame",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
     }
    ],
    "outputs": [
@@ -1591,10 +1588,6 @@
     }
    ],
    "title": "H3 image to video (from the last frame)",
-   "properties": {
-    "Node name for S&R": "MiniMaxH3ImageToVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "1959 Eastmancolor 16 mm educational film about freeway driving: soft focus, warm faded color, fine film grain, a slight gate weave.\n\nTimeline:\n[0s-3.75s] The shot continues exactly from the first frame. A red 1958 convertible with a wide chrome grille drives toward the camera on a pale concrete freeway lane in afternoon sun, keeping its distance behind the camera car. The driver holds the wheel with both hands. The convertible drifts a little to the right within its lane. Other cars pass in the far lanes, and an overpass stands in the distance.\n\nThe camera is mounted on the car ahead and stays steady: no cuts, no zoom.\n\nAudio: steady engine and tire noise on concrete, and wind.",
     1024,
@@ -1623,6 +1616,10 @@
    "order": 5,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "KSamplerSelect",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "sampler_name",
@@ -1644,10 +1641,6 @@
      ]
     }
    ],
-   "properties": {
-    "Node name for S&R": "KSamplerSelect",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "res_multistep"
    ],
@@ -1670,6 +1663,10 @@
    "order": 13,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "BasicScheduler",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "model",
@@ -1715,10 +1712,6 @@
      ]
     }
    ],
-   "properties": {
-    "Node name for S&R": "BasicScheduler",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "simple",
     6,
@@ -1745,6 +1738,10 @@
    "order": 6,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "RandomNoise",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "noise_seed",
@@ -1767,10 +1764,6 @@
     }
    ],
    "title": "Seed",
-   "properties": {
-    "Node name for S&R": "RandomNoise",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     31959012345,
     "fixed"
@@ -1795,6 +1788,10 @@
    "order": 15,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "BasicGuider",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "model",
@@ -1819,11 +1816,7 @@
      ]
     }
    ],
-   "title": "BasicGuider",
-   "properties": {
-    "Node name for S&R": "BasicGuider",
-    "cnr_id": "comfy-core"
-   }
+   "title": "BasicGuider"
   },
   {
    "id": 24,
@@ -1840,6 +1833,10 @@
    "order": 16,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SamplerCustomAdvanced",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "noise",
@@ -1890,10 +1887,6 @@
     }
    ],
    "title": "Render",
-   "properties": {
-    "Node name for S&R": "SamplerCustomAdvanced",
-    "cnr_id": "comfy-core"
-   },
    "color": "#332922",
    "bgcolor": "#593930"
   },
@@ -1912,6 +1905,10 @@
    "order": 17,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAEDecode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "samples",
@@ -1936,11 +1933,7 @@
       23
      ]
     }
-   ],
-   "properties": {
-    "Node name for S&R": "VAEDecode",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 26,
@@ -1957,6 +1950,10 @@
    "order": 18,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "VAEDecodeAudio",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "samples",
@@ -1977,14 +1974,12 @@
      "name": "AUDIO",
      "type": "AUDIO",
      "links": [
-      20
+      20,
+      37,
+      38
      ]
     }
-   ],
-   "properties": {
-    "Node name for S&R": "VAEDecodeAudio",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 27,
@@ -2001,19 +1996,16 @@
    "order": 20,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CreateVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
      "link": 19
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": 20
     },
     {
      "localized_name": "fps",
@@ -2023,6 +2015,13 @@
       "name": "fps"
      },
      "link": 21
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": 20
     },
     {
      "localized_name": "bit_depth",
@@ -2075,10 +2074,6 @@
      ]
     }
    ],
-   "properties": {
-    "Node name for S&R": "CreateVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     30,
     "auto",
@@ -2109,6 +2104,9 @@
    "order": 24,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "video",
@@ -2182,9 +2180,6 @@
     }
    ],
    "title": "Write: the raw H3 render",
-   "properties": {
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "filmcomp_examples/convertible_continued_render",
     "mp4",
@@ -2219,10 +2214,10 @@
    "order": 7,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "**Continue a film shot with a video model, then make the new frames match the film.** MiniMax H3 continues a 1959 shot from its last frame. The render comes out clean, sharp and grainless; the finish matches it to the film shot's look, motion blur and grain.\n\nNeeds the MiniMax H3 models of ComfyUI's H3 image-to-video template. Example 03 runs the same finishing steps without them.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then run."
    ],
@@ -2237,7 +2232,7 @@
    "type": "MarkdownNote",
    "pos": [
     2100,
-    105
+    205
    ],
    "size": [
     425,
@@ -2247,10 +2242,10 @@
    "order": 8,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "**H3 image to video** starts from the film shot's last frame and continues it for 3.75 s (90 frames), as in ComfyUI's own H3 image-to-video template (fl2va model, turbo LoRA, 6 steps, res_multistep). Film Grain Match returns as many frames as the shorter of the film and the render, so the render is kept shorter than the film shot. Any image-to-video model works here, because FilmComp only needs the frames."
    ],
@@ -2265,7 +2260,7 @@
    "type": "MarkdownNote",
    "pos": [
     6100,
-    105
+    730
    ],
    "size": [
     425,
@@ -2275,10 +2270,10 @@
    "order": 9,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. On the first run, auto_detect measures the film and writes the gains into the node."
    ],
@@ -2335,7 +2330,7 @@
    13,
    0,
    19,
-   2,
+   6,
    "IMAGE"
   ],
   [
@@ -2447,7 +2442,7 @@
    26,
    0,
    27,
-   1,
+   2,
    "AUDIO"
   ],
   [
@@ -2455,7 +2450,7 @@
    12,
    2,
    27,
-   2,
+   1,
    "FLOAT"
   ],
   [
@@ -2543,7 +2538,7 @@
    12,
    2,
    8,
-   2,
+   1,
    "FLOAT"
   ],
   [
@@ -2559,6 +2554,38 @@
    12,
    2,
    10,
+   1,
+   "FLOAT"
+  ],
+  [
+   37,
+   26,
+   0,
+   8,
+   2,
+   "AUDIO"
+  ],
+  [
+   38,
+   26,
+   0,
+   10,
+   5,
+   "AUDIO"
+  ],
+  [
+   39,
+   12,
+   2,
+   4,
+   1,
+   "FLOAT"
+  ],
+  [
+   40,
+   12,
+   2,
+   5,
    1,
    "FLOAT"
   ],
@@ -2611,7 +2638,7 @@
     6050,
     0,
     2925,
-    1650
+    1600
    ],
    "color": "#2f5a4a",
    "flags": {}
@@ -2622,8 +2649,8 @@
   "ds": {
    "scale": 0.45,
    "offset": [
-    170,
-    200
+    40,
+    40
    ]
   }
  },

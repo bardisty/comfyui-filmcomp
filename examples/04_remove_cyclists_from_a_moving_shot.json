@@ -1,8 +1,8 @@
 {
- "id": "828fa320-257d-4d2a-8893-580e29d1e477",
+ "id": "9f0ce551-9c04-4665-93e0-286964ce26fa",
  "revision": 0,
- "last_node_id": 34,
- "last_link_id": 51,
+ "last_node_id": 19,
+ "last_link_id": 28,
  "nodes": [
   {
    "id": 1,
@@ -19,6 +19,10 @@
    "order": 0,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "file",
@@ -26,15 +30,6 @@
      "type": "COMBO",
      "widget": {
       "name": "file"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "choose file to upload",
-     "name": "upload",
-     "type": "IMAGEUPLOAD",
-     "widget": {
-      "name": "upload"
      },
      "link": null
     }
@@ -50,10 +45,6 @@
     }
    ],
    "title": "Read: the shot",
-   "properties": {
-    "Node name for S&R": "LoadVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "nyhavn_cyclists.mp4",
     "image"
@@ -77,9 +68,13 @@
     125
    ],
    "flags": {},
-   "order": 14,
+   "order": 4,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetVideoComponents",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "video",
@@ -94,10 +89,10 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      42,
-      43,
-      44,
-      45
+      4,
+      7,
+      14,
+      16
      ]
     },
     {
@@ -111,8 +106,10 @@
      "name": "fps",
      "type": "FLOAT",
      "links": [
-      49,
-      51
+      23,
+      26,
+      27,
+      28
      ]
     },
     {
@@ -127,18 +124,14 @@
      "type": "COMBO",
      "links": null
     }
-   ],
-   "properties": {
-    "Node name for S&R": "GetVideoComponents",
-    "cnr_id": "comfy-core"
-   }
+   ]
   },
   {
    "id": 3,
    "type": "CheckpointLoaderSimple",
    "pos": [
     1625,
-    630
+    280
    ],
    "size": [
     350,
@@ -148,6 +141,17 @@
    "order": 1,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CheckpointLoaderSimple",
+    "cnr_id": "comfy-core",
+    "models": [
+     {
+      "name": "sam3.1_multiplex_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
+      "directory": "checkpoints"
+     }
+    ]
+   },
    "inputs": [
     {
      "localized_name": "ckpt_name",
@@ -186,17 +190,6 @@
     }
    ],
    "title": "SAM 3.1",
-   "properties": {
-    "Node name for S&R": "CheckpointLoaderSimple",
-    "models": [
-     {
-      "name": "sam3.1_multiplex_fp16.safetensors",
-      "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
-      "directory": "checkpoints"
-     }
-    ],
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "sam3.1_multiplex_fp16.safetensors"
    ],
@@ -211,23 +204,21 @@
    "type": "CLIPTextEncode",
    "pos": [
     2100,
-    405
+    205
    ],
    "size": [
     400,
-    125
+    100
    ],
    "flags": {},
-   "order": 15,
+   "order": 5,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CLIPTextEncode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
-    {
-     "localized_name": "clip",
-     "name": "clip",
-     "type": "CLIP",
-     "link": 2
-    },
     {
      "localized_name": "text",
      "name": "text",
@@ -236,6 +227,12 @@
       "name": "text"
      },
      "link": null
+    },
+    {
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 2
     }
    ],
    "outputs": [
@@ -249,10 +246,6 @@
     }
    ],
    "title": "Who to remove (SAM 3 text)",
-   "properties": {
-    "Node name for S&R": "CLIPTextEncode",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "cyclist"
    ],
@@ -265,23 +258,21 @@
    "type": "CLIPTextEncode",
    "pos": [
     2100,
-    880
+    480
    ],
    "size": [
     400,
-    125
+    100
    ],
    "flags": {},
-   "order": 16,
+   "order": 6,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CLIPTextEncode",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
-    {
-     "localized_name": "clip",
-     "name": "clip",
-     "type": "CLIP",
-     "link": 3
-    },
     {
      "localized_name": "text",
      "name": "text",
@@ -290,6 +281,12 @@
       "name": "text"
      },
      "link": null
+    },
+    {
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 3
     }
    ],
    "outputs": [
@@ -303,10 +300,6 @@
     }
    ],
    "title": "What they ride (SAM 3 text)",
-   "properties": {
-    "Node name for S&R": "CLIPTextEncode",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "bicycle"
    ],
@@ -319,42 +312,32 @@
    "type": "SAM3_VideoTrack",
    "pos": [
     2625,
-    330
+    105
    ],
    "size": [
     350,
     200
    ],
    "flags": {},
-   "order": 22,
+   "order": 7,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_VideoTrack",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 42
+     "link": 4
     },
     {
      "localized_name": "model",
      "name": "model",
      "type": "MODEL",
      "link": 5
-    },
-    {
-     "localized_name": "initial_mask",
-     "name": "initial_mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
-    },
-    {
-     "localized_name": "conditioning",
-     "name": "conditioning",
-     "shape": 7,
-     "type": "CONDITIONING",
-     "link": 6
     },
     {
      "localized_name": "detection_threshold",
@@ -382,6 +365,20 @@
       "name": "detect_interval"
      },
      "link": null
+    },
+    {
+     "localized_name": "initial_mask",
+     "name": "initial_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "conditioning",
+     "name": "conditioning",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 6
     }
    ],
    "outputs": [
@@ -395,10 +392,6 @@
     }
    ],
    "title": "Track the cyclists (SAM 3)",
-   "properties": {
-    "Node name for S&R": "SAM3_VideoTrack",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     0.4,
     0,
@@ -415,16 +408,20 @@
    "type": "SAM3_TrackToMask",
    "pos": [
     3100,
-    405
+    155
    ],
    "size": [
     350,
     75
    ],
    "flags": {},
-   "order": 27,
+   "order": 9,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_TrackToMask",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "track_data",
@@ -449,15 +446,11 @@
      "type": "MASK",
      "links": [
       12,
-      46
+      17
      ]
     }
    ],
    "title": "SAM 3 track to mask",
-   "properties": {
-    "Node name for S&R": "SAM3_TrackToMask",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     ""
    ],
@@ -470,42 +463,32 @@
    "type": "SAM3_VideoTrack",
    "pos": [
     2625,
-    630
+    405
    ],
    "size": [
     350,
     200
    ],
    "flags": {},
-   "order": 23,
+   "order": 8,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_VideoTrack",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 43
+     "link": 7
     },
     {
      "localized_name": "model",
      "name": "model",
      "type": "MODEL",
      "link": 8
-    },
-    {
-     "localized_name": "initial_mask",
-     "name": "initial_mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
-    },
-    {
-     "localized_name": "conditioning",
-     "name": "conditioning",
-     "shape": 7,
-     "type": "CONDITIONING",
-     "link": 9
     },
     {
      "localized_name": "detection_threshold",
@@ -533,6 +516,20 @@
       "name": "detect_interval"
      },
      "link": null
+    },
+    {
+     "localized_name": "initial_mask",
+     "name": "initial_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "conditioning",
+     "name": "conditioning",
+     "shape": 7,
+     "type": "CONDITIONING",
+     "link": 9
     }
    ],
    "outputs": [
@@ -546,10 +543,6 @@
     }
    ],
    "title": "Track the bicycles (SAM 3)",
-   "properties": {
-    "Node name for S&R": "SAM3_VideoTrack",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     0.4,
     0,
@@ -566,16 +559,20 @@
    "type": "SAM3_TrackToMask",
    "pos": [
     3100,
-    580
+    330
    ],
    "size": [
     350,
     75
    ],
    "flags": {},
-   "order": 28,
+   "order": 10,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SAM3_TrackToMask",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "track_data",
@@ -600,15 +597,11 @@
      "type": "MASK",
      "links": [
       13,
-      47
+      18
      ]
     }
    ],
    "title": "SAM 3 track to mask",
-   "properties": {
-    "Node name for S&R": "SAM3_TrackToMask",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     ""
    ],
@@ -621,16 +614,20 @@
    "type": "MaskComposite",
    "pos": [
     3575,
-    505
+    230
    ],
    "size": [
     350,
     150
    ],
    "flags": {},
-   "order": 31,
+   "order": 11,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "MaskComposite",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "destination",
@@ -683,10 +680,6 @@
     }
    ],
    "title": "Both masks, for the preview",
-   "properties": {
-    "Node name for S&R": "MaskComposite",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     0,
     0,
@@ -703,29 +696,26 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     4050,
-    355
+    205
    ],
    "size": [
     350,
-    150
+    125
    ],
    "flags": {},
-   "order": 33,
+   "order": 13,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 44
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 15
+     "link": 14
     },
     {
      "localized_name": "fps",
@@ -734,7 +724,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": null
+     "link": 27
     },
     {
      "localized_name": "max_width",
@@ -744,14 +734,17 @@
       "name": "max_width"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 15
     }
    ],
    "outputs": [],
    "title": "Preview: what SAM 3 masks (yellow)",
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     24,
     960
@@ -765,43 +758,33 @@
    "id": 12,
    "type": "FilmCompTemporalCleanPlate",
    "pos": [
-    5600,
-    280
+    5150,
+    105
    ],
    "size": [
-    550,
+    525,
     250
    ],
    "flags": {},
-   "order": 17,
+   "order": 12,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompTemporalCleanPlate",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "original",
      "name": "original",
      "type": "IMAGE",
-     "link": 45
+     "link": 16
     },
     {
      "localized_name": "remove_mask",
      "name": "remove_mask",
      "type": "MASK",
-     "link": 46
-    },
-    {
-     "localized_name": "props_mask",
-     "name": "props_mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 47
-    },
-    {
-     "localized_name": "exclude_mask",
-     "name": "exclude_mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": null
+     "link": 17
     },
     {
      "localized_name": "grow",
@@ -828,6 +811,20 @@
      "widget": {
       "name": "seed"
      },
+     "link": null
+    },
+    {
+     "localized_name": "props_mask",
+     "name": "props_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 18
+    },
+    {
+     "localized_name": "exclude_mask",
+     "name": "exclude_mask",
+     "shape": 7,
+     "type": "MASK",
      "link": null
     },
     {
@@ -858,8 +855,8 @@
      "type": "IMAGE",
      "links": [
       20,
-      48,
-      50
+      22,
+      25
      ]
     },
     {
@@ -872,10 +869,6 @@
     }
    ],
    "title": "Temporal Clean Plate: the background from other frames, along the pan",
-   "properties": {
-    "Node name for S&R": "FilmCompTemporalCleanPlate",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     32,
     3,
@@ -897,17 +890,21 @@
    "id": 13,
    "type": "InvertMask",
    "pos": [
-    6250,
-    380
+    5800,
+    180
    ],
    "size": [
-    400,
+    350,
     50
    ],
    "flags": {},
-   "order": 25,
+   "order": 16,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "InvertMask",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "mask",
@@ -926,27 +923,27 @@
      ]
     }
    ],
-   "title": "Where no other frame showed the background",
-   "properties": {
-    "Node name for S&R": "InvertMask",
-    "cnr_id": "comfy-core"
-   }
+   "title": "Where no other frame showed the background"
   },
   {
    "id": 14,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    6725,
-    330
+    6275,
+    105
    ],
    "size": [
-    450,
-    150
+    425,
+    125
    ],
    "flags": {},
-   "order": 29,
+   "order": 18,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
@@ -955,20 +952,13 @@
      "link": 20
     },
     {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 21
-    },
-    {
      "localized_name": "fps",
      "name": "fps",
      "type": "FLOAT",
      "widget": {
       "name": "fps"
      },
-     "link": null
+     "link": 28
     },
     {
      "localized_name": "max_width",
@@ -978,14 +968,17 @@
       "name": "max_width"
      },
      "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 21
     }
    ],
    "outputs": [],
    "title": "Preview: cyclists removed (yellow = kept from the shot)",
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     24,
     960
@@ -999,30 +992,27 @@
    "id": 15,
    "type": "CreateVideo",
    "pos": [
-    7825,
-    205
+    6900,
+    105
    ],
    "size": [
     350,
     200
    ],
    "flags": {},
-   "order": 18,
+   "order": 14,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "CreateVideo",
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 48
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
+     "link": 22
     },
     {
      "localized_name": "fps",
@@ -1031,7 +1021,14 @@
      "widget": {
       "name": "fps"
      },
-     "link": 49
+     "link": 23
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
     },
     {
      "localized_name": "bit_depth",
@@ -1084,10 +1081,6 @@
      ]
     }
    ],
-   "properties": {
-    "Node name for S&R": "CreateVideo",
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     30,
     "auto",
@@ -1107,17 +1100,20 @@
    "id": 16,
    "type": "SaveVideo",
    "pos": [
-    8300,
-    205
+    7375,
+    105
    ],
    "size": [
     350,
     200
    ],
    "flags": {},
-   "order": 26,
+   "order": 17,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "cnr_id": "comfy-core"
+   },
    "inputs": [
     {
      "localized_name": "video",
@@ -1191,9 +1187,6 @@
     }
    ],
    "title": "Write: preview (mp4)",
-   "properties": {
-    "cnr_id": "comfy-core"
-   },
    "widgets_values": [
     "filmcomp_examples/nyhavn_cyclists_removed",
     "mp4",
@@ -1217,36 +1210,33 @@
    "id": 17,
    "type": "FilmCompWriteVideo",
    "pos": [
-    7825,
-    505
+    6900,
+    405
    ],
    "size": [
-    375,
-    200
+    350,
+    175
    ],
    "flags": {},
-   "order": 19,
+   "order": 15,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompWriteVideo",
+    "cnr_id": "filmcomp"
+   },
    "inputs": [
     {
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 50
+     "link": 25
     },
     {
      "localized_name": "fps",
      "name": "fps",
      "type": "FLOAT",
-     "link": 51
-    },
-    {
-     "localized_name": "audio",
-     "name": "audio",
-     "shape": 7,
-     "type": "AUDIO",
-     "link": null
+     "link": 26
     },
     {
      "localized_name": "filename_prefix",
@@ -1274,6 +1264,13 @@
       "name": "review_copy"
      },
      "link": null
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
     }
    ],
    "outputs": [
@@ -1285,10 +1282,6 @@
     }
    ],
    "title": "Write: master (ProRes 10-bit + review mp4)",
-   "properties": {
-    "Node name for S&R": "FilmCompWriteVideo",
-    "cnr_id": "filmcomp"
-   },
    "widgets_values": [
     "filmcomp_examples/nyhavn_cyclists_removed_master",
     "ProRes 422 HQ, 10-bit (.mov, master)",
@@ -1317,10 +1310,10 @@
    "order": 2,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "**Remove two cyclists from a moving shot.** In this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\nNo generative model is used.\n\nThe footage is *Europe at Your Window* (Kenneth Richter for Linjebuss, 1950), a public-domain film from the Prelinger Archives on the Internet Archive. Download [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`, then run."
    ],
@@ -1345,10 +1338,10 @@
    "order": 3,
    "mode": 0,
    "showAdvanced": null,
+   "properties": {},
    "inputs": [],
    "outputs": [],
    "title": "Note",
-   "properties": {},
    "widgets_values": [
     "The camera pans along the quay with the cyclists, so whatever they cover now was in the open a few frames earlier or later. **Temporal Clean Plate** with camera **moving** follows each covered pixel along the background's motion (optical flow) into the frames before and after until the cyclists no longer cover it, averages the nearest three, and adds back the grain that averaging removed. The bicycles go in as props, so they leave with their riders.\n\nThere is no exclude mask here. The people on the quay stand where the cyclists' heads pass, and excluding them would leave pixels that no frame can fill."
    ],
@@ -1373,7 +1366,7 @@
    3,
    1,
    4,
-   0,
+   1,
    "CLIP"
   ],
   [
@@ -1381,8 +1374,16 @@
    3,
    1,
    5,
-   0,
+   1,
    "CLIP"
+  ],
+  [
+   4,
+   2,
+   0,
+   6,
+   0,
+   "IMAGE"
   ],
   [
    5,
@@ -1397,8 +1398,16 @@
    4,
    0,
    6,
-   3,
+   6,
    "CONDITIONING"
+  ],
+  [
+   7,
+   2,
+   0,
+   8,
+   0,
+   "IMAGE"
   ],
   [
    8,
@@ -1413,7 +1422,7 @@
    5,
    0,
    8,
-   3,
+   6,
    "CONDITIONING"
   ],
   [
@@ -1449,11 +1458,43 @@
    "MASK"
   ],
   [
+   14,
+   2,
+   0,
+   11,
+   0,
+   "IMAGE"
+  ],
+  [
    15,
    10,
    0,
    11,
+   3,
+   "MASK"
+  ],
+  [
+   16,
+   2,
+   0,
+   12,
+   0,
+   "IMAGE"
+  ],
+  [
+   17,
+   7,
+   0,
+   12,
    1,
+   "MASK"
+  ],
+  [
+   18,
+   9,
+   0,
+   12,
+   5,
    "MASK"
   ],
   [
@@ -1477,8 +1518,56 @@
    13,
    0,
    14,
-   1,
+   3,
    "MASK"
+  ],
+  [
+   22,
+   12,
+   0,
+   15,
+   0,
+   "IMAGE"
+  ],
+  [
+   23,
+   2,
+   2,
+   15,
+   1,
+   "FLOAT"
+  ],
+  [
+   25,
+   12,
+   0,
+   17,
+   0,
+   "IMAGE"
+  ],
+  [
+   26,
+   2,
+   2,
+   17,
+   1,
+   "FLOAT"
+  ],
+  [
+   27,
+   2,
+   2,
+   11,
+   1,
+   "FLOAT"
+  ],
+  [
+   28,
+   2,
+   2,
+   14,
+   1,
+   "FLOAT"
   ],
   [
    24,
@@ -1487,86 +1576,6 @@
    16,
    0,
    "VIDEO"
-  ],
-  [
-   42,
-   2,
-   0,
-   6,
-   0,
-   "IMAGE"
-  ],
-  [
-   43,
-   2,
-   0,
-   8,
-   0,
-   "IMAGE"
-  ],
-  [
-   44,
-   2,
-   0,
-   11,
-   0,
-   "IMAGE"
-  ],
-  [
-   45,
-   2,
-   0,
-   12,
-   0,
-   "IMAGE"
-  ],
-  [
-   46,
-   7,
-   0,
-   12,
-   1,
-   "MASK"
-  ],
-  [
-   47,
-   9,
-   0,
-   12,
-   2,
-   "MASK"
-  ],
-  [
-   48,
-   12,
-   0,
-   15,
-   0,
-   "IMAGE"
-  ],
-  [
-   49,
-   2,
-   2,
-   15,
-   2,
-   "FLOAT"
-  ],
-  [
-   50,
-   12,
-   0,
-   17,
-   0,
-   "IMAGE"
-  ],
-  [
-   51,
-   2,
-   2,
-   17,
-   1,
-   "FLOAT"
   ]
  ],
  "groups": [
@@ -1589,7 +1598,7 @@
     1575,
     0,
     2875,
-    1100
+    725
    ],
    "color": "#3d5c3d",
    "flags": {}
@@ -1600,8 +1609,8 @@
    "bounding": [
     4550,
     0,
-    2650,
-    925
+    2200,
+    675
    ],
    "color": "#2f5a4a",
    "flags": {}
@@ -1610,10 +1619,10 @@
    "id": 4,
    "title": "04 WRITE",
    "bounding": [
-    7300,
+    6850,
     0,
-    1400,
-    1100
+    925,
+    975
    ],
    "color": "#6a2f2f",
    "flags": {}
@@ -1624,8 +1633,8 @@
   "ds": {
    "scale": 0.45,
    "offset": [
-    170,
-    200
+    40,
+    40
    ]
   }
  },

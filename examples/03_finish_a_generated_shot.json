@@ -1,5 +1,5 @@
 {
- "id": "487070e4-c45f-4584-8574-027d1ee07a6a",
+ "id": "3a3ff98c-3c73-4d39-92d9-38064dcb9178",
  "revision": 0,
  "last_node_id": 16,
  "last_link_id": 18,
@@ -8,7 +8,7 @@
    "id": 1,
    "type": "FilmCompMatchFilmLook",
    "pos": [
-    2200,
+    2325,
     730
    ],
    "size": [
@@ -99,7 +99,7 @@
    "id": 2,
    "type": "PreviewAny",
    "pos": [
-    2700,
+    2825,
     1005
    ],
    "size": [
@@ -138,7 +138,7 @@
    "id": 3,
    "type": "FilmCompMatchMotionBlur",
    "pos": [
-    2700,
+    2825,
     755
    ],
    "size": [
@@ -228,7 +228,7 @@
    "id": 4,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    2700,
+    2825,
     230
    ],
    "size": [
@@ -291,7 +291,7 @@
    "id": 5,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    3175,
+    3300,
     1080
    ],
    "size": [
@@ -354,7 +354,7 @@
    "id": 6,
    "type": "FilmCompGrainMatch",
    "pos": [
-    3175,
+    3300,
     380
    ],
    "size": [
@@ -619,7 +619,7 @@
    "id": 7,
    "type": "PreviewAny",
    "pos": [
-    3650,
+    3775,
     980
    ],
    "size": [
@@ -658,7 +658,7 @@
    "id": 8,
    "type": "CreateVideo",
    "pos": [
-    3650,
+    3775,
     105
    ],
    "size": [
@@ -766,7 +766,7 @@
    "id": 9,
    "type": "SaveVideo",
    "pos": [
-    4125,
+    4250,
     105
    ],
    "size": [
@@ -876,7 +876,7 @@
    "id": 10,
    "type": "FilmCompWriteVideo",
    "pos": [
-    3650,
+    3775,
     405
    ],
    "size": [
@@ -965,7 +965,7 @@
    "id": 11,
    "type": "LoadVideo",
    "pos": [
-    600,
+    700,
     105
    ],
    "size": [
@@ -1017,7 +1017,7 @@
    "id": 12,
    "type": "GetVideoComponents",
    "pos": [
-    1100,
+    1200,
     205
    ],
    "size": [
@@ -1080,7 +1080,7 @@
    "id": 13,
    "type": "LoadVideo",
    "pos": [
-    600,
+    700,
     530
    ],
    "size": [
@@ -1132,7 +1132,7 @@
    "id": 14,
    "type": "GetVideoComponents",
    "pos": [
-    1100,
+    1200,
     430
    ],
    "size": [
@@ -1203,8 +1203,8 @@
     105
    ],
    "size": [
-    425,
-    275
+    525,
+    625
    ],
    "flags": {},
    "order": 2,
@@ -1213,12 +1213,12 @@
    "properties": {},
    "inputs": [],
    "outputs": [],
-   "title": "Note",
+   "title": "Start here",
    "widgets_values": [
-    "**Finish a generated shot to match the film around it.** The generated shot is the raw H3 render from example 02, which is included, so this runs with FilmComp alone. It runs Match Film Look, Match Motion Blur and Film Grain Match against the film shot that it continues.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then run."
+    "**Finish a generated shot to match the film around it.** It runs with FilmComp alone.\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shots, set the blue nodes:\n- **Read: the film shot**: the real film your generated shot cuts with. Its look and grain are what gets matched.\n- **Read: the generated shot**: your render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe generated shot here is the raw H3 render from example 02. Match Film Look, Match Motion Blur and Film Grain Match match it to the film shot that it continues.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Finish a generated shot to match the film around it.** The generated shot is the raw H3 render from example 02, which is included, so this runs with FilmComp alone. It runs Match Film Look, Match Motion Blur and Film Grain Match against the film shot that it continues.\n\nThe footage is *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive. Download [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then run."
+    "text": "**Finish a generated shot to match the film around it.** It runs with FilmComp alone.\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shots, set the blue nodes:\n- **Read: the film shot**: the real film your generated shot cuts with. Its look and grain are what gets matched.\n- **Read: the generated shot**: your render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe generated shot here is the raw H3 render from example 02. Match Film Look, Match Motion Blur and Film Grain Match match it to the film shot that it continues.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -1227,12 +1227,12 @@
    "id": 16,
    "type": "MarkdownNote",
    "pos": [
-    1650,
+    1750,
     730
    ],
    "size": [
-    425,
-    275
+    450,
+    250
    ],
    "flags": {},
    "order": 3,
@@ -1405,7 +1405,7 @@
    "bounding": [
     0,
     0,
-    1500,
+    1600,
     950
    ],
    "color": "#2f5070",
@@ -1415,9 +1415,9 @@
    "id": 2,
    "title": "02 FINISH TO MATCH THE FILM",
    "bounding": [
-    1600,
+    1700,
     0,
-    2925,
+    2950,
     1600
    ],
    "color": "#2f5a4a",

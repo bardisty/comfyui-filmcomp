@@ -29,7 +29,6 @@ Measured results from the included 16 mm examples:
 ### Requirements
 
 - **ComfyUI** on a recent version (tested on 0.47.4). FilmComp uses ComfyUI's current node API and built-in SAM 3 nodes, which older versions don't have.
-- **ffmpeg** on `PATH` (required by **Write Video** and **Preview Video**).
 - **A SAM 3 checkpoint** for workflows that track or mask objects, such as [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) (1.7 GB) in `ComfyUI/models/checkpoints/`. The example workflows prompt to download it automatically if it's missing.
 
 ### ComfyUI-Manager
@@ -297,7 +296,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Output and upscaling
 
-- **Write Video** (`FilmComp/Write`) pipes 16-bit frames to `ffmpeg`, converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds (left out under `--disable-metadata`), plus an optional browser-playable review copy. *(Used in every example)*
+- **Write Video** (`FilmComp/Write`) encodes 16-bit frames with the ffmpeg libraries ComfyUI already ships (through PyAV, so there's nothing extra to install), converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds (left out under `--disable-metadata`), plus an optional browser-playable review copy. *(Used in every example)*
 - **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
 - **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.
 
@@ -336,7 +335,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ComfyUI's built-in **Save Video** node truncates frames to 8-bit before YUV conversion, outputs 4:2:0, tags sRGB, and rounds 23.976 fps to `2997/125`. That's fine for quick previews, but it shifts untouched pixels slightly when you cut back into real film.
 
-**Write Video** avoids those shifts by piping 16-bit RGB into `ffmpeg` with explicit BT.709 color conversion and tags. If you run `ffmpeg` yourself, convert with:
+**Write Video** avoids those shifts by encoding 16-bit RGB with explicit BT.709 color conversion and tags. If you run `ffmpeg` yourself, convert with:
 
 ```text
 scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact

@@ -354,7 +354,9 @@ class FilmGrainMatch(io.ComfyNode):
                         "so match the moving grain (default) or it reads as static. Turn on auto_detect to measure a "
                         "starting point for the gains and tone levels, then tune by eye; the report shows film vs ours.",
             inputs=[
-                io.Image.Input("film", tooltip="The original footage."),
+                io.Image.Input("film", tooltip="With a region mask, this image supplies the background outside it. "
+                                              "Use the composited plate here to preserve earlier repairs and shadows. "
+                                              "For a full-frame insert, connect the original grain reference."),
                 io.Image.Input("render", tooltip="The footage with the regenerated region pasted in (same size), e.g. "
                                                  "from Paste Crop."),
                 io.Mask.Input("region", optional=True,

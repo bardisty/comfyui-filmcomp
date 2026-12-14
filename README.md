@@ -50,9 +50,9 @@ pip install -r comfyui-filmcomp/requirements.txt
 
 ## Examples
 
-All eight examples are complete workflows built on public-domain 16 mm footage. Every intermediate stage feeds a **Preview Video** node so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
+All nine examples are complete workflows built on public-domain 16 mm footage. The workflows include **Preview Video** nodes so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
-1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** group on the far left and read its **Start here** note. Blue nodes are the ones to set for your own shot.
+1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** or **Start here** group on the left and read its **Start here** note. Blue nodes are the ones to set for your own shot.
 2. Download the example's clip(s) into `ComfyUI/input/`. Direct download links are listed under each example and inside the workflow's first note.
 3. Queue the workflow. ComfyUI prompts to download any missing models automatically, or you can fetch them ahead of time from the [Models](#models) table.
 
@@ -66,6 +66,7 @@ All eight examples are complete workflows built on public-domain 16 mm footage. 
 | [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | [MiniMax H3 models](#models), SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
 | [07 Add film grain to a generated shot](#07-add-film-grain-to-a-generated-shot) | None (FilmComp only) | 20 s |
 | [08 Composite a replacement render](#08-composite-a-replacement-render) | SAM 3 | 160 s |
+| [09 Advanced character replacement with MiniMax H3](#09-advanced-character-replacement-with-minimax-h3) | [MiniMax H3 models](#models), SAM 3.1, MiniMax H3 Pro, KJNodes, Claude or Qwen3-VL 8B | varies with face pass |
 
 ### 01 Remove traffic from a film shot
 
@@ -109,11 +110,13 @@ Removes two cyclists from a 1950 panning shot along the Nyhavn quay in Copenhage
 
 ![The 1950 carriage ride with the young man, next to the result with an older man in his place](docs/images/example_replace.webp)
 
-Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot (about 2 of the 8 minutes), **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face (turn off **Change: refine the face** to skip it). Follows the [Replace a person](#replace-a-person) recipe. To try the compositing on its own with an included render, see [Example 08](#08-composite-a-replacement-render).
+To inspect the tracked head, moving crop or raw face render, select the corresponding muted green preview and press Ctrl+M. Mute these previews again when skipping face refinement.
+
+Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot, **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face (turn off **Change: refine the face** to skip it). Follows the [Replace a person](#replace-a-person) recipe. To try the compositing on its own with an included render, see [Example 08](#08-composite-a-replacement-render).
 
 You can also replace him with someone from a photograph. Turn on **Change: use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
 
-Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) (for the Set and Get nodes that route links across the graph), and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (v0.7.0 or later) and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish).
+Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) with Viggle Chunked Sampler, [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) (for the Set and Get nodes that route links across the graph), and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (v0.7.0 or later) and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish).
 
 - Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
 - Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
@@ -146,34 +149,64 @@ To use your own clip from Wan Animate, VACE, or another model, load it in place 
 - Workflow: [08_composite_a_replacement_render.json](examples/08_composite_a_replacement_render.json)
 - Clips: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4)
 
+### 09 Advanced character replacement with MiniMax H3
+
+![The replacement matte in yellow and the finished Santa](examples/09_advanced_character_replacement_with_minimax_h3.jpg)
+
+Replace a dancer with Santa while keeping the original camera movement. This builds on [Example 05](#05-replace-a-person) and [Example 08](#08-composite-a-replacement-render).
+
+In **01**, choose the footage, describe the replacement in one sentence and select a clear reference frame. For any other shot, turn off **Replace ground and shadow** and **Use face exclusions** until you adapt the matte in 09 and the frame ranges in 13. Follow the numbered groups across each row. All settings are visible on the main canvas.
+
+**Prompt setup.** Both writers use Claude by default. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) before running. Sample frames and reference images go to Anthropic and API charges may apply. For local prompts, put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`, select **Optional local writer** in 05 and press Ctrl+B to enable it. Set the provider in both 05 and 11 to `local LLM (llm input)`.
+
+- **02 to 06** track the performer, stabilize the plate, repaint one frame and write the swap prompt from the footage and repaint. Check the removal mask and the raw render.
+- **07 to 09** align the render and reconstruct exposed background with Temporal Clean Plate. In 08a, watch the clean plate without the character, then compare the yellow cleanup and figure overlays. The cleanup follows the original dancer, so it can extend beyond the new figure. The 1949 lawn in 09 removes the dancer's cast shadow. With the blend off, check the original ground for leftover shadows.
+- **10 to 14** track and refine the head. If the tracker picks a bystander, increase **Head** to four objects in 10. The intersection keeps only coverage inside the replacement. Section 13 skips the five back-facing turns for the dancer. Replace the ranges in **Face exclusions / frame ranges** to protect frames on a different take. The comparison shows the composite before and after face refinement, before blur and grain.
+- **15 to 16** restore camera motion, match blur and grain inside the replacement mask and export with sound. **Match monochrome print** applies monochrome print matching across the shot.
+
+**Inspect the face pass.** Select a muted green player and press Ctrl+M to enable it. In 10a, check the yellow head and face overlays, moving crop and grayscale refinement strength. In 12a, play the raw hi-res crop alone or compare it on the right with the original crop on the left. The synchronized view uses extra memory. In 13a, check the actual blend weight and the shot before finishing. Mute face diagnostics again when disabling refinement so they don't request the skipped work.
+
+**Check the face at playback speed.** Section 10 tracks the whole head for the crop and the visible human face for the blend. Section 13 transfers fine luminance detail only inside the face, pasted region and figure. An empty face matte or an excluded frame keeps the base composite. If A and B look identical, check the face matte and the Detail Composite `weight` output. Small faces can leave little usable area after the inset.
+
+Use FilmComp 0.4.0 or later and MiniMax H3 Pro 0.8.0 or later. Restart ComfyUI after updating. Check for the `cleanup` output on Temporal Clean Plate in 08 and the `face_mask` input on Detail Composite in 13.
+
+Install [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). The same workflow appears as [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film), with a guide to the swap and hi-res settings.
+
+- [Open the workflow](examples/09_advanced_character_replacement_with_minimax_h3.json)
+- [Download dancer_1949.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/dancer_1949.mp4)
+- [Watch the finished composite](docs/images/santa_filmcomp.mp4)
+
 ### Models
 
 Every workflow stores download metadata for its models, so ComfyUI prompts to download missing files automatically. If you prefer to fetch them manually, place each file in the listed folder under `ComfyUI/models/`:
 
 | File | Folder | Size | Examples |
 |---|---|---|---|
-| [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 05, 06, 08 |
-| [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02 |
+| [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 05, 06, 08, 09 |
+| [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02, 09 |
 | [`minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 02 |
-| [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02 |
-| [`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) | `text_encoders` | 15.7 GB | 02, 05, 06 |
-| [`minimax_h3_video_vae_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) | `vae` | 2.8 GB | 02, 05, 06 |
-| [`minimax_h3_image_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06 |
-| [`minimax_h3_image_vae_fp16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) | `vae` | 1.2 GB | 05, 06 |
-| [`minimax_h3_ref2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06 |
-| [`minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors`](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 05, 06 |
+| [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02, 09 |
+| [`qwen3vl_8b_fp8_scaled.safetensors`](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) | `text_encoders` | 10.6 GB | 09 (optional local prompts) |
+| [`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) | `text_encoders` | 15.7 GB | 02, 05, 06, 09 |
+| [`minimax_h3_video_vae_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) | `vae` | 2.8 GB | 02, 05, 06, 09 |
+| [`minimax_h3_image_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06, 09 |
+| [`minimax_h3_image_vae_fp16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) | `vae` | 1.2 GB | 05, 06, 09 |
+| [`minimax_h3_ref2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06, 09 |
+| [`minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors`](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 05, 06, 09 |
 | [`minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/diffusion_models/minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05 |
 | [`viggle_animate_dmd_lora.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/loras/viggle_animate_dmd_lora.safetensors) | `loras` | 3.8 GB | 05 |
 | [`fixed_embed_fwd_anyframe.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/text_cond/fixed_embed_fwd_anyframe.safetensors) | `text_cond` | 4 MB | 05 |
 | [`minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors`](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors) | `latent_upscale_models` | 0.7 GB | 06 |
+| [`viggle_remake_swap_comfyui.safetensors`](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) | `loras` | 3.8 GB | 09 |
 
 ### Source footage
 
 - Examples 01, 02, 03, 06, and 07 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
 - Examples 04, 05, and 08 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode and Example 08's render use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
+- Example 09 uses [*Exercise and Health*](https://archive.org/details/Exercise1949) (Coronet, 1949) from the Prelinger Archives.
 
-All three sources are in the public domain.
+All four sources are in the public domain.
 
 ## Recipes
 
@@ -227,6 +260,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 - **Track Camera** tracks background features outside an exclude mask and solves each frame's transform against a single reference frame, so tracking error doesn't build up over the shot. *(Examples [01](#01-remove-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot))*
 - **Stabilize** warps frames and an optional mask onto the reference frame to lock the camera down, adding canvas margins by default so no frame edges get clipped. *(Examples [01](#01-remove-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot))*
 - **Restore Camera Move** applies the inverse track to put the original camera motion back. *(Examples [01](#01-remove-traffic-from-a-film-shot), [06](#06-change-a-sign-in-a-moving-shot))*
+- **Composite to Source Resolution** puts a finished proxy replacement back on the original full-size plate. Connect the proxy after Restore Camera Move, its camera track and the stabilized cleanup coverage. Include any ground edits in that mask. The plate and proxy must share framing and timing. To recover detail, also connect the decoded crop before Paste Crop, its tracking box and the stabilized blend mask after holdouts. Use this with a crop pasted at its original tracked coordinates. A second alignment or scale adjustment will move the blend away from the crop. The node keeps the proxy's tone and restores fine detail from the crop. Pixels outside the feathered coverage stay on the source plate.
 
 ![A stabilized shot: the picture holds still while the film frame's outline moves around the padded canvas](docs/images/stabilize.webp)
 
@@ -239,7 +273,10 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Clean plates (`FilmComp/Plate`)
 
-- **Temporal Clean Plate** rebuilds the real background behind a removed person from neighboring frames. It works on `locked off` shots and on `moving` pans or tracking shots via optical flow. *(Example [04](#04-remove-two-cyclists-from-a-moving-shot))*
+- **Temporal Clean Plate** rebuilds the real background behind a removed person from neighboring frames. Use `moving` for pans or tracking shots that need optical flow. On a tripod or stabilized shot, use `locked off` to enable three optional controls. **subpixel_align** corrects small background translations before averaging donor frames. **luma_match** adjusts brightness from the visible background around the repair. **edge_feather** blends outside the full removal area, including **grow**, so the performer stays covered wherever a donor is available. The **cleanup** mask shows how much came from other frames. The **valid** mask also includes untouched background. Leave these controls off to keep the previous behavior. *(Example [04](#04-remove-two-cyclists-from-a-moving-shot))*
+- **Shadow Extract** estimates the fraction of light blocked by a cast shadow in an sRGB render. Feed it a tracked shadow mask and exclude the foreground subject. The sampling radius should reach lit ground of the same material. Increase softness if rendered texture appears in the density mask. A fully occluded neighborhood has no lighting reference and contributes no shadow.
+- **Shadow Composite** applies that density to an sRGB plate in linear light. At strength 1, a density of 0.6 leaves 40% of the original light. Feed a clean background directly, or connect the old shadow's removal mask together with **Temporal Clean Plate** and its **valid** output. Grow the clean plate a few pixels beyond the repair feather. Pixels with zero validity keep their source content before relighting. Check for residual shadows during long holds and extend the temporal search if needed.
+
 - **Clean Static Area** removes moving objects from a static background by taking each pixel's median over the frames where nothing covers it, with optional neighbor inpainting (`fill_unseen`) for pixels that are never clear. Connect the camera track on a stabilized canvas so each frame only contributes inside its valid footprint. *(Example [01](#01-remove-traffic-from-a-film-shot))*
 
 ![Clean Static Area on Example 01: SAM 3 masks the cars, then the median over unobstructed frames clears the road](docs/images/clean_plate.webp)
@@ -282,6 +319,10 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 ### Compositing and finishing
 
 - **Replacement Composite** (`FilmComp/Composite`) composites a re-rendered person or frame onto the original plate. It matches color, tone, sharpness, and black level, snaps the matte to the new subject's edges, and fills gaps left by the original person from neighboring frames. Supports `per frame`, `whole shot`, and `full frame` matte modes. *(Examples [05](#05-replace-a-person), [08](#08-composite-a-replacement-render))*
+- **Replacement Composite** accepts optional `holdout_frames` such as `47-55, 96-105`. These zero-based inclusive ranges preserve the original input and set the output matte to zero. Set `holdout_fade` to the number of transition frames on each side. For a face pass, use the underlying body composite as the original so turns retain the actor's hat and hair. Leave the field empty for a continuous blend.
+- **Frame Patch** (`FilmComp/Plate`) copies a small region from an aligned donor frame into one target frame. Use zero-based frame numbers and enter a convex polygon as pixel pairs in perimeter order. Feather spans both sides of the boundary. Check the donor for moving objects and parallax. The node skips out-of-range frames. Recheck the patch after changes to the render, framing or timing.
+- **Match Film Look** offers an optional `monochrome_print` finish for black-and-white scans. It applies a single reference midtone tint to the whole sequence, preserving the graded luminance. Leave it off for colour footage.
+- **Detail Composite** (`FilmComp/Composite`) transfers fine luminance detail from a refinement while preserving the base image’s colour, broad shading and silhouette. Connect the pre-refinement shot to `original`, the pasted frames to `refined`, the pasted mask to `mask` and the original figure matte to `limit_mask`. Both shots must be aligned. For face refinement, connect a visible-face matte in full-frame coordinates to `face_mask`. Values above 0.5 are included before the inset. Use `holdout_frames` for inclusive zero-based ranges such as `10-18, 25-25`. The fade applies outside the protected frames. Increase `inset` for a wider protected rim. Reduce `radius` to transfer finer textures. Edge protection rejects mismatched contours. Motion protection responds to brightness changes between adjacent base frames, including flashes and camera motion. Use zero for unrelated stills. Preview `weight` through **Mask to Image** to see where the refinement contributes. Black preserves the base. Bright areas show the blend fraction, even if the two images have identical texture.
 - **Match Film Look** (`FilmComp/Grade`) maps a generated shot's black point and highlight ceiling to a reference shot from the film with a smooth roll-off, then blurs until its fine-to-coarse detail ratio matches. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot))*
 - **Match Motion Blur** (`FilmComp/Motion`) smears fast movement along its optical flow to mimic a film shutter while leaving still areas sharp. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person), [07](#07-add-film-grain-to-a-generated-shot), [08](#08-composite-a-replacement-render))*
 - **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person), [08](#08-composite-a-replacement-render))*

@@ -312,6 +312,24 @@ def _align_to(gen, a_src, a_dst, state, max_shift=24.0):
     return out, state
 
 
+def _holdout_weights(n, ranges, fade):
+    """Fade to the original outside each inclusive holdout. Adjacent fades take the minimum."""
+    frames = torch.arange(n, dtype=torch.float32)
+    weights = torch.ones(n)
+    for item in ranges.split(","):
+        parts = item.strip().split("-")
+        if len(parts) != 2 or not all(s.strip().isdecimal() for s in parts):
+            raise ValueError("Use inclusive frame ranges such as 10-18, 25-25")
+        start, end = map(int, parts)
+        if end < start:
+            raise ValueError("A holdout must end at or after its first frame")
+        if start >= n:
+            continue
+        distance = torch.maximum(start - frames, frames - min(end, n - 1))
+        weights = torch.minimum(weights, (distance / (fade + 1)).clamp(0, 1))
+    return weights
+
+
 class ReplacementComposite(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -452,6 +470,11 @@ class ReplacementComposite(io.ComfyNode):
                 io.Int.Input("seed", default=0, min=0, max=2**31 - 1, advanced=True,
                              control_after_generate=io.ControlAfterGenerate.fixed,
                              tooltip="Seed of the added grain."),
+                io.String.Input("holdout_frames", optional=True, default="",
+                                tooltip="Keep the original on these zero-based inclusive frame ranges, "
+                                        "for example 12-19, 46-51. Leave empty to paste throughout."),
+                io.Int.Input("holdout_fade", optional=True, default=2, min=0, max=60, advanced=True,
+                             tooltip="Number of transition frames on either side of each holdout."),
             ],
             outputs=[io.Image.Output(display_name="composite"),
                      io.Mask.Output(display_name="mask", tooltip="The soft matte of what was pasted, per frame.")],
@@ -463,8 +486,10 @@ class ReplacementComposite(io.ComfyNode):
                 original_props_mask=None, exclude_mask=None, original_grow=6, local_match=32,
                 edge="snap to the render", edge_radius=12, detail_match=True, soften=0.0, remnant_cleanup=True, edge_blur=1.0, clean_plate=None,
                 clean_plate_valid=None, revealed_background="render", reveal_search=48, reveal_frames=2,
-                black_match=0.0, limit_mask=None, match_smoothing=4, tone_lock=0.0, shrink=0, snap_paste=False) -> io.NodeOutput:
+                black_match=0.0, limit_mask=None, match_smoothing=4, tone_lock=0.0, shrink=0, snap_paste=False,
+                holdout_frames="", holdout_fade=2) -> io.NodeOutput:
         n = min(original.shape[0], generated.shape[0])
+        weights = _holdout_weights(n, holdout_frames, holdout_fade) if holdout_frames.strip() else None
         node = "Replacement Composite"
         original_mask = _frames(original_mask, n, node, "original_mask")
         generated_mask = _frames(generated_mask, n, node, "generated_mask")
@@ -739,6 +764,8 @@ class ReplacementComposite(io.ComfyNode):
                     cp = (cp + nz * addc[:, None, None]).clamp(0, 1)
                 behind = cp * v + gen * (1 - v)
                 gen = gen * alpha[..., None] + behind * (1 - alpha[..., None])
+            if weights is not None:
+                soft = soft * weights[s:e, None, None].to(soft.device)
             a = soft[..., None]
             out[s:e] = (plate * (1 - a) + gen * a).to(out.dtype).cpu()
             soft_all[s:e] = soft.cpu()

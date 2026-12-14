@@ -1,8 +1,8 @@
 {
  "id": "8ef333a5-3a8e-4073-ab1e-a31e5f409656",
  "revision": 0,
- "last_node_id": 155,
- "last_link_id": 216,
+ "last_node_id": 168,
+ "last_link_id": 226,
  "nodes": [
   {
    "id": 1,
@@ -1159,7 +1159,9 @@
      "links": null
     }
    ],
-   "title": "Check: the repainted frame (the new person's reference)"
+   "title": "Check: the repainted frame (the new person's reference)",
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 18,
@@ -1801,7 +1803,7 @@
   },
   {
    "id": 28,
-   "type": "MiniMaxH3ProViggleHoldSampler",
+   "type": "ViggleChunkedSampler",
    "pos": [
     10200,
     580
@@ -1815,8 +1817,8 @@
    "mode": 0,
    "showAdvanced": null,
    "properties": {
-    "Node name for S&R": "MiniMaxH3ProViggleHoldSampler",
-    "cnr_id": "minimax-h3-pro"
+    "Node name for S&R": "ViggleChunkedSampler",
+    "cnr_id": "comfyui-viggle-animate-h3"
    },
    "inputs": [
     {
@@ -1859,20 +1861,11 @@
      "link": null
     },
     {
-     "localized_name": "hold_frames",
-     "name": "hold_frames",
+     "localized_name": "rerender_chunk",
+     "name": "rerender_chunk",
      "type": "INT",
      "widget": {
-      "name": "hold_frames"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "rerender_window",
-     "name": "rerender_window",
-     "type": "INT",
-     "widget": {
-      "name": "rerender_window"
+      "name": "rerender_chunk"
      },
      "link": null
     },
@@ -1882,30 +1875,6 @@
      "type": "INT",
      "widget": {
       "name": "rerender_seed"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "init",
-     "name": "init",
-     "shape": 7,
-     "type": "LATENT",
-     "link": null
-    },
-    {
-     "localized_name": "cond_set_late",
-     "name": "cond_set_late",
-     "shape": 7,
-     "type": "VIGGLE_COND_SET",
-     "link": null
-    },
-    {
-     "localized_name": "late_from_window",
-     "name": "late_from_window",
-     "shape": 7,
-     "type": "INT",
-     "widget": {
-      "name": "late_from_window"
      },
      "link": null
     }
@@ -1921,36 +1890,26 @@
      ]
     },
     {
-     "localized_name": "window_map",
-     "name": "window_map",
+     "localized_name": "chunk_map",
+     "name": "chunk_map",
      "type": "STRING",
      "links": [
       41
      ]
-    },
-    {
-     "localized_name": "LATENT",
-     "name": "LATENT",
-     "type": "LATENT",
-     "links": null
     }
    ],
-   "title": "Render (Viggle Chunked Sampler, MiniMax H3 Pro)",
+   "title": "Render the swap (Viggle Chunked Sampler)",
    "widgets_values": [
     1950,
     "fixed",
-    17,
-    0,
     0,
     0
    ],
    "widgets_values_named": {
     "seed": 1950,
     "control_after_generate": "fixed",
-    "hold_frames": 17,
-    "rerender_window": 0,
-    "rerender_seed": 0,
-    "late_from_window": 0
+    "rerender_chunk": 0,
+    "rerender_seed": 0
    },
    "color": "#332922",
    "bgcolor": "#593930"
@@ -1992,7 +1951,9 @@
    ],
    "title": "Check: chunk map",
    "widgets_values": [],
-   "widgets_values_named": {}
+   "widgets_values_named": {},
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 30,
@@ -3363,7 +3324,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 44,
@@ -3636,7 +3599,8 @@
      "type": "MASK",
      "links": [
       76,
-      77
+      77,
+      217
      ]
     }
    ],
@@ -3753,7 +3717,8 @@
      "name": "crop",
      "type": "IMAGE",
      "links": [
-      108
+      108,
+      218
      ]
     },
     {
@@ -5150,7 +5115,8 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      121
+      121,
+      219
      ]
     }
    ]
@@ -5621,7 +5587,9 @@
    ],
    "title": "Check: face identity report",
    "widgets_values": [],
-   "widgets_values_named": {}
+   "widgets_values_named": {},
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 72,
@@ -5658,7 +5626,9 @@
      "links": null
     }
    ],
-   "title": "Check: faces scored"
+   "title": "Check: faces scored",
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 73,
@@ -6073,7 +6043,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 76,
@@ -9180,6 +9152,596 @@
    "widgets_values_named": {
     "Constant": "REPAINTED_FRAME"
    }
+  },
+  {
+   "id": 156,
+   "type": "SetNode",
+   "pos": [
+    5300,
+    4830
+   ],
+   "size": [
+    250,
+    75
+   ],
+   "flags": {},
+   "order": 155,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "HEAD_REGION",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [
+    {
+     "name": "MASK",
+     "type": "MASK",
+     "link": 217
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MASK",
+     "type": "MASK",
+     "links": []
+    }
+   ],
+   "title": "Set_HEAD_REGION",
+   "widgets_values": [
+    "HEAD_REGION"
+   ],
+   "widgets_values_named": {
+    "Constant": "HEAD_REGION"
+   }
+  },
+  {
+   "id": 157,
+   "type": "SetNode",
+   "pos": [
+    6000,
+    4830
+   ],
+   "size": [
+    250,
+    75
+   ],
+   "flags": {},
+   "order": 156,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "MOVING_CROP",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "link": 218
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": []
+    }
+   ],
+   "title": "Set_MOVING_CROP",
+   "widgets_values": [
+    "MOVING_CROP"
+   ],
+   "widgets_values_named": {
+    "Constant": "MOVING_CROP"
+   }
+  },
+  {
+   "id": 158,
+   "type": "SetNode",
+   "pos": [
+    9300,
+    4830
+   ],
+   "size": [
+    250,
+    75
+   ],
+   "flags": {},
+   "order": 157,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "RAW_FACE",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "link": 219
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": []
+    }
+   ],
+   "title": "Set_RAW_FACE",
+   "widgets_values": [
+    "RAW_FACE"
+   ],
+   "widgets_values_named": {
+    "Constant": "RAW_FACE"
+   }
+  },
+  {
+   "id": 159,
+   "type": "GetNode",
+   "pos": [
+    4780,
+    5180
+   ],
+   "size": [
+    250,
+    100
+   ],
+   "flags": {},
+   "order": 158,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      220
+     ]
+    }
+   ],
+   "title": "Get_COMPOSITE",
+   "widgets_values": [
+    "COMPOSITE"
+   ],
+   "widgets_values_named": {
+    "Constant": "COMPOSITE"
+   }
+  },
+  {
+   "id": 160,
+   "type": "GetNode",
+   "pos": [
+    4780,
+    5530
+   ],
+   "size": [
+    250,
+    100
+   ],
+   "flags": {},
+   "order": 159,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "MASK",
+     "type": "MASK",
+     "links": [
+      222
+     ]
+    }
+   ],
+   "title": "Get_HEAD_REGION",
+   "widgets_values": [
+    "HEAD_REGION"
+   ],
+   "widgets_values_named": {
+    "Constant": "HEAD_REGION"
+   }
+  },
+  {
+   "id": 161,
+   "type": "FilmCompPreviewVideo",
+   "pos": [
+    5100,
+    5180
+   ],
+   "size": [
+    525,
+    500
+   ],
+   "flags": {},
+   "order": 160,
+   "mode": 2,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 220
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "widget": {
+      "name": "fps"
+     },
+     "link": 221
+    },
+    {
+     "localized_name": "max_width",
+     "name": "max_width",
+     "type": "INT",
+     "widget": {
+      "name": "max_width"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 222
+    }
+   ],
+   "outputs": [],
+   "title": "Tracked head / yellow",
+   "widgets_values": [
+    24,
+    832
+   ],
+   "widgets_values_named": {
+    "fps": 24,
+    "max_width": 832
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
+  },
+  {
+   "id": 162,
+   "type": "GetNode",
+   "pos": [
+    4780,
+    5355
+   ],
+   "size": [
+    250,
+    100
+   ],
+   "flags": {},
+   "order": 161,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "FLOAT",
+     "type": "FLOAT",
+     "links": [
+      221
+     ]
+    }
+   ],
+   "title": "Get_FILM_FPS",
+   "widgets_values": [
+    "FILM_FPS"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_FPS"
+   }
+  },
+  {
+   "id": 163,
+   "type": "GetNode",
+   "pos": [
+    6010,
+    5180
+   ],
+   "size": [
+    250,
+    100
+   ],
+   "flags": {},
+   "order": 162,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      223
+     ]
+    }
+   ],
+   "title": "Get_MOVING_CROP",
+   "widgets_values": [
+    "MOVING_CROP"
+   ],
+   "widgets_values_named": {
+    "Constant": "MOVING_CROP"
+   }
+  },
+  {
+   "id": 164,
+   "type": "FilmCompPreviewVideo",
+   "pos": [
+    6330,
+    5180
+   ],
+   "size": [
+    525,
+    500
+   ],
+   "flags": {},
+   "order": 163,
+   "mode": 2,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 223
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "widget": {
+      "name": "fps"
+     },
+     "link": 224
+    },
+    {
+     "localized_name": "max_width",
+     "name": "max_width",
+     "type": "INT",
+     "widget": {
+      "name": "max_width"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    }
+   ],
+   "outputs": [],
+   "title": "Moving head crop",
+   "widgets_values": [
+    24,
+    832
+   ],
+   "widgets_values_named": {
+    "fps": 24,
+    "max_width": 832
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
+  },
+  {
+   "id": 165,
+   "type": "GetNode",
+   "pos": [
+    6010,
+    5355
+   ],
+   "size": [
+    250,
+    100
+   ],
+   "flags": {},
+   "order": 164,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "FLOAT",
+     "type": "FLOAT",
+     "links": [
+      224
+     ]
+    }
+   ],
+   "title": "Get_FILM_FPS",
+   "widgets_values": [
+    "FILM_FPS"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_FPS"
+   }
+  },
+  {
+   "id": 166,
+   "type": "GetNode",
+   "pos": [
+    7230,
+    5180
+   ],
+   "size": [
+    250,
+    100
+   ],
+   "flags": {},
+   "order": 165,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      225
+     ]
+    }
+   ],
+   "title": "Get_RAW_FACE",
+   "widgets_values": [
+    "RAW_FACE"
+   ],
+   "widgets_values_named": {
+    "Constant": "RAW_FACE"
+   }
+  },
+  {
+   "id": 167,
+   "type": "FilmCompPreviewVideo",
+   "pos": [
+    7550,
+    5180
+   ],
+   "size": [
+    525,
+    500
+   ],
+   "flags": {},
+   "order": 166,
+   "mode": 2,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 225
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "widget": {
+      "name": "fps"
+     },
+     "link": 226
+    },
+    {
+     "localized_name": "max_width",
+     "name": "max_width",
+     "type": "INT",
+     "widget": {
+      "name": "max_width"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    }
+   ],
+   "outputs": [],
+   "title": "Raw hi-res face crop",
+   "widgets_values": [
+    24,
+    832
+   ],
+   "widgets_values_named": {
+    "fps": 24,
+    "max_width": 832
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
+  },
+  {
+   "id": 168,
+   "type": "GetNode",
+   "pos": [
+    7230,
+    5355
+   ],
+   "size": [
+    250,
+    100
+   ],
+   "flags": {},
+   "order": 167,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "FLOAT",
+     "type": "FLOAT",
+     "links": [
+      226
+     ]
+    }
+   ],
+   "title": "Get_FILM_FPS",
+   "widgets_values": [
+    "FILM_FPS"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_FPS"
+   }
   }
  ],
  "links": [
@@ -10470,6 +11032,86 @@
    31,
    0,
    "VIDEO"
+  ],
+  [
+   217,
+   47,
+   0,
+   156,
+   0,
+   "MASK"
+  ],
+  [
+   218,
+   48,
+   0,
+   157,
+   0,
+   "IMAGE"
+  ],
+  [
+   219,
+   64,
+   0,
+   158,
+   0,
+   "IMAGE"
+  ],
+  [
+   220,
+   159,
+   0,
+   161,
+   0,
+   "IMAGE"
+  ],
+  [
+   221,
+   162,
+   0,
+   161,
+   1,
+   "FLOAT"
+  ],
+  [
+   222,
+   160,
+   0,
+   161,
+   3,
+   "MASK"
+  ],
+  [
+   223,
+   163,
+   0,
+   164,
+   0,
+   "IMAGE"
+  ],
+  [
+   224,
+   165,
+   0,
+   164,
+   1,
+   "FLOAT"
+  ],
+  [
+   225,
+   166,
+   0,
+   167,
+   0,
+   "IMAGE"
+  ],
+  [
+   226,
+   168,
+   0,
+   167,
+   1,
+   "FLOAT"
   ]
  ],
  "groups": [
@@ -10540,7 +11182,7 @@
     2075,
     2200,
     10050,
-    2675
+    2775
    ],
    "color": "#5a3d6a",
    "flags": {}
@@ -10555,6 +11197,18 @@
     1275
    ],
    "color": "#6a2f2f",
+   "flags": {}
+  },
+  {
+   "id": 8,
+   "title": "Check face refinement / Ctrl+M enables each preview",
+   "bounding": [
+    2075,
+    5075,
+    10050,
+    725
+   ],
+   "color": "#396759",
    "flags": {}
   }
  ],

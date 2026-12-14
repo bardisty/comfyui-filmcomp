@@ -40,11 +40,13 @@ def test_every_format_keeps_frames_rate_tags_and_audio(tmp_path, fmt):
     assert got == samples
 
 
-def _ffv1_planes(path, images):
+def _ffv1_planes(path, images, frames=None):
+    """Write images as FFV1 and read back the Y, U and V planes: of the first frame, or stacked over frames."""
     _write(path, images, RATE, "FFV1 10-bit, lossless (.mkv, archive)")
     with av.open(path) as c:
-        f = next(c.decode(video=0))
-    return [np.frombuffer(bytes(p), "<u2").reshape(f.height, -1)[:, :f.width] for p in f.planes]
+        decoded = list(c.decode(video=0))
+    planes = [[np.frombuffer(bytes(p), "<u2").reshape(f.height, -1)[:, :f.width] for p in f.planes] for f in decoded]
+    return planes[0] if frames is None else [np.stack([fp[i] for fp in planes]) for i in range(3)]
 
 
 def test_conversion_keeps_more_than_8_bits(tmp_path):
@@ -54,14 +56,23 @@ def test_conversion_keeps_more_than_8_bits(tmp_path):
     assert len(np.unique(y)) > 850
 
 
-@pytest.mark.xfail(strict=True, reason="swscale's 16-bit RGB to YUV has a gain about 256/255 too high: white lands on "
-                                       "943 instead of 940 and mid gray on 504 instead of 502, as with the ffmpeg "
-                                       "program before")
-def test_gray_lands_on_its_10_bit_code_value(tmp_path):
-    """16-bit mid gray must come out as Y = 64 + 876 * 0.5 = 502 in 10-bit limited range, with neutral chroma."""
-    planes = _ffv1_planes(str(tmp_path / "gray.mkv"), torch.full((2, H, W, 3), 0.5))
-    assert np.all(planes[0] == 502)
-    assert np.all(planes[1] == 512) and np.all(planes[2] == 512)
+def test_decoded_frames_come_back_on_their_codes(tmp_path):
+    """Untouched pixels must survive the trip through ComfyUI. ComfyUI decodes video with swscale to float RGB
+    (gbrpf32le), and Write Video's conversion is its exact inverse, so writing the decoded frames again lands every
+    pixel on the code it came from. A textbook BT.709 matrix would not: swscale's 16-bit RGB scale is about 256/255 off
+    it, and on a real 8-bit plate the textbook matrix left only about half the luma on its code."""
+    rng = np.random.default_rng(0)
+    first = str(tmp_path / "plate.mkv")
+    _write(first, torch.from_numpy(rng.uniform(0.05, 0.95, (3, H, W, 3)).astype(np.float32)), RATE,
+           "FFV1 10-bit, lossless (.mkv, archive)")
+    with av.open(first) as c:
+        frames = list(c.decode(video=0))
+    rgb = np.stack([f.to_ndarray(format="gbrpf32le") for f in frames])    # as ComfyUI's video loader decodes
+    planes = [np.stack([np.frombuffer(bytes(f.planes[i]), "<u2").reshape(f.height, -1)[:, :f.width] for f in frames])
+              for i in range(3)]
+    again = _ffv1_planes(str(tmp_path / "again.mkv"), torch.from_numpy(rgb), frames=len(frames))
+    for want, got in zip(planes, again):
+        assert np.array_equal(want, got)
 
 
 def test_odd_size_is_refused(tmp_path):

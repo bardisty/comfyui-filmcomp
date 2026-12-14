@@ -996,7 +996,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 14,
@@ -1059,7 +1061,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 15,
@@ -1122,7 +1126,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 16,
@@ -1185,7 +1191,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 17,

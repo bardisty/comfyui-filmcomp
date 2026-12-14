@@ -31,6 +31,10 @@ for f in web/*.js; do cp "$f" "/tmp/$(basename "$f" .js).mjs" && node --check "/
 
 If you change Python dependencies, update both `requirements.txt` and `[project].dependencies` in `pyproject.toml` (a test verifies they match).
 
+## Shared example
+
+Example 09 mirrors [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro/blob/main/examples/12_santa_swap_and_film_composite.json). Edit the workflow and media in MiniMax H3 Pro, then run `python .github/scripts/sync_filmcomp_example.py` from that checkout. Add `--check` for a read-only comparison. The script expects sibling checkouts unless you pass `--filmcomp PATH`.
+
 ## Pull requests
 
 - Keep PRs focused on one change.

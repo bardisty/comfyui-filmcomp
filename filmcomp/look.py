@@ -72,6 +72,16 @@ def _tone_lut(film_l, rend_l, size=1024):
     return lut, info
 
 
+def _print_tint(film):
+    """One midtone chroma offset for the shot. Never copy spatial plate detail."""
+    rgb = film.reshape(-1, 3)[::7]
+    y = _luma(rgb)
+    mid = (y > 0.1) & (y < 0.9)
+    chroma = rgb - y[:, None]
+    offset = (chroma[mid] if mid.any() else chroma).median(dim=0).values
+    return offset - _luma(offset)
+
+
 class MatchFilmLook(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -95,16 +105,22 @@ class MatchFilmLook(io.ComfyNode):
                 io.Float.Input("soften", default=-1.0, min=-1.0, max=4.0, step=0.05,
                                tooltip="Blur (gaussian sigma, px). -1 = auto: match the film's fine-to-coarse detail "
                                        "ratio. 0 = off."),
+                io.Boolean.Input("monochrome_print", default=False, optional=True,
+                                 tooltip="For black-and-white scans only. Replace colour with a single tint "
+                                         "sampled from the reference midtones across the shot."),
             ],
             outputs=[io.Image.Output(display_name="images"),
                      io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
         )
 
     @classmethod
-    def execute(cls, images, film, tone, tone_strength, soften) -> io.NodeOutput:
+    def execute(cls, images, film, tone, tone_strength, soften, monochrome_print=False) -> io.NodeOutput:
         dev = comfy.model_management.get_torch_device()
         lines = []
         fs, rs = _sample(film), _sample(images)
+        tint = _print_tint(fs) if monochrome_print else None
+        if tint is not None:
+            lines.append("Monochrome print RGB offsets (8-bit): %.2f, %.2f, %.2f" % tuple((255 * tint).tolist()))
         lut = None
         if tone and tone_strength > 0:
             lut, info = _tone_lut(_luma(fs), _luma(rs))
@@ -128,7 +144,12 @@ class MatchFilmLook(io.ComfyNode):
         pbar = comfy.utils.ProgressBar(images.shape[0])
         for s in range(0, images.shape[0], 8):
             x = images[s:s + 8, ..., :3].to(dev).float()
-            if lut is not None:
+            if tint is not None:
+                y = _luma(x).clamp(0, 1)
+                if lut is not None:
+                    y = y.lerp(lut[(y * (len(lut) - 1)).round().long()], tone_strength)
+                x = y[..., None] + tint
+            elif lut is not None:
                 x = cls._grade(x, lut, tone_strength)
             if sigma > 0:
                 x = _blur(x.movedim(-1, 1), sigma).movedim(1, -1)

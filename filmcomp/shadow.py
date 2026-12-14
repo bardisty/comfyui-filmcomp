@@ -1,0 +1,130 @@
+"""Transfer cast lighting independently of the rendered ground texture."""
+import torch
+import torch.nn.functional as F
+
+import comfy.model_management
+from comfy_api.latest import io
+from .ops import BATCH, _blur, _dilate, _frames, _mask_resize, _resize
+
+
+def _linear(x):
+    return torch.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055).clamp_min(0).pow(2.4))
+
+
+def _srgb(x):
+    return torch.where(x <= 0.0031308, 12.92 * x, 1.055 * x.clamp_min(0).pow(1 / 2.4) - 0.055)
+
+
+def _soft(m, grow, sigma):
+    return _blur(_dilate(m, grow)[:, None], sigma)[:, 0].clamp(0, 1)
+
+
+def _density(rgb, shadow, exclude, radius, softness):
+    # Estimate incident light from unshadowed neighbours. Normalize at borders and
+    # around occluders. A fully masked neighbourhood provides no lighting evidence.
+    y = _linear(rgb) @ rgb.new_tensor([0.2126, 0.7152, 0.0722])
+    free = 1 - _dilate(torch.maximum(shadow, exclude), 3)
+    samples = torch.stack((y * free, free), 1)
+    for axis in [(1, 2 * radius + 1), (2 * radius + 1, 1)]:
+        samples = F.avg_pool2d(samples, axis, 1, (axis[0] // 2, axis[1] // 2))
+    light, weight = samples.unbind(1)
+    base = light / weight.clamp_min(1e-6)
+    # Suppress fine texture before dividing. Extend density to the contact edge
+    # from visible ground rather than reading the colour of a boot.
+    ground = 1 - exclude
+    obs, ref = _blur(torch.stack((y * ground, base * ground), 1), softness).unbind(1)
+    loss = (1 - obs / ref.clamp_min(1e-5)).clamp(0, 1)
+    valid = (weight > 0.01) & (ref > 1e-5)
+    return loss * valid * _soft(shadow, int(softness > 0), softness) * ground
+
+
+def _apply(rgb, density, strength):
+    factor = (1 - density * strength).clamp(0, 1)[..., None]
+    return torch.where(factor == 1, rgb, _srgb(_linear(rgb) * factor))
+
+
+def _mask(m, n, h, w, name):
+    return _mask_resize(_frames(m, n, "Shadow", name).float(), h, w).clamp(0, 1)
+
+
+class ShadowExtract(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="FilmCompShadowExtract", display_name="FilmComp: Shadow Extract",
+            category="FilmComp/Plate",
+            description="Estimate a cast shadow's fractional light loss from sRGB frames. "
+                        "Use a loose shadow track on a similarly lit surface. Exclude the subject.",
+            inputs=[
+                io.Image.Input("render"),
+                io.Mask.Input("shadow_mask"),
+                io.Mask.Input("exclude_mask", optional=True, tooltip="Foreground, including shoes and legs."),
+                io.Int.Input("radius", default=40, min=2, max=256,
+                             tooltip="Distance in pixels to sample lit ground. Reach beyond the shadow."),
+                io.Float.Input("softness", default=1.5, min=0, max=16, step=0.25,
+                               tooltip="Suppress rendered texture and soften the edge in pixels."),
+            ],
+            outputs=[io.Mask.Output(display_name="density", tooltip="0 preserves light, 1 blocks all light.")])
+
+    @classmethod
+    def execute(cls, render, shadow_mask, radius, softness, exclude_mask=None):
+        n, h, w = render.shape[:3]
+        dev = comfy.model_management.get_torch_device()
+        mask = _mask(shadow_mask, n, h, w, "shadow_mask")
+        exclude = _mask(exclude_mask, n, h, w, "exclude_mask") if exclude_mask is not None else None
+        out = torch.empty((n, h, w), dtype=torch.float32, device="cpu")
+        for s in range(0, n, BATCH):
+            b = slice(s, s + BATCH)
+            m = mask[b].to(dev)
+            fg = exclude[b].to(dev) if exclude is not None else torch.zeros_like(m)
+            out[b] = _density(render[b, ..., :3].to(dev).float(), m, fg, radius, softness).cpu()
+        return io.NodeOutput(out)
+
+
+class ShadowComposite(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="FilmCompShadowComposite", display_name="FilmComp: Shadow Composite",
+            category="FilmComp/Plate",
+            description="Restore the old shadow from a motion-matched clean plate, then multiply the new "
+                        "shadow into the footage in linear light. Feed the result behind the replacement.",
+            inputs=[
+                io.Image.Input("original", tooltip="sRGB footage or an already clean background."),
+                io.Mask.Input("density", tooltip="Light loss from Shadow Extract."),
+                io.Mask.Input("remove_mask", optional=True, tooltip="Area to restore, including the old shadow."),
+                io.Image.Input("clean_plate", optional=True, tooltip="Temporal Clean Plate with the old shadow removed."),
+                io.Mask.Input("valid", optional=True, tooltip="Temporal Clean Plate validity. Unseen areas keep the source."),
+                io.Float.Input("strength", default=1.0, min=0, max=2, step=0.05),
+                io.Float.Input("feather", default=1.5, min=0, max=16, step=0.25,
+                               tooltip="Softness of the repair edge. Grow the clean plate beyond this edge."),
+            ],
+            outputs=[io.Image.Output(display_name="shadowed_plate")])
+
+    @classmethod
+    def execute(cls, original, density, strength, feather, remove_mask=None, clean_plate=None, valid=None):
+        if (remove_mask is None) != (clean_plate is None) or (valid is not None and clean_plate is None):
+            raise ValueError("Shadow Composite needs remove_mask and clean_plate together for a repair.")
+        n, h, w = original.shape[:3]
+        dev = comfy.model_management.get_torch_device()
+        density = _mask(density, n, h, w, "density")
+        if clean_plate is not None:
+            clean_plate = _frames(clean_plate, n, "Shadow Composite", "clean_plate")
+            remove_mask = _mask(remove_mask, n, h, w, "remove_mask")
+            if valid is not None:
+                valid = _mask(valid, n, h, w, "valid")
+        out = original[..., :3].cpu().clone()
+        for s in range(0, n, BATCH):
+            b = slice(s, s + BATCH)
+            source = out[b].to(dev).float()
+            if clean_plate is not None:
+                patch = _resize(clean_plate[b, ..., :3].to(dev).float(), h, w)
+                a = _soft(remove_mask[b].to(dev), round(2 * feather), feather)
+                if valid is not None:
+                    a *= valid[b].to(dev)
+                source = torch.lerp(source, patch, a[..., None])
+            out[b] = _apply(source, density[b].to(dev), strength).cpu()
+        return io.NodeOutput(out)
+
+
+NODES = [ShadowExtract, ShadowComposite]

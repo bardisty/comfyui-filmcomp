@@ -371,4 +371,106 @@ class RestoreCameraMove(io.ComfyNode):
         return io.NodeOutput(out, m)
 
 
-NODES = [TrackCamera, Stabilize, RestoreCameraMove]
+def _pixel_scale(sx, sy):
+    # OpenCV resize maps pixel centers, including the half-pixel offset.
+    return np.array([[sx, 0, (sx - 1) / 2], [0, sy, (sy - 1) / 2], [0, 0, 1]], np.float64)
+
+
+def _native_frame(plate, finished, coverage, transform, detail=None):
+    """Finished is already back in camera space. Masks and crop positions are still stabilized."""
+    h, w = plate.shape[:2]
+    rgb = cv2.resize(finished, (w, h), interpolation=cv2.INTER_CUBIC)
+    # The proxy composite already contains its edge blend. Feather outside it, not through it twice.
+    support = cv2.dilate((coverage > 0.002).astype(np.float32), np.ones((5, 5), np.uint8))
+    support = cv2.GaussianBlur(support, (5, 5), 1)
+    if detail is not None:
+        crop, mask, x, y, bw, bh = detail
+        # Downsample from the actual render to delivery density before the final subpixel warp.
+        cw = min(crop.shape[1], round(bw * w / finished.shape[1]))
+        ch = min(crop.shape[0], round(bh * h / finished.shape[0]))
+        tile = cv2.resize(crop, (cw, ch), interpolation=cv2.INTER_AREA)
+        place = np.array([[1, 0, x], [0, 1, y], [0, 0, 1]]) @ _pixel_scale(bw / cw, bh / ch)
+        face = _warp(tile, transform @ place, (w, h))
+        # Keep the finished grade and illumination, replacing only fine structure inside the matte.
+        sigma = 1.5 * w / finished.shape[1]
+        delta = face - rgb
+        fine = delta - cv2.GaussianBlur(delta, (0, 0), sigma)
+        safe = np.zeros_like(mask)
+        safe[y:y + bh, x:x + bw] = 1
+        safe = cv2.distanceTransform(safe.astype(np.uint8), cv2.DIST_L2, 3)
+        alpha = mask * np.clip((safe - 1) / 4, 0, 1)
+        support = np.maximum(support, alpha)
+        rgb += fine * _warp(alpha, transform, (w, h), cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)[..., None]
+    mix = _warp(support, transform, (w, h), cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)[..., None]
+    return np.clip(plate + mix * (rgb - plate), 0, 1)
+
+
+class CompositeToPlate(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="FilmCompCompositeToPlate",
+            display_name="FilmComp: Composite to Source Resolution",
+            category=CATEGORY,
+            description="Put a finished proxy replacement onto its full-resolution source. Optionally restore "
+                        "fine detail directly from a tracked render before it was reduced to proxy size.",
+            inputs=[
+                io.Image.Input("plate", tooltip="Original full-size film, same frame range and framing as the proxy."),
+                io.Image.Input("finished", tooltip="Finished proxy after Restore Camera Move."),
+                CameraTrack.Input("track", tooltip="The track used to stabilize the proxy."),
+                io.Mask.Input("coverage", tooltip="Stabilized replacement and cleanup coverage, including any ground edits."),
+                io.Image.Input("crop", optional=True, lazy=True, tooltip="Decoded high-resolution crop before Paste Crop."),
+                io.String.Input("box", optional=True, lazy=True, force_input=True, tooltip="Tracking box used by Paste Crop."),
+                io.Mask.Input("detail_mask", optional=True, lazy=True, tooltip="Final stabilized paste mask, including holdouts."),
+                io.Boolean.Input("use_detail", default=True, optional=True, tooltip="Disable to skip the crop branch."),
+            ],
+            outputs=[io.Image.Output(display_name="frames")],
+        )
+
+    @classmethod
+    def check_lazy_status(cls, use_detail=True, **kwargs):
+        return [name for name in ("crop", "box", "detail_mask") if kwargs.get(name) is None] if use_detail else []
+
+    @classmethod
+    def execute(cls, plate, finished, track, coverage, crop=None, box=None, detail_mask=None, use_detail=True):
+        from .crop import _parse_box
+
+        n, h, w = plate.shape[:3]
+        pw, ph = track["width"], track["height"]
+        if finished.shape[:3] != (n, ph, pw) or n > len(track["matrices"]):
+            raise ValueError("Composite to Source Resolution: finished frames must match the track and plate length.")
+        if min(w, h) < 1 or w < pw or h < ph or abs(w * ph - h * pw) > max(w, h):
+            raise ValueError("Composite to Source Resolution: use the same framing and aspect ratio as the proxy.")
+        ox, oy, mw, mh = _margins(track)
+        if coverage.shape[1:] == (ph, pw):
+            ox = oy = 0
+        elif coverage.shape[1:] != (mh, mw):
+            raise ValueError("Composite to Source Resolution: coverage must be on the stabilized canvas.")
+        if len(coverage) not in (1, n):
+            raise ValueError("Composite to Source Resolution: supply one coverage mask or one per frame.")
+        if not use_detail:
+            crop = box = detail_mask = None
+        if any(v is not None for v in (crop, box, detail_mask)):
+            if any(v is None for v in (crop, box, detail_mask)):
+                raise ValueError("Composite to Source Resolution: connect crop, box and detail_mask together.")
+            b = _parse_box(box, "Composite to Source Resolution")
+            if (len(crop) < n or len(b["xy"]) != n or detail_mask.shape != (n, *coverage.shape[1:])
+                    or (b.get("H"), b.get("W")) != tuple(coverage.shape[1:])):
+                raise ValueError("Composite to Source Resolution: crop, box and masks must cover the same shot.")
+        scale = _pixel_scale(w / pw, h / ph)
+        out = torch.empty((n, h, w, 3), dtype=plate.dtype, device="cpu")
+        progress = comfy.utils.ProgressBar(n)
+        for t in range(n):
+            transform = scale @ np.linalg.inv(_shifted(track, t, ox, oy))
+            detail = None
+            if crop is not None:
+                detail = (crop[t, ..., :3].float().cpu().numpy(), detail_mask[t].float().cpu().numpy(),
+                          *b["xy"][t], b["w"], b["h"])
+            frame = _native_frame(plate[t, ..., :3].float().cpu().numpy(), finished[t, ..., :3].float().cpu().numpy(),
+                                  coverage[t % len(coverage)].float().cpu().numpy(), transform, detail)
+            out[t] = torch.from_numpy(frame)
+            progress.update(1)
+        return io.NodeOutput(out)
+
+
+NODES = [TrackCamera, Stabilize, RestoreCameraMove, CompositeToPlate]

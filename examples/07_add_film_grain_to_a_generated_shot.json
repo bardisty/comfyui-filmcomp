@@ -273,7 +273,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 5,
@@ -485,7 +487,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 7,

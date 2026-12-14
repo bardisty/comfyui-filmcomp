@@ -1,13 +1,15 @@
 """Clean plates: the background behind a person, from other frames."""
 import math
 
+import cv2
+import numpy as np
 import torch
 
 import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill
+from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill, _sample
 
 CATEGORY = "FilmComp/Plate"
 
@@ -32,6 +34,54 @@ def _moving_clean_plate(original, need, busy, n, h, w, search_frames, k, gen_g, 
         filled += int((wgt > 0).sum())
         total += int(nd.sum())
     return out, valid, filled, total
+
+
+def _residual_shifts(gray, busy):
+    """Subpixel displacements from one common background, without accumulating drift."""
+    from .camera import _flow_pairs
+
+    n = len(gray)
+    reference = n // 2
+    shifts = np.zeros((n, 2), dtype=np.float32)
+    ref = (gray[reference].clamp(0, 1) * 255).round().byte().cpu().numpy()
+    for t in range(n):
+        if t == reference:
+            continue
+        visible = (~(busy[t] | busy[reference])).byte().numpy() * 255
+        visible = cv2.erode(visible, np.ones((9, 9), np.uint8))
+        frame = (gray[t].clamp(0, 1) * 255).round().byte().cpu().numpy()
+        p, q = _flow_pairs(ref, frame, visible, max_pts=600)
+        if len(p) < 12:
+            continue
+        delta = q - p
+        med = np.median(delta, axis=0)
+        good = np.max(np.abs(delta - med), axis=1) < 0.5
+        if good.sum() >= max(12, len(p) / 2) and np.abs(med).max() <= 1.5:
+            shifts[t] = np.median(delta[good], axis=0)
+    return shifts
+
+
+def _join_plate(crop, fill, core, got, feather, match, exclude):
+    """Match only on visible background and feather strictly outside the removal area."""
+    weight = core.float()
+    if feather:
+        distance = cv2.distanceTransform((~core).byte().cpu().numpy(), cv2.DIST_L2, 5)
+        ramp = (1 - torch.from_numpy(distance).to(core.device) / (feather + 1)).clamp(0, 1)
+        weight = ramp.square() * (3 - 2 * ramp)
+    visible = ~core & got
+    if exclude is not None:
+        visible &= ~exclude
+    if match:
+        # A normalized low-pass estimate from the outer ring. Bound outliers from
+        # moving objects and never measure the performer or invalid donor pixels.
+        delta = (crop.float() - fill) @ fill.new_tensor([0.2126, 0.7152, 0.0722])
+        ring = visible.float()
+        num, den = _blur(torch.stack((delta.clamp(-0.08, 0.08) * ring, ring))[None], 10.0)[0]
+        fill = fill + (match * num / den.clamp_min(0.025))[..., None]
+    weight *= (core & got) | visible
+    if not feather and not match:
+        return torch.where(weight[..., None] > 0, fill, crop), weight
+    return torch.lerp(crop.float(), fill.clamp(0, 1), weight[..., None]), weight
 
 
 class TemporalCleanPlate(io.ComfyNode):
@@ -72,15 +122,23 @@ class TemporalCleanPlate(io.ComfyNode):
                              tooltip="camera: moving. How many frames before and after are searched for each "
                                      "covered pixel. Further is less exact (the background's motion is followed "
                                      "frame by frame)."),
+                io.Int.Input("edge_feather", optional=True, default=0, min=0, max=48,
+                             tooltip="Locked off: feather this many pixels outside the fully removed area."),
+                io.Float.Input("luma_match", optional=True, default=0.0, min=0, max=1, step=0.05,
+                               tooltip="Locked off: match donor brightness to visible background near the join."),
+                io.Boolean.Input("subpixel_align", optional=True, default=False,
+                                 tooltip="Locked off: correct small residual translations on stabilized film."),
             ],
             outputs=[io.Image.Output(display_name="clean_plate", tooltip="The footage with the person replaced by background from other frames."),
                      io.Mask.Output(display_name="valid", tooltip="1 where the plate is background from other frames, "
-                                                                  "0 where it kept the original.")],
+                                                                  "0 where it kept the original."),
+                     io.Mask.Output(display_name="cleanup", tooltip="Actual contribution from other frames, including the feather.")],
         )
 
     @classmethod
     def execute(cls, original, remove_mask, grow, frames_averaged, props_mask=None, exclude_mask=None,
-                seed=0, camera="locked off", search_frames=24) -> io.NodeOutput:
+                seed=0, camera="locked off", search_frames=24, edge_feather=0, luma_match=0.0,
+                subpixel_align=False) -> io.NodeOutput:
         n = original.shape[0]
         node = "Temporal Clean Plate"
         remove_mask = _frames(remove_mask, n, node, "remove_mask")
@@ -105,10 +163,9 @@ class TemporalCleanPlate(io.ComfyNode):
             if ex is not None:
                 b = torch.maximum(b, _dilate(ex[s:e].to(dev).float(), 8))
             busy[s:e] = (b > 0).cpu()
-        out = original[:n, ..., :3].clone()
-        valid = torch.ones((n, h, w), dtype=torch.float32)
         if not bool(need.any()):
-            return io.NodeOutput(out, valid, ui=ui.PreviewText("nothing to remove"))
+            return io.NodeOutput(original[..., :3].clone(), torch.ones_like(need, dtype=torch.float32),
+                                 need.float(), ui=ui.PreviewText("nothing to remove"))
         if camera == "moving":
             out, valid, filled, total = _moving_clean_plate(original, need, busy, n, h, w, int(search_frames),
                                                             int(frames_averaged),
@@ -116,9 +173,17 @@ class TemporalCleanPlate(io.ComfyNode):
             info = ("filled %.1f%% of the removed area from other frames along the background's motion; the rest is "
                     "uncovered nowhere within search_frames and keeps the original (valid = 0 there)"
                     % (100.0 * filled / max(total, 1)))
-            return io.NodeOutput(out, valid, ui=ui.PreviewText(info))
+            return io.NodeOutput(out, valid, valid * need, ui=ui.PreviewText(info))
+        out = original[:n, ..., :3].clone()
+        valid = torch.ones((n, h, w), dtype=torch.float32)
+        cleanup = torch.zeros_like(valid)
+        border = max(edge_feather, 12 if luma_match else 0)
         ys, xs = torch.nonzero(need.any(0), as_tuple=True)
         y0, y1, x0, x1 = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
+
+        pad = border + (6 if subpixel_align else 0)
+        y0, y1 = max(0, y0 - pad), min(h, y1 + pad)
+        x0, x1 = max(0, x0 - pad), min(w, x1 + pad)
 
         # camera check: on background visible in both frames, a locked-off shot changes by grain only; a moving camera
         # changes everything (median absolute difference, 0..255 levels, frames ~1 s apart)
@@ -133,6 +198,10 @@ class TemporalCleanPlate(io.ComfyNode):
         film = original[:n, y0:y1, x0:x1, :3].to(dev, torch.float16)
         free = (~busy[:, y0:y1, x0:x1]).to(dev)
         needc = need[:, y0:y1, x0:x1].to(dev)
+        if subpixel_align:
+            shifts = _residual_shifts(gray, busy)
+            py, px = torch.meshgrid(torch.arange(y1 - y0, device=dev, dtype=torch.float32),
+                                    torch.arange(x1 - x0, device=dev, dtype=torch.float32), indexing="ij")
         ever = free.any(0)
         # grain: frame-to-frame difference over background visible in both (static camera)
         diffs = []
@@ -140,7 +209,7 @@ class TemporalCleanPlate(io.ComfyNode):
             both = (free[t] & free[t + 1]).unsqueeze(-1)
             d = (film[t + 1] - film[t]).float()
             d = d - _blur(d.movedim(-1, 0)[None], 4.0)[0].movedim(0, -1)  # drop slow light changes
-            diffs.append((d[both.expand_as(d)].reshape(-1, 3).std(0) / math.sqrt(2)) if both.any() else None)
+            diffs.append((d[both.expand_as(d)].reshape(-1, 3).std(0) / math.sqrt(2)) if both.sum() > 1 else None)
         diffs = [d for d in diffs if d is not None]
         grain = torch.stack(diffs).median(0).values if diffs else torch.zeros(3, device=dev)
         gen_g = torch.Generator(device=dev).manual_seed(seed)
@@ -150,14 +219,20 @@ class TemporalCleanPlate(io.ComfyNode):
         pbar = comfy.utils.ProgressBar(n)
         for t in range(n):
             nd = needc[t]
-            todo = nd & ever
+            todo = (_dilate(nd[None].float(), border)[0] > 0) & ever if border else nd & ever
             acc = torch.zeros(film.shape[1:], device=dev, dtype=torch.float32)
             cnt = torch.zeros(film.shape[1:3], device=dev, dtype=torch.float32)
             for dist in range(1, n):
                 for src in (t - dist, t + dist):
                     if 0 <= src < n:
                         take = todo & free[src] & (cnt < k)
-                        acc += film[src].float() * take.unsqueeze(-1)
+                        donor = film[src].float()
+                        if subpixel_align:
+                            dx, dy = shifts[src] - shifts[t]
+                            if max(abs(dx), abs(dy)) > 0.025:
+                                donor = _sample(donor.movedim(-1, 0)[None], px + float(dx), py + float(dy),
+                                                mode="bicubic")[0].movedim(0, -1)
+                        acc += donor * take.unsqueeze(-1)
                         cnt += take.float()
                 if dist % 8 == 0 and not bool((todo & (cnt < k)).any()):
                     break
@@ -165,13 +240,15 @@ class TemporalCleanPlate(io.ComfyNode):
             fill = acc / cnt.clamp(min=1).unsqueeze(-1)
             # averaging k frames cuts their grain by sqrt(k): add the rest back
             noise = _blur(torch.randn((1, 1) + fill.shape[:2], device=dev, generator=gen_g), 0.6)[0, 0]
-            noise = noise / noise.std().clamp(min=1e-6)
+            noise = noise / noise.std(unbiased=noise.numel() > 1).clamp(min=1e-6)
             chroma = torch.randn(fill.shape, device=dev, generator=gen_g) * 0.3
             amp = (1 - 1 / cnt.clamp(min=1)).clamp(min=0).sqrt().unsqueeze(-1) * grain
             fill = (fill + (noise.unsqueeze(-1) + chroma) / math.sqrt(1.09) * amp).clamp(0, 1)
-            sel = (nd & got).unsqueeze(-1)
             crop = out[t, y0:y1, x0:x1].to(dev)
-            out[t, y0:y1, x0:x1] = torch.where(sel, fill.to(crop.dtype), crop).cpu()
+            exclude = ex[t, y0:y1, x0:x1].to(dev) if ex is not None else None
+            joined, weight = _join_plate(crop, fill, nd, got, edge_feather, luma_match, exclude)
+            out[t, y0:y1, x0:x1] = joined.to(crop.dtype).cpu()
+            cleanup[t, y0:y1, x0:x1] = weight.cpu()
             valid[t, y0:y1, x0:x1] = (~nd | got).float().cpu()
             filled += int((nd & got).sum())
             total += int(nd.sum())
@@ -179,10 +256,13 @@ class TemporalCleanPlate(io.ComfyNode):
         info = ("filled %.1f%% of the removed area from other frames; the rest is never uncovered and keeps the "
                 "original (valid = 0 there). Background change between frames: %.1f levels"
                 % (100.0 * filled / max(total, 1), worst))
+        if subpixel_align:
+            peak = np.linalg.norm(shifts, axis=1).max()
+            info += f"\nBackground registration: maximum correction relative to midpoint {peak:.2f} px."
         if worst > 6:
             info = ("WARNING: the camera moves, so locked off fills from the wrong places. Set camera to moving, or "
                     "stabilize the shot first (Track Camera, Stabilize).\n") + info
-        return io.NodeOutput(out, valid, ui=ui.PreviewText(info))
+        return io.NodeOutput(out, valid, cleanup, ui=ui.PreviewText(info))
 
 class CleanStaticArea(io.ComfyNode):
     @classmethod
@@ -327,4 +407,58 @@ class CleanStaticArea(io.ComfyNode):
         return io.NodeOutput(out, full, ui=ui.PreviewText(info))
 
 
-NODES = [TemporalCleanPlate, CleanStaticArea]
+
+class FramePatch(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="FilmCompFramePatch", display_name="FilmComp: Frame Patch", category=CATEGORY,
+            description="Repair one frame from an aligned neighbour. Frame numbers start at zero. "
+                        "Bypass or reposition after changing the shot, framing or seed.",
+            inputs=[
+                io.Image.Input("images"),
+                io.Int.Input("target", default=1, min=0, max=1000000),
+                io.Int.Input("donor", default=0, min=0, max=1000000),
+                io.String.Input("polygon", default="10,10 50,10 50,50 10,50",
+                                tooltip="Convex outline in pixel coordinates. Enter x,y pairs in perimeter order."),
+                io.Float.Input("feather", default=3.0, min=0, max=100, step=0.5,
+                               tooltip="Transition width in pixels centred on the outline."),
+            ],
+            outputs=[io.Image.Output(display_name="images")],
+        )
+
+    @classmethod
+    def execute(cls, images, target, donor, polygon, feather) -> io.NodeOutput:
+        if not 0 <= target < len(images) or not 0 <= donor < len(images) or target == donor:
+            return io.NodeOutput(images)
+        points = [tuple(map(int, pair.split(","))) for pair in polygon.split()]
+        if len(points) < 3 or any(len(p) != 2 for p in points):
+            raise ValueError("Enter at least three x,y pairs separated by spaces")
+        edges = list(zip(points, points[1:] + points[:1]))
+        area = sum(x * b - y * a for (x, y), (a, b) in edges)
+        if not area:
+            raise ValueError("Patch polygon has zero area")
+        sign = 1 if area > 0 else -1
+        h, w = images.shape[1:3]
+        x, y = zip(*points)
+        pad = math.ceil(feather / 2)
+        left, right = max(0, min(x) - pad), min(w, max(x) + pad + 1)
+        top, bottom = max(0, min(y) - pad), min(h, max(y) + pad + 1)
+        if left >= right or top >= bottom:
+            return io.NodeOutput(images)
+        xx = torch.arange(left, right, device=images.device)[None, :]
+        yy = torch.arange(top, bottom, device=images.device)[:, None]
+        distance = torch.full((bottom - top, right - left), torch.inf, device=images.device)
+        for (x, y), (a, b) in edges:
+            dx, dy = a - x, b - y
+            if not (dx or dy) or any(sign * (dx * (v - y) - dy * (u - x)) < 0 for u, v in points):
+                raise ValueError("Use distinct vertices of a convex polygon in perimeter order")
+            d = sign * (dx * (yy - y) - dy * (xx - x)) / math.hypot(dx, dy)
+            distance = torch.minimum(distance, d)
+        alpha = (distance / feather + 0.5).clamp(0, 1) if feather else distance >= 0
+        out = images.clone()
+        out[target, top:bottom, left:right].lerp_(images[donor, top:bottom, left:right], alpha[..., None].to(images.dtype))
+        return io.NodeOutput(out)
+
+
+NODES = [TemporalCleanPlate, CleanStaticArea, FramePatch]

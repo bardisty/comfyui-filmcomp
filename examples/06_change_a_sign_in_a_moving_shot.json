@@ -873,7 +873,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 13,
@@ -2034,7 +2036,9 @@
      "links": null
     }
    ],
-   "title": "Check: the new sign (check the spelling!)"
+   "title": "Check: the new sign (check the spelling!)",
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 28,
@@ -2922,7 +2926,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 40,
@@ -3984,7 +3990,9 @@
    "widgets_values_named": {
     "fps": 24,
     "max_width": 960
-   }
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   },
   {
    "id": 54,

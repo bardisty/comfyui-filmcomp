@@ -13,11 +13,9 @@ about 40% more bitrate.
 import fractions
 import json
 import os
-import shutil
-import subprocess
-import tempfile
-import wave
 
+import av
+import av.filter
 import torch
 
 import folder_paths
@@ -26,42 +24,28 @@ from comfy_api.latest import io, ui
 from .ops import _frames
 
 CATEGORY = "FilmComp/Write"
+# The labels are stored in saved workflows, so they stay as they are. Each format: extension, encoder, pixel format,
+# encoder options, container options, and the audio encoder with its sample format and settings.
 FORMATS = {
-    "ProRes 422 HQ, 10-bit (.mov, master)": ("mov", ["-c:v", "prores_ks", "-profile:v", "3", "-vendor", "apl0",
-                                                     "-pix_fmt", "yuv422p10le"], "yuv422p10le",
-                                             ["-c:a", "pcm_s16le"]),
-    # the label is stored in saved workflows, so it stays as it is; -tune grain keeps the film's grain
-    "H.264 4:2:0 8-bit, crf 10 (.mp4, review)": ("mp4", ["-c:v", "libx264", "-crf", "10", "-preset", "slow",
-                                                        "-tune", "grain", "-pix_fmt", "yuv420p",
-                                                        "-movflags", "+faststart"], "yuv420p",
-                                                ["-c:a", "aac", "-b:a", "320k"]),
-    "FFV1 10-bit, lossless (.mkv, archive)": ("mkv", ["-c:v", "ffv1", "-level", "3", "-pix_fmt", "yuv444p10le"],
-                                              "yuv444p10le", ["-c:a", "flac"]),
+    "ProRes 422 HQ, 10-bit (.mov, master)": {
+        "ext": "mov", "codec": "prores_ks", "pix": "yuv422p10le", "options": {"profile": "3", "vendor": "apl0"},
+        "audio": ("pcm_s16le", "s16", {})},
+    # tune=grain keeps the film's grain
+    "H.264 4:2:0 8-bit, crf 10 (.mp4, review)": {
+        "ext": "mp4", "codec": "libx264", "pix": "yuv420p",
+        "options": {"crf": "10", "preset": "slow", "tune": "grain"}, "container": {"movflags": "+faststart"},
+        "audio": ("aac", "fltp", {"bit_rate": 320000})},
+    "FFV1 10-bit, lossless (.mkv, archive)": {
+        "ext": "mkv", "codec": "ffv1", "pix": "yuv444p10le", "options": {"level": "3"},
+        "audio": ("flac", "s16", {})},
 }
-ACC = "accurate_rnd+full_chroma_int+bitexact"
-TAGS = "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
-
-
-def _ffmpeg(node):
-    """Path of ffmpeg, or an error that says how to get it."""
-    path = shutil.which("ffmpeg")
-    if path is None:
-        raise RuntimeError("%s needs ffmpeg, which isn't on PATH. Install it (on Windows: winget install ffmpeg), "
-                           "then restart ComfyUI." % node)
-    return path
-
-
-def _finish(proc, node, write_frames):
-    """Feed ffmpeg and wait for it. If ffmpeg stops early (an encoder missing from its build, a bad path), writing
-    fails with a broken pipe before its own message is read, so read that message and raise it instead."""
-    try:
-        write_frames()
-        proc.stdin.close()
-    except OSError:
-        pass
-    err = proc.stderr.read().decode(errors="replace")
-    if proc.wait() != 0:
-        raise RuntimeError("%s: ffmpeg failed: %s" % (node, err[-2000:].strip() or "no message"))
+PREVIEW = {"codec": "libx264", "pix": "yuv420p", "options": {"preset": "veryfast", "crf": "20", "tune": "grain"},
+           "container": {"movflags": "+faststart"}}
+SCALE = "out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact"
+TAGS = "colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
+# Set on every encoder, as the ffmpeg program set them: the BT.709 tags, progressive, and automatic threads
+ENCODER = {"color_primaries": "bt709", "color_trc": "bt709", "colorspace": "bt709", "color_range": "tv",
+           "field_order": "progressive", "threads": "auto"}
 
 
 def frame_rate(fps):
@@ -73,43 +57,78 @@ def frame_rate(fps):
     return "%d/%d" % (f.numerator, f.denominator)
 
 
+def _layout(channels):
+    return {1: "mono", 2: "stereo"}.get(channels) or av.AudioLayout(channels)
+
+
+def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None):
+    """Encode frames with the ffmpeg libraries that ComfyUI ships in PyAV, so no ffmpeg program is needed. chunks
+    yields [N, H, W, 3] arrays in the src pixel format. The RGB to YUV conversion runs through ffmpeg's scale filter,
+    as -vf did. Audio is interleaved with the video as it goes and keeps all its samples: a plate's audio can end
+    slightly before its video, and every frame must be kept."""
+    rate = fractions.Fraction(rate)
+    tb = 1 / rate
+    try:
+        with av.open(path, "w", container_options=spec.get("container", {})) as out:
+            v = out.add_stream(spec["codec"], rate=rate, options={**spec["options"], **ENCODER})
+            vc = v.codec_context
+            vc.width, vc.height, vc.pix_fmt = w, h, spec["pix"]
+            # frame and slice threads, the ffmpeg default; PyAV's own is slice threads only, which x264 compresses worse
+            vc.thread_type = "AUTO"
+            a = pcm = None
+            if audio is not None:
+                sr = int(audio["sample_rate"])
+                wav = audio["waveform"][0].float().clamp(-1, 1).cpu().numpy()        # [C, S]
+                pcm = (wav.T * 32767).round().astype("<i2")                         # [S, C], as 16-bit PCM
+                layout = _layout(pcm.shape[1])
+                codec, fmt, settings = spec["audio"]
+                a = out.add_stream(codec, rate=sr)
+                a.codec_context.layout, a.codec_context.format = layout, fmt
+                for k, val in settings.items():
+                    setattr(a.codec_context, k, val)
+            graph = av.filter.Graph()
+            graph.link_nodes(graph.add_buffer(width=w, height=h, format=src, time_base=tb), graph.add("scale", scale),
+                             graph.add("format", spec["pix"]), graph.add("setparams", TAGS),
+                             graph.add("buffersink")).configure()
+            sent = 0
+
+            def send_audio(upto):
+                nonlocal sent
+                if a is not None and upto > sent:
+                    f = av.AudioFrame.from_ndarray(pcm[sent:upto].reshape(1, -1), format="s16", layout=layout)
+                    f.sample_rate, f.pts, f.time_base = sr, sent, fractions.Fraction(1, sr)
+                    out.mux(a.encode(f))
+                    sent = upto
+
+            n = 0
+            for chunk in chunks:
+                for arr in chunk:
+                    f = av.VideoFrame.from_ndarray(arr, format=src)
+                    f.pts, f.time_base = n, tb
+                    graph.vpush(f)
+                    out.mux(v.encode(graph.vpull()))
+                    n += 1
+                    if a is not None:
+                        send_audio(min(len(pcm), round(n * sr / rate)))
+            out.mux(v.encode(None))
+            if a is not None:
+                send_audio(len(pcm))
+                out.mux(a.encode(None))
+    except av.FFmpegError as e:
+        raise RuntimeError("%s: couldn't write %s: %s" % (node, os.path.basename(path), e)) from e
+
+
 def _write(path, images, rate, fmt, audio=None):
-    ext, vargs, pix, aargs = FORMATS[fmt]
     n, h, w = images.shape[0], images.shape[1], images.shape[2]
     if w % 2 or h % 2:
         raise ValueError("Write Video: the frames are %dx%d, and video needs an even width and height. Crop or resize "
                          "them by a pixel first (for example with Image Crop or Upscale Image)." % (w, h))
-    cmd = [_ffmpeg("Write Video"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb48le", "-s", "%dx%d" % (w, h),
-           "-framerate", rate, "-i", "-"]
-    tmp = None
-    if audio is not None:
-        wav = audio["waveform"][0].float().clamp(-1, 1).cpu().numpy()        # [C, S]
-        tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
-        tmp.close()
-        with wave.open(tmp.name, "wb") as wf:
-            wf.setnchannels(wav.shape[0])
-            wf.setsampwidth(2)
-            wf.setframerate(int(audio["sample_rate"]))
-            wf.writeframes((wav.T * 32767).round().astype("<i2").tobytes())
-        cmd += ["-i", tmp.name]
-    cmd += ["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=%s,format=%s,%s" % (ACC, pix, TAGS),
-            "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
-            *vargs, "-r", rate, "-map", "0:v"]
-    if tmp is not None:
-        # no -shortest: a plate's audio can end slightly before its video, and every frame must be kept
-        cmd += ["-map", "1:a", *aargs]
-    cmd.append(path)
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    def frames():
-        for s in range(0, n, 8):
-            chunk = (images[s:s + 8, ..., :3].clamp(0, 1) * 65535).round().to(torch.int32).cpu().numpy()
-            proc.stdin.write(chunk.astype("<u2").tobytes())
 
-    try:
-        _finish(proc, "Write Video", frames)
-    finally:
-        if tmp is not None:
-            os.unlink(tmp.name)
+    def chunks():
+        for s in range(0, n, 8):
+            yield (images[s:s + 8, ..., :3].clamp(0, 1) * 65535).round().to(torch.int32).cpu().numpy().astype("<u2")
+
+    _encode("Write Video", path, chunks(), w, h, rate, FORMATS[fmt], audio=audio)
 
 
 def sidecar(path, review, frames, w, h, rate, fmt, prompt):
@@ -159,7 +178,7 @@ class WriteVideo(io.ComfyNode):
         h, w = images.shape[1], images.shape[2]
         full, name, counter, sub, _ = folder_paths.get_save_image_path(filename_prefix, out_dir, w, h)
         rate = frame_rate(fps)
-        ext = FORMATS[format][0]
+        ext = FORMATS[format]["ext"]
         base = "%s_%05d_" % (name, counter)
         path = os.path.join(full, base + "." + ext)
         _write(path, images, rate, format, audio)
@@ -215,14 +234,9 @@ class PreviewVideo(io.ComfyNode):
         full, name, counter, sub, _ = folder_paths.get_save_image_path("filmcomp_preview",
                                                                        folder_paths.get_temp_directory(), w2, h2)
         fname = "%s_%05d_.mp4" % (name, counter)
-        cmd = [_ffmpeg("Preview Video"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (w2, h2),
-               "-framerate", frame_rate(fps), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-               "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-tune", "grain",
-               "-color_primaries", "bt709", "-color_trc", "bt709",
-               "-colorspace", "bt709", "-movflags", "+faststart", os.path.join(full, fname)]
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         yellow = torch.tensor([1.0, 212 / 255, 0.0]).view(1, 1, 1, 3)
-        def frames():
+
+        def chunks():
             for s in range(0, n, 16):
                 x = images[s:s + 16, ..., :3].float().cpu()
                 if (h2, w2) != (h, w):
@@ -232,13 +246,10 @@ class PreviewVideo(io.ComfyNode):
                     m = F.interpolate(mask[idx].float().cpu()[:, None], size=(h2, w2), mode="bilinear",
                                       align_corners=False)[:, 0, ..., None].clamp(0, 1) * 0.5
                     x = x * (1 - m) + yellow * m
-                proc.stdin.write((x.clamp(0, 1) * 255).round().to(torch.uint8).numpy().tobytes())
+                yield (x.clamp(0, 1) * 255).round().to(torch.uint8).numpy()
 
-        try:
-            _finish(proc, "Preview Video", frames)
-        finally:
-            if proc.poll() is None:
-                proc.kill()
+        _encode("Preview Video", os.path.join(full, fname), chunks(), w2, h2, frame_rate(fps), PREVIEW, src="rgb24",
+                scale="out_color_matrix=bt709:out_range=tv")
         return io.NodeOutput(ui=ui.PreviewVideo([ui.SavedResult(fname, sub, io.FolderType.temp)]))
 
 

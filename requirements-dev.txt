@@ -4,3 +4,4 @@
 pytest
 hypothesis
 aiohttp  # ComfyUI ships it; the Topaz node imports it
+av  # ComfyUI ships it; Write Video and Preview Video encode with it

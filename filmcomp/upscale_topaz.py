@@ -32,6 +32,7 @@ AST2_MAX_FRAMES, AST2_MAX_FRAMES_WITH_PROMPT = 9000, 450
 
 # kind sets which parameters a model sends (see build_filters); plain models send none
 GENERATIVE = [
+    ("Starlight 2.7", "sl-2.7", "sharpness_int"),
     ("Starlight Precise 2.6", "slp-2.6", "sharpness"),
     ("Starlight Precise 2.5", "slp-2.5", "plain"),
     ("Starlight Fast 3", "slf-3", "plain"),
@@ -54,8 +55,11 @@ PRECISION = [
     ("Theia Fine Tune Fidelity", "thf-4"),
 ]
 MODEL_IDS = {name: mid for name, mid, _ in GENERATIVE} | {name: mid for name, mid in PRECISION}
+MODEL_NAMES = {mid: name for name, mid in MODEL_IDS.items()}
 MODEL_KIND = {name: kind for name, _, kind in GENERATIVE} | {name: "precision" for name, _ in PRECISION}
 NO_UPSCALE = "None (interpolation only)"
+# models whose docs cap the output size; Topaz rejects larger outputs only after the upload
+MODEL_MAX_SIDE = {"sl-2.7": 4096}
 
 # shared Precision tuning: (field, ui name, min, max, step, tooltip)
 PRECISION_FIELDS = [
@@ -94,8 +98,13 @@ def _model_options():
     sharp = lambda default, tip: io.Float.Input("sharpness", default=default, min=1.0, max=5.0, step=0.1, tooltip=tip)
     options = []
     for name, _, kind in GENERATIVE:
-        if kind == "sharpness":
-            inputs = [sharp(3.0, "1.0 is softer and more natural, 5.0 is sharpest (the API default).")]
+        if kind == "sharpness_int":
+            inputs = [io.Int.Input("sharpness", default=4, min=1, max=5,
+                                   tooltip="1 is softer and more natural, 5 is sharpest (the API default). 3 looks about "
+                                           "like 1 on Precise 2.6, and 4 like its 3.")]
+        elif kind == "sharpness":
+            inputs = [sharp(3.0, "1.0 is softer and more natural, 5.0 is sharpest (the API default). Legacy model: "
+                                 "Topaz replaced it with Starlight 2.7.")]
         elif kind == "astra2":
             inputs = [
                 io.Float.Input("creativity", default=0.0, min=0.0, max=1.0, step=0.05, display_mode=io.NumberDisplay.slider,
@@ -146,7 +155,9 @@ def build_filters(model, interpolation):
     if name != NO_UPSCALE:
         flt = {"model": MODEL_IDS[name]}
         kind = MODEL_KIND[name]
-        if kind == "sharpness":
+        if kind == "sharpness_int":
+            flt["sharpness"] = int(model["sharpness"])
+        elif kind == "sharpness":
             flt["sharpness"] = round(float(model["sharpness"]), 2)
         elif kind == "astra2":
             flt.update(creativity=round(float(model["creativity"]), 3), sharp=round(float(model["sharp"]), 3))
@@ -228,6 +239,10 @@ def build_request(video_meta, filters, resolution, encoder, compression):
     interp = next((f for f in filters if f["model"] in INTERPOLATION.values()), None)
     out_fps = interp["fps"] if interp else fps
     venc, vprof, container = ENCODERS[encoder]
+    model_cap = MODEL_MAX_SIDE.get(filters[0]["model"])
+    if model_cap and max(out_w, out_h) > model_cap:
+        raise ValueError("%s outputs at most %d px per side; %dx%d is too large, so pick a smaller resolution"
+                         % (MODEL_NAMES[filters[0]["model"]], model_cap, out_w, out_h))
     if max(out_w, out_h) > ENCODER_MAX_SIDE.get(venc, 8192):
         raise ValueError("%s output is limited to %d px per side; %dx%d needs H265, ProRes or AV1"
                          % (venc, ENCODER_MAX_SIDE.get(venc, 8192), out_w, out_h))

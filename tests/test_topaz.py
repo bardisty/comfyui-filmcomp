@@ -3,8 +3,8 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from filmcomp.upscale_topaz import (ENCODER_MAX_SIDE, ENCODERS, GENERATIVE, GENERATIVE_INTERPOLATION,
-                                    INTERPOLATION, MODEL_IDS, MODEL_KIND, NO_UPSCALE, PRECISION_FIELDS, RESOLUTIONS,
-                                    build_filters, build_request, target_size)
+                                    INTERPOLATION, MODEL_IDS, MODEL_KIND, MODEL_MAX_SIDE, NO_UPSCALE, PRECISION_FIELDS,
+                                    RESOLUTIONS, build_filters, build_request, target_size)
 
 sizes = st.integers(64, 8192)
 unit = st.floats(0, 1)
@@ -42,7 +42,9 @@ def model_widgets(draw):
     name = draw(st.sampled_from(sorted(MODEL_IDS) + [NO_UPSCALE]))
     w = {"model": name}
     kind = MODEL_KIND.get(name)
-    if kind == "sharpness":
+    if kind == "sharpness_int":
+        w["sharpness"] = draw(st.integers(1, 5))
+    elif kind == "sharpness":
         w["sharpness"] = draw(st.floats(1, 5))
     elif kind == "astra2":
         w.update(creativity=draw(unit), sharp=draw(unit), prompt=draw(st.sampled_from(["", "  ", "a rainy street"])))
@@ -66,6 +68,7 @@ def interpolation_widgets(draw):
 
 ALLOWED = {
     "plain": {"model"},
+    "sharpness_int": {"model", "sharpness"},
     "sharpness": {"model", "sharpness"},
     "astra2": {"model", "creativity", "sharp", "prompt"},
     "astra1": {"model", "creativity", "isOptimizedMode"},
@@ -94,6 +97,8 @@ def test_filters_send_only_the_fields_each_model_takes(model, interp):
             assert set(flt) == {"model", "auto"}
         if kind == "astra2":
             assert ("prompt" in flt) == bool(model["prompt"].strip())
+        if kind == "sharpness_int":
+            assert type(flt["sharpness"]) is int and 1 <= flt["sharpness"] <= 5
     if interp["interpolation"] != "off":
         flt = filters[-1]
         assert flt["model"] == INTERPOLATION[interp["interpolation"]]
@@ -113,10 +118,14 @@ def test_request_describes_a_valid_job(model, interp, w, h, fps, frames, resolut
         body, (out_w, out_h, out_fps, container) = build_request((w, h, fps, frames, 10 ** 6), filters, resolution,
                                                                  encoder, 0.5)
     except ValueError as e:
-        assert "limited to %d px" % ENCODER_MAX_SIDE.get(venc, 8192) in str(e)
+        model_cap = MODEL_MAX_SIDE.get(filters[0]["model"])
+        if model_cap and "outputs at most" in str(e):
+            assert "at most %d px" % model_cap in str(e)
+        else:
+            assert "limited to %d px" % ENCODER_MAX_SIDE.get(venc, 8192) in str(e)
         return
     src, out = body["source"], body["output"]
-    assert max(out_w, out_h) <= ENCODER_MAX_SIDE.get(venc, 8192)
+    assert max(out_w, out_h) <= min(ENCODER_MAX_SIDE.get(venc, 8192), MODEL_MAX_SIDE.get(filters[0]["model"], 8192))
     assert out["resolution"] == {"width": out_w, "height": out_h}
     assert src["duration"] >= 1 and src["duration"] * src["frameRate"] >= frames
     assert ("dynamicCompressionLevel" in out) == (venc != "ProRes")
@@ -127,3 +136,12 @@ def test_request_describes_a_valid_job(model, interp, w, h, fps, frames, resolut
         assert out_fps == src["frameRate"]
     else:
         assert out_fps == filters[-1]["fps"]
+
+
+def test_starlight_27_rejects_outputs_past_4096_px_before_upload():
+    filters = build_filters({"model": "Starlight 2.7", "sharpness": 4}, {"interpolation": "off"})
+    assert filters == [{"model": "sl-2.7", "sharpness": 4}]
+    body, (w, h, *_) = build_request((1920, 1080, 24.0, 48, 10 ** 6), filters, "4K (2160p)", "H265 10-bit", "Low")
+    assert (w, h) == (3840, 2160)
+    with pytest.raises(ValueError, match="Starlight 2.7 outputs at most 4096 px"):
+        build_request((3840, 2160, 24.0, 48, 10 ** 6), filters, "2x source", "H265 10-bit", "Low")

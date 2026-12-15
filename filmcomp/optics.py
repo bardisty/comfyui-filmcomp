@@ -6,10 +6,12 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 import torch
+import torch.nn.functional as F
 
+import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
-from .ops import REPORTING, _frames, _mask_resize
+from .ops import BATCH, REPORTING, _frames, _map_pool, _mask_resize
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 _DISTANCE = np.arange(-12, 13, dtype=np.float32)
@@ -153,22 +155,28 @@ def _frame_profiles(rgb, region):
 def _measure(frames, size, measure_mask=None):
     """Each sampled frame has one vote per effect, including missing measurements."""
     measure_mask = _frames(measure_mask, len(frames), "Match Film Optics", "measure_mask")
-    votes = []
-    for i in np.linspace(0, len(frames) - 1, min(8, len(frames))).round().astype(int):
+    indices = np.linspace(0, len(frames) - 1, min(8, len(frames))).round().astype(int).tolist()
+    h0, w0 = frames.shape[1:3]
+    scale = size / max(h0, w0)
+    if min(h0, w0) * scale < 32:
+        return (None,) * 6
+    static_region = None
+    if measure_mask is not None and (measure_mask.shape[0] == 1 or measure_mask.stride(0) == 0):
+        th, tw = (round(h0 * scale), round(w0 * scale)) if scale < 1 else (h0, w0)
+        static_region = _mask_resize(measure_mask[0:1].float(), th, tw)[0].detach().cpu().numpy()
+
+    def _vote(i):
         rgb = frames[i, ..., :3].detach().cpu().float().numpy()
-        scale = size / max(rgb.shape[:2])
-        if min(rgb.shape[:2]) * scale < 32:
-            votes.append((None,) * 6)
-            continue
         if scale < 1:
             rgb = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-        region = None
-        if measure_mask is not None:
+        region = static_region
+        if measure_mask is not None and region is None:
             region = _mask_resize(measure_mask[i : i + 1].float(), *rgb.shape[:2])[0].detach().cpu().numpy()
+        elif region is not None and region.shape != rgb.shape[:2]:
+            region = _mask_resize(measure_mask[0:1].float(), *rgb.shape[:2])[0].detach().cpu().numpy()
         row = _frame_profiles(rgb, region)
         if row is None:
-            votes.append((None,) * 6)
-            continue
+            return (None,) * 6
         wide = row
         # Glow radii scale with the frame. Measure their tails at a common
         # field of view while retaining native pixels for subpixel effects.
@@ -176,7 +184,9 @@ def _measure(frames, size, measure_mask=None):
             small = cv2.resize(rgb, None, fx=960 / size, fy=960 / size, interpolation=cv2.INTER_AREA)
             mask = None if region is None else cv2.resize(region, small.shape[1::-1], interpolation=cv2.INTER_LINEAR)
             wide = _profiles(np.clip(small, 0, 1), mask)
-        votes.append(_estimate(row, wide, min(size, 960)))
+        return _estimate(row, wide, min(size, 960))
+
+    votes = _map_pool(_vote, indices)
     tolerances = (0.10, 0.10, 0.25, 0.012, 0.015, 0.10)
     return tuple(_consensus(values, tol) for values, tol in zip(zip(*votes), tolerances))
 
@@ -315,6 +325,82 @@ def _blur(x, sigma):
     small = cv2.resize(x, (max(1, w // factor), max(1, h // factor)), interpolation=cv2.INTER_AREA)
     small = cv2.GaussianBlur(small, (0, 0), sigma / factor, borderType=cv2.BORDER_REPLICATE)
     return cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
+
+
+_OPTICS_KERNELS = {}
+
+
+def _blur_torch(x, sigma):
+    """Separable Gaussian matching OpenCV's CV_32F GaussianBlur (4-sigma radius) and optics._blur downsampling."""
+    h, w = x.shape[-2], x.shape[-1]
+    factor = max(1, math.floor(sigma / 5))
+    if factor > 1:
+        small = F.interpolate(x, size=(max(1, h // factor), max(1, w // factor)), mode="area")
+        small = _blur_torch(small, sigma / factor)
+        return F.interpolate(small, size=(h, w), mode="bilinear", align_corners=False)
+    r = max(1, int(round(sigma * 4)))
+    key = (r, float(sigma), x.device, x.dtype)
+    kernels = _OPTICS_KERNELS.get(key)
+    if kernels is None:
+        t = torch.arange(-r, r + 1, device=x.device, dtype=x.dtype)
+        k = torch.exp(-(t * t) / (2.0 * sigma * sigma))
+        k = k / k.sum()
+        kernels = (k.view(1, 1, 1, -1), k.view(1, 1, -1, 1))
+        if len(_OPTICS_KERNELS) >= 128:
+            _OPTICS_KERNELS.clear()
+        _OPTICS_KERNELS[key] = kernels
+    kh, kv = kernels
+    c = x.shape[1]
+    x = F.conv2d(F.pad(x, (r, r, 0, 0), mode="replicate"), kh.expand(c, 1, 1, -1), groups=c)
+    return F.conv2d(F.pad(x, (0, 0, r, r), mode="replicate"), kv.expand(c, 1, -1, 1), groups=c)
+
+
+def _apply_torch(rgb, settings):
+    """Batched PyTorch equivalent of _apply on [B, 3, H, W] float32 sRGB tensor on dev."""
+    b, _, h, w = rgb.shape
+    luma_w = rgb.new_tensor([0.2126, 0.7152, 0.0722]).view(1, 3, 1, 1)
+    if settings.softness:
+        rgb = _blur_torch(rgb, settings.softness)
+    if settings.chroma:
+        y = (rgb * luma_w).sum(1, keepdim=True)
+        color = _blur_torch(rgb - y, settings.chroma)
+        room = torch.minimum(
+            y / (-color.amin(1, keepdim=True)).clamp_min(1e-7),
+            (1.0 - y) / color.amax(1, keepdim=True).clamp_min(1e-7),
+        )
+        out = (y + color * room.clamp_max(1.0)).clamp(0.0, 1.0)
+    else:
+        out = rgb if settings.softness else rgb.clone()
+    if settings.red or settings.blue:
+        cx, cy = (w - 1) / 2.0, (h - 1) / 2.0
+        rad = max(math.hypot(cx, cy), 1.0)
+        for channel, shift in ((0, settings.red), (2, settings.blue)):
+            if shift:
+                zoom = max(0.5, 1.0 + shift / rad)
+                inv = 1.0 / zoom
+                theta = out.new_tensor([[[inv if w > 1 else 0.0, 0.0, 0.0],
+                                         [0.0, inv if h > 1 else 0.0, 0.0]]])
+                grid = F.affine_grid(theta, (1, 1, h, w), align_corners=True).expand(b, -1, -1, -1)
+                out[:, channel : channel + 1] = F.grid_sample(
+                    out[:, channel : channel + 1], grid, mode="bilinear", padding_mode="border", align_corners=True
+                )
+    if settings.bloom or settings.halation:
+        light = torch.where(out <= 0.04045, out / 12.92, ((out + 0.055) / 1.055).clamp_min(0.0).pow(2.4))
+        hot = ((light * luma_w).sum(1, keepdim=True) - 0.42).clamp_min(0.0)
+        has_hot = hot.amax(dim=(1, 2, 3)) > 0
+        if bool(has_hot.any()):
+            unit = max(h, w) / 640.0
+            for strength_e, width_e, tint in (
+                (settings.bloom, 8.0, (1.0, 1.0, 1.0)),
+                (settings.halation, 4.0, (1.0, 0.18, 0.0)),
+            ):
+                if strength_e:
+                    spill = (_blur_torch(hot, width_e * unit) - hot).clamp_min(0.0)
+                    light = light + spill * light.new_tensor(tint).view(1, 3, 1, 1) * strength_e
+            light = light.clamp_max(1.0)
+            glow = torch.where(light <= 0.0031308, 12.92 * light, 1.055 * light.clamp_min(0.0).pow(1.0 / 2.4) - 0.055)
+            out = glow if bool(has_hot.all()) else torch.where(has_hot.view(b, 1, 1, 1), glow, out)
+    return out.clamp_(0.0, 1.0)
 
 
 def _apply(rgb, settings):
@@ -550,18 +636,32 @@ class MatchFilmOptics(io.ComfyNode):
         )
         out = images
         if settings != _Optics():
+            dev = comfy.model_management.get_torch_device()
+            if not isinstance(dev, (torch.device, str)):
+                dev = torch.device("cpu")
             out = torch.empty_like(images)
             progress = comfy.utils.ProgressBar(n)
-            for i in range(n):
-                src = images[i, ..., :3]
-                rgb = src.detach().cpu().float().numpy()
-                changed = torch.from_numpy(_apply(rgb, settings)).to(src)
-                mix = strength
-                if mask is not None:
-                    mix = _mask_resize(mask[i : i + 1].float(), h, w)[0].to(src).clamp(0, 1)[..., None] * strength
-                out[i, ..., :3] = changed if mask is None and strength == 1 else torch.lerp(src, changed, mix)
-                out[i, ..., 3:] = images[i, ..., 3:]
-                progress.update(1)
+            static_mix = None
+            if mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0):
+                static_mix = (_mask_resize(mask[0:1].float(), h, w).to(dev).clamp(0, 1)[..., None] * strength)
+            for s in range(0, n, BATCH):
+                e = min(n, s + BATCH)
+                src = images[s:e, ..., :3].to(dev).float()
+                changed = _apply_torch(src.movedim(-1, 1), settings).movedim(1, -1)
+                if mask is None and strength == 1:
+                    res = changed
+                else:
+                    if static_mix is not None:
+                        mix = static_mix
+                    elif mask is not None:
+                        mix = _mask_resize(mask[s:e].float(), h, w).to(dev).clamp(0, 1)[..., None] * strength
+                    else:
+                        mix = strength
+                    res = torch.lerp(src, changed, mix)
+                out[s:e, ..., :3] = res.to(out.device, out.dtype)
+                if images.shape[-1] > 3:
+                    out[s:e, ..., 3:] = images[s:e, ..., 3:]
+                progress.update(e - s)
         lines.append("Output mix %.0f%%." % (100 * strength))
         text = "\n".join(lines)
         ui_out = {"text": (text,)}

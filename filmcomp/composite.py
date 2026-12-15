@@ -8,7 +8,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill, _resize, _sample, _track_one_object
+from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _resize, _sample, _stage_moving, _track_one_object
 
 CATEGORY = "FilmComp/Composite"
 
@@ -18,8 +18,10 @@ def _erode(m, px):
 
 
 def _box(x, r):
-    """Mean over a (2r+1)^2 window of [N, C, H, W], edges averaged over the valid part only."""
-    return F.avg_pool2d(x, 2 * r + 1, stride=1, padding=r, count_include_pad=False)
+    """Mean over a (2r+1)^2 window of [N, C, H, W], edges averaged over the valid part only (exact separable pass)."""
+    k = 2 * r + 1
+    x = F.avg_pool2d(x, (1, k), stride=1, padding=(0, r), count_include_pad=False)
+    return F.avg_pool2d(x, (k, 1), stride=1, padding=(r, 0), count_include_pad=False)
 
 
 def _guided_alpha(guide, mask, radius, eps=1e-3):
@@ -30,25 +32,40 @@ def _guided_alpha(guide, mask, radius, eps=1e-3):
     I_full = guide.movedim(-1, 1)
     s = 2 if radius >= 4 else 1
     hs, ws = h // s, w // s
-    I = F.interpolate(I_full, size=(hs, ws), mode="area") if s > 1 else I_full
-    p = F.interpolate(mask[:, None], size=(hs, ws), mode="area") if s > 1 else mask[:, None]
-    r = max(1, radius // s)
-    mI, mp = _box(I, r), _box(p, r)
-    cov_Ip = _box(I * p, r) - mI * mp
-    var = torch.empty((b, hs, ws, 3, 3), device=I.device, dtype=I.dtype)
-    for i in range(3):
-        for j in range(i, 3):
-            v = _box(I[:, i:i + 1] * I[:, j:j + 1], r)[:, 0] - mI[:, i] * mI[:, j]
-            var[..., i, j] = v
-            var[..., j, i] = v
-    var = var + eps * torch.eye(3, device=I.device, dtype=I.dtype)
-    a = torch.linalg.solve(var, cov_Ip.permute(0, 2, 3, 1).unsqueeze(-1)).squeeze(-1).permute(0, 3, 1, 2)
-    bb = mp - (a * mI).sum(1, keepdim=True)
-    ma, mb = _box(a, r), _box(bb, r)
     if s > 1:
-        ma = F.interpolate(ma, size=(h, w), mode="bilinear", align_corners=False)
-        mb = F.interpolate(mb, size=(h, w), mode="bilinear", align_corners=False)
-    return ((ma * I_full).sum(1) + mb[:, 0]).clamp(0, 1)
+        Ip = F.interpolate(torch.cat((I_full, mask[:, None]), dim=1), size=(hs, ws), mode="area")
+        I, p = Ip[:, :3], Ip[:, 3:4]
+    else:
+        I, p = I_full, mask[:, None]
+    r = max(1, radius // s)
+    i0, i1, i2 = I[:, 0:1], I[:, 1:2], I[:, 2:3]
+    # All 13 box means in one batched separable pass.
+    stats = _box(torch.cat((I, p, I * p, i0 * i0, i0 * i1, i0 * i2, i1 * i1, i1 * i2, i2 * i2), dim=1), r)
+    mI, mp, mIp = stats[:, :3], stats[:, 3:4], stats[:, 4:7]
+    cov0, cov1, cov2 = mIp[:, 0] - mI[:, 0] * mp[:, 0], mIp[:, 1] - mI[:, 1] * mp[:, 0], mIp[:, 2] - mI[:, 2] * mp[:, 0]
+    v00 = stats[:, 7] - mI[:, 0] * mI[:, 0] + eps
+    v01 = stats[:, 8] - mI[:, 0] * mI[:, 1]
+    v02 = stats[:, 9] - mI[:, 0] * mI[:, 2]
+    v11 = stats[:, 10] - mI[:, 1] * mI[:, 1] + eps
+    v12 = stats[:, 11] - mI[:, 1] * mI[:, 2]
+    v22 = stats[:, 12] - mI[:, 2] * mI[:, 2] + eps
+    # Exact closed-form inverse of symmetric positive-definite 3x3 covariance + eps*I (avoids batched LU solve).
+    c00 = v11 * v22 - v12 * v12
+    c01 = v02 * v12 - v01 * v22
+    c02 = v01 * v12 - v02 * v11
+    c11 = v00 * v22 - v02 * v02
+    c12 = v01 * v02 - v00 * v12
+    c22 = v00 * v11 - v01 * v01
+    inv_det = 1.0 / (v00 * c00 + v01 * c01 + v02 * c02)
+    a0 = (c00 * cov0 + c01 * cov1 + c02 * cov2) * inv_det
+    a1 = (c01 * cov0 + c11 * cov1 + c12 * cov2) * inv_det
+    a2 = (c02 * cov0 + c12 * cov1 + c22 * cov2) * inv_det
+    a = torch.stack((a0, a1, a2), dim=1)
+    bb = mp - (a * mI).sum(1, keepdim=True)
+    mab = _box(torch.cat((a, bb), dim=1), r)
+    if s > 1:
+        mab = F.interpolate(mab, size=(h, w), mode="bilinear", align_corners=False)
+    return ((mab[:, :3] * I_full).sum(1) + mab[:, 3]).clamp(0, 1)
 
 
 def _snap_matte(guide, mask, radius, fallback_grow=0):
@@ -60,29 +77,34 @@ def _snap_matte(guide, mask, radius, fallback_grow=0):
     b, h, w = mask.shape
     m = (mask > 0.5).float()
     fg = _erode(m, 2)
-    bg = 1 - _dilate(m, radius)
+    dil_r = _dilate(m, radius)
+    bg = 1 - dil_r
     s = 2
     hs, ws = h // s, w // s
-    I = F.interpolate(guide.movedim(-1, 1), size=(hs, ws), mode="area")
-    fgs = F.interpolate(fg[:, None], size=(hs, ws), mode="area")
-    bgs = F.interpolate(bg[:, None], size=(hs, ws), mode="area")
-    r = max(2, radius)  # window radius at half resolution = 2 * radius full-res px: reaches both sides of the band
-    nf, nb = _box(fgs, r), _box(bgs, r)
-    fm = _box(I * fgs, r) / nf.clamp(min=1e-4)
-    bm = _box(I * bgs, r) / nb.clamp(min=1e-4)
-    fm = F.interpolate(fm, size=(h, w), mode="bilinear", align_corners=False)
-    bm = F.interpolate(bm, size=(h, w), mode="bilinear", align_corners=False)
-    ok = F.interpolate(((nf > 0.02) & (nb > 0.02)).float(), size=(h, w), mode="bilinear", align_corners=False)[:, 0]
     I_full = guide.movedim(-1, 1)
+    small = F.interpolate(torch.cat((I_full, fg[:, None], bg[:, None]), dim=1), size=(hs, ws), mode="area")
+    I, fgs, bgs = small[:, :3], small[:, 3:4], small[:, 4:5]
+    r = max(2, radius)  # window radius at half resolution = 2 * radius full-res px: reaches both sides of the band
+    pooled = _box(torch.cat((fgs, bgs, I * fgs, I * bgs), dim=1), r)
+    nf, nb = pooled[:, 0:1], pooled[:, 1:2]
+    fm = pooled[:, 2:5] / nf.clamp(min=1e-4)
+    bm = pooled[:, 5:8] / nb.clamp(min=1e-4)
+    ok_s = ((nf > 0.02) & (nb > 0.02)).float()
+    up = F.interpolate(torch.cat((fm, bm, ok_s), dim=1), size=(h, w), mode="bilinear", align_corners=False)
+    fm, bm, ok = up[:, :3], up[:, 3:6], up[:, 6]
     d = fm - bm
     den = (d * d).sum(1)
     a_col = (((I_full - bm) * d).sum(1) / den.clamp(min=1e-6)).clamp(0, 1)
     conf = ok * den / (den + 0.06 ** 2)  # colors 0.06 apart (of 1.0) count half
-    fb = _dilate(m, fallback_grow) if fallback_grow else m  # where colors can't tell: the mask (grown, to be safe)
+    if fallback_grow:
+        fb = dil_r if fallback_grow == radius else _dilate(m, fallback_grow)
+    else:
+        fb = m
+    dil_max = dil_r if fallback_grow <= radius else fb
     est = conf * a_col + (1 - conf) * fb
-    est = est * _dilate(m, max(radius, fallback_grow)) * (1 - fg) + fg
+    est = est * dil_max * (1 - fg) + fg
     alpha = _guided_alpha(guide, est, 4, eps=1e-3)
-    return torch.maximum(alpha * _dilate(m, max(radius, fallback_grow)), fg)
+    return torch.maximum(alpha * dil_max, fg)
 
 
 BANDS = (1.0, 2.0, 4.0, 8.0)
@@ -98,12 +120,14 @@ def _band_split(x):
     return layers, prev
 
 
-def _band_gains(plate, gen, weight):
+def _band_gains(plate, gen, weight, gen_layers=None):
     """Per-frame amplitude gain per band that brings the render's detail energy to the plate's, measured on luma over
     `weight` (background that both show). plate/gen [B, 3, H, W], weight [B, 1, H, W] -> [B, len(BANDS)]."""
-    lw = torch.tensor([0.299, 0.587, 0.114], device=plate.device, dtype=plate.dtype).view(1, 3, 1, 1)
-    lp, _ = _band_split((plate * lw).sum(1, keepdim=True))
-    lg, _ = _band_split((gen * lw).sum(1, keepdim=True))
+    lp, _ = _band_split(0.299 * plate[:, 0:1] + 0.587 * plate[:, 1:2] + 0.114 * plate[:, 2:3])
+    if gen_layers is not None:
+        lg = [0.299 * layer[:, 0:1] + 0.587 * layer[:, 1:2] + 0.114 * layer[:, 2:3] for layer in gen_layers]
+    else:
+        lg, _ = _band_split(0.299 * gen[:, 0:1] + 0.587 * gen[:, 1:2] + 0.114 * gen[:, 2:3])
     cnt = weight.sum(dim=(1, 2, 3)).clamp(min=1)
     gains = []
     for bp, bg in zip(lp, lg):
@@ -120,15 +144,28 @@ def _drop_flicker(m, slack=16):
     n = m.shape[0]
     if n < 3:
         return m
-    dev = comfy.model_management.get_torch_device()
-    grown = torch.empty_like(m)
+    dev = torch.device(comfy.model_management.get_torch_device())
+    if dev.type != "cpu" and m.numel() <= (64 << 20):
+        grown = torch.empty(m.shape, dtype=torch.bool, device=dev)
+        for s in range(0, n, BATCH):
+            e = min(n, s + BATCH)
+            grown[s:e] = _dilate(m[s:e].to(dev), slack) > 0
+        support = torch.zeros(m.shape, dtype=torch.bool, device=dev)
+        support[1:] |= grown[:-1]
+        support[:-1] |= grown[1:]
+        out = torch.empty_like(m)
+        for s in range(0, n, BATCH):
+            e = min(n, s + BATCH)
+            out[s:e] = (m[s:e].to(dev) * support[s:e].to(m.dtype)).cpu()
+        return out
+    grown = torch.empty(m.shape, dtype=torch.bool)
     for s in range(0, n, BATCH):
         e = min(n, s + BATCH)
-        grown[s:e] = (_dilate(m[s:e].to(dev), slack) > 0).float().cpu()
-    support = torch.zeros_like(m)
-    support[1:] = torch.maximum(support[1:], grown[:-1])
-    support[:-1] = torch.maximum(support[:-1], grown[1:])
-    return m * support
+        grown[s:e] = (_dilate(m[s:e].to(dev), slack) > 0).cpu()
+    support = torch.zeros(m.shape, dtype=torch.bool)
+    support[1:] |= grown[:-1]
+    support[:-1] |= grown[1:]
+    return m * support.to(m.dtype)
 
 
 def _touching(g, o):
@@ -139,15 +176,25 @@ def _touching(g, o):
     out = torch.zeros_like(g, device="cpu")
     near = (_dilate(o, 8) > 0).cpu().numpy()
     gn = (g > 0.5).cpu().numpy().astype(np.uint8)
-    for t in range(gn.shape[0]):
+    b = gn.shape[0]
+
+    def _one(t):
         k, lab = cv2.connectedComponents(gn[t], connectivity=8)
         if k <= 1:
-            continue
+            return
+        if k == 2:
+            if not near[t].any() or bool((near[t] & (lab == 1)).any()):
+                out[t] = torch.from_numpy((lab == 1).astype(np.float32))
+            return
         keep = np.unique(lab[near[t] & (lab > 0)])
         if not near[t].any():  # the original mask dropped out this frame: keep the largest piece, not nothing
-            keep = [1 + int(np.argmax(np.bincount(lab.reshape(-1))[1:]))]
+            keep = np.array([1 + int(np.argmax(np.bincount(lab.reshape(-1), minlength=k)[1:]))])
         if len(keep):
-            out[t] = torch.from_numpy(np.isin(lab, keep).astype(np.float32))
+            lut = np.zeros(k, dtype=np.float32)
+            lut[keep] = 1.0
+            out[t] = torch.from_numpy(lut[lab])
+
+    _map_pool(_one, range(b))
     return out
 
 
@@ -161,41 +208,68 @@ def _own_props(pr, o, others):
     theirs = (_dilate(others, 16) > 0).cpu().numpy()
     pn = (pr > 0.5).cpu().numpy().astype(np.uint8)
     out = torch.zeros_like(pr, device="cpu")
-    for t in range(pn.shape[0]):
+    b = pn.shape[0]
+
+    def _one(t):
         k, lab = cv2.connectedComponents(pn[t], connectivity=8)
         if k <= 1:
-            continue
+            return
         drop = np.setdiff1d(np.unique(lab[theirs[t] & (lab > 0)]), np.unique(lab[mine[t] & (lab > 0)]))
-        out[t] = torch.from_numpy(((lab > 0) & ~np.isin(lab, drop)).astype(np.float32))
-    return out
+        lut = np.ones(k, dtype=np.float32)
+        lut[0] = 0.0
+        if len(drop):
+            lut[drop] = 0.0
+        out[t] = torch.from_numpy(lut[lab])
 
-
-def _temporal_close(m, radius):
-    """Max then min over +-radius frames: fills one-off dropouts and holes without dilating a moving edge."""
-    if radius <= 0:
-        return m
-    n, h, w = m.shape
-    out = torch.empty_like(m)
-    step = max(1, (64 << 20) // max(1, n * w * 4))  # ~64 MB of float32 per strip
-    for r in range(0, h, step):
-        strip = m[:, r:r + step]
-        out[:, r:r + step] = 1 - _temporal_max(1 - _temporal_max(strip, radius), radius)
+    _map_pool(_one, range(b))
     return out
 
 
 def _temporal_max(m, radius):
-    """Max over +-radius frames of [N, H, W], in strips of rows: a whole 1080p shot at once makes several
-    multi-GB temporary copies."""
-    if radius <= 0:
+    """Exact max over +-radius frames along dim 0 of [N, H, W], without transposing."""
+    n = m.shape[0]
+    if radius <= 0 or n <= 1:
         return m
-    n, h, w = m.shape
-    out = torch.empty_like(m)
-    step = max(1, (64 << 20) // max(1, n * w * 4))  # ~64 MB of float32 per strip
-    for r in range(0, h, step):
-        strip = m[:, r:r + step].float().permute(1, 2, 0).reshape(-1, 1, n)
-        strip = F.max_pool1d(strip, 2 * radius + 1, stride=1, padding=radius)
-        out[:, r:r + step] = strip.reshape(-1, w, n).permute(2, 0, 1).to(m.dtype)
-    return out
+    if radius >= n - 1:
+        return m.amax(0, keepdim=True).expand_as(m).clone()
+    x = m.clone()
+    cur, rem = 0, radius
+    while rem > 0:
+        step = min(2 * cur + 1, rem)
+        nxt = x.clone()
+        nxt[step:] = torch.maximum(nxt[step:], x[:-step])
+        nxt[:-step] = torch.maximum(nxt[:-step], x[step:])
+        x = nxt
+        cur += step
+        rem -= step
+    return x
+
+
+def _temporal_min(m, radius):
+    """Exact min over +-radius frames along dim 0 of [N, H, W], without transposing."""
+    n = m.shape[0]
+    if radius <= 0 or n <= 1:
+        return m
+    if radius >= n - 1:
+        return m.amin(0, keepdim=True).expand_as(m).clone()
+    x = m.clone()
+    cur, rem = 0, radius
+    while rem > 0:
+        step = min(2 * cur + 1, rem)
+        nxt = x.clone()
+        nxt[step:] = torch.minimum(nxt[step:], x[:-step])
+        nxt[:-step] = torch.minimum(nxt[:-step], x[step:])
+        x = nxt
+        cur += step
+        rem -= step
+    return x
+
+
+def _temporal_close(m, radius):
+    """Max then min over +-radius frames: fills one-off dropouts and holes without dilating a moving edge."""
+    if radius <= 0 or m.shape[0] <= 1:
+        return m
+    return _temporal_min(_temporal_max(m, radius), radius)
 
 
 def _time_smooth(x, weight, sigma):
@@ -203,13 +277,15 @@ def _time_smooth(x, weight, sigma):
     r = max(1, int(math.ceil(3 * sigma)))
     k = torch.exp(-(torch.arange(-r, r + 1, dtype=torch.float32) ** 2) / (2 * sigma * sigma))
     n = x.shape[0]
-    num, den = torch.zeros_like(x), torch.zeros_like(weight * torch.ones_like(x))
-    for j, kj in zip(range(-r, r + 1), k):
+    xw = x * weight
+    num = torch.zeros_like(xw)
+    den = torch.zeros_like(weight)
+    for j, kj in zip(range(-r, r + 1), k.tolist()):
         lo, hi = max(0, -j), min(n, n - j)
         if lo >= hi:
             continue
-        num[lo:hi] += float(kj) * x[lo + j:hi + j] * weight[lo + j:hi + j]
-        den[lo:hi] += float(kj) * (weight[lo + j:hi + j] * torch.ones_like(x[lo + j:hi + j]))
+        num[lo:hi].add_(xw[lo + j:hi + j], alpha=kj)
+        den[lo:hi].add_(weight[lo + j:hi + j], alpha=kj)
     return num / den.clamp(min=1e-6)
 
 
@@ -255,8 +331,9 @@ def _smoothed_match(original, generated, hard_all, newp_all, om, gm, pm, exclude
             if color_match:
                 gain = (s_p / s_g.clamp(min=1e-4)).clamp(0.7, 1.4)
                 g2 = ((gen - m_g[..., None, None]) * gain[..., None, None] + m_p[..., None, None]).clamp(0, 1)
-            fnum.append(_blur((plate - g2) * wbg, local_match / 4.0).half().cpu())
-            fden.append(_blur(wbg, local_match / 4.0).half().cpu())
+            b_fg = _blur(torch.cat(((plate - g2) * wbg, wbg), dim=1), local_match / 4.0).half().cpu()
+            fnum.append(b_fg[:, :3])
+            fden.append(b_fg[:, 3:4])
     out = {}
     cnt = torch.cat(cnts)
     if color_match:
@@ -525,16 +602,24 @@ class ReplacementComposite(io.ComfyNode):
         cover_all = torch.empty((n, h, w), dtype=torch.uint8)
         newp_all = torch.zeros((n, h, w), dtype=torch.uint8)  # the new person (SAM3), near the original
         busy_all = torch.zeros((n, h, w), dtype=torch.bool) if reveal else None
-        om = (_temporal_close(om, temporal_radius) > 0.5).to(torch.uint8)
-        gm = (_temporal_close(gm, min(1, temporal_radius)) > 0.5).to(torch.uint8) if generated_mask is not None else gm.to(torch.uint8)
+        om_u8 = (om > 0.5).to(torch.uint8)
+        gm_u8 = (gm > 0.5).to(torch.uint8) if generated_mask is not None else gm.to(torch.uint8)
+        if torch.device(dev).type != "cpu" and om_u8.numel() <= (64 << 20):
+            om = _temporal_close(om_u8.to(dev), temporal_radius).cpu()
+            gm = _temporal_close(gm_u8.to(dev), min(1, temporal_radius)).cpu() if generated_mask is not None else gm_u8
+        else:
+            om = _temporal_close(om_u8, temporal_radius)
+            gm = _temporal_close(gm_u8, min(1, temporal_radius)) if generated_mask is not None else gm_u8
         pm = (pm > 0.5).to(torch.uint8)
+        need_region = generated_mask is not None or original_props_mask is not None
         for s in range(0, n, BATCH):
             e = min(n, s + BATCH)
             o, g, pr = om[s:e].to(dev).float(), gm[s:e].to(dev).float(), pm[s:e].to(dev).float()
             if generated_mask is not None:
                 g = _touching(g, o).to(dev)
-            region = _dilate(o, search_radius)
-            g = g * region
+            region = _dilate(o, search_radius) if need_region else None
+            if generated_mask is not None:
+                g = g * region
             if original_props_mask is not None and exclude_mask is not None and bool(pr.any()):
                 # props that other people hold (their own sandwich or bottle) keep the footage's pixels
                 pr = _own_props(pr, o, (_mask_resize(exclude_mask[s:e].float(), h, w).to(dev) > 0.5).float()).to(dev)
@@ -544,7 +629,7 @@ class ReplacementComposite(io.ComfyNode):
             orig_grow = original_grow + (2 * feather if generated_mask is not None else 0)  # replacement only, not the detail paste
             if shrink > 0 and generated_mask is None and not snap_paste:
                 o = _erode(o, int(shrink))
-            base = torch.maximum(o, pr * region)
+            base = torch.maximum(o, pr * region) if original_props_mask is not None else o
             cover = _dilate(base, orig_grow)
             cover_all[s:e] = ((base if snap else cover) > 0.5).to(torch.uint8).cpu()
             hard_all[s:e] = (torch.maximum(cover, _dilate(g, grow)) > 0.5).to(torch.uint8).cpu()
@@ -570,6 +655,7 @@ class ReplacementComposite(io.ComfyNode):
         align_state = None
         black_state, black_log = None, []
         flows = _background_flows(original, busy_all, n, h, w, dev) if reveal else None
+        orig_dev, busy_dev = _stage_moving(original, busy_all, n, dev) if reveal else (None, None)
         rev_got = rev_need = 0
         for s in range(0, n, BATCH):
             e = min(n, s + BATCH)
@@ -617,36 +703,46 @@ class ReplacementComposite(io.ComfyNode):
             if snap and remnant_cleanup:
                 # the original person's pixels reproduced by the render, outside the new person: fill them from the
                 # render's background around them (normalized convolution: fine scale first, coarser where it's empty)
-                region = _dilate(om[s:e].to(dev).float(), 6) * (alpha < 0.05).float()
+                alpha_low = (alpha < 0.05).float()
+                region = _dilate(om[s:e].to(dev).float(), 6) * alpha_low
                 if ex is not None:
                     region = region * (ex < 0.05).float()
-                d = F.avg_pool2d((gen - plate).abs().mean(-1)[:, None], 5, stride=1, padding=2)[:, 0]
-                rem = _dilate(region * (d < 0.035).float(), 2) * (alpha < 0.05).float()
-                okw = ((1 - rem) * (alpha < 0.05).float())[:, None]
-                g4 = gen.movedim(-1, 1)
-                fill, have = torch.zeros_like(g4), torch.zeros_like(okw)
-                for sg in (3.0, 8.0, 20.0):
-                    num, den = _blur(g4 * okw, sg), _blur(okw, sg)
-                    use = (den > 0.15).float() * (1 - have)
-                    fill = fill + use * num / den.clamp(min=1e-4)
-                    have = have + use
-                rs = _blur(rem[:, None], 1.0)[:, 0].clamp(0, 1)[..., None] * have.movedim(1, -1)
-                gen = gen * (1 - rs) + fill.movedim(1, -1) * rs
-                rem_log.append(float(rem.sum()) / (e - s))
+                diff_m = (gen - plate).abs().mean(-1)[:, None]
+                d = F.avg_pool2d(F.avg_pool2d(diff_m, (1, 5), 1, (0, 2)), (5, 1), 1, (2, 0))[:, 0]
+                rem = _dilate(region * (d < 0.035).float(), 2) * alpha_low
+                rem_sum = float(rem.sum())
+                if rem_sum > 0:
+                    okw = ((1 - rem) * alpha_low)[:, None]
+                    g4 = gen.movedim(-1, 1)
+                    gw = torch.cat((g4 * okw, okw), dim=1)
+                    fill, have = torch.zeros_like(g4), torch.zeros_like(okw)
+                    for sg in (3.0, 8.0, 20.0):
+                        b_gw = _blur(gw, sg)
+                        num, den = b_gw[:, :3], b_gw[:, 3:4]
+                        use = (den > 0.15).float() * (1 - have)
+                        fill = fill + use * num / den.clamp(min=1e-4)
+                        have = have + use
+                    rs = _blur(rem[:, None], 1.0)[:, 0].clamp(0, 1)[..., None] * have.movedim(1, -1)
+                    gen = gen * (1 - rs) + fill.movedim(1, -1) * rs
+                rem_log.append(rem_sum / (e - s))
             # background that both show: away from either person and from other people
             people = torch.maximum(torch.maximum(om[s:e].to(dev), gm[s:e].to(dev)), pm[s:e].to(dev)).float()
             if ex is not None:
                 people = torch.maximum(people, (ex > 0.05).float())
             wbg = (1 - (_dilate(people, 8) > 0).float())[:, None]
-            # ring: background just outside the person, present in both plate and render
-            ring = (_dilate(hard, 48) - hard).clamp(0, 1)[..., None]
-            if ex is not None:
-                ring = ring * (1 - (ex > 0.05).float())[..., None]
-            if matte == "full frame":
-                ring = wbg.movedim(1, -1)
+            need_dil48 = ((match is None and color_match and matte != "full frame")
+                          or (black_match > 0 and generated_mask is not None))
+            dil_hard48 = _dilate(hard, 48) if need_dil48 else None
             if match is not None:
                 gen = _apply_match(gen, match, s, e, h, w, dev)
             elif color_match:
+                # ring: background just outside the person, present in both plate and render
+                if matte == "full frame":
+                    ring = wbg.movedim(1, -1)
+                else:
+                    ring = (dil_hard48 - hard).clamp(0, 1)[..., None]
+                    if ex is not None:
+                        ring = ring * (1 - (ex > 0.05).float())[..., None]
                 cnt = ring.sum(dim=(1, 2)).clamp(min=1)
                 mp = (plate * ring).sum(dim=(1, 2)) / cnt
                 mg = (gen * ring).sum(dim=(1, 2)) / cnt
@@ -656,9 +752,8 @@ class ReplacementComposite(io.ComfyNode):
                 gen = ((gen - mg[:, None, None]) * gain[:, None, None] + mp[:, None, None]).clamp(0, 1)
             if match is None and local_match > 0 and matte == "per frame":
                 diff = (plate - gen).movedim(-1, 1) * wbg
-                num = _blur(diff, float(local_match))
-                den = _blur(wbg, float(local_match)).clamp(min=1e-3)
-                gen = (gen + (num / den).movedim(1, -1)).clamp(0, 1)
+                b_dw = _blur(torch.cat((diff, wbg), dim=1), float(local_match))
+                gen = (gen + (b_dw[:, :3] / b_dw[:, 3:4].clamp(min=1e-3)).movedim(1, -1)).clamp(0, 1)
             if tone_lock > 0 and generated_mask is None:
                 # frequency split: broad light and shading from the frames underneath (stable, film-matched), only
                 # the fine detail from the refine
@@ -667,13 +762,17 @@ class ReplacementComposite(io.ComfyNode):
                 # black point: the darkest 1% inside the new person against the darkest 1% of the footage around
                 # them (original person included), per channel, smoothed over time; a toe that fades out by mid-gray
                 inner = _erode(newp, 3) > 0.5
-                near = _dilate(hard, 48) > 0.5
+                near = dil_hard48 > 0.5
                 off = torch.zeros((e - s, 3), device=dev)
                 for i in range(e - s):
                     pg, pp = gen[i][inner[i]], plate[i][near[i]]
                     if pg.shape[0] > 2000 and pp.shape[0] > 2000:
-                        d = (torch.quantile(pg[::max(1, pg.shape[0] // 200000)], 0.01, dim=0)
-                             - torch.quantile(pp[::max(1, pp.shape[0] // 200000)], 0.01, dim=0)).clamp(-0.08, 0.08)
+                        pg_s = pg[::max(1, pg.shape[0] // 200000)]
+                        pp_s = pp[::max(1, pp.shape[0] // 200000)]
+                        kg = max(1, int(round(0.01 * (pg_s.shape[0] - 1))) + 1)
+                        kp = max(1, int(round(0.01 * (pp_s.shape[0] - 1))) + 1)
+                        d = (torch.kthvalue(pg_s, kg, dim=0).values
+                             - torch.kthvalue(pp_s, kp, dim=0).values).clamp(-0.08, 0.08)
                         black_state = d if black_state is None else 0.8 * black_state + 0.2 * d
                     if black_state is not None:
                         off[i] = black_state
@@ -683,20 +782,21 @@ class ReplacementComposite(io.ComfyNode):
                 gen = (gen - off[:, None, None] * toe * where * float(black_match)).clamp(0, 1)
             if detail_match:
                 pc, gc = plate.movedim(-1, 1), gen.movedim(-1, 1)
-                gains = _band_gains(pc, gc, wbg)
+                layers, low = _band_split(gc)
+                gains = _band_gains(pc, gc, wbg, gen_layers=layers)
                 for i in range(gains.shape[0]):  # smooth over time so the detail level doesn't pump
                     band_state = gains[i] if band_state is None else 0.8 * band_state + 0.2 * gains[i]
                     gains[i] = band_state
                 band_log.append(gains.mean(0))
-                layers, low = _band_split(gc)
                 for k, layer in enumerate(layers):
                     low = low + layer * gains[:, k, None, None, None]
                 gen = low.movedim(1, -1).clamp(0, 1)
             if soften > 0:
                 gen = _blur(gen.movedim(-1, 1), float(soften)).movedim(1, -1)
             if grain > 0:
-                hp_p = plate - _blur(plate.movedim(-1, 1), 1.2).movedim(1, -1)
-                hp_g = gen - _blur(gen.movedim(-1, 1), 1.2).movedim(1, -1)
+                pg_blur = _blur(torch.cat((plate.movedim(-1, 1), gen.movedim(-1, 1)), dim=1), 1.2)
+                hp_p = plate - pg_blur[:, :3].movedim(1, -1)
+                hp_g = gen - pg_blur[:, 3:].movedim(1, -1)
                 band = wbg.movedim(1, -1)  # measured on background that both show, not the people's own texture
                 cnt = band.sum(dim=(1, 2))
                 if float(cnt.min()) < 5000:
@@ -718,11 +818,14 @@ class ReplacementComposite(io.ComfyNode):
                 behind = gen.clone()
                 # skip where the original person's props were, because the new person usually holds the same thing
                 # there and it isn't part of their matte
-                held = _dilate(pm[s:e].to(dev).float(), original_grow + 2 * feather) > 0.5
+                held = (_dilate(pm[s:e].to(dev).float(), original_grow + 2 * feather) > 0.5
+                        if original_props_mask is not None else None)
                 for i in range(e - s):
-                    nd = (soft[i] > 0.004) & (alpha[i] < 0.996) & ~held[i]
+                    nd = (soft[i] > 0.004) & (alpha[i] < 0.996)
+                    if held is not None:
+                        nd = nd & ~held[i]
                     res = _moving_fill(original, busy_all, flows, s + i, nd, n, int(reveal_search), int(reveal_frames),
-                                       gen_g, dev)
+                                       gen_g, dev, orig_dev=orig_dev, busy_dev=busy_dev)
                     if res is None:
                         continue
                     y0, y1, x0, x1, fill, wgt = res
@@ -731,9 +834,9 @@ class ReplacementComposite(io.ComfyNode):
                     # the bright background there would show as a line along them
                     a_c, g_c = alpha[i, y0:y1, x0:x1], gen[i, y0:y1, x0:x1].movedim(-1, 0)
                     seen = (a_c < 0.5).float()[None, None]
-                    dn = _blur(seen, 2.0).clamp(min=0.05)
-                    ratio = ((_blur(g_c.mean(0)[None, None] * seen, 2.0) / dn + 0.02)
-                             / (_blur(fill.mean(0)[None, None] * seen, 2.0) / dn + 0.02))
+                    cs = _blur(torch.cat((seen, g_c.mean(0)[None, None] * seen, fill.mean(0)[None, None] * seen), dim=1), 2.0)
+                    dn = cs[:, 0:1].clamp(min=0.05)
+                    ratio = (cs[:, 1:2] / dn + 0.02) / (cs[:, 2:3] / dn + 0.02)
                     shade = ((0.6 - ratio) / 0.15).clamp(0, 1)[0] * (_dilate((a_c > 0.5).float()[None], 8) > 0).float()
                     wgt = (wgt * (1 - _blur(_dilate(shade, 2)[None], 1.5)[0, 0]).clamp(0, 1))[..., None]
                     behind[i, y0:y1, x0:x1] = behind[i, y0:y1, x0:x1] * (1 - wgt) + fill.movedim(0, -1) * wgt
@@ -751,9 +854,8 @@ class ReplacementComposite(io.ComfyNode):
                 # background inside its box, and give it the footage's grain
                 wv = wbg * (v.movedim(-1, 1) > 0.5).float()
                 if local_match > 0 and float(wv.sum()) > 5000:
-                    num = _blur((plate - cp).movedim(-1, 1) * wv, float(local_match))
-                    den = _blur(wv, float(local_match)).clamp(min=1e-3)
-                    cp = (cp + (num / den).movedim(1, -1)).clamp(0, 1)
+                    b_cw = _blur(torch.cat(((plate - cp).movedim(-1, 1) * wv, wv), dim=1), float(local_match))
+                    cp = (cp + (b_cw[:, :3] / b_cw[:, 3:4].clamp(min=1e-3)).movedim(1, -1)).clamp(0, 1)
                 if grain > 0:
                     hp_c = cp - _blur(cp.movedim(-1, 1), 1.2).movedim(1, -1)
                     vc = ((hp_c ** 2) * band).sum(dim=(1, 2)) / cnt

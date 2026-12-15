@@ -5,11 +5,11 @@ import torch.nn.functional as F
 import comfy.model_management
 from comfy_api.latest import io
 from .composite import _holdout_weights
-from .ops import BATCH, _blur, _dilate, _frames, _mask_resize, _resize
+from .ops import BATCH, _blur, _dilate, _frames, _mask_resize, _max_square, _resize
 
 
 def _luma(rgb):
-    return rgb @ rgb.new_tensor([0.2126, 0.7152, 0.0722])
+    return 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
 
 
 def _motion(y, start, count):
@@ -33,7 +33,7 @@ def _weight(base, refined, mask, inset, edge_protection, motion_protection, chan
         p = F.pad(diff, (1, 1, 1, 1), mode="replicate")
         dx = p[:, :, 1:-1, 2:] - p[:, :, 1:-1, :-2]
         dy = p[:, :, 2:, 1:-1] - p[:, :, :-2, 1:-1]
-        error = F.max_pool2d(dx.square() + dy.square(), 7, stride=1, padding=3)
+        error = _max_square(dx.square() + dy.square(), 3)
         agreement = _blur(torch.exp(-error / 0.075**2), 1.0)[:, 0]
         weight *= 1 - edge_protection * (1 - agreement)
     if motion_protection:
@@ -85,10 +85,11 @@ class DetailComposite(io.ComfyNode):
         face_mask = _frames(face_mask, n, "Detail Composite", "face_mask")
         fades = _holdout_weights(n, holdout_frames, holdout_fade) if holdout_frames.strip() else None
         dev = comfy.model_management.get_torch_device()
-        out = original[..., :3].cpu().clone()
-        weights = torch.zeros((n, h, w), device="cpu", dtype=torch.float32)
         if strength == 0:
-            return io.NodeOutput(out, weights)
+            return io.NodeOutput(original[..., :3].cpu().clone(), torch.zeros((n, h, w), device="cpu", dtype=torch.float32))
+        out = torch.empty((n, h, w, 3), device="cpu", dtype=original.dtype)
+        weights = torch.empty((n, h, w), device="cpu", dtype=torch.float32)
+        prev_y = None
         for s in range(0, n, BATCH):
             e = min(n, s + BATCH)
             rgb = original[s:e, ..., :3].to(dev).float()
@@ -102,9 +103,17 @@ class DetailComposite(io.ComfyNode):
                 m *= (_mask_resize(face_mask[s:e].to(dev).float(), h, w) > 0.5).float()
             change = None
             if motion_protection:
-                first = max(s - 1, 0)
-                context = _luma(original[first:e + 1, ..., :3].to(dev).float())
-                change = _motion(context, s - first, e - s)
+                parts = []
+                start_off = 0
+                if prev_y is not None:
+                    parts.append(prev_y)
+                    start_off = 1
+                parts.append(base)
+                if e < n:
+                    parts.append(_luma(original[e:e + 1, ..., :3].to(dev).float()))
+                context = torch.cat(parts, dim=0)
+                change = _motion(context, start_off, e - s)
+                prev_y = base[-1:]
             weight = strength * _weight(base, detail, m, inset, edge_protection, motion_protection, change)
             if fades is not None:
                 weight *= fades[s:e, None, None].to(dev)

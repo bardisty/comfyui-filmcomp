@@ -77,14 +77,16 @@ def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the ma
     # per-frame box of the focused part of the person
     boxes = []
     for t in range(n):
-        ys, xs = torch.nonzero(m[t] > 0, as_tuple=True)
-        if len(ys) == 0:
+        fg = m[t] > 0
+        row_any = fg.any(1)
+        if not bool(row_any.any()):
             boxes.append(None)
             continue
-        y0, y1 = int(ys.min()), int(ys.max()) + 1
+        ys = torch.nonzero(row_any, as_tuple=False)
+        y0, y1 = int(ys[0]), int(ys[-1]) + 1
         y1 = y0 + max(16, int(round((y1 - y0) * FOCUS[focus])))
-        cols = torch.nonzero(m[t, y0:y1].amax(0) > 0, as_tuple=True)[0]
-        boxes.append((int(cols.min()), int(cols.max()) + 1, y0, y1))
+        cols = torch.nonzero(fg[y0:y1].any(0), as_tuple=False)
+        boxes.append((int(cols[0]), int(cols[-1]) + 1, y0, y1))
     known = [b for b in boxes if b is not None]
     if not known:
         raise ValueError(empty)
@@ -225,14 +227,23 @@ class PersonCrop(io.ComfyNode):
         length = _grid_length(n)
         crop = torch.empty((n, ch, cw, 3), dtype=frames.dtype)
         inset = max(4, min(bw, bh) // 16)
-        for t, (bx, by) in enumerate(xy):
-            crop[t] = _resize(frames[t:t + 1, by:by + bh, bx:bx + bw, :3], ch, cw)[0]
-            # only the boxed part of the person is refined: limit the mask to the box, inset so a feathered edge
-            # stays inside it
-            rect = torch.zeros((H, W))
-            rect[by + (inset if by > 0 else 0):by + bh - (inset if by + bh < H else 0),
-                 bx + (inset if bx > 0 else 0):bx + bw - (inset if bx + bw < W else 0)] = 1.0
-            m[t] *= rect
+        for s in range(0, n, BATCH):
+            e = min(n, s + BATCH)
+            patches = torch.stack([frames[t, by:by + bh, bx:bx + bw, :3] for t, (bx, by) in enumerate(xy[s:e], s)])
+            crop[s:e] = _resize(patches.to(dev).float(), ch, cw).to(crop.device, crop.dtype)
+            for t, (bx, by) in enumerate(xy[s:e], s):
+                # only the boxed part of the person is refined: limit the mask to the box, inset so a feathered edge
+                # stays inside it
+                ry0, ry1 = by + (inset if by > 0 else 0), by + bh - (inset if by + bh < H else 0)
+                rx0, rx1 = bx + (inset if bx > 0 else 0), bx + bw - (inset if bx + bw < W else 0)
+                if ry0 > 0:
+                    m[t, :ry0] = 0
+                if ry1 < H:
+                    m[t, ry1:] = 0
+                if rx0 > 0:
+                    m[t, ry0:ry1, :rx0] = 0
+                if rx1 < W:
+                    m[t, ry0:ry1, rx1:] = 0
         if length > n:
             crop = torch.cat([crop, crop[-1:].repeat(length - n, 1, 1, 1)], dim=0)
         box = json.dumps({"w": bw, "h": bh, "xy": xy, "W": W, "H": H})
@@ -290,13 +301,23 @@ class PasteCrop(io.ComfyNode):
                              "(%dx%d), like a crop node's crop_mask. Person Crop's mask is in the frames already: "
                              "use it directly, without Paste Crop." % (frames.shape[2], frames.shape[1],
                                                                         crop.shape[2], crop.shape[1]))
+        dev = comfy.model_management.get_torch_device()
+        if not isinstance(dev, (torch.device, str)):
+            dev = torch.device("cpu")
         out = frames[:n].clone()
         m_out = torch.zeros((n, frames.shape[1], frames.shape[2]))
-        for t, (bx, by) in enumerate(xy):
-            out[t, by:by + bh, bx:bx + bw, :3] = _resize(crop[t:t + 1, ..., :3], bh, bw)[0].to(out.dtype)
-            if mask is not None:
-                mt = mask[min(t, mask.shape[0] - 1)][None].float()
-                m_out[t, by:by + bh, bx:bx + bw] = _mask_resize(mt, bh, bw)[0].cpu()
+        static_m = (mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0))
+        cached_m = _mask_resize(mask[0:1].to(dev).float(), bh, bw)[0].cpu() if static_m else None
+        for s in range(0, n, BATCH):
+            e = min(n, s + BATCH)
+            resized = _resize(crop[s:e, ..., :3].to(dev).float(), bh, bw).to(out.device, out.dtype)
+            m_batch = (_mask_resize(mask[s:e].to(dev).float(), bh, bw).cpu()
+                       if mask is not None and not static_m else None)
+            for i, (bx, by) in enumerate(xy[s:e]):
+                t = s + i
+                out[t, by:by + bh, bx:bx + bw, :3] = resized[i]
+                if mask is not None:
+                    m_out[t, by:by + bh, bx:bx + bw] = cached_m if static_m else m_batch[i]
         return io.NodeOutput(out, m_out)
 
 
@@ -406,11 +427,15 @@ class InpaintCrop(io.ComfyNode):
         cmask = torch.empty((length, ch, cw), dtype=torch.float32)
         valid = torch.zeros((n, H, W), dtype=torch.float32)
         inset = max(4, min(bw, bh) // 24)
-        for t, (bx, by) in enumerate(xy):
-            crop[t] = _resize(frames[t:t + 1, by:by + bh, bx:bx + bw, :3], ch, cw)[0]
-            cmask[t] = (_mask_resize(m[t:t + 1, by:by + bh, bx:bx + bw].float(), ch, cw)[0] > 0.25).float()
-            valid[t, by + (inset if by > 0 else 0):by + bh - (inset if by + bh < H else 0),
-                  bx + (inset if bx > 0 else 0):bx + bw - (inset if bx + bw < W else 0)] = 1.0
+        for s in range(0, n, BATCH):
+            e = min(n, s + BATCH)
+            patches = torch.stack([frames[t, by:by + bh, bx:bx + bw, :3] for t, (bx, by) in enumerate(xy[s:e], s)])
+            mpatches = torch.stack([m[t, by:by + bh, bx:bx + bw] for t, (bx, by) in enumerate(xy[s:e], s)])
+            crop[s:e] = _resize(patches.to(dev).float(), ch, cw).to(crop.device, crop.dtype)
+            cmask[s:e] = (_mask_resize(mpatches.to(dev).float(), ch, cw) > 0.25).float().cpu()
+            for t, (bx, by) in enumerate(xy[s:e], s):
+                valid[t, by + (inset if by > 0 else 0):by + bh - (inset if by + bh < H else 0),
+                      bx + (inset if bx > 0 else 0):bx + bw - (inset if bx + bw < W else 0)] = 1.0
         if length > n:
             crop[n:] = crop[n - 1]
             cmask[n:] = cmask[n - 1]

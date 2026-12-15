@@ -16,13 +16,15 @@ through space (a dolly, handheld) shows parallax, and one homography can then on
 the parts at other depths or accept a little residual motion there.
 """
 
+import math
+
 import cv2
 import numpy as np
 import torch
 
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import REPORTING, _frames
+from .ops import REPORTING, _frames, _map_pool
 
 CATEGORY = "FilmComp/Camera"
 CameraTrack = io.Custom("FILMCOMP_CAMERA_TRACK")
@@ -31,7 +33,8 @@ MODELS = ["homography (pan, tilt, zoom)", "similarity (move, rotate, scale)", "t
 
 def _gray(img):
     """[H, W, 3] float 0-1 tensor -> uint8 gray numpy."""
-    a = (img[..., :3].clamp(0, 1) * 255).round().byte().cpu().numpy()
+    arr = img[..., :3].detach().cpu().numpy().astype(np.float32, copy=False)
+    a = np.rint(np.clip(arr, 0.0, 1.0) * 255.0).astype(np.uint8)
     return cv2.cvtColor(a, cv2.COLOR_RGB2GRAY)
 
 
@@ -55,14 +58,27 @@ def _fit(src, dst, model):
     return H.astype(np.float64), int(np.asarray(inl).sum())
 
 
-def _flow_pairs(a, b, mask, max_pts=3000):
+_LK_PARAMS = dict(winSize=(21, 21), maxLevel=4,
+                  criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 40, 0.01))
+
+
+def _flow_pairs(a, b, mask, max_pts=3000, pts_a=None):
     """Features in a (where mask is 255), tracked into b with a forward-backward check -> (pts_a, pts_b)."""
-    p = cv2.goodFeaturesToTrack(a, max_pts, 0.005, 7, mask=mask, blockSize=7)
+    p = pts_a
+    if p is not None and mask is not None and len(p):
+        px = np.clip(np.rint(p[:, 0, 0]).astype(np.int32), 0, mask.shape[1] - 1)
+        py = np.clip(np.rint(p[:, 0, 1]).astype(np.int32), 0, mask.shape[0] - 1)
+        p = p[mask[py, px] > 0]
+        if len(p) > max_pts:
+            p = p[:max_pts]
+        elif len(p) < min(100, max_pts // 4):
+            p = None
     if p is None:
+        p = cv2.goodFeaturesToTrack(a, max_pts, 0.005, 7, mask=mask, blockSize=7)
+    if p is None or len(p) == 0:
         return np.zeros((0, 2), np.float32), np.zeros((0, 2), np.float32)
-    lk = dict(winSize=(21, 21), maxLevel=4, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 40, 0.01))
-    q, st, _ = cv2.calcOpticalFlowPyrLK(a, b, p, None, **lk)
-    r, st2, _ = cv2.calcOpticalFlowPyrLK(b, a, q, None, **lk)
+    q, st, _ = cv2.calcOpticalFlowPyrLK(a, b, p, None, **_LK_PARAMS)
+    r, st2, _ = cv2.calcOpticalFlowPyrLK(b, a, q, None, **_LK_PARAMS)
     ok = (st[:, 0] == 1) & (st2[:, 0] == 1) & (np.linalg.norm((r - p)[:, 0], axis=1) < 0.3)
     return p[ok, 0], q[ok, 0]
 
@@ -121,28 +137,45 @@ class TrackCamera(io.ComfyNode):
     def execute(cls, frames, model, reference_frame, exclude_grow, exclude=None) -> io.NodeOutput:
         n, Hh, Ww = frames.shape[0], frames.shape[1], frames.shape[2]
         exclude = _frames(exclude, n, "Track Camera", "exclude")
-        gray = [_gray(frames[t]) for t in range(n)]
+        gray = _map_pool(lambda t: _gray(frames[t]), range(n))
 
-        def keep(t):
-            m = np.full((Hh, Ww), 255, np.uint8)
-            if exclude is not None:
-                e = exclude[min(t, exclude.shape[0] - 1)]
-                if e.shape != (Hh, Ww):
-                    e = torch.nn.functional.interpolate(e[None, None].float(), size=(Hh, Ww), mode="bilinear")[0, 0]
-                e = (e.cpu().numpy() > 0.01).astype(np.uint8)
-                if exclude_grow > 0:
+        static_exclude = exclude is None or exclude.shape[0] == 1 or exclude.stride(0) == 0
+
+        def _make_keep(t):
+            if exclude is None:
+                return np.full((Hh, Ww), 255, np.uint8)
+            e = exclude[min(t, exclude.shape[0] - 1)]
+            if e.shape != (Hh, Ww):
+                e = torch.nn.functional.interpolate(e[None, None].float(), size=(Hh, Ww), mode="bilinear")[0, 0]
+            e = (e.cpu().numpy() > 0.01).astype(np.uint8)
+            if exclude_grow > 0:
+                if exclude_grow <= 32:
                     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * exclude_grow + 1, 2 * exclude_grow + 1))
                     e = cv2.dilate(e, k)
-                m[e > 0] = 0
+                else:
+                    # Euclidean circle dilation in O(H*W) for very large radii.
+                    e = (cv2.distanceTransform(1 - e, cv2.DIST_L2, 5) <= exclude_grow).astype(np.uint8)
+            m = np.full((Hh, Ww), 255, np.uint8)
+            m[e > 0] = 0
             return m
 
+        if static_exclude:
+            static_m = _make_keep(0)
+            keeps = [static_m] * n
+        else:
+            keeps = _map_pool(_make_keep, range(n))
+
         pbar = comfy.utils.ProgressBar(2 * n)
-        # 1. frame to frame, chained: to_first[t] maps frame t onto frame 0
-        to_first = [np.eye(3)]
-        for t in range(1, n):
-            a, b = _flow_pairs(gray[t - 1], gray[t], keep(t - 1))
+        # 1. frame to frame, computed in parallel then chained: to_first[t] maps frame t onto frame 0
+        def _step_pair(t):
+            a, b = _flow_pairs(gray[t - 1], gray[t], keeps[t - 1])
             H, _ = _fit(b, a, model)                    # frame t -> frame t-1
-            to_first.append(to_first[-1] @ (H if H is not None else np.eye(3)))
+            return H if H is not None else np.eye(3)
+
+        step_mats = _map_pool(_step_pair, range(1, n)) if n > 1 else []
+        to_first = [np.eye(3)]
+        for H in step_mats:
+            to_first.append(to_first[-1] @ H)
             pbar.update(1)
         # 2. reference: the frame nearest the middle of the path (of the picture center)
         c = np.array([Ww / 2, Hh / 2, 1.0])
@@ -154,33 +187,66 @@ class TrackCamera(io.ComfyNode):
             ref = reference_frame
         inv_ref = np.linalg.inv(to_first[ref])
         mats = [inv_ref @ M for M in to_first]          # frame t -> reference frame
-        # 3. refine each frame directly against the reference (removes drift from chaining)
-        ref_keep = keep(ref)
-        resid, inliers = [], []
+        # 3. refine each frame directly against the reference in parallel (removes drift from chaining)
+        ref_keep = keeps[ref]
+        ref_gray = gray[ref]
+        ref_pts = cv2.goodFeaturesToTrack(ref_gray, 6000, 0.005, 7, mask=ref_keep, blockSize=7)
+        ref_pts_h = None
+        if ref_pts is not None and len(ref_pts):
+            ref_pts_h = np.concatenate([ref_pts[:, 0, :], np.ones((len(ref_pts), 1), np.float32)], axis=1).T  # [3, K]
         size = (Ww, Hh)
-        for t in range(n):
+
+        def _refine_one(t):
             if t == ref:
-                mats[t] = np.eye(3)
-                resid.append(0.0)
-                inliers.append(-1)
-                pbar.update(1)
-                continue
-            for _ in range(2):
-                wt = _warp(gray[t], mats[t], size, interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
-                valid = _warp(np.full_like(gray[t], 255), mats[t], size, interp=cv2.INTER_NEAREST,
-                              border=cv2.BORDER_CONSTANT)
-                valid = cv2.erode(valid, np.ones((15, 15), np.uint8))
-                a, b = _flow_pairs(gray[ref], wt, cv2.bitwise_and(ref_keep, valid))
-                C, k = _fit(b, a, model)                # warped frame t -> reference
+                return np.eye(3), 0.0, -1
+            M = mats[t]
+            last_a = last_b = None
+            converged = False
+            for it in range(2):
+                wt = _warp(gray[t], M, size, interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
+                pts_in = None
+                if ref_pts_h is not None:
+                    # Keep ref points whose preimage in frame t lies at least 8 px inside the frame (matches 15x15 erode).
+                    p_src = np.linalg.inv(M) @ ref_pts_h
+                    z = p_src[2]
+                    ok = (z > 1e-6)
+                    ux = p_src[0] / np.where(ok, z, 1.0)
+                    uy = p_src[1] / np.where(ok, z, 1.0)
+                    ok &= (ux >= 8.0) & (ux <= Ww - 9.0) & (uy >= 8.0) & (uy <= Hh - 9.0)
+                    sel = ref_pts[ok]
+                    if len(sel) >= 100:
+                        pts_in = sel[:3000]
+                if pts_in is not None:
+                    a, b = _flow_pairs(ref_gray, wt, None, pts_a=pts_in)
+                else:
+                    valid = _warp(np.full((Hh, Ww), 255, np.uint8), M, size, interp=cv2.INTER_NEAREST,
+                                  border=cv2.BORDER_CONSTANT)
+                    valid = cv2.erode(valid, np.ones((15, 15), np.uint8))
+                    a, b = _flow_pairs(ref_gray, wt, cv2.bitwise_and(ref_keep, valid))
+                C, _ = _fit(b, a, model)                # warped frame t -> reference
                 if C is None:
                     break
-                mats[t] = C @ mats[t]
-            a, b = _flow_pairs(gray[ref], _warp(gray[t], mats[t], size, interp=cv2.INTER_LINEAR,
-                                                border=cv2.BORDER_CONSTANT), ref_keep)
+                M = C @ M
+                if it == 1 and len(b):
+                    # Check if the 2nd refinement moved tracked points by < 0.05 px; if so, skip redundant 3rd pass.
+                    bh = np.concatenate([b, np.ones((len(b), 1), np.float64)], axis=1).T
+                    cb = C @ bh
+                    cb = (cb[:2] / cb[2]).T
+                    if float(np.linalg.norm(cb - b, axis=1).max()) < 0.05:
+                        last_a, last_b, converged = a, cb, True
+            if converged:
+                d = np.linalg.norm(last_a - last_b, axis=1) if len(last_a) else np.zeros(1)
+                return M, float(np.median(d)), len(last_a)
+            wt = _warp(gray[t], M, size, interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
+            a, b = _flow_pairs(ref_gray, wt, ref_keep, pts_a=ref_pts)
             d = np.linalg.norm(a - b, axis=1) if len(a) else np.zeros(1)
-            resid.append(float(np.median(d)))
-            inliers.append(len(a))
-            pbar.update(1)
+            return M, float(np.median(d)), len(a)
+
+        refined = _map_pool(_refine_one, range(n))
+        mats = [r[0] for r in refined]
+        resid = [r[1] for r in refined]
+        inliers = [r[2] for r in refined]
+        pbar.update(n)
         mats = [M / M[2, 2] for M in mats]
         shift = np.array([(M @ c)[:2] / (M @ c)[2] - c[:2] for M in mats])
         S = np.diag([1 / 8, 1 / 8, 1.0])
@@ -295,21 +361,29 @@ class Stabilize(io.ComfyNode):
         mask = _frames(mask, n, "Stabilize", "mask")
         ox, oy, CW, CH = _margins(track) if canvas == cls.CANVAS[0] else (0, 0, W, H)
         out = torch.empty((n, CH, CW, frames.shape[3]), dtype=frames.dtype)
-        masks, unseen = [], []
+        unseen = np.empty((n, CH, CW), dtype=np.float32)
+        m_arr = np.empty((n, CH, CW), dtype=np.float32) if mask is not None else None
         ones = np.ones((H, W), np.float32)
+        static_mask_np = (_mask_np(mask, 0, H, W)
+                          if mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0) else None)
         pbar = comfy.utils.ProgressBar(n)
-        for t in range(n):
+
+        def _stab_one(t):
             M = _shifted(track, t, ox, oy)
             img = frames[t].cpu().numpy()
-            out[t] = torch.from_numpy(np.clip(_warp(img, M, (CW, CH)), 0, 1))
+            w_img = _warp(img, M, (CW, CH))
+            np.clip(w_img, 0, 1, out=w_img)
+            out[t] = torch.from_numpy(w_img)
             seen = _warp(ones, M, (CW, CH), interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
-            unseen.append(np.clip(1 - seen, 0, 1))
-            if mask is not None:
-                masks.append(_warp(_mask_np(mask, t, H, W), M, (CW, CH), interp=cv2.INTER_LINEAR,
-                                   border=cv2.BORDER_CONSTANT))
-            pbar.update(1)
-        unseen = np.stack(unseen)
-        m = np.stack(masks) if masks else np.zeros_like(unseen)
+            np.subtract(1.0, seen, out=seen)
+            np.clip(seen, 0, 1, out=unseen[t])
+            if m_arr is not None:
+                m_src = static_mask_np if static_mask_np is not None else _mask_np(mask, t, H, W)
+                m_arr[t] = _warp(m_src, M, (CW, CH), interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
+
+        _map_pool(_stab_one, range(n))
+        pbar.update(n)
+        m = m_arr if m_arr is not None else np.zeros_like(unseen)
         if mask_mode == cls.MASK_MODES[0]:
             m = m.max(0, keepdims=True)
             if mark_unseen:
@@ -369,19 +443,30 @@ class RestoreCameraMove(io.ComfyNode):
             raise ValueError("Restore Camera Move: the frames have %d frames but the track only %d. Use the track "
                              "of the shot these frames came from." % (n, len(track["matrices"])))
         out = torch.empty((n, H, W, frames.shape[3]), dtype=frames.dtype)
-        masks = []
+        m_arr = np.empty((n, H, W), dtype=np.float32) if mask is not None else None
+        static_mask_np = (_mask_np(mask, 0, CH, CW)
+                          if mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0) else None)
         pbar = comfy.utils.ProgressBar(n)
-        for t in range(n):
+
+        def _restore_one(t):
             Mi = np.linalg.inv(_shifted(track, t, ox, oy))
             if render_track is not None:
                 # Render -> common reference -> source. Resample the pixels and matte only once.
                 Mi = Mi @ np.asarray(render_track["matrices"][t])
-            out[t] = torch.from_numpy(np.clip(_warp(frames[t].cpu().numpy(), Mi, (W, H)), 0, 1))
-            if mask is not None:
-                masks.append(_warp(_mask_np(mask, t, CH, CW), Mi, (W, H), interp=cv2.INTER_LINEAR,
-                                   border=cv2.BORDER_CONSTANT))
-            pbar.update(1)
-        m = torch.from_numpy(np.clip(np.stack(masks), 0, 1)) if masks else torch.zeros((n, H, W))
+            w_img = _warp(frames[t].cpu().numpy(), Mi, (W, H))
+            np.clip(w_img, 0, 1, out=w_img)
+            out[t] = torch.from_numpy(w_img)
+            if m_arr is not None:
+                m_src = static_mask_np if static_mask_np is not None else _mask_np(mask, t, CH, CW)
+                m_arr[t] = _warp(m_src, Mi, (W, H), interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
+
+        _map_pool(_restore_one, range(n))
+        pbar.update(n)
+        if m_arr is not None:
+            np.clip(m_arr, 0, 1, out=m_arr)
+            m = torch.from_numpy(m_arr)
+        else:
+            m = torch.zeros((n, H, W))
         return io.NodeOutput(out, m)
 
 
@@ -393,30 +478,93 @@ def _pixel_scale(sx, sy):
 def _native_frame(plate, finished, coverage, transform, detail=None):
     """Finished is already back in camera space. Masks and crop positions are still stabilized."""
     h, w = plate.shape[:2]
-    rgb = cv2.resize(finished, (w, h), interpolation=cv2.INTER_CUBIC)
     # The proxy composite already contains its edge blend. Feather outside it, not through it twice.
     support = cv2.dilate((coverage > 0.002).astype(np.float32), np.ones((5, 5), np.uint8))
     support = cv2.GaussianBlur(support, (5, 5), 1)
+    alpha = None
+    sigma = 0.0
     if detail is not None:
         crop, mask, x, y, bw, bh = detail
+        mh, mw = mask.shape
+        # Exact distance to outside of the [y:y+bh, x:x+bw] rectangle (matches cv2.distanceTransform(DIST_L2, 3)).
+        alpha = np.zeros_like(mask, dtype=np.float32)
+        if bh > 0 and bw > 0:
+            dy = np.full(bh, np.inf, dtype=np.float32)
+            if y > 0:
+                dy = np.minimum(dy, np.arange(1, bh + 1, dtype=np.float32))
+            if y + bh < mh:
+                dy = np.minimum(dy, np.arange(bh, 0, -1, dtype=np.float32))
+            dx = np.full(bw, np.inf, dtype=np.float32)
+            if x > 0:
+                dx = np.minimum(dx, np.arange(1, bw + 1, dtype=np.float32))
+            if x + bw < mw:
+                dx = np.minimum(dx, np.arange(bw, 0, -1, dtype=np.float32))
+            safe = np.minimum(dy[:, None], dx[None, :])
+            alpha[y:y + bh, x:x + bw] = mask[y:y + bh, x:x + bw] * np.clip((safe - 1.0) / 4.0, 0.0, 1.0)
+        support = np.maximum(support, alpha)
+        sigma = 1.5 * w / finished.shape[1]
+
+    # Bound work to the output ROI where support is non-zero; everywhere else the native plate is untouched.
+    row_any = np.any(support > 0, axis=1)
+    if not row_any.any():
+        return (np.repeat(plate, 3, axis=2) if plate.ndim == 3 and plate.shape[2] == 1 else plate.copy())
+    sy0 = int(np.argmax(row_any))
+    sy1 = len(row_any) - int(np.argmax(row_any[::-1]))
+    col_any = np.any(support[sy0:sy1] > 0, axis=0)
+    sx0 = int(np.argmax(col_any))
+    sx1 = len(col_any) - int(np.argmax(col_any[::-1]))
+    corners = np.array([[sx0 - 1, sy0 - 1, 1.0], [sx1 + 1, sy0 - 1, 1.0],
+                        [sx0 - 1, sy1 + 1, 1.0], [sx1 + 1, sy1 + 1, 1.0]], np.float64).T
+    p = transform @ corners
+    if np.all(p[2] > 1e-6):
+        pts = p[:2] / p[2]
+        pad = int(math.ceil(4 * sigma)) + 8
+        ox0 = max(0, int(math.floor(pts[0].min())) - pad)
+        oy0 = max(0, int(math.floor(pts[1].min())) - pad)
+        ox1 = min(w, int(math.ceil(pts[0].max())) + pad)
+        oy1 = min(h, int(math.ceil(pts[1].max())) + pad)
+    else:
+        ox0, oy0, ox1, oy1 = 0, 0, w, h
+
+    rw, rh = ox1 - ox0, oy1 - oy0
+    if rw <= 0 or rh <= 0:
+        return (np.repeat(plate, 3, axis=2) if plate.ndim == 3 and plate.shape[2] == 1 else plate.copy())
+
+    full = (rw * rh >= 0.7 * w * h) or (ox0 == 0 and oy0 == 0 and ox1 == w and oy1 == h)
+    if full:
+        ox0, oy0, ox1, oy1, rw, rh = 0, 0, w, h, w, h
+        t_roi = transform
+        rgb = cv2.resize(finished, (w, h), interpolation=cv2.INTER_CUBIC)
+    else:
+        shift = np.array([[1.0, 0.0, -ox0], [0.0, 1.0, -oy0], [0.0, 0.0, 1.0]], np.float64)
+        t_roi = shift @ transform
+        sx, sy = w / finished.shape[1], h / finished.shape[0]
+        m_fin = np.array([[sx, 0.0, (sx - 1.0) / 2.0 - ox0], [0.0, sy, (sy - 1.0) / 2.0 - oy0]], np.float64)
+        rgb = cv2.warpAffine(finished, m_fin, (rw, rh), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+    if detail is not None and alpha.any():
+        crop, _, x, y, bw, bh = detail
         # Downsample from the actual render to delivery density before the final subpixel warp.
         cw = min(crop.shape[1], round(bw * w / finished.shape[1]))
         ch = min(crop.shape[0], round(bh * h / finished.shape[0]))
         tile = cv2.resize(crop, (cw, ch), interpolation=cv2.INTER_AREA)
         place = np.array([[1, 0, x], [0, 1, y], [0, 0, 1]]) @ _pixel_scale(bw / cw, bh / ch)
-        face = _warp(tile, transform @ place, (w, h))
+        face = _warp(tile, t_roi @ place, (rw, rh))
         # Keep the finished grade and illumination, replacing only fine structure inside the matte.
-        sigma = 1.5 * w / finished.shape[1]
         delta = face - rgb
         fine = delta - cv2.GaussianBlur(delta, (0, 0), sigma)
-        safe = np.zeros_like(mask)
-        safe[y:y + bh, x:x + bw] = 1
-        safe = cv2.distanceTransform(safe.astype(np.uint8), cv2.DIST_L2, 3)
-        alpha = mask * np.clip((safe - 1) / 4, 0, 1)
-        support = np.maximum(support, alpha)
-        rgb += fine * _warp(alpha, transform, (w, h), cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)[..., None]
-    mix = _warp(support, transform, (w, h), cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)[..., None]
-    return np.clip(plate + mix * (rgb - plate), 0, 1)
+        rgb += fine * _warp(alpha, t_roi, (rw, rh), cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)[..., None]
+
+    mix = _warp(support, t_roi, (rw, rh), cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)[..., None]
+    if full:
+        res = plate + mix * (rgb - plate)
+        return np.clip(res, 0, 1, out=res)
+    out = np.repeat(plate, 3, axis=2) if plate.ndim == 3 and plate.shape[2] == 1 else plate.copy()
+    sub = plate[oy0:oy1, ox0:ox1]
+    blended = sub + mix * (rgb - sub)
+    np.clip(blended, 0, 1, out=blended)
+    out[oy0:oy1, ox0:ox1] = blended
+    return out
 
 
 class CompositeToPlate(io.ComfyNode):
@@ -474,7 +622,8 @@ class CompositeToPlate(io.ComfyNode):
         scale = _pixel_scale(w / pw, h / ph)
         out = torch.empty((n, h, w, 3), dtype=plate.dtype, device="cpu")
         progress = comfy.utils.ProgressBar(n)
-        for t in range(n):
+
+        def _do_frame(t):
             transform = scale @ np.linalg.inv(_shifted(track, t, ox, oy))
             detail = None
             if crop is not None:
@@ -483,7 +632,9 @@ class CompositeToPlate(io.ComfyNode):
             frame = _native_frame(plate[t, ..., :3].float().cpu().numpy(), finished[t, ..., :3].float().cpu().numpy(),
                                   coverage[t % len(coverage)].float().cpu().numpy(), transform, detail)
             out[t] = torch.from_numpy(frame)
-            progress.update(1)
+
+        _map_pool(_do_frame, range(n))
+        progress.update(n)
         return io.NodeOutput(out)
 
 

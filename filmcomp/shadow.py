@@ -22,7 +22,8 @@ def _soft(m, grow, sigma):
 def _density(rgb, shadow, exclude, radius, softness):
     # Estimate incident light from unshadowed neighbors. Normalize at borders and
     # around occluders. A fully masked neighborhood provides no lighting evidence.
-    y = _linear(rgb) @ rgb.new_tensor([0.2126, 0.7152, 0.0722])
+    lin = _linear(rgb)
+    y = 0.2126 * lin[..., 0] + 0.7152 * lin[..., 1] + 0.0722 * lin[..., 2]
     free = 1 - _dilate(torch.maximum(shadow, exclude), 3)
     samples = torch.stack((y * free, free), 1)
     for axis in [(1, 2 * radius + 1), (2 * radius + 1, 1)]:
@@ -39,8 +40,18 @@ def _density(rgb, shadow, exclude, radius, softness):
 
 
 def _apply(rgb, density, strength):
-    factor = (1 - density * strength).clamp(0, 1)[..., None]
-    return torch.where(factor == 1, rgb, _srgb(_linear(rgb) * factor))
+    if strength == 0:
+        return rgb
+    factor = (1 - density * strength).clamp(0, 1)
+    if rgb.device.type == "cpu":
+        active = factor < 1
+        if not bool(active.any()):
+            return rgb
+        if not bool(active.all()):
+            out = rgb.clone()
+            out[active] = _srgb(_linear(rgb[active]) * factor[active, None])
+            return out
+    return torch.where(factor[..., None] == 1, rgb, _srgb(_linear(rgb) * factor[..., None]))
 
 
 def _mask(m, n, h, w, name):
@@ -113,10 +124,10 @@ class ShadowComposite(io.ComfyNode):
             remove_mask = _mask(remove_mask, n, h, w, "remove_mask")
             if valid is not None:
                 valid = _mask(valid, n, h, w, "valid")
-        out = original[..., :3].cpu().clone()
+        out = torch.empty((n, h, w, 3), dtype=original.dtype, device="cpu")
         for s in range(0, n, BATCH):
             b = slice(s, s + BATCH)
-            source = out[b].to(dev).float()
+            source = original[b, ..., :3].to(dev).float()
             if clean_plate is not None:
                 patch = _resize(clean_plate[b, ..., :3].to(dev).float(), h, w)
                 a = _soft(remove_mask[b].to(dev), round(2 * feather), feather)

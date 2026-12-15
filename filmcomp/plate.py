@@ -9,7 +9,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _mask_resize, _moving_fill, _sample
+from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _sample_batch, _stage_moving
 
 CATEGORY = "FilmComp/Plate"
 
@@ -20,15 +20,17 @@ def _moving_clean_plate(original, need, busy, n, h, w, search_frames, k, gen_g, 
     valid = torch.ones((n, h, w), dtype=torch.float32)
     pbar = comfy.utils.ProgressBar(2 * n)
     flows = _background_flows(original, busy, n, h, w, dev, pbar)
+    orig_dev, busy_dev = _stage_moving(original, busy, n, dev)
     filled = total = 0
     for t in range(n):
         pbar.update(1)
         nd = need[t].to(dev)
-        res = _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev)
+        res = _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev,
+                           orig_dev=orig_dev, busy_dev=busy_dev)
         if res is None:
             continue
         y0, y1, x0, x1, fill, wgt = res
-        crop = out[t, y0:y1, x0:x1].to(dev)
+        crop = orig_dev[t, :, y0:y1, x0:x1].movedim(0, -1).to(out.dtype) if orig_dev is not None else out[t, y0:y1, x0:x1].to(dev)
         out[t, y0:y1, x0:x1] = (crop * (1 - wgt[..., None]) + fill.movedim(0, -1).to(crop.dtype) * wgt[..., None]).cpu()
         valid[t, y0:y1, x0:x1] = torch.where(nd[y0:y1, x0:x1], wgt, torch.ones_like(wgt)).cpu()
         filled += int((wgt > 0).sum())
@@ -37,27 +39,43 @@ def _moving_clean_plate(original, need, busy, n, h, w, search_frames, k, gen_g, 
 
 
 def _residual_shifts(gray, busy):
-    """Subpixel displacements from one common background, without accumulating drift."""
+    """Subpixel displacements from one common background, without accumulating drift.
+    Accepts either [n, H, W] grayscale or [n, H, W, C] RGB frames."""
     from .camera import _flow_pairs
 
     n = len(gray)
     reference = n // 2
     shifts = np.zeros((n, 2), dtype=np.float32)
-    ref = (gray[reference].clamp(0, 1) * 255).round().byte().cpu().numpy()
-    for t in range(n):
-        if t == reference:
-            continue
+    is_rgb = gray.ndim == 4
+
+    def _gray_u8(t):
+        arr = gray[t, ..., :3].detach().cpu().numpy().astype(np.float32, copy=False) if is_rgb else gray[t].detach().cpu().numpy().astype(np.float32, copy=False)
+        g = arr.mean(axis=-1) if is_rgb else arr
+        return np.rint(np.clip(g, 0.0, 1.0) * 255.0).astype(np.uint8)
+
+    ref = _gray_u8(reference)
+    ref_vis = (~busy[reference]).byte().numpy() * 255
+    erode_k = np.ones((9, 9), np.uint8)
+    ref_pts = cv2.goodFeaturesToTrack(ref, 1200, 0.005, 7, mask=cv2.erode(ref_vis, erode_k), blockSize=7)
+
+    def _shift_one(t):
         visible = (~(busy[t] | busy[reference])).byte().numpy() * 255
-        visible = cv2.erode(visible, np.ones((9, 9), np.uint8))
-        frame = (gray[t].clamp(0, 1) * 255).round().byte().cpu().numpy()
-        p, q = _flow_pairs(ref, frame, visible, max_pts=600)
+        visible = cv2.erode(visible, erode_k)
+        frame = _gray_u8(t)
+        p, q = _flow_pairs(ref, frame, visible, max_pts=600, pts_a=ref_pts)
         if len(p) < 12:
-            continue
+            return t, None
         delta = q - p
         med = np.median(delta, axis=0)
         good = np.max(np.abs(delta - med), axis=1) < 0.5
         if good.sum() >= max(12, len(p) / 2) and np.abs(med).max() <= 1.5:
-            shifts[t] = np.median(delta[good], axis=0)
+            return t, np.median(delta[good], axis=0)
+        return t, None
+
+    others = [t for t in range(n) if t != reference]
+    for t, sh in _map_pool(_shift_one, others):
+        if sh is not None:
+            shifts[t] = sh
     return shifts
 
 
@@ -74,7 +92,8 @@ def _join_plate(crop, fill, core, got, feather, match, exclude):
     if match:
         # A normalized low-pass estimate from the outer ring. Bound outliers from
         # moving objects and never measure the performer or invalid donor pixels.
-        delta = (crop.float() - fill) @ fill.new_tensor([0.2126, 0.7152, 0.0722])
+        d_rgb = crop.float() - fill
+        delta = 0.2126 * d_rgb[..., 0] + 0.7152 * d_rgb[..., 1] + 0.0722 * d_rgb[..., 2]
         ring = visible.float()
         num, den = _blur(torch.stack((delta.clamp(-0.08, 0.08) * ring, ring))[None], 10.0)[0]
         fill = fill + (match * num / den.clamp_min(0.025))[..., None]
@@ -178,8 +197,10 @@ class TemporalCleanPlate(io.ComfyNode):
         valid = torch.ones((n, h, w), dtype=torch.float32)
         cleanup = torch.zeros_like(valid)
         border = max(edge_feather, 12 if luma_match else 0)
-        ys, xs = torch.nonzero(need.any(0), as_tuple=True)
-        y0, y1, x0, x1 = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
+        any_need = need.any(0)
+        ys = torch.nonzero(any_need.any(1), as_tuple=False)
+        xs = torch.nonzero(any_need.any(0), as_tuple=False)
+        y0, y1, x0, x1 = int(ys[0]), int(ys[-1]) + 1, int(xs[0]), int(xs[-1]) + 1
 
         pad = border + (6 if subpixel_align else 0)
         y0, y1 = max(0, y0 - pad), min(h, y1 + pad)
@@ -187,22 +208,23 @@ class TemporalCleanPlate(io.ComfyNode):
 
         # camera check: on background visible in both frames, a locked-off shot changes by grain only; a moving camera
         # changes everything (median absolute difference, 0..255 levels, frames ~1 s apart)
-        gray = original[:n, ..., :3].mean(-1)
         gap = min(n - 1, 24)
         changes = []
         for t in range(0, n - gap, max(1, (n - gap) // 8)):
             both = (~busy[t] & ~busy[t + gap])
             if int(both.sum()) > 10000:
-                changes.append(float((gray[t] - gray[t + gap]).abs()[both].median()) * 255)
+                ga, gb = original[t, ..., :3].mean(-1), original[t + gap, ..., :3].mean(-1)
+                changes.append(float((ga - gb).abs()[both].median()) * 255)
         worst = max(changes or [0.0])
         film = original[:n, y0:y1, x0:x1, :3].to(dev, torch.float16)
         free = (~busy[:, y0:y1, x0:x1]).to(dev)
         needc = need[:, y0:y1, x0:x1].to(dev)
         if subpixel_align:
-            shifts = _residual_shifts(gray, busy)
+            shifts = _residual_shifts(original[:n], busy)
             py, px = torch.meshgrid(torch.arange(y1 - y0, device=dev, dtype=torch.float32),
                                     torch.arange(x1 - x0, device=dev, dtype=torch.float32), indexing="ij")
-        ever = free.any(0)
+        avail = free.sum(0, dtype=torch.int16)
+        ever = avail > 0
         # grain: frame-to-frame difference over background visible in both (static camera)
         diffs = []
         for t in range(0, n - 1, max(1, n // 16)):
@@ -214,29 +236,56 @@ class TemporalCleanPlate(io.ComfyNode):
         grain = torch.stack(diffs).median(0).values if diffs else torch.zeros(3, device=dev)
         gen_g = torch.Generator(device=dev).manual_seed(seed)
         k = int(frames_averaged)
-        filled = 0
-        total = 0
+        filled_t = torch.zeros((), device=dev, dtype=torch.int64)
+        total_t = torch.zeros((), device=dev, dtype=torch.int64)
+        ch, cw = film.shape[1], film.shape[2]
+        chunk_sz = max(4, min(32, (32 << 20) // max(1, ch * cw * 2)))
         pbar = comfy.utils.ProgressBar(n)
         for t in range(n):
             nd = needc[t]
             todo = (_dilate(nd[None].float(), border)[0] > 0) & ever if border else nd & ever
+            target_cnt = (avail - free[t].to(torch.int16)).clamp(max=k)
             acc = torch.zeros(film.shape[1:], device=dev, dtype=torch.float32)
-            cnt = torch.zeros(film.shape[1:3], device=dev, dtype=torch.float32)
-            for dist in range(1, n):
-                for src in (t - dist, t + dist):
-                    if 0 <= src < n:
-                        take = todo & free[src] & (cnt < k)
-                        donor = film[src].float()
-                        if subpixel_align:
-                            dx, dy = shifts[src] - shifts[t]
-                            if max(abs(dx), abs(dy)) > 0.025:
-                                donor = _sample(donor.movedim(-1, 0)[None], px + float(dx), py + float(dy),
-                                                mode="bicubic")[0].movedim(0, -1)
-                        acc += donor * take.unsqueeze(-1)
-                        cnt += take.float()
-                if dist % 8 == 0 and not bool((todo & (cnt < k)).any()):
+            cnt_i = torch.zeros((ch, cw), device=dev, dtype=torch.int16)
+            order = [src for dist in range(1, n) for src in (t - dist, t + dist) if 0 <= src < n]
+            for o0 in range(0, len(order), chunk_sz):
+                need_more = todo & (cnt_i < target_cnt)
+                if o0 > 0 and not bool(need_more.any()):
                     break
-            got = cnt > 0
+                chunk = order[o0:o0 + chunk_sz]
+                f_ord = free[chunk]
+                rem = (k - cnt_i).clamp(min=0)
+                rank = f_ord.cumsum(0, dtype=torch.int16)
+                take_all = f_ord & (rank <= rem[None]) & need_more[None]
+                active_local = torch.nonzero(take_all.any(dim=(1, 2)), as_tuple=False).reshape(-1).tolist()
+                if not active_local:
+                    continue
+                unwarped, warped = [], []
+                for li in active_local:
+                    src = chunk[li]
+                    if subpixel_align:
+                        dx, dy = shifts[src] - shifts[t]
+                        if max(abs(dx), abs(dy)) > 0.025:
+                            warped.append((li, src, float(dx), float(dy)))
+                            continue
+                    unwarped.append((li, src))
+                for u0 in range(0, len(unwarped), BATCH):
+                    ug = unwarped[u0:u0 + BATCH]
+                    srcs = [s_ for _, s_ in ug]
+                    lis = [l_ for l_, _ in ug]
+                    acc += (film[srcs].float() * take_all[lis].unsqueeze(-1)).sum(0)
+                for w0 in range(0, len(warped), BATCH):
+                    wg = warped[w0:w0 + BATCH]
+                    srcs = [s_ for _, s_, _, _ in wg]
+                    lis = [l_ for l_, _, _, _ in wg]
+                    dxs = torch.tensor([dx_ for _, _, dx_, _ in wg], device=dev, dtype=torch.float32)[:, None, None]
+                    dys = torch.tensor([dy_ for _, _, _, dy_ in wg], device=dev, dtype=torch.float32)[:, None, None]
+                    donors = _sample_batch(film[srcs].float().movedim(-1, 1), px[None] + dxs, py[None] + dys,
+                                           mode="bicubic").movedim(1, -1)
+                    acc += (donors * take_all[lis].unsqueeze(-1)).sum(0)
+                cnt_i = cnt_i + take_all[active_local].sum(0, dtype=torch.int16)
+            cnt = cnt_i.float()
+            got = cnt_i > 0
             fill = acc / cnt.clamp(min=1).unsqueeze(-1)
             # averaging k frames cuts their grain by sqrt(k): add the rest back
             noise = _blur(torch.randn((1, 1) + fill.shape[:2], device=dev, generator=gen_g), 0.6)[0, 0]
@@ -250,9 +299,10 @@ class TemporalCleanPlate(io.ComfyNode):
             out[t, y0:y1, x0:x1] = joined.to(crop.dtype).cpu()
             cleanup[t, y0:y1, x0:x1] = weight.cpu()
             valid[t, y0:y1, x0:x1] = (~nd | got).float().cpu()
-            filled += int((nd & got).sum())
-            total += int(nd.sum())
+            filled_t += (nd & got).sum()
+            total_t += nd.sum()
             pbar.update(1)
+        filled, total = int(filled_t), int(total_t)
         info = ("filled %.1f%% of the removed area from other frames; the rest is never uncovered and keeps the "
                 "original (valid = 0 there). Background change between frames: %.1f levels"
                 % (100.0 * filled / max(total, 1), worst))
@@ -351,29 +401,41 @@ class CleanStaticArea(io.ComfyNode):
         # which frames count for each pixel of the box
         ok = torch.ones((n, bh, bw), dtype=torch.bool)
         if exclude is not None:
-            k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * exclude_grow + 1, 2 * exclude_grow + 1))
-            for t in range(n):
+            k_ell = (cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * exclude_grow + 1, 2 * exclude_grow + 1))
+                     if 0 < exclude_grow <= 32 else None)
+
+            def _ex_one(t):
                 e = exclude[min(t, exclude.shape[0] - 1)].float().cpu().numpy().astype(np.float32)
                 e = (e > 0.5).astype(np.uint8)
                 if exclude_grow > 0:
-                    e = cv2.dilate(e, k)
-                e = to_frames(e.astype(np.float32), t) if track is not None else cv2.resize(e.astype(np.float32), (W, H))
-                ok[t] = torch.from_numpy(e[y0:y1, x0:x1] < 0.5)
+                    if k_ell is not None:
+                        e = cv2.dilate(e, k_ell)
+                    else:
+                        e = (cv2.distanceTransform(1 - e, cv2.DIST_L2, 5) <= exclude_grow).astype(np.uint8)
+                ef = e.astype(np.float32)
+                ef = to_frames(ef, t) if track is not None else (cv2.resize(ef, (W, H)) if ef.shape != (H, W) else ef)
+                ok[t] = torch.from_numpy(ef[y0:y1, x0:x1] < 0.5)
+
+            _map_pool(_ex_one, range(n))
         if moved:
             # on a canvas with margins, a frame only shows the picture inside its own footprint; Stabilize fills the
             # rest by repeating edge pixels, which would leave streaks in the median along edges that the camera
             # rarely reaches
             ones = np.ones((track["height"], track["width"]), np.float32)
             k3 = np.ones((5, 5), np.uint8)
-            for t in range(n):
+
+            def _fp_one(t):
                 fp = cv2.erode((to_frames(ones, t) > 0.999).astype(np.uint8), k3)
                 ok[t] &= torch.from_numpy(fp[y0:y1, x0:x1] > 0)
+
+            _map_pool(_fp_one, range(n))
         count = ok.sum(0)
         q = percentile / 100.0
         plate = torch.zeros((bh, bw, frames.shape[3]), dtype=torch.float32)
         pbar = comfy.utils.ProgressBar(bh)
-        for r in range(0, bh, 16):   # per-pixel quantile over the frames that count, in strips (memory)
-            r1 = min(r + 16, bh)
+        strip_rows = max(16, min(bh, (64 << 20) // max(1, n * bw * frames.shape[3] * 4)))
+        for r in range(0, bh, strip_rows):   # per-pixel quantile over the frames that count, in strips (memory)
+            r1 = min(r + strip_rows, bh)
             strip = frames[:, y0 + r:y0 + r1, x0:x1].to(dev).float()
             okr = ok[:, r:r1].to(dev)[..., None]
             strip = torch.where(okr, strip, torch.full_like(strip, float("nan")))

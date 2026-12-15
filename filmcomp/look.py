@@ -22,8 +22,7 @@ LUMA = (0.2126, 0.7152, 0.0722)
 
 def _luma(x):
     """[N, H, W, 3] -> [N, H, W]"""
-    w = torch.tensor(LUMA, device=x.device, dtype=x.dtype)
-    return (x[..., :3] * w).sum(-1)
+    return LUMA[0] * x[..., 0] + LUMA[1] * x[..., 1] + LUMA[2] * x[..., 2]
 
 
 def _sample(images, k=12, size=960):
@@ -37,21 +36,38 @@ def _sample(images, k=12, size=960):
     return x.movedim(1, -1)
 
 
-def _detail_ratio(images):
-    """Mid-band detail relative to coarse detail, median over frames (bands coarser than film grain)."""
-    lum = _luma(images)[:, None]
+def _detail_ratio_luma(lum):
+    """Mid-band detail relative to coarse detail on [N, 1, H, W] luma, median over frames."""
     b1, b3, b8 = _blur(lum, 1.0), _blur(lum, 3.0), _blur(lum, 8.0)
     r = (b1 - b3).std(dim=(1, 2, 3)) / (b3 - b8).std(dim=(1, 2, 3)).clamp(min=1e-6)
     return float(r.median())
 
 
+def _detail_ratio(images):
+    """Mid-band detail relative to coarse detail, median over frames (bands coarser than film grain)."""
+    return _detail_ratio_luma(_luma(images)[:, None])
+
+
+def _quantiles_1d(x, qs):
+    """Exact linear-interpolated quantiles of a 1D tensor via one sort (much faster than torch.quantile on CUDA)."""
+    s = torch.sort(x.float()).values
+    hi_max = max(s.numel() - 1, 0)
+    idx, fracs = [], []
+    for q in qs:
+        pos = q * hi_max
+        lo = min(int(pos), hi_max)
+        hi = min(lo + 1, hi_max)
+        idx.extend((lo, hi))
+        fracs.append(pos - lo)
+    vals = s[torch.tensor(idx, device=s.device, dtype=torch.long)].cpu().tolist()
+    return [vals[2 * i] + fracs[i] * (vals[2 * i + 1] - vals[2 * i]) for i in range(len(qs))]
+
+
 def _tone_lut(film_l, rend_l, size=1024):
     """LUT [size] on luma 0-1: render black point -> film's, render highlights -> film's ceiling, mid-tones kept."""
-    q = torch.tensor([0.005, 0.5, 0.995, 0.9995], device=film_l.device)
-    f = torch.quantile(film_l.flatten()[::7].float(), q)
-    r = torch.quantile(rend_l.flatten()[::7].float(), q)
-    f_lo, f_hi, f_top = float(f[0]), float(f[2]), float(f[3])
-    r_lo, r_mid, r_hi = float(r[0]), float(r[1]), float(r[2])
+    qs = (0.005, 0.5, 0.995, 0.9995)
+    f_lo, _, f_hi, f_top = _quantiles_1d(film_l.flatten()[::7], qs)
+    r_lo, r_mid, r_hi, _ = _quantiles_1d(rend_l.flatten()[::7], qs)
     grid = torch.linspace(0, 1, size, device=film_l.device)
     if r_hi - r_lo < 1e-3:
         # A flat render has no usable contrast interval. Do not stretch quantization noise.
@@ -154,13 +170,36 @@ class MatchFilmLook(io.ComfyNode):
             rs_t = rs
             if lut is not None:
                 rs_t = cls._grade(rs, lut, tone_strength)
-            sigma, best = 0.0, abs(_detail_ratio(rs_t) - target)
-            for s in [x / 10 for x in range(1, 31)]:
-                d = abs(_detail_ratio(_blur(rs_t.movedim(-1, 1), s * rs.shape[2] / images.shape[2]).movedim(1, -1)) - target)
-                if d < best:
-                    sigma, best = s, d
+            # _blur is linear, so blurring 1-channel luma matches blurring 3-channel RGB identically at 3x less work.
+            lum_r = _luma(rs_t)[:, None]
+            scale = rs.shape[2] / images.shape[2]
+            cache = {}
+
+            def ratio_at(idx):
+                v = cache.get(idx)
+                if v is None:
+                    v = _detail_ratio_luma(lum_r if idx == 0 else _blur(lum_r, (idx / 10.0) * scale))
+                    cache[idx] = v
+                return v
+
+            r0 = ratio_at(0)
+            if r0 <= target:
+                # Already softer than target; check 0 and 1 only.
+                cand = [0, 1]
+            else:
+                # Detail ratio decreases smoothly with blur radius: binary search the crossing in 5 steps.
+                lo, hi = 0, 30
+                while hi - lo > 1:
+                    mid = (lo + hi) // 2
+                    if ratio_at(mid) > target:
+                        lo = mid
+                    else:
+                        hi = mid
+                cand = [i for i in range(max(0, lo - 1), min(30, hi + 1) + 1)]
+            best_idx = min(cand, key=lambda i: (abs(ratio_at(i) - target), i))
+            sigma = best_idx / 10.0
             lines.append("Sharpness: film detail ratio %.3f, render %.3f; soften %.2f px (auto)"
-                         % (target, _detail_ratio(rs_t), sigma))
+                         % (target, r0, sigma))
         else:
             lines.append("Sharpness: soften %.2f px" % sigma)
         out = torch.empty_like(images[..., :3])

@@ -413,7 +413,7 @@ class FramePatch(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="FilmCompFramePatch", display_name="FilmComp: Frame Patch", category=CATEGORY,
-            description="Repair one frame from an aligned neighbour. Frame numbers start at zero. "
+            description="Repair one frame from an aligned neighbor. Frame numbers start at zero. "
                         "Bypass or reposition after changing the shot, framing or seed.",
             inputs=[
                 io.Image.Input("images"),
@@ -422,7 +422,7 @@ class FramePatch(io.ComfyNode):
                 io.String.Input("polygon", default="10,10 50,10 50,50 10,50",
                                 tooltip="Convex outline in pixel coordinates. Enter x,y pairs in perimeter order."),
                 io.Float.Input("feather", default=3.0, min=0, max=100, step=0.5,
-                               tooltip="Transition width in pixels centred on the outline."),
+                               tooltip="Transition width in pixels centered on the outline."),
             ],
             outputs=[io.Image.Output(display_name="images")],
         )

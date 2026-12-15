@@ -13,7 +13,7 @@ def _luma(rgb):
 
 
 def _motion(y, start, count):
-    """Local temporal change, with one neighbouring frame of context on each side."""
+    """Local temporal change, with one neighboring frame of context on each side."""
     y = _blur(y[:, None], 1.5)[:, 0]
     delta = (y[1:] - y[:-1]).abs()
     zero = torch.zeros_like(y[:1])
@@ -48,7 +48,7 @@ class DetailComposite(io.ComfyNode):
             node_id="FilmCompDetailComposite", display_name="FilmComp: Detail Composite",
             category="FilmComp/Composite",
             description="Blend fine luminance detail from an aligned refinement into the original figure. "
-                        "Preserve the base silhouette, colour and broad shading. Preview weight as a mask.",
+                        "Preserve the base silhouette, color and broad shading. Preview weight as a mask.",
             inputs=[
                 io.Image.Input("original", tooltip="Composite before refinement, with the outline to keep."),
                 io.Image.Input("refined", tooltip="Refined frames pasted back into the same coordinates."),
@@ -63,7 +63,7 @@ class DetailComposite(io.ComfyNode):
                 io.Float.Input("edge_protection", default=1.0, min=0, max=1, step=0.05,
                                tooltip="Reject contours that disagree in position, direction or contrast."),
                 io.Float.Input("motion_protection", default=0.75, min=0, max=1, step=0.05,
-                               tooltip="Reduce transfer where neighbouring base frames change rapidly. "
+                               tooltip="Reduce transfer where neighboring base frames change rapidly. "
                                        "Use zero for unrelated stills."),
                 io.Mask.Input("face_mask", optional=True,
                               tooltip="Visible face in original frame coordinates. Empty frames retain the original."),

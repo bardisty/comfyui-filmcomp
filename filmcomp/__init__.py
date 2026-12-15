@@ -8,8 +8,8 @@ from comfy_api.latest import ComfyExtension
 
 class FilmCompExtension(ComfyExtension):
     async def get_node_list(self):
-        from . import camera, composite, crop, detail, film_grain, grain, look, matte, motion, plate, shadow, upscale_topaz, write
-        return [*camera.NODES, *composite.NODES, *detail.NODES, *crop.NODES, *matte.NODES, *plate.NODES, *shadow.NODES, *grain.NODES, *film_grain.NODES, *look.NODES, *motion.NODES, *write.NODES,
+        from . import camera, composite, crop, detail, film_grain, grain, look, matte, motion, optics, plate, shadow, upscale_topaz, write
+        return [*camera.NODES, *composite.NODES, *detail.NODES, *crop.NODES, *matte.NODES, *plate.NODES, *shadow.NODES, *grain.NODES, *film_grain.NODES, *look.NODES, *optics.NODES, *motion.NODES, *write.NODES,
                 *upscale_topaz.NODES]
 
 

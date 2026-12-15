@@ -25,7 +25,7 @@ def test_no_lit_reference():
     assert not shadow._density(torch.rand(1, 12, 12, 3), m, m * 0, 8, 1).any()
 
 
-def test_light_preserves_texture_and_colour():
+def test_light_preserves_texture_and_color():
     rgb = torch.rand(2, 8, 9, 3)
     m = torch.full(rgb.shape[:3], 0.6)
     result = shadow._apply(rgb, m, 1)

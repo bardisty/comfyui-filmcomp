@@ -77,8 +77,7 @@ def test_tone_lut_rises_and_stays_in_range(film, rend):
     lut, _ = _tone_lut(torch.from_numpy(film), torch.from_numpy(rend), size=256)
     assert lut.shape == (256,)
     assert (lut.diff() >= -1e-6).all()
-    # _grade clamps after the LUT, so a hair over 1 from the 1e-4 monotonic nudges is harmless
-    assert float(lut.min()) >= 0 and float(lut.max()) <= 1 + 1e-3
+    assert float(lut.min()) >= 0 and float(lut.max()) <= 1
 
 
 matrices = arrays(np.float64, (3, 3), elements=st.floats(-2, 2))
@@ -169,3 +168,34 @@ def test_pyproject_dependencies_match_requirements():
         if line.split("#", 1)[0].strip()
     ]
     assert pyproject["project"]["dependencies"] == reqs
+
+def test_black_median_keeps_near_black_noise_dark():
+    from filmcomp.look import MatchFilmLook
+
+    # Most of this night shot is black, including the median.
+    ramp = torch.cat((torch.zeros(800), torch.linspace(0, 1, 200)))
+    lut, _ = _tone_lut(ramp, ramp)
+    x = torch.tensor([[0., 0., 0.], [0., 0., 6. / 255], [0., 5. / 255, 0.]])
+    out = MatchFilmLook._grade(x, lut, 1.0)
+    assert torch.allclose(out, x, atol=1e-6)
+
+
+def test_lift_black_without_amplifying_color_noise():
+    from filmcomp.look import MatchFilmLook, _luma, _map_luma
+
+    render = torch.linspace(0, 1, 10000)
+    lut, _ = _tone_lut(0.08 + render * 0.8, render)
+    x = torch.tensor([[0., 0., 0.], [0., 0., 6. / 255], [0.9, 0.95, 1.]])
+    out = MatchFilmLook._grade(x, lut, 1.0)
+    assert out[0, 0] > 0.07
+    assert torch.allclose(out[0], out[0, 0].expand(3))
+    assert (out[1, 2] - out[1, 0]) <= 6.01 / 255
+    assert torch.allclose(_luma(out), _map_luma(_luma(x), lut), atol=1e-6)
+    assert torch.equal(MatchFilmLook._grade(x, lut, 0.0), x)
+    assert torch.allclose(MatchFilmLook._grade(x, lut, 0.5), (x + out) / 2)
+
+
+def test_flat_render_avoids_noise_stretch():
+    grid = torch.linspace(0, 1, 1024)
+    lut, _ = _tone_lut(grid, torch.zeros_like(grid))
+    assert torch.equal(lut, grid)

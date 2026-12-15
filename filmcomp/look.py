@@ -52,24 +52,47 @@ def _tone_lut(film_l, rend_l, size=1024):
     r = torch.quantile(rend_l.flatten()[::7].float(), q)
     f_lo, f_hi, f_top = float(f[0]), float(f[2]), float(f[3])
     r_lo, r_mid, r_hi = float(r[0]), float(r[1]), float(r[2])
-    mid = min(max(r_mid, f_lo + 0.05), f_hi - 0.05)
-    xs = [0.0, r_lo, r_mid, r_hi, 1.0]
-    ys = [max(0.0, f_lo - r_lo), f_lo, mid, f_hi, min(1.0, max(f_top, f_hi + 0.01))]
-    for i in range(1, len(xs)):        # keep both increasing
-        xs[i] = max(xs[i], xs[i - 1] + 1e-3)
-        ys[i] = max(ys[i], ys[i - 1] + 1e-4)
     grid = torch.linspace(0, 1, size, device=film_l.device)
+    if r_hi - r_lo < 1e-3:
+        # A flat render has no usable contrast interval. Do not stretch quantization noise.
+        return grid, "insufficient render contrast, tone unchanged"
+    # In night shots the median can coincide with black. A forced midtone
+    # there turns a single code step into a visible jump. Near either end,
+    # fade the midpoint onto the line between the two measured anchors.
+    linear_mid = f_lo + (f_hi - f_lo) * (r_mid - r_lo) / (r_hi - r_lo)
+    weight = min(1.0, (r_mid - r_lo) / 0.05, (r_hi - r_mid) / 0.05)
+    mid = linear_mid + weight * (min(max(r_mid, f_lo), f_hi) - linear_mid)
+    xs, ys = [r_lo], [f_lo]
+    if r_lo > 0:
+        xs.insert(0, 0.0)
+        ys.insert(0, max(0.0, f_lo - r_lo))
+    if r_lo < r_mid < r_hi:
+        xs.append(r_mid)
+        ys.append(mid)
+    xs.append(r_hi)
+    ys.append(f_hi)
+    if r_hi < 1:
+        xs.append(1.0)
+        ys.append(min(1.0, max(f_top, f_hi + 0.01)))
     lut = torch.zeros(size, device=film_l.device)
     for i in range(len(xs) - 1):
         m = (grid >= xs[i]) & (grid <= xs[i + 1])
         t = (grid[m] - xs[i]) / (xs[i + 1] - xs[i])
         lut[m] = ys[i] + t * (ys[i + 1] - ys[i])
-    lut[grid > xs[-1]] = ys[-1]
     k = torch.exp(-0.5 * (torch.arange(-24, 25, device=lut.device) / 8.0) ** 2)   # smooth the corners (roll-off)
-    lut = F.conv1d(F.pad(lut[None, None], (24, 24), mode="replicate"), (k / k.sum())[None, None])[0, 0]
+    # Reflect the slope through each endpoint so smoothing cannot lift pure black.
+    padded = torch.cat((2 * lut[0] - lut[1:25].flip(0), lut, 2 * lut[-1] - lut[-25:-1].flip(0)))
+    lut = F.conv1d(padded[None, None], (k / k.sum())[None, None])[0, 0].clamp(0, 1)
     info = "black %.3f -> %.3f, mid %.3f -> %.3f, highlights %.3f -> %.3f (film ceiling %.3f)" % (
         r_lo, f_lo, r_mid, mid, r_hi, f_hi, f_top)
     return lut, info
+
+
+def _map_luma(y, lut):
+    # Interpolate between entries to avoid banding and preserve sub-code-value detail.
+    pos = y * (len(lut) - 1)
+    idx = pos.long().clamp(max=len(lut) - 2)
+    return torch.lerp(lut[idx], lut[idx + 1], pos - idx)
 
 
 def _print_tint(film):
@@ -106,7 +129,7 @@ class MatchFilmLook(io.ComfyNode):
                                tooltip="Blur (gaussian sigma, px). -1 = auto: match the film's fine-to-coarse detail "
                                        "ratio. 0 = off."),
                 io.Boolean.Input("monochrome_print", default=False, optional=True,
-                                 tooltip="For black-and-white scans only. Replace colour with a single tint "
+                                 tooltip="For black-and-white scans only. Replace color with a single tint "
                                          "sampled from the reference midtones across the shot."),
             ],
             outputs=[io.Image.Output(display_name="images"),
@@ -147,7 +170,7 @@ class MatchFilmLook(io.ComfyNode):
             if tint is not None:
                 y = _luma(x).clamp(0, 1)
                 if lut is not None:
-                    y = y.lerp(lut[(y * (len(lut) - 1)).round().long()], tone_strength)
+                    y = y.lerp(_map_luma(y, lut), tone_strength)
                 x = y[..., None] + tint
             elif lut is not None:
                 x = cls._grade(x, lut, tone_strength)
@@ -161,11 +184,13 @@ class MatchFilmLook(io.ComfyNode):
     @staticmethod
     def _grade(x, lut, strength):
         y = _luma(x).clamp(0, 1)
-        idx = (y * (lut.shape[0] - 1)).round().long()
-        y2 = lut[idx]
-        ratio = torch.where(y > 1e-3, y2 / y.clamp(min=1e-3), torch.ones_like(y))
-        g = (x * ratio[..., None]).clamp(0, 1)
-        return x + (g - x) * strength
+        target = _map_luma(y, lut)
+        # Lift with neutral light. Scaling RGB by target / y near black can
+        # amplify a few blue code values into saturated compression blocks.
+        # When darkening, reduce chroma proportionally to stay in gamut.
+        gain = (target / y.clamp_min(1e-7)).clamp(max=1.0)
+        graded = target[..., None] + (x - y[..., None]) * gain[..., None]
+        return x.lerp(graded.clamp(0, 1), strength)
 
 
 NODES = [MatchFilmLook]

@@ -33,6 +33,9 @@ def _map_pool(fn, items):
                 _POOL = ThreadPoolExecutor(max_workers=_POOL_WORKERS)
             pool = _POOL
 
+    # Inference mode is thread-local. Workers write into tensors allocated by
+    # the caller, so capture its mode per call and restore each worker afterward.
+    @torch.inference_mode(torch.is_inference_mode_enabled())
     def _run(x):
         _IN_POOL.active = True
         try:

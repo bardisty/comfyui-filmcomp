@@ -279,6 +279,18 @@ def test_map_pool_handles_edge_cases_and_nesting():
     assert nested == [sum(y + x for y in range(4)) for x in range(6)]
 
 
+def test_stabilize_and_restore_in_inference_mode(monkeypatch):
+    monkeypatch.setattr(ops, "_POOL_WORKERS", 2)
+    monkeypatch.setattr(camera.io, "NodeOutput", lambda *args, **kwargs: args)
+    frames = torch.rand(3, 16, 24, 3)
+    track = {"width": 24, "height": 16, "matrices": [np.eye(3)] * len(frames)}
+    with torch.inference_mode():
+        stable, *_ = camera.Stabilize.execute(frames, track, camera.Stabilize.MASK_MODES[0], False)
+        restored, _ = camera.RestoreCameraMove.execute(stable, track)
+    torch.testing.assert_close(restored, frames)
+    assert ops._map_pool(lambda _: torch.is_inference_mode_enabled(), range(3)) == [False] * 3
+
+
 def test_temporal_clean_plate_locked_matches_sequential_reference(monkeypatch):
     monkeypatch.setattr(plate.comfy.model_management, "get_torch_device", lambda: torch.device("cpu"))
     monkeypatch.setattr(plate.io, "NodeOutput", lambda *args, **kwargs: args)

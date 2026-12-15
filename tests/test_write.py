@@ -83,3 +83,16 @@ def test_odd_size_is_refused(tmp_path):
 def test_encoder_errors_name_the_node(tmp_path):
     with pytest.raises(RuntimeError, match="Write Video: couldn't write"):
         _write(str(tmp_path / "missing" / "shot.mov"), torch.rand(2, H, W, 3), RATE, next(iter(FORMATS)))
+
+
+def test_preview_requests_only_connected_inputs_when_enabled(monkeypatch):
+    from filmcomp import write
+
+    preview = write.PreviewVideo
+    assert preview.check_lazy_status(images=None) == ["images"]
+    assert preview.check_lazy_status(enabled=True, images=None, mask=None) == ["images", "mask"]
+    assert preview.check_lazy_status(enabled=True, images=object(), mask=None) == ["mask"]
+    assert preview.check_lazy_status(enabled=False, images=None, mask=None) == []
+    monkeypatch.setattr(write.ui, "PreviewVideo", lambda files: files)
+    monkeypatch.setattr(write.io, "NodeOutput", lambda ui: ui)
+    assert preview.execute(None, 24, 832, enabled=False) == []

@@ -241,18 +241,28 @@ class PreviewVideo(io.ComfyNode):
                         "folder; nothing is written to the output folder. It keeps only part of the finest film "
                         "grain, so judge grain on Write Video's output.",
             inputs=[
-                io.Image.Input("images", tooltip="The frames to play."),
-                io.Mask.Input("mask", optional=True, tooltip="Shown as a yellow tint over the frames."),
+                io.Image.Input("images", lazy=True, tooltip="The frames to play."),
+                io.Mask.Input("mask", optional=True, lazy=True, tooltip="Shown as a yellow tint over the frames."),
                 io.Float.Input("fps", default=24.0, min=1.0, max=240.0, step=0.001, tooltip="Playback speed."),
                 io.Int.Input("max_width", default=960, min=64, max=4096,
                              tooltip="Wider frames are scaled down for the preview."),
+                io.Boolean.Input("enabled", optional=True, force_input=True, default=True,
+                                 tooltip="When off, skip this preview and its image and mask branches."),
             ],
             outputs=[],
             is_output_node=True,
         )
 
     @classmethod
-    def execute(cls, images, fps, max_width, mask=None) -> io.NodeOutput:
+    def check_lazy_status(cls, enabled=True, **kwargs):
+        if not enabled:
+            return []
+        return [key for key in ("images", "mask") if key in kwargs and kwargs[key] is None]
+
+    @classmethod
+    def execute(cls, images, fps, max_width, mask=None, enabled=True) -> io.NodeOutput:
+        if not enabled:
+            return io.NodeOutput(ui=ui.PreviewVideo([]))
         import torch.nn.functional as F
         n, h, w = images.shape[0], images.shape[1], images.shape[2]
         mask = _frames(mask, n, "Preview Video", "mask")

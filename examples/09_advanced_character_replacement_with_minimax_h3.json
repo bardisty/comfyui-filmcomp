@@ -1,8 +1,8 @@
 {
   "id": "4d496ecb-7d77-4d94-84bb-83ddbecf3f4c",
   "revision": 14,
-  "last_node_id": 945,
-  "last_link_id": 310,
+  "last_node_id": 955,
+  "last_link_id": 320,
   "nodes": [
     {
       "id": 3,
@@ -14650,7 +14650,7 @@
       "type": "PreviewAny",
       "pos": [
         1725,
-        11330
+        11900
       ],
       "size": [
         800,
@@ -14669,7 +14669,7 @@
           "localized_name": "source",
           "name": "source",
           "type": "*",
-          "link": 259
+          "link": 320
         }
       ],
       "outputs": [
@@ -15180,7 +15180,7 @@
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 270,
@@ -15214,11 +15214,11 @@
       "type": "GetNode",
       "pos": [
         3850,
-        9690
+        9634
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 271,
@@ -15297,6 +15297,13 @@
           "shape": 7,
           "type": "MASK",
           "link": 271
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 311
         }
       ],
       "outputs": [],
@@ -15317,11 +15324,11 @@
       "type": "GetNode",
       "pos": [
         3850,
-        9515
+        9487
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 273,
@@ -15359,7 +15366,7 @@
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 274,
@@ -15393,11 +15400,11 @@
       "type": "GetNode",
       "pos": [
         4825,
-        9690
+        9634
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 275,
@@ -15476,6 +15483,13 @@
           "shape": 7,
           "type": "MASK",
           "link": 274
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 312
         }
       ],
       "outputs": [],
@@ -15496,11 +15510,11 @@
       "type": "GetNode",
       "pos": [
         4825,
-        9515
+        9487
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 277,
@@ -15617,6 +15631,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 313
         }
       ],
       "outputs": [],
@@ -15797,6 +15818,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 314
         }
       ],
       "outputs": [],
@@ -15870,10 +15898,10 @@
       "outputs": [],
       "title": "Reading the masks",
       "widgets_values": [
-        "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Mute the green face previews when **Refine face** is off. An active preview can still run the face pass."
+        "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Turning off **Refine face** skips these previews, face tracking and the close-up prompt. The swap prompt still runs."
       ],
       "widgets_values_named": {
-        "text": "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Mute the green face previews when **Refine face** is off. An active preview can still run the face pass."
+        "text": "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Turning off **Refine face** skips these previews, face tracking and the close-up prompt. The swap prompt still runs."
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -15966,6 +15994,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 315
         }
       ],
       "outputs": [],
@@ -16230,6 +16265,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 316
         }
       ],
       "outputs": [],
@@ -16453,6 +16495,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 317
         }
       ],
       "outputs": [],
@@ -16597,7 +16646,7 @@
         }
       ],
       "outputs": [],
-      "title": "After face pass / before finishing",
+      "title": "Composite before finishing / face pass if enabled",
       "widgets_values": [
         24,
         832
@@ -17280,10 +17329,10 @@
       "outputs": [],
       "title": "Shot settings",
       "widgets_values": [
-        "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. For quick tests, turn it off and mute face previews. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
+        "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. Turn it off to skip the face prompt and diagnostics. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
       ],
       "widgets_values_named": {
-        "text": "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. For quick tests, turn it off and mute face previews. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
+        "text": "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. Turn it off to skip the face prompt and diagnostics. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -17336,7 +17385,7 @@
       "type": "SetNode",
       "pos": [
         6350,
-        7205
+        7145
       ],
       "size": [
         250,
@@ -17672,6 +17721,417 @@
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
+    },
+    {
+      "id": 946,
+      "type": "GetNode",
+      "pos": [
+        3850,
+        9780
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 327,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            311
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 947,
+      "type": "GetNode",
+      "pos": [
+        4825,
+        9780
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 328,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            312
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 948,
+      "type": "GetNode",
+      "pos": [
+        5800,
+        9690
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 329,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            313
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 949,
+      "type": "GetNode",
+      "pos": [
+        7180,
+        9690
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 330,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            314
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 950,
+      "type": "GetNode",
+      "pos": [
+        2780,
+        11830
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 331,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            315
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 951,
+      "type": "GetNode",
+      "pos": [
+        4780,
+        11830
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 332,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            316
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 952,
+      "type": "GetNode",
+      "pos": [
+        5330,
+        13605
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 333,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            317
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 953,
+      "type": "ComfySwitchNode",
+      "pos": [
+        1710,
+        11605
+      ],
+      "size": [
+        350,
+        125
+      ],
+      "flags": {},
+      "order": 334,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "ComfySwitchNode",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "switch",
+          "name": "switch",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "switch"
+          },
+          "link": 318
+        },
+        {
+          "localized_name": "on_false",
+          "name": "on_false",
+          "shape": 7,
+          "type": "STRING",
+          "link": 319
+        },
+        {
+          "localized_name": "on_true",
+          "name": "on_true",
+          "shape": 7,
+          "type": "STRING",
+          "link": 259
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "output",
+          "name": "output",
+          "type": "STRING",
+          "links": [
+            320
+          ]
+        }
+      ],
+      "title": "Preview face prompt if enabled",
+      "widgets_values": [
+        false
+      ],
+      "widgets_values_named": {
+        "switch": false
+      }
+    },
+    {
+      "type": "PrimitiveString",
+      "id": 954,
+      "title": "Message when face refinement is off",
+      "size": [
+        410,
+        115
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PrimitiveString",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "name": "value",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "value"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            319
+          ]
+        }
+      ],
+      "widgets_values": [
+        "Face refinement disabled."
+      ],
+      "widgets_values_named": {
+        "value": "Face refinement disabled."
+      },
+      "order": 335,
+      "pos": [
+        1025,
+        11855
+      ]
+    },
+    {
+      "id": 955,
+      "type": "GetNode",
+      "pos": [
+        1025,
+        11700
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 336,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            318
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
     }
   ],
   "links": [
@@ -19695,8 +20155,8 @@
       259,
       613,
       0,
-      878,
-      0,
+      953,
+      2,
       "STRING"
     ],
     [
@@ -20106,6 +20566,86 @@
       92,
       11,
       "BOOLEAN"
+    ],
+    [
+      311,
+      946,
+      0,
+      891,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      312,
+      947,
+      0,
+      895,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      313,
+      948,
+      0,
+      898,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      314,
+      949,
+      0,
+      902,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      315,
+      950,
+      0,
+      906,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      316,
+      951,
+      0,
+      911,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      317,
+      952,
+      0,
+      916,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      318,
+      955,
+      0,
+      953,
+      0,
+      "BOOLEAN"
+    ],
+    [
+      319,
+      954,
+      0,
+      953,
+      1,
+      "STRING"
+    ],
+    [
+      320,
+      953,
+      0,
+      878,
+      0,
+      "STRING"
     ]
   ],
   "groups": [

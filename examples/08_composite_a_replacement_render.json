@@ -53,8 +53,8 @@
     "file": "paris_carriage.mp4",
     "upload": "image"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 2,
@@ -175,8 +175,8 @@
     "file": "paris_carriage_render.mp4",
     "upload": "image"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 4,
@@ -370,8 +370,8 @@
    "widgets_values_named": {
     "text": "man in a dark suit"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 7,
@@ -426,8 +426,8 @@
    "widgets_values_named": {
     "text": "woman"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 8,
@@ -482,8 +482,8 @@
    "widgets_values_named": {
     "text": "man"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 9,
@@ -1971,8 +1971,8 @@
     "format": "ProRes 422 HQ, 10-bit (.mov, master)",
     "review_copy": true
    },
-   "color": "#322",
-   "bgcolor": "#533"
+   "color": "#52282b",
+   "bgcolor": "#71373b"
   },
   {
    "id": 22,
@@ -1994,10 +1994,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. The render here is the raw Viggle-Animate render from example 05 in photo mode.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. The render here is the raw Viggle-Animate render from example 05 in photo mode.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    ],
    "widgets_values_named": {
-    "text": "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. The render here is the raw Viggle-Animate render from example 05 in photo mode.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "text": "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. The render here is the raw Viggle-Animate render from example 05 in photo mode.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    },
    "color": "#432",
    "bgcolor": "#653"

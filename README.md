@@ -50,6 +50,8 @@ pip install -r comfyui-filmcomp/requirements.txt
 
 ## Examples
 
+**Node colors**  Blue marks settings. Green nodes show temporary previews or comparisons. Select one and press Ctrl+M to toggle it. **Red nodes save files**, including review copies and masters. Orange nodes run generation, black nodes load models, brown nodes contain notes and gray nodes handle other processing.
+
 All nine examples are complete workflows built on public-domain 16 mm footage. The workflows include **Preview Video** nodes so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
 1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** or **Start here** group on the left and read its **Start here** note. Blue nodes are the ones to set for your own shot.

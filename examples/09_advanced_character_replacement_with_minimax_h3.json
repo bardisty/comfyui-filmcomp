@@ -208,8 +208,8 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 92,
@@ -297,8 +297,8 @@
         "format": "ProRes 422 HQ, 10-bit (.mov, master)",
         "review_copy": true
       },
-      "color": "#21382b",
-      "bgcolor": "#2c4c3a"
+      "color": "#52282b",
+      "bgcolor": "#71373b"
     },
     {
       "id": 99,
@@ -861,7 +861,9 @@
       ],
       "widgets_values_named": {
         "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 24,
@@ -1866,7 +1868,9 @@
         "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
         "type": "minimax",
         "device": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 9,
@@ -1922,7 +1926,9 @@
       ],
       "widgets_values_named": {
         "vae_name": "minimax_h3_image_vae_fp16.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 10,
@@ -2139,7 +2145,9 @@
       "widgets_values_named": {
         "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
         "weight_dtype": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 12,
@@ -2268,7 +2276,9 @@
         "sampler_name": "euler",
         "scheduler": "simple",
         "denoise": 1
-      }
+      },
+      "color": "#50321f",
+      "bgcolor": "#764723"
     },
     {
       "id": 13,
@@ -2379,7 +2389,9 @@
       "widgets_values_named": {
         "unet_name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
         "weight_dtype": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 16,
@@ -2451,7 +2463,9 @@
       "widgets_values_named": {
         "lora_name": "viggle_remake_swap_comfyui.safetensors",
         "strength_model": 1
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 17,
@@ -2561,7 +2575,9 @@
       ],
       "widgets_values_named": {
         "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 19,
@@ -2617,7 +2633,9 @@
       ],
       "widgets_values_named": {
         "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 20,
@@ -2952,8 +2970,8 @@
         "rerender_window": 0,
         "rerender_seed": 0
       },
-      "color": "#223544",
-      "bgcolor": "#2c4557"
+      "color": "#50321f",
+      "bgcolor": "#764723"
     },
     {
       "id": 443,
@@ -4900,7 +4918,9 @@
       "widgets_values_named": {
         "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
         "weight_dtype": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 50,
@@ -6042,7 +6062,9 @@
           "links": []
         }
       ],
-      "title": "Hi-res face pass"
+      "title": "Hi-res face pass",
+      "color": "#50321f",
+      "bgcolor": "#764723"
     },
     {
       "id": 83,
@@ -7106,8 +7128,8 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 605,
@@ -7550,7 +7572,9 @@
         "clip_name": "qwen3vl_8b_fp8_scaled.safetensors",
         "type": "stable_diffusion",
         "device": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 611,
@@ -8158,7 +8182,7 @@
       ],
       "size": [
         650,
-        330
+        350
       ],
       "flags": {},
       "order": 97,
@@ -8169,10 +8193,10 @@
       "outputs": [],
       "title": "Start here",
       "widgets_values": [
-        "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Scale large clips down first. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nFollow the numbered sections from left to right. Blue nodes are editable settings. Green previews are temporary. Select a preview and press Ctrl+M to toggle it.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
+        "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Scale large clips down first. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
       ],
       "widgets_values_named": {
-        "text": "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Scale large clips down first. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nFollow the numbered sections from left to right. Blue nodes are editable settings. Green previews are temporary. Select a preview and press Ctrl+M to toggle it.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
+        "text": "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Scale large clips down first. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -14374,8 +14398,8 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 874,
@@ -14467,8 +14491,8 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 876,

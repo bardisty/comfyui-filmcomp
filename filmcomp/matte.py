@@ -1,6 +1,7 @@
 """Mattes: pick the tracked person, check whether a mask is present, strength masks for region refines."""
 import math
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -17,23 +18,45 @@ def _mouth_in_head(mouth, head):
     """SAM3's 'mouth' sometimes lands on the glasses or eyes. Keep only mouth pixels in the lower part of each frame's
     head (below 55% of its height, within the middle 70% of its width); if none are left, use an ellipse where a mouth
     sits in that head. mouth, head [B, H, W] 0/1 -> [B, H, W]."""
+    b, h, w = mouth.shape
     out = torch.zeros_like(mouth)
-    yy = torch.arange(mouth.shape[1], device=mouth.device, dtype=torch.float32)[:, None]
-    xx = torch.arange(mouth.shape[2], device=mouth.device, dtype=torch.float32)[None]
-    for i in range(mouth.shape[0]):
-        ys, xs = torch.nonzero(head[i] > 0, as_tuple=True)
-        if len(ys) < 50:
+    fg = head > 0
+    # Transfer 1D projections for the whole batch in one sync instead of syncing multiple times per frame.
+    row_any = fg.any(2).cpu().numpy()
+    col_cnt = fg.sum(1).cpu().numpy()
+    yy = torch.arange(h, device=mouth.device, dtype=torch.float32)[:, None]
+    xx = torch.arange(w, device=mouth.device, dtype=torch.float32)[None]
+    boxes = [None] * b
+    zones = torch.zeros_like(mouth)
+    for i in range(b):
+        total = int(col_cnt[i].sum())
+        if total < 50:
             out[i] = mouth[i]
             continue
-        y0, y1 = float(ys.min()), float(ys.max())
-        x0, x1 = float(torch.quantile(xs.float(), 0.02)), float(torch.quantile(xs.float(), 0.98))
+        ys = np.flatnonzero(row_any[i])
+        y0, y1 = float(ys[0]), float(ys[-1])
+        cdf = np.cumsum(col_cnt[i])
+        q_lo = 0.02 * (total - 1)
+        q_hi = 0.98 * (total - 1)
+        i_lo = int(np.searchsorted(cdf, q_lo + 1.0, side="left"))
+        i_hi = int(np.searchsorted(cdf, q_hi + 1.0, side="left"))
+        x0, x1 = float(min(i_lo, w - 1)), float(min(i_hi, w - 1))
+        boxes[i] = (y0, y1, x0, x1)
         hh, ww = y1 - y0, x1 - x0
-        zone = ((yy >= y0 + 0.55 * hh) & (yy <= y1) & (xx >= x0 + 0.15 * ww) & (xx <= x1 - 0.15 * ww)).float()
-        m = mouth[i] * zone
-        if float(m.sum()) < 0.002 * hh * ww:
+        zones[i] = ((yy >= y0 + 0.55 * hh) & (yy <= y1) & (xx >= x0 + 0.15 * ww) & (xx <= x1 - 0.15 * ww)).float()
+    masked = mouth * zones
+    m_sums = masked.sum(dim=(1, 2)).cpu().tolist()
+    for i in range(b):
+        box = boxes[i]
+        if box is None:
+            continue
+        y0, y1, x0, x1 = box
+        hh, ww = y1 - y0, x1 - x0
+        if m_sums[i] < 0.002 * hh * ww:
             cy, cx = y0 + 0.76 * hh, (x0 + x1) / 2
-            m = ((((yy - cy) / (0.09 * hh)) ** 2 + ((xx - cx) / (0.2 * ww)) ** 2) <= 1).float()
-        out[i] = m
+            out[i] = ((((yy - cy) / (0.09 * hh)) ** 2 + ((xx - cx) / (0.2 * ww)) ** 2) <= 1).float()
+        else:
+            out[i] = masked[i]
     return out
 
 
@@ -41,11 +64,12 @@ def _eyes_band(head):
     """Rows of each frame's head across the eyes and glasses: 37% to 62% of the head's height from its top (hair
     included), full width. head [B, H, W] 0/1 -> [B, H, W] 0/1."""
     out = torch.zeros_like(head)
+    row_any = (head.amax(2) > 0).cpu().numpy()
     for i in range(head.shape[0]):
-        ys = torch.nonzero(head[i].amax(1) > 0, as_tuple=True)[0]
+        ys = np.flatnonzero(row_any[i])
         if len(ys) < 10:
             continue
-        y0, y1 = int(ys.min()), int(ys.max())
+        y0, y1 = int(ys[0]), int(ys[-1])
         out[i, y0 + int(0.37 * (y1 - y0)):y0 + int(0.62 * (y1 - y0)) + 1] = 1
     return out
 
@@ -136,9 +160,35 @@ def _temporal_gaussian(mask, sigma):
     w = (w / w.sum()).tolist()
     out = torch.zeros_like(mask)
     for off, wi in zip(range(-r, r + 1), w):
-        for f in range(n):
-            out[f].add_(mask[min(max(f + off, 0), n - 1)], alpha=wi)
+        if off == 0:
+            out.add_(mask, alpha=wi)
+        elif off > 0:
+            k = min(off, n)
+            if n > k:
+                out[:-k].add_(mask[k:], alpha=wi)
+            out[n - k:].add_(mask[-1:], alpha=wi)
+        else:
+            k = min(-off, n)
+            if n > k:
+                out[k:].add_(mask[:-k], alpha=wi)
+            out[:k].add_(mask[:1], alpha=wi)
     return out.clamp(0, 1)
+
+
+def _temporal_on_dev(fn, mask, arg, dev):
+    """Run a frame-axis temporal helper on dev in spatial row strips (capped to ~64 MB) when dev is a GPU."""
+    tdev = torch.device(dev)
+    if tdev.type == "cpu" or mask.device == tdev:
+        return fn(mask, arg)
+    n, h, w = mask.shape
+    rows = max(16, min(h, (64 << 20) // max(1, n * w * 4)))
+    if rows >= h:
+        return fn(mask.to(tdev), arg).cpu()
+    out = torch.empty_like(mask)
+    for r0 in range(0, h, rows):
+        r1 = min(h, r0 + rows)
+        out[:, r0:r1] = fn(mask[:, r0:r1].to(tdev), arg).cpu()
+    return out
 
 
 def _detail_strength_mask(head, head_strength, mouth_strength, grow, mouth_grow, mouth=None, region="head",
@@ -148,12 +198,12 @@ def _detail_strength_mask(head, head_strength, mouth_strength, grow, mouth_grow,
     mouth = _frames(mouth, n, "Detail Strength Mask", "mouth")
     head_bin = (head > 0.5).float()
     if temporal_smooth > 1 and n >= 3:
-        head_bin = _temporal_median_binary(head_bin, temporal_smooth)
+        head_bin = _temporal_on_dev(_temporal_median_binary, head_bin, temporal_smooth, dev)
     mouth_bin = None
     if mouth is not None:
         mouth_bin = (_mask_resize(mouth.float(), h, w) > 0.5).float()
         if temporal_smooth > 1 and n >= 3:
-            mouth_bin = _temporal_median_binary(mouth_bin, temporal_smooth)
+            mouth_bin = _temporal_on_dev(_temporal_median_binary, mouth_bin, temporal_smooth, dev)
     short = min(h, w)
     out = torch.empty((n, h, w))
     for s in range(0, n, BATCH):
@@ -170,7 +220,7 @@ def _detail_strength_mask(head, head_strength, mouth_strength, grow, mouth_grow,
             hm = torch.where(mm > 0, torch.minimum(hm, torch.full_like(hm, mouth_strength)), hm)
         out[s:e] = hm.cpu()
     if temporal_smooth > 1 and n >= 3:
-        out = _temporal_gaussian(out, temporal_smooth / 5.0)
+        out = _temporal_on_dev(_temporal_gaussian, out, temporal_smooth / 5.0, dev)
     return out
 
 

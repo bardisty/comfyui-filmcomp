@@ -104,10 +104,18 @@ def _pixel_std(stock, p, size):
 def _filter(hp, wp, p, nu0, q, dev):
     """rfft2 filter [hp, wp//2+1] that turns unit white noise into unit-variance grain with this spectrum (no DC, so
     the frame's mean never flickers). Made in float64 on the CPU (Apple's MPS has no float64), used in float32."""
-    s = _shape(_freq(hp, wp).double(), p, nu0, q)
+    fy = torch.fft.fftfreq(hp, dtype=torch.float64)
+    fx = torch.fft.rfftfreq(wp, dtype=torch.float64)
+    s = _shape(torch.hypot(fy[:, None], fx[None]), p, nu0, q)
     s[0, 0] = 0
-    s = s / s.mean()
-    return s[:, : wp // 2 + 1].sqrt().float().to(dev)
+    # Compute exact full-spectrum mean from the half-spectrum using Hermitian symmetry weights.
+    w_col = torch.full((wp // 2 + 1,), 2.0, dtype=torch.float64)
+    w_col[0] = 1.0
+    if wp % 2 == 0:
+        w_col[-1] = 1.0
+    mean = (s * w_col).sum() / (hp * wp)
+    s = s / mean
+    return s.sqrt().float().to(dev)
 
 
 def _band_shares(p, nu0, q, n=256):
@@ -145,6 +153,7 @@ class _Grain:
         # the channels' different strengths are color too: color 0 evens them out, so the grain is fully colorless
         gains = torch.tensor(stock["gains"], dtype=torch.float32, device=dev)
         self.gains = (gains.mean() + color * (gains - gains.mean())).clamp(min=0)
+        self.luma = torch.tensor(LUMA, dtype=torch.float32, device=dev).view(1, 3, 1, 1)
 
     def noise(self, frames, seed):
         """[B, 3, h, w] grain for these frame indices, unit-ish std per channel times the channel gains. Each frame
@@ -168,7 +177,7 @@ class _Grain:
         black or white: a black pixel next to a bright one gets no grain, and the bright one keeps all of its own."""
         v0, wd, fl = self.stock["tone"]
         k = 4 if min(self.h, self.w) >= 64 else 1
-        lum = (x * torch.tensor(LUMA, device=x.device)[None, :, None, None]).sum(1, keepdim=True)
+        lum = (x * self.luma).sum(1, keepdim=True)
         lum = _blur(F.avg_pool2d(lum, k, ceil_mode=True), 2.0 / k)
         g = fl + (1 - fl) * torch.exp(-((lum - v0) ** 2) / (2 * wd * wd))
         g = g * (1 + (shadows - 1) * ((v0 - lum) / v0).clamp(0, 1)
@@ -211,29 +220,35 @@ def _moving_grain(before, after, dev, mask=None, pairs=8):
     f = _Filters(dev)
     n = before.shape[0]
     ts = sorted(set(np.linspace(1, n - 1, min(pairs, n - 1)).round().astype(int).tolist()))
-    change, per = [], []
+    change_t, sums_list, cnt_list = [], [], []
+    inv_sqrt2 = 1.0 / math.sqrt(2.0)
+    prev_t = None
+    prev_a = prev_c = None
     for t in ts:
         a = before[t, ..., :3].to(dev).float().movedim(-1, 0) * 255
-        b = before[t - 1, ..., :3].to(dev).float().movedim(-1, 0) * 255
-        change.append(float((a - b).mean(0).abs().flatten()[::7].median()))
+        b = prev_a if prev_t == t - 1 else before[t - 1, ..., :3].to(dev).float().movedim(-1, 0) * 255
+        c = after[t, ..., :3].to(dev).float().movedim(-1, 0) * 255
+        d = prev_c if prev_t == t - 1 else after[t - 1, ..., :3].to(dev).float().movedim(-1, 0) * 255
+        prev_t, prev_a, prev_c = t, a, c
+        change_t.append((a - b).mean(0).abs().flatten()[::7].median())
         m = f.measurable(a) & (f.still(a, b) | (a == b).all(0))
         if mask is not None:
             m = m & (mask[t].to(dev) > 0) & (mask[t - 1].to(dev) > 0)
         lum = f.blur(a.mean(0, keepdim=True), 3)[0]
-        tones = [m & (lum < 85), m & (lum >= 85) & (lum < 170), m & (lum >= 170)]
-        c = after[t, ..., :3].to(dev).float().movedim(-1, 0) * 255
-        d = after[t - 1, ..., :3].to(dev).float().movedim(-1, 0) * 255
-        sums, cnt = np.zeros((2, 3)), np.array([float(mk.sum()) for mk in tones])
-        for k, (x, y) in enumerate(((a, b), (c, d))):
-            hp = f.band(((x - y) / math.sqrt(2)).mean(0, keepdim=True), *HIGHPASS)[0].abs()
-            for j, mk in enumerate(tones):
-                sums[k, j] = float(hp[mk].sum())
-        per.append((sums, cnt))
+        tm = torch.stack((m & (lum < 85), m & (lum >= 85) & (lum < 170), m & (lum >= 170)), 0).reshape(3, -1)
+        diffs = torch.stack((((a - b) * inv_sqrt2).mean(0), ((c - d) * inv_sqrt2).mean(0)), dim=0)
+        hps = f.band(diffs, *HIGHPASS).abs().reshape(2, -1)
+        # Sum per tone bin without cuBLAS GEMM (avoids cold cuBLASLt JIT on small-M x huge-K shapes).
+        sums_list.append(torch.stack([(hps * tm[k]).sum(1) for k in range(3)], dim=1))
+        cnt_list.append(tm.sum(1))
+    change = torch.stack(change_t).cpu().tolist()
+    sums_all = torch.stack(sums_list).cpu().numpy().astype(np.float64)
+    cnt_all = torch.stack(cnt_list).cpu().numpy().astype(np.float64)
     top, floor, times = CUT
     typical = float(np.median(change))
     keep = [i for i, c in enumerate(change) if not (c > top or (c > floor and c > times * typical))]
-    sums = sum((per[i][0] for i in keep), np.zeros((2, 3)))
-    cnt = sum((per[i][1] for i in keep), np.zeros(3))
+    sums = sums_all[keep].sum(0) if keep else np.zeros((2, 3))
+    cnt = cnt_all[keep].sum(0) if keep else np.zeros(3)
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(cnt > 2000, sums / cnt * MEAN_ABS, np.nan)
 

@@ -38,29 +38,50 @@ class _Filters:
     def __init__(self, dev):
         self.dev = dev
         self.k = {}
+        sx = torch.tensor([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=torch.float32, device=dev).view(1, 1, 3, 3)
+        self._sx = sx
+        self._sy = sx.transpose(2, 3).contiguous()
 
     def blur(self, x, sigma):
         if sigma <= 0:
             return x
-        if sigma not in self.k:
+        entry = self.k.get(sigma)
+        if entry is None:
             r = int(4.0 * sigma + 0.5)
             t = torch.arange(-r, r + 1, dtype=torch.float32, device=self.dev)
             k = torch.exp(-0.5 * (t / sigma) ** 2)
-            self.k[sigma] = (k / k.sum(), r)
-        k, r = self.k[sigma]
+            k = k / k.sum()
+            entry = (k.view(1, 1, 1, -1), k.view(1, 1, -1, 1), r)
+            self.k[sigma] = entry
+        kh, kv, r = entry
         c = x.shape[0]
-        y = F.conv2d(F.pad(x[None], (r, r, 0, 0), mode="reflect"), k.view(1, 1, 1, -1).expand(c, 1, 1, -1), groups=c)
-        y = F.conv2d(F.pad(y, (0, 0, r, r), mode="reflect"), k.view(1, 1, -1, 1).expand(c, 1, -1, 1), groups=c)
+        y = F.conv2d(F.pad(x[None], (r, r, 0, 0), mode="reflect"), kh.expand(c, 1, 1, -1), groups=c)
+        y = F.conv2d(F.pad(y, (0, 0, r, r), mode="reflect"), kv.expand(c, 1, -1, 1), groups=c)
         return y[0]
 
     def band(self, x, lo, hi):
         return self.blur(x, lo) - self.blur(x, hi)
 
+    def bands(self, x):
+        """All three BANDS DoGs with 3 blurs instead of 5 (reusing 0.8 and 1.8 across adjacent bands)."""
+        b1 = self.blur(x, 0.8)
+        b2 = self.blur(x, 1.8)
+        b3 = self.blur(x, 3.6)
+        return (x - b1, b1 - b2, b2 - b3)
+
+    def bands4(self, x):
+        """BANDS plus HIGHPASS (0.0, 1.0) with 4 blurs instead of 7."""
+        b1 = self.blur(x, 0.8)
+        b10 = self.blur(x, 1.0)
+        b2 = self.blur(x, 1.8)
+        b3 = self.blur(x, 3.6)
+        return (x - b1, b1 - b2, b2 - b3, x - b10)
+
     def measurable(self, x):
         """[H, W] bool: flat and not clipped. Crushed blacks and blown whites carry no grain, so they would pull
         the estimate toward zero (in one test shot 39% of the flat pixels were crushed to 0-8)."""
-        l = self.blur(x.mean(0, keepdim=True), 2.0)[0]
-        return self.flat(x) & (l > CLIP_LO) & (l < CLIP_HI)
+        l = self.blur(x.mean(0, keepdim=True), 2.0)
+        return self._flat_from_luma(l) & (l[0] > CLIP_LO) & (l[0] < CLIP_HI)
 
     def still(self, a, b):
         """[H, W] bool: where two neighboring frames differ by grain only. The mean absolute difference over a few
@@ -69,13 +90,17 @@ class _Filters:
         d = self.blur((a - b).abs().mean(0, keepdim=True), 2.0)[0]
         return d < 3.0 * d.flatten()[::7].median()
 
+    def _flat_from_luma(self, l):
+        lp = F.pad(l[None], (1, 1, 1, 1), mode="reflect")
+        g = torch.hypot(F.conv2d(lp, self._sx), F.conv2d(lp, self._sy))[0, 0]
+        v = g.flatten()[::7].contiguous()
+        k = max(1, min(v.numel(), int(round(0.35 * (v.numel() - 1))) + 1))
+        thresh = torch.kthvalue(v, k).values
+        return _max_square(g[None, None], 3)[0, 0] < thresh
+
     def flat(self, x):
         """[H, W] bool: no edges or texture nearby (low gradient of the smoothed luma, 35th percentile)."""
-        l = self.blur(x.mean(0, keepdim=True), 2.0)[None]
-        sx = torch.tensor([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=torch.float32, device=self.dev).view(1, 1, 3, 3)
-        lp = F.pad(l, (1, 1, 1, 1), mode="reflect")
-        g = torch.hypot(F.conv2d(lp, sx), F.conv2d(lp, sx.transpose(2, 3)))[0, 0]
-        return F.max_pool2d(g[None, None], 7, 1, 3)[0, 0] < torch.quantile(g.flatten()[::7], 0.35)
+        return self._flat_from_luma(self.blur(x.mean(0, keepdim=True), 2.0))
 
 
 def _robust(x, m):
@@ -87,9 +112,71 @@ def _robust(x, m):
     return MAD * (v - med).abs().median(1).values
 
 
+def _robust_bands(bands, m):
+    """Batched _robust across 3 [3, H, W] band tensors -> [3, 3] (one mask gather and two batched medians)."""
+    v = torch.cat(bands, dim=0)[:, m]
+    if v.shape[1] < 64:
+        return torch.zeros((3, 3), device=v.device, dtype=v.dtype)
+    med = v.median(1, keepdim=True).values
+    return (MAD * (v - med).abs().median(1).values).view(3, 3)
+
+
+def _nnls3_np(An, bn):
+    """Exact 3x3 non-negative least squares in float64 on CPU (active-set over all 8 subsets of {0, 1, 2})."""
+    G = An.T @ An
+    c = An.T @ bn
+    # Fast path: unconstrained 3x3 normal equation solve via Cramer's rule when well-conditioned and feasible.
+    g00, g01, g02 = G[0, 0], G[0, 1], G[0, 2]
+    g11, g12, g22 = G[1, 1], G[1, 2], G[2, 2]
+    c0, c1, c2 = c[0], c[1], c[2]
+    m00 = g11 * g22 - g12 * g12
+    m01 = g01 * g22 - g12 * g02
+    m02 = g01 * g12 - g11 * g02
+    det = g00 * m00 - g01 * m01 + g02 * m02
+    scale = (g00 + g11 + g22) / 3.0
+    if scale > 0.0 and abs(det) > 1e-10 * (scale ** 3):
+        m11 = g00 * g22 - g02 * g02
+        m12 = g00 * g12 - g01 * g02
+        m22 = g00 * g11 - g01 * g01
+        x0 = (m00 * c0 - m01 * c1 + m02 * c2) / det
+        x1 = (-m01 * c0 + m11 * c1 - m12 * c2) / det
+        x2 = (m02 * c0 - m12 * c1 + m22 * c2) / det
+        if x0 >= 0.0 and x1 >= 0.0 and x2 >= 0.0 and math.isfinite(x0) and math.isfinite(x1) and math.isfinite(x2):
+            cand = np.array([x0, x1, x2], dtype=np.float64)
+            if float(np.linalg.norm(An @ cand - bn)) <= float(np.linalg.norm(bn)):
+                return cand
+    best_x = np.zeros(3, dtype=np.float64)
+    best_r = float(np.linalg.norm(bn))
+    try:
+        x_ls = np.maximum(np.linalg.lstsq(An, bn, rcond=None)[0], 0.0)
+        if np.isfinite(x_ls).all():
+            r = float(np.linalg.norm(An @ x_ls - bn))
+            if r < best_r:
+                best_x, best_r = x_ls, r
+    except np.linalg.LinAlgError:
+        pass
+    for mask in range(1, 8):
+        cols = [i for i in range(3) if mask & (1 << i)]
+        try:
+            xs = np.linalg.lstsq(An[:, cols], bn, rcond=None)[0]
+        except np.linalg.LinAlgError:
+            continue
+        if np.isfinite(xs).all() and (xs >= 0.0).all():
+            cand = np.zeros(3, dtype=np.float64)
+            cand[cols] = xs
+            r = float(np.linalg.norm(An @ cand - bn))
+            if r < best_r:
+                best_x, best_r = cand, r
+    return best_x
+
+
 def _nnls(A, b, iters=200):
-    """Small non-negative least squares (projected gradient), A [3,3], b [3] -> x [3] >= 0. Starts from the clamped
-    least-squares solution, or from zero if that isn't finite (a degenerate A), so the result is never NaN."""
+    """Small non-negative least squares, A [3,3], b [3] -> x [3] >= 0. Exact active-set on CPU float64,
+    guaranteed finite and non-negative even for degenerate matrices."""
+    An = A.detach().cpu().numpy().astype(np.float64)
+    bn = b.detach().cpu().numpy().astype(np.float64)
+    if An.shape == (3, 3) and bn.shape == (3,):
+        return torch.from_numpy(_nnls3_np(An, bn)).to(device=A.device, dtype=A.dtype)
     x = torch.clamp(torch.linalg.lstsq(A, b[:, None]).solution[:, 0], min=0)
     if not torch.isfinite(x).all():
         x = torch.zeros_like(x)
@@ -97,6 +184,29 @@ def _nnls(A, b, iters=200):
     for _ in range(iters):
         x = torch.clamp(x - (A.T @ (A @ x - b)) / L, min=0)
     return x
+
+
+def _box_dilate_bin(ii, r):
+    """Exact binary square dilation of radius r from a 2D int32 integral image ii [H+1, W+1] -> [H, W] bool."""
+    h, w = ii.shape[0] - 1, ii.shape[1] - 1
+    dev = ii.device
+    y = torch.arange(h, device=dev)
+    x = torch.arange(w, device=dev)
+    y0, y1 = (y - r).clamp_(min=0), (y + r + 1).clamp_(max=h)
+    x0, x1 = (x - r).clamp_(min=0), (x + r + 1).clamp_(max=w)
+    dy = ii[y1] - ii[y0]
+    return (dy[:, x1] - dy[:, x0]) > 0
+
+
+def _piecewise_gain(lum, levels, gains):
+    """3-point piecewise linear lookup matching np.interp(lum, levels, gains), directly on lum's device."""
+    l0, l1, l2 = float(levels[0]), float(levels[1]), float(levels[2])
+    g0, g1, g2 = float(gains[0]), float(gains[1]), float(gains[2])
+    if l0 < l1 < l2:
+        t01 = ((lum - l0) / (l1 - l0)).clamp(0.0, 1.0)
+        t12 = ((lum - l1) / (l2 - l1)).clamp(0.0, 1.0)
+        return torch.where(lum <= l1, g0 + t01 * (g1 - g0), g1 + t12 * (g2 - g1))[None]
+    return torch.from_numpy(np.interp(lum.cpu().numpy(), levels, gains).astype(np.float32)).to(lum.device)[None]
 
 
 class _Settings:
@@ -119,7 +229,7 @@ class _Matcher:
     """The grain pass over a range of frames, shared by the calibration and the final render."""
 
     def __init__(self, film, render, region, feather, measure_ring, channel_link):
-        self.dev = dev = comfy.model_management.get_torch_device()
+        self.dev = dev = torch.device(comfy.model_management.get_torch_device())
         self.film, self.render = film, render
         self.n = min(film.shape[0], render.shape[0])
         H, W = film.shape[1], film.shape[2]
@@ -139,51 +249,174 @@ class _Matcher:
         self.empty = not bool(any_reg.any())
         if self.empty:
             return
-        ys, xs = torch.nonzero(any_reg, as_tuple=True)   # work on the region's box plus the measuring ring
+        ys = torch.nonzero(any_reg.any(1), as_tuple=False)   # work on the region's box plus the measuring ring
+        xs = torch.nonzero(any_reg.any(0), as_tuple=False)
         pad = measure_ring + int(3 * feather) + 8
-        self.y0, self.y1 = max(int(ys.min()) - pad, 0), min(int(ys.max()) + pad + 1, H)
-        self.x0, self.x1 = max(int(xs.min()) - pad, 0), min(int(xs.max()) + pad + 1, W)
+        self.y0, self.y1 = max(int(ys[0]) - pad, 0), min(int(ys[-1]) + pad + 1, H)
+        self.x0, self.x1 = max(int(xs[0]) - pad, 0), min(int(xs[-1]) + pad + 1, W)
         self.feather, self.ring_px = feather, measure_ring
         self.f = _Filters(dev)
+        self._static_reg = (reg.shape[0] == 1) or (reg.stride(0) == 0)
+        self._static_masks = None
+        self._cache_dev_bytes = 0
+        self._cache_dev_limit = 160 << 20
+        self._mask_cache = {}   # t -> (core, alpha_fp16, ring) on dev (up to budget) or cpu
+        self._fo_moving = {}    # t -> fo cached from channel_link pass (for t >= 1)
+        self._frame_cache = {}  # (t, moving) -> (tf, tg, sg, fo, fi)
 
         if channel_link < 0:   # the film's R/G/B correlation, measured on its moving grain in the ring
-            acc = []
-            for t in range(1, min(21, self.n)):
-                _, _, ring = self.masks(t)
-                c, p = self.frame(t, film), self.frame(t - 1, film)
-                m = ring & self.f.measurable(c) & self.f.still(c, p)
-                if int(m.sum()) > 256:
-                    acc.append(self.f.band(c - p, 0.8, 1.8)[:, m])
-            self.corr = torch.corrcoef(torch.cat(acc, 1)) if acc else torch.eye(3, device=dev)
+            acc_dt = torch.float32 if dev.type == "mps" else torch.float64
+            s1 = torch.zeros(3, dtype=acc_dt, device=dev)
+            s2 = torch.zeros((3, 3), dtype=acc_dt, device=dev)
+            cnt_c = 0
+            if self.n > 1:
+                p = self.frame(0, film)
+                for t in range(1, min(21, self.n)):
+                    _, _, ring = self.masks(t, need_alpha=False)
+                    c = self.frame(t, film)
+                    m = ring & self.f.measurable(c) & self.f.still(c, p)
+                    self._fo_moving[t] = self._store_mask(m)
+                    v = self.f.band(c - p, 0.8, 1.8)[:, m]
+                    nv = v.shape[1]
+                    if nv > 256:
+                        vf = v.to(acc_dt)
+                        s1 += vf.sum(1)
+                        # Avoid 3xN @ Nx3 FP64 cuBLAS GEMM (cold JIT on Blackwell) and [3, 3, N] temps.
+                        for ci in range(3):
+                            s2[ci] += (vf * vf[ci]).sum(1)
+                        cnt_c += nv
+                    p = c
+            if cnt_c > 1:
+                cov = (s2 - torch.outer(s1, s1) / cnt_c) / (cnt_c - 1)
+                sd = cov.diag().clamp(min=1e-12).sqrt()
+                self.corr = (cov / torch.outer(sd, sd)).clamp(-1.0, 1.0).float()
+            else:
+                self.corr = torch.eye(3, device=dev)
         else:
             self.corr = torch.full((3, 3), float(channel_link), device=dev)
             self.corr.fill_diagonal_(1.0)
-        self.chol = torch.linalg.cholesky(self.corr + 1e-4 * torch.eye(3, device=dev))
+        # Factorize the 3x3 correlation on CPU to avoid cold cuSOLVER library load on GPU.
+        chol_cpu = torch.linalg.cholesky(self.corr.cpu() + 1e-4 * torch.eye(3))
+        self.chol = chol_cpu.to(dev)
+        c_l = chol_cpu.tolist()
+        self._c00, self._c10, self._c11 = c_l[0][0], c_l[1][0], c_l[1][1]
+        self._c20, self._c21, self._c22 = c_l[2][0], c_l[2][1], c_l[2][2]
         g = torch.Generator(device=dev).manual_seed(12345)   # band normalization: fixed, independent of the seed
         pr = self.white(512, 512, g)
-        self.unit = [self.f.band(pr, lo, hi).std((1, 2)) for lo, hi in BANDS]
-        comps = [self.f.band(pr, lo, hi) / u[:, None, None] for (lo, hi), u in zip(BANDS, self.unit)]
-        self.cross = torch.tensor([[[float(self.f.band(comps[j], lo, hi)[c].std() ** 2) for j in range(3)]
-                                    for lo, hi in BANDS] for c in range(3)], device=dev)   # [C, band_i, comp_j]
+        pr_bands = self.f.bands(pr)
+        self.unit = [b.std((1, 2)) for b in pr_bands]
+        comps = [b / u[:, None, None] for b, u in zip(pr_bands, self.unit)]
+        cross = torch.empty((3, 3, 3), device=dev)
+        for j in range(3):
+            cb = self.f.bands(comps[j])
+            for bi in range(3):
+                cross[:, bi, j] = cb[bi].std((1, 2)) ** 2
+        self.cross = cross   # [C, band_i, comp_j]
+        self.cross_np = cross.detach().cpu().numpy().astype(np.float64)
+        # Precompute exact pseudoinverses for all 8 active-set subsets of each channel's 3x3 cross matrix so NNLS
+        # runs directly on self.dev in one vectorized op with zero GPU-CPU syncs.
+        P = np.zeros((3, 8, 3, 3), dtype=np.float64)
+        valid = np.zeros((3, 8), dtype=bool)
+        valid[:, 0] = True
+        for ci in range(3):
+            A = self.cross_np[ci]
+            for mask in range(1, 8):
+                cols = [i for i in range(3) if mask & (1 << i)]
+                As = A[:, cols]
+                if len(cols) == 1:
+                    denom = float(As[:, 0] @ As[:, 0])
+                    if denom > 1e-12:
+                        P[ci, mask, cols[0], :] = As[:, 0] / denom
+                        valid[ci, mask] = True
+                else:
+                    try:
+                        if np.linalg.cond(As) < 1e7:
+                            P[ci, mask, cols, :] = np.linalg.pinv(As)
+                            valid[ci, mask] = True
+                    except np.linalg.LinAlgError:
+                        pass
+        self._nnls_P = torch.from_numpy(P.astype(np.float32)).to(dev)
+        self._nnls_valid = torch.from_numpy(valid).to(dev)
+        self._ch_idx = torch.arange(3, device=dev)
+
+    def _store_mask(self, t):
+        """Keep a cached mask tensor on self.dev while under the VRAM cache cap, otherwise spill to CPU."""
+        if self.dev.type != "cpu":
+            nb = t.numel() * t.element_size()
+            if self._cache_dev_bytes + nb <= self._cache_dev_limit:
+                self._cache_dev_bytes += nb
+                return t
+        return t.cpu()
+
+    def _solve_nnls(self, want):
+        """Exact 3-channel 3x3 NNLS on self.dev over all 8 active-set subsets (zero GPU-CPU syncs)."""
+        b = want.T
+        cands = (self._nnls_P * b[:, None, None, :]).sum(-1)
+        ok = self._nnls_valid & torch.isfinite(cands).all(-1) & (cands >= -1e-7).all(-1)
+        cands = cands.clamp(min=0.0)
+        pred = (self.cross[:, None, :, :] * cands[:, :, None, :]).sum(-1)
+        err = ((pred - b[:, None, :]) ** 2).sum(-1)
+        err = torch.where(ok, err, torch.full_like(err, float("inf")))
+        return cands[self._ch_idx, err.argmin(dim=1)]
 
     def frame(self, t, src):
         return src[t, self.y0:self.y1, self.x0:self.x1, :3].to(self.dev).permute(2, 0, 1).float() * 255
 
-    def masks(self, t):
+    def masks(self, t, need_alpha=True, need_ring=True, cache=False):
+        if self._static_masks is not None:
+            return self._static_masks
+        if not self._static_reg:
+            mc = self._mask_cache.get(t)
+            if mc is not None:
+                c_s, a_s, r_s = mc
+                c_d = c_s if c_s.device == self.dev else c_s.to(self.dev)
+                a_d = (a_s.float() if a_s.device == self.dev else a_s.to(self.dev, torch.float32)) if need_alpha else None
+                if not need_ring:
+                    r_d = None
+                elif r_s is None:
+                    r_d = torch.ones_like(c_d)
+                else:
+                    r_d = r_s if r_s.device == self.dev else r_s.to(self.dev)
+                return c_d, a_d, r_d
         r = self.reg[min(t, self.reg.shape[0] - 1), self.y0:self.y1, self.x0:self.x1].to(self.dev)
         core = r > 0.5
-        inside = (r > 0.01).float()
-        alpha = self.f.blur(inside[None], self.feather).clamp(0, 1) if self.feather > 0 else inside[None]
-        if self.whole:   # a full-frame insert measures the film on whole frames: no ring
-            return core, alpha, torch.ones_like(core)
-        near = _max_square(inside[None, None], self.ring_px)[0, 0] > 0.5
-        clear = _max_square(inside[None, None], 20)[0, 0] < 0.5
-        return core, alpha, near & clear
+        if not need_alpha and not need_ring and not self._static_reg:
+            return core, None, None
+        inside_b = r > 0.01
+        if need_alpha or self._static_reg or cache:
+            inside = inside_b.float()
+            alpha = self.f.blur(inside[None], self.feather).clamp(0, 1) if self.feather > 0 else inside[None]
+        else:
+            alpha = None
+        if not need_ring and not self._static_reg and not cache:
+            ring = None
+        elif self.whole:   # a full-frame insert measures the film on whole frames: no ring
+            ring = torch.ones_like(core)
+        else:
+            hh, ww = inside_b.shape
+            ii = torch.zeros((hh + 1, ww + 1), dtype=torch.int32, device=self.dev)
+            ii[1:, 1:] = inside_b.to(torch.int32).cumsum(0).cumsum(1)
+            near = _box_dilate_bin(ii, self.ring_px)
+            clear = ~_box_dilate_bin(ii, 20)
+            ring = near & clear
+        res = (core, alpha, ring)
+        if self._static_reg:
+            self._static_masks = res
+        elif cache and (len(self._mask_cache) + 1) * core.numel() * 4 <= (256 << 20):
+            self._mask_cache[t] = (self._store_mask(core), self._store_mask(alpha.half()),
+                                   None if self.whole else self._store_mask(ring))
+        return res
 
     def white(self, h, w, gen):
-        return torch.einsum("ij,jhw->ihw", self.chol, torch.randn(3, h, w, device=self.dev, generator=gen))
+        z = torch.randn(3, h, w, device=self.dev, generator=gen)
+        z0, z1, z2 = z[0], z[1], z[2]
+        return torch.stack((
+            z0 * self._c00,
+            z0 * self._c10 + z1 * self._c11,
+            z0 * self._c20 + z1 * self._c21 + z2 * self._c22,
+        ), dim=0)
 
-    def run(self, frames, s, seed, out=None, stats=False, pbar=None):
+    def run(self, frames, s, seed, out=None, stats=False, pbar=None, reuse_base_stats=None):
         """Grain the given consecutive frames with settings s. Writes into out if given. With stats, returns the
         film's grain around the region and ours inside it by size and tone, plus the render's own grain:
         sums [3 kinds (film, ours, render), 4 sizes (fine, medium, coarse, report high-pass), 3 tones] and pixel
@@ -193,81 +426,180 @@ class _Matcher:
         size_gain = torch.tensor(s.sizes, device=dev)
         k_ema = 1.0 / max(s.smoothing, 1)
         edges = s.tone_edges()
-        sums = np.zeros((3, 4, 3))
-        cnt = np.zeros((3, 3))
+        e1, e2 = float(edges[0][1]), float(edges[1][1])
+        sums_t = torch.zeros((3, 4, 3), dtype=torch.float32, device=dev)
+        cnt_t = torch.zeros((3, 3), dtype=torch.float32, device=dev)
         hh, ww = self.y1 - self.y0, self.x1 - self.x0
         ema_f = ema_g = None
         prev = None
+        prev_t = None
+        prev_fc = prev_g = None
         n = self.n
+        inv_sqrt2 = 1.0 / math.sqrt(2.0)
+        stats_scale = inv_sqrt2 if s.moving else 1.0
+        do_cache = stats == "detect"
         for t in frames:
             j = t - 1 if t > 0 else min(1, n - 1)
-            core, alpha, ring = self.masks(t)
-            fc, fp = self.frame(t, self.film), self.frame(j, self.film)
-            g, gp = self.frame(t, self.render), self.frame(j, self.render)
-            fo = ring & f.measurable(fc)
-            fi = core & f.measurable(g)
-            if s.moving:
-                fo, fi = fo & f.still(fc, fp), fi & f.still(g, gp)
-            if s.moving:
-                tf = torch.stack([_robust(f.band((fc - fp) / math.sqrt(2), lo, hi), fo) for lo, hi in BANDS]) ** 2
-                tg = torch.stack([_robust(f.band((g - gp) / math.sqrt(2), lo, hi), fi) for lo, hi in BANDS]) ** 2
+            key = (t, s.moving)
+            cached = self._frame_cache.get(key)
+            core, alpha, ring = self.masks(t, need_alpha=True, need_ring=(cached is None), cache=do_cache)
+            fc = self.frame(t, self.film)
+            g = self.frame(t, self.render)
+            need_prev_frames = (cached is None) or (stats and prev is not None and s.moving and (
+                stats != "detect" or reuse_base_stats is None
+            ))
+            if need_prev_frames:
+                if prev_t is not None and j == prev_t:
+                    fp, gp = prev_fc, prev_g
+                else:
+                    fp = self.frame(j, self.film)
+                    gp = self.frame(j, self.render)
+            if cached is not None:
+                tf, tg, sg, fo_s, fi_s = cached
+                fo = fo_s if fo_s.device == dev else fo_s.to(dev)
+                fi = fi_s if fi_s.device == dev else fi_s.to(dev)
+                g_bands_fi = None
             else:
-                tf = torch.stack([_robust(f.band(fc, lo, hi), fo) for lo, hi in BANDS]) ** 2
-                tg = torch.stack([_robust(f.band(g, lo, hi), fi) for lo, hi in BANDS]) ** 2
+                if s.moving and t in self._fo_moving:
+                    fo_m = self._fo_moving[t]
+                    fo = fo_m if fo_m.device == dev else fo_m.to(dev)
+                else:
+                    fo = ring & f.measurable(fc)
+                    if s.moving:
+                        fo = fo & f.still(fc, fp)
+                fi = core & f.measurable(g)
+                if s.moving:
+                    fi = fi & f.still(g, gp)
+                if s.moving:
+                    all_b = f.bands(torch.cat(((fc - fp) * inv_sqrt2, (g - gp) * inv_sqrt2, g), dim=0))
+                    tf = _robust_bands([b[:3] for b in all_b], fo) ** 2
+                    tg = _robust_bands([b[3:6] for b in all_b], fi) ** 2
+                    g_bands = [b[6:] for b in all_b]
+                    g_bands_fi = torch.cat(g_bands, dim=0)[:, fi]
+                    if g_bands_fi.shape[1] < 64:
+                        sg = torch.zeros((3, 3), device=dev)
+                    else:
+                        med = g_bands_fi.median(1, keepdim=True).values
+                        sg = (MAD * (g_bands_fi - med).abs().median(1).values).view(3, 3)
+                else:
+                    all_b = f.bands(torch.cat((fc, g), dim=0))
+                    tf = _robust_bands([b[:3] for b in all_b], fo) ** 2
+                    g_bands = [b[3:] for b in all_b]
+                    g_bands_fi = torch.cat(g_bands, dim=0)[:, fi]
+                    if g_bands_fi.shape[1] < 64:
+                        sg = torch.zeros((3, 3), device=dev)
+                    else:
+                        med = g_bands_fi.median(1, keepdim=True).values
+                        sg = (MAD * (g_bands_fi - med).abs().median(1).values).view(3, 3)
+                    tg = sg ** 2
+                if do_cache:
+                    self._frame_cache[key] = (tf, tg, sg, self._store_mask(fo), self._store_mask(fi))
             ema_f = tf if ema_f is None else (1 - k_ema) * ema_f + k_ema * tf
             ema_g = tg if ema_g is None else (1 - k_ema) * ema_g + k_ema * tg
-            sg = torch.stack([_robust(f.band(g, lo, hi), fi) for lo, hi in BANDS])
             want = (ema_f - ema_g).clamp(min=0) * (size_gain ** 2)[:, None]        # [band, C]
             w = self.white(hh, ww, gen)
-            wc = [f.band(w, lo, hi) / u[:, None, None] for (lo, hi), u in zip(BANDS, self.unit)]
-            amps = torch.stack([_nnls(self.cross[c], want[:, c]) for c in range(3)])  # [C, band]
+            w2 = self.white(hh, ww, gen) if s.edge_grain else None
+            if w2 is not None and not self.whole:
+                wb = f.bands(torch.cat((w, w2), dim=0))
+                wc = [b[:3] / u[:, None, None] for b, u in zip(wb, self.unit)]
+                wc2 = [b[3:] / u[:, None, None] for b, u in zip(wb, self.unit)]
+            else:
+                wc = [b / u[:, None, None] for b, u in zip(f.bands(w), self.unit)]
+                wc2 = None
+            amps = self._solve_nnls(want)                                          # [C, band]
 
             def mix(parts, amp):
                 s_ = amp.clamp(min=0).sqrt()
-                return sum(parts[k] * s_[:, k, None, None] for k in range(3))
+                return parts[0] * s_[:, 0, None, None] + parts[1] * s_[:, 1, None, None] + parts[2] * s_[:, 2, None, None]
 
             for _ in range(2):   # measure what the grain adds and rescale, per size and channel
-                got = torch.stack([_robust(f.band(g + mix(wc, amps), lo, hi), fi) for lo, hi in BANDS])
+                added_noise = mix(wc, amps)
+                if g_bands_fi is not None:
+                    nb_fi = torch.cat(f.bands(added_noise), dim=0)[:, fi]
+                    v = g_bands_fi + nb_fi
+                    if v.shape[1] < 64:
+                        got = torch.zeros((3, 3), device=dev)
+                    else:
+                        med = v.median(1, keepdim=True).values
+                        got = (MAD * (v - med).abs().median(1).values).view(3, 3)
+                else:
+                    got = _robust_bands(f.bands(g + added_noise), fi)
                 added = (got ** 2 - sg ** 2).clamp(min=1e-6)
                 amps = amps * (want / added).clamp(0, 4).T
             lum = f.blur(g.mean(0, keepdim=True), 3)[0]
-            kmap = torch.from_numpy(np.interp(lum.cpu().numpy(), s.levels, s.gains).astype(np.float32)).to(dev)[None]
-            kmap = kmap * s.strength
+            kmap = _piecewise_gain(lum, s.levels, s.gains) * s.strength
             g2 = g + mix(wc, amps) * kmap
             comp = fc * (1 - alpha) + g2 * alpha
-            if s.edge_grain:
-                w2 = self.white(hh, ww, gen)
-                wc2 = [f.band(w2, lo, hi) / u[:, None, None] for (lo, hi), u in zip(BANDS, self.unit)]
+            if wc2 is not None:
                 comp = comp + mix(wc2, amps) * kmap * (2 * alpha * (1 - alpha)).clamp(0, 1).sqrt()
             if stats and prev is not None:
                 # compare grain within the same brightness range, since grain strength depends on brightness
-                if s.moving:
-                    srcs = ((fc - fp), (comp - prev), (g - gp))
+                if stats == "report":
+                    # Report only uses HIGHPASS (band index 3) on film (0) and ours (1).
+                    items = (
+                        (0, (fc - fp) if s.moving else fc, f.blur(fc.mean(0, keepdim=True), 3)[0], fo),
+                        (1, (comp - prev) if s.moving else comp, f.blur(comp.mean(0, keepdim=True), 3)[0], fi),
+                    )
+                    for kind, x, l_, m_ in items:
+                        y = x.mean(0, keepdim=True) * stats_scale
+                        hp = f.band(y, *HIGHPASS)[0].abs().reshape(-1)
+                        tm = torch.stack((m_ & (l_ < e1), m_ & (l_ >= e1) & (l_ < e2), m_ & (l_ >= e2)), 0).reshape(3, -1)
+                        cnt_t[kind] += tm.sum(1)
+                        sums_t[kind, 3] += (hp[None] * tm).sum(1)
+                elif stats == "detect":
+                    # Calibration only uses BANDS (0..2); film (0) and render (2) are invariant across rounds.
+                    if reuse_base_stats is None:
+                        items = (
+                            (0, (fc - fp) if s.moving else fc, f.blur(fc.mean(0, keepdim=True), 3)[0], fo),
+                            (1, (comp - prev) if s.moving else comp, f.blur(comp.mean(0, keepdim=True), 3)[0], fi),
+                            (2, (g - gp) if s.moving else g, lum, fi),
+                        )
+                    else:
+                        items = (
+                            (1, (comp - prev) if s.moving else comp, f.blur(comp.mean(0, keepdim=True), 3)[0], fi),
+                        )
+                    for kind, x, l_, m_ in items:
+                        y = x.mean(0, keepdim=True) * stats_scale
+                        b3 = torch.stack([b[0].abs() for b in f.bands(y)], 0).reshape(3, -1)
+                        tm = torch.stack((m_ & (l_ < e1), m_ & (l_ >= e1) & (l_ < e2), m_ & (l_ >= e2)), 0).reshape(3, -1)
+                        cnt_t[kind] += tm.sum(1)
+                        for ti in range(3):
+                            sums_t[kind, :3, ti] += (b3 * tm[ti]).sum(1)
                 else:
-                    srcs = (fc, comp, g)
-                tones = (f.blur(fc.mean(0, keepdim=True), 3)[0], f.blur(comp.mean(0, keepdim=True), 3)[0], lum)
-                where = (fo, fi, fi)
-                for kind, (x, l_, m_) in enumerate(zip(srcs, tones, where)):
-                    y = x.mean(0, keepdim=True) / (math.sqrt(2) if s.moving else 1.0)
-                    bands = [f.band(y, lo, hi)[0].abs() for lo, hi in (*BANDS, HIGHPASS)]
-                    for k, (a_, b_) in enumerate(edges):
-                        m = m_ & (l_ >= a_) & (l_ < b_)
-                        cnt[kind, k] += int(m.sum())
-                        for b, v in enumerate(bands):
-                            sums[kind, b, k] += float(v[m].sum())
+                    if s.moving:
+                        srcs = ((fc - fp), (comp - prev), (g - gp))
+                    else:
+                        srcs = (fc, comp, g)
+                    tones = (f.blur(fc.mean(0, keepdim=True), 3)[0], f.blur(comp.mean(0, keepdim=True), 3)[0], lum)
+                    where = (fo, fi, fi)
+                    for kind, (x, l_, m_) in enumerate(zip(srcs, tones, where)):
+                        y = x.mean(0, keepdim=True) * stats_scale
+                        b4 = torch.stack([b[0].abs() for b in f.bands4(y)], 0).reshape(4, -1)
+                        tm = torch.stack((m_ & (l_ < e1), m_ & (l_ >= e1) & (l_ < e2), m_ & (l_ >= e2)), 0).reshape(3, -1)
+                        cnt_t[kind] += tm.sum(1)
+                        for ti in range(3):
+                            sums_t[kind, :, ti] += (b4 * tm[ti]).sum(1)
             prev = comp
+            prev_t = t
+            prev_fc, prev_g = fc, g
             if out is not None:
                 out[t, self.y0:self.y1, self.x0:self.x1, :3] = (comp / 255).clamp(0, 1).permute(1, 2, 0).to(
                     out.device, out.dtype)
             if pbar is not None:
                 pbar.update(1)
+        sums = sums_t.cpu().numpy().astype(np.float64)
+        cnt = cnt_t.cpu().numpy().astype(np.float64)
+        if reuse_base_stats is not None:
+            base_sums, base_cnt = reuse_base_stats
+            sums[0], sums[2] = base_sums[0], base_sums[2]
+            cnt[0], cnt[2] = base_cnt[0], base_cnt[2]
         return sums, cnt
 
     def region_tones(self, frames):
         """Brightness (0-255) of the render inside the region core over the given frames, subsampled."""
         vals = []
         for t in frames:
-            core, _, _ = self.masks(t)
+            core, _, _ = self.masks(t, need_alpha=False, need_ring=False)
             lum = self.f.blur(self.frame(t, self.render).mean(0, keepdim=True), 3)[0]
             vals.append(lum[core][::17])
         return torch.cat(vals).float().cpu().numpy() if vals else np.zeros(0, np.float32)
@@ -303,10 +635,13 @@ def _detect(m, base, seed, rounds=DETECT_ROUNDS, min_px=500, pbar=None):
     lv[2] = max(lv[2], lv[1] + gap)
     lv = np.clip(lv.round(), 0, 255)
     s = _Settings(1.0, [1.0, 1.0, 1.0], lv, [1.0, 1.0, 1.0], base.moving, base.smoothing, base.edge_grain)
-    for _ in range(rounds):
+    base_stats = [None] * len(runs)
+    for rnd in range(rounds):
         sums, cnt = np.zeros((3, 4, 3)), np.zeros((3, 3))
-        for r in runs:
-            a, b = m.run(r, s, seed, stats=True, pbar=pbar)
+        for ri, r in enumerate(runs):
+            a, b = m.run(r, s, seed, stats="detect", pbar=pbar, reuse_base_stats=base_stats[ri])
+            if base_stats[ri] is None:
+                base_stats[ri] = (a.copy(), b.copy())
             sums += a
             cnt += b
         ok = (cnt[0] >= max(min_px * measured, 1)) & (cnt[1] >= max(min_px * measured, 1))   # tones measured in both film and ours
@@ -448,7 +783,7 @@ class FilmGrainMatch(io.ComfyNode):
                           [detected[k] for k in ("dark_level", "mid_level", "bright_level")],
                           [detected[k] for k in ("fine", "medium", "coarse")], s.moving, s.smoothing, s.edge_grain)
         out = film[:m.n].clone()
-        sums, cnt = m.run(range(m.n), s, seed, out=out, stats=True, pbar=pbar)
+        sums, cnt = m.run(range(m.n), s, seed, out=out, stats="report", pbar=pbar)
 
         if m.n < 2:
             lines = ["Film Grain Match (%s)" % match]

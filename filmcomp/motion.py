@@ -5,6 +5,8 @@ each frame's time). This measures each frame's motion with optical flow (between
 pixel along its own motion path, over the shutter's share of a frame. Still areas stay sharp.
 """
 
+import threading
+
 import cv2
 import numpy as np
 import torch
@@ -14,13 +16,14 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import REPORTING, _frames, _mask_resize
+from .ops import REPORTING, _frames, _map_pool, _mask_resize
 
 CATEGORY = "FilmComp/Motion"
 
 
 def _gray_small(x, scale):
-    g = (x[..., :3].float().mean(-1).clamp(0, 1).cpu().numpy() * 255).astype(np.uint8)
+    arr = x[..., :3].detach().cpu().numpy().astype(np.float32, copy=False)
+    g = (np.clip(arr.mean(axis=-1), 0.0, 1.0) * 255.0).astype(np.uint8)
     return cv2.resize(g, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
 
@@ -63,41 +66,65 @@ class MatchMotionBlur(io.ComfyNode):
             why = "shutter is 0" if shutter <= 0 else "fewer than 3 frames"
             return io.NodeOutput(images, "nothing to do: " + why, ui=ui.PreviewText("Nothing to do: %s." % why))
         scale = min(1.0, 960.0 / W)
-        dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
-        small = [_gray_small(images[t], scale) for t in range(n)]
+        small = _map_pool(lambda t: _gray_small(images[t], scale), range(n))
+
+        tls = threading.local()
+
+        def _calc_flow(t):
+            dis = getattr(tls, "dis", None)
+            if dis is None:
+                dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+                tls.dis = dis
+            a, b = small[max(t - 1, 0)], small[min(t + 1, n - 1)]
+            span = min(t + 1, n - 1) - max(t - 1, 0)
+            return dis.calc(a, b, None) / (max(span, 1) * scale)
+
+        raw_flows = _map_pool(_calc_flow, range(n))
+
         ys, xs = torch.meshgrid(torch.linspace(-1, 1, H, device=dev), torch.linspace(-1, 1, W, device=dev), indexing="ij")
         base = torch.stack([xs, ys], -1)[None]
         offs = torch.linspace(-0.5, 0.5, samples, device=dev) * shutter          # share of the per-frame motion
+        inv_half = torch.tensor([2.0 / max(W - 1, 1), 2.0 / max(H - 1, 1)], device=dev)
+        sample_chunk = max(1, min(samples, (256 << 20) // max(1, H * W * 3 * 4)))
+        static_mask = (mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0))
+        cached_mask = (_mask_resize(mask[0:1].float(), H, W)[0].to(dev).clamp(0, 1) if static_mask else None)
         out = images.clone()
         moved, peak = [], 0.0
         pbar = comfy.utils.ProgressBar(n)
         for t in range(n):
-            a, b = small[max(t - 1, 0)], small[min(t + 1, n - 1)]
-            span = min(t + 1, n - 1) - max(t - 1, 0)
-            flow = dis.calc(a, b, None) / max(span, 1) / scale                   # px per frame, full resolution
-            v = torch.from_numpy(cv2.resize(flow, (W, H), interpolation=cv2.INTER_LINEAR)).to(dev)
+            fl = torch.from_numpy(raw_flows[t]).to(dev).permute(2, 0, 1)[None]
+            if fl.shape[2:] != (H, W):
+                fl = F.interpolate(fl, size=(H, W), mode="bilinear", align_corners=False)
+            v = fl[0].permute(1, 2, 0)                                          # px per frame, full resolution
             speed = v.norm(dim=-1)
             on = ((speed - min_motion) / max(min_motion, 1e-3)).clamp(0, 1)   # soft ramp from min_motion to 2x
             if mask is not None:
-                on = on * _mask_resize(mask[min(t, mask.shape[0] - 1)][None].float(), H, W)[0].to(dev).clamp(0, 1)
+                m_t = cached_mask if cached_mask is not None else _mask_resize(mask[min(t, mask.shape[0] - 1)][None].float(), H, W)[0].to(dev).clamp(0, 1)
+                on = on * m_t
             if float(on.max()) == 0:
                 pbar.update(1)
                 continue
             img = images[t:t + 1, ..., :3].to(dev).float().movedim(-1, 1)
-            vn = v / torch.tensor([(W - 1) / 2, (H - 1) / 2], device=dev)        # to grid units
+            vn = v * inv_half                                                    # to grid units
             acc = torch.zeros_like(img)
-            for o in offs:
-                acc += F.grid_sample(img, base + vn[None] * o, mode="bilinear", padding_mode="border",
-                                     align_corners=True)
-            blurred = acc / len(offs)
+            for s0 in range(0, samples, sample_chunk):
+                oc = offs[s0:s0 + sample_chunk]
+                b_cnt = oc.shape[0]
+                grids = base + vn[None] * oc.view(b_cnt, 1, 1, 1)
+                acc += F.grid_sample(img.expand(b_cnt, -1, -1, -1), grids, mode="bilinear", padding_mode="border",
+                                     align_corners=True).sum(0, keepdim=True)
+            blurred = acc / samples
             w = on[None, None]
             res = img * (1 - w) + blurred * w
             out[t, ..., :3] = res[0].movedim(0, -1).clamp(0, 1).to(out.device, out.dtype)
-            moved.append(float((on > 0.5).float().mean()))
-            sp = speed[on > 0.5]
+            moved_mask = on > 0.5
+            moved.append(float(moved_mask.float().mean()))
+            sp = speed[moved_mask]
             if sp.numel():
                 # the 99th percentile, not the single fastest vector, which flow noise can inflate
-                peak = max(peak, float(torch.quantile(sp[::max(1, sp.numel() // 200000)].float(), 0.99)))
+                sp_s = sp[::max(1, sp.numel() // 200000)].float()
+                k99 = max(1, min(sp_s.numel(), int(round(0.99 * (sp_s.numel() - 1))) + 1))
+                peak = max(peak, float(torch.kthvalue(sp_s, k99).values))
             pbar.update(1)
         text = ("Motion blur, shutter %.2f: %d of %d frames have motion above %.1f px; up to %.0f%% of a frame "
                 "blurred; fast moves reach %.1f px per frame (99th percentile), a blur of %.1f px" % (

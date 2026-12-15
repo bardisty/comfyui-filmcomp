@@ -1,5 +1,8 @@
 """Shared tensor helpers: resizing, masks, morphology, blur, sampling."""
+from concurrent.futures import ThreadPoolExecutor
 import math
+import os
+import threading
 
 import torch
 import torch.nn.functional as F
@@ -10,6 +13,34 @@ import comfy.utils
 from comfy_api.latest import io
 
 BATCH = 8
+_BLUR_KERNELS = {}
+_POOL_WORKERS = max(1, min(16, os.cpu_count() or 1))
+_POOL = None
+_POOL_LOCK = threading.Lock()
+_IN_POOL = threading.local()
+
+
+def _map_pool(fn, items):
+    """Run fn over items using a shared persistent thread pool to avoid per-call thread startup/teardown cost."""
+    items = list(items)
+    if len(items) <= 1 or _POOL_WORKERS <= 1 or getattr(_IN_POOL, "active", False):
+        return [fn(x) for x in items]
+    global _POOL
+    pool = _POOL
+    if pool is None:
+        with _POOL_LOCK:
+            if _POOL is None:
+                _POOL = ThreadPoolExecutor(max_workers=_POOL_WORKERS)
+            pool = _POOL
+
+    def _run(x):
+        _IN_POOL.active = True
+        try:
+            return fn(x)
+        finally:
+            _IN_POOL.active = False
+
+    return list(pool.map(_run, items))
 
 # Schema flag for nodes that show a report. ComfyUI re-sends a flagged node's report when the node comes from the cache
 # (another run with nothing changed, or the same graph opened again), so the report box fills in instead of staying
@@ -45,10 +76,50 @@ def _mask_resize(m, h, w):
     return F.interpolate(m[:, None], size=(h, w), mode="bilinear", align_corners=False)[:, 0]
 
 
+def _max_1d_w(x, r):
+    """Exact 1D max over [-r, r] along width (last dim) in O(log r) steps via shrinking tripling."""
+    w = x.shape[-1]
+    if r <= 0:
+        return x
+    if r >= w - 1:
+        return x.amax(dim=-1, keepdim=True).expand_as(x)
+    if r <= 2 or (x.is_cuda and r <= 20):
+        return F.max_pool2d(x, (1, 2 * r + 1), 1, (0, r))
+    xp = F.pad(x, (r, r), value=float("-inf"))
+    cur, rem = 0, r
+    while rem > 0:
+        step = min(2 * cur + 1, rem)
+        xp = torch.maximum(torch.maximum(xp[..., :-2 * step], xp[..., step:-step]), xp[..., 2 * step:])
+        cur += step
+        rem -= step
+    return xp
+
+
+def _max_1d_h(x, r):
+    """Exact 1D max over [-r, r] along height (dim -2) in O(log r) steps via shrinking tripling."""
+    h = x.shape[-2]
+    if r <= 0:
+        return x
+    if r >= h - 1:
+        return x.amax(dim=-2, keepdim=True).expand_as(x)
+    if r <= 2 or (x.is_cuda and r <= 20):
+        return F.max_pool2d(x, (2 * r + 1, 1), 1, (r, 0))
+    xp = F.pad(x, (0, 0, r, r), value=float("-inf"))
+    cur, rem = 0, r
+    while rem > 0:
+        step = min(2 * cur + 1, rem)
+        xp = torch.maximum(torch.maximum(xp[..., :-2 * step, :], xp[..., step:-step, :]), xp[..., 2 * step:, :])
+        cur += step
+        rem -= step
+    return xp
+
+
 def _max_square(x, r):
-    """[N, C, H, W] -> the max over the (2r+1)-px square around each pixel. A row pass and then a column pass give the
-    same result as one square max-pool at 2(2r+1) comparisons per pixel instead of (2r+1)^2."""
-    return F.max_pool2d(F.max_pool2d(x, (1, 2 * r + 1), 1, (0, r)), (2 * r + 1, 1), 1, (r, 0))
+    """[N, C, H, W] -> the max over the (2r+1)-px square around each pixel. Separable 1D passes in O(log r) steps
+    give the exact same result as one square max-pool."""
+    if r <= 0:
+        return x
+    return _max_1d_h(_max_1d_w(x, r), r)
 
 
 def _dilate(m, px):
@@ -60,23 +131,66 @@ def _dilate(m, px):
     x = m[:, None]
     if s > 0:
         x = _max_square(x, s)
-    for _ in range(px - s):
-        x = torch.maximum(F.max_pool2d(x, (1, 3), stride=1, padding=(0, 1)),
-                          F.max_pool2d(x, (3, 1), stride=1, padding=(1, 0)))
+    d = px - s
+    if d <= 0:
+        return x[:, 0]
+    if d <= 3:
+        for _ in range(d):
+            x = torch.maximum(F.max_pool2d(x, (1, 3), stride=1, padding=(0, 1)),
+                              F.max_pool2d(x, (3, 1), stride=1, padding=(1, 0)))
+        return x[:, 0]
+    # Exact diamond(d) in O(log d) steps: diamond(cur) (+) cross(step) == diamond(cur + step) for step <= cur.
+    # Padding by d and shrinking by step on each side keeps every valid intermediate path inside the tensor.
+    x = F.pad(x, (d, d, d, d), value=float("-inf"))
+    cur, rem = 0, d
+    while rem > 0:
+        step = 1 if cur == 0 else min(cur, rem)
+        s2 = 2 * step
+        c = x[..., step:-step, step:-step]
+        v = torch.maximum(x[..., :-s2, step:-step], x[..., s2:, step:-step])
+        h = torch.maximum(x[..., step:-step, :-s2], x[..., step:-step, s2:])
+        x = torch.maximum(c, torch.maximum(v, h))
+        cur += step
+        rem -= step
     return x[:, 0]
 
 
+def _blur_exact(x, sigma):
+    """Exact separable gaussian over the last two dims of [N, C, H, W] with cached 1D kernels."""
+    r = max(1, int(math.ceil(sigma * 3)))
+    key = (r, float(sigma), x.device, x.dtype)
+    kernels = _BLUR_KERNELS.get(key)
+    if kernels is None:
+        t = torch.arange(-r, r + 1, device=x.device, dtype=x.dtype)
+        k = torch.exp(-(t * t) / (2 * sigma * sigma))
+        k = k / k.sum()
+        kernels = (k.view(1, 1, 1, -1), k.view(1, 1, -1, 1))
+        if len(_BLUR_KERNELS) >= 256:
+            _BLUR_KERNELS.clear()
+        _BLUR_KERNELS[key] = kernels
+    kh, kv = kernels
+    c = x.shape[1]
+    x = F.conv2d(F.pad(x, (r, r, 0, 0), mode="replicate"), kh.expand(c, 1, 1, -1), groups=c)
+    return F.conv2d(F.pad(x, (0, 0, r, r), mode="replicate"), kv.expand(c, 1, -1, 1), groups=c)
+
+
 def _blur(x, sigma):
-    """Separable gaussian over the last two dims of [N, C, H, W]."""
+    """Separable gaussian over the last two dims of [N, C, H, W]. Wide sigmas on large images run on a
+    variance-matched pyramid."""
     if sigma <= 0:
         return x
-    r = max(1, int(math.ceil(sigma * 3)))
-    t = torch.arange(-r, r + 1, device=x.device, dtype=x.dtype)
-    k = torch.exp(-(t * t) / (2 * sigma * sigma))
-    k = k / k.sum()
-    c = x.shape[1]
-    x = F.conv2d(F.pad(x, (r, r, 0, 0), mode="replicate"), k.view(1, 1, 1, -1).repeat(c, 1, 1, 1), groups=c)
-    return F.conv2d(F.pad(x, (0, 0, r, r), mode="replicate"), k.view(1, 1, -1, 1).repeat(c, 1, 1, 1), groups=c)
+    if sigma >= 12.0:
+        h, w = x.shape[-2], x.shape[-1]
+        factor = 4 if sigma >= 24.0 else 2
+        if h // factor >= 64 and w // factor >= 64:
+            ph, pw = (-h) % factor, (-w) % factor
+            xp = F.pad(x, (0, pw, 0, ph), mode="replicate") if (ph or pw) else x
+            s = F.avg_pool2d(xp, factor)
+            sig_s = math.sqrt(max(0.25, (sigma / factor) ** 2 - (factor * factor - 1) / (6.0 * factor * factor)))
+            s = _blur_exact(s, sig_s)
+            out = F.interpolate(s, size=(h + ph, w + pw), mode="bilinear", align_corners=False)
+            return out[..., :h, :w]
+    return _blur_exact(x, sigma)
 
 
 def _track_one_object(m):
@@ -86,21 +200,46 @@ def _track_one_object(m):
     import numpy as np
     out = torch.zeros_like(m)
     prev = None
-    for t in range(m.shape[0]):
-        a = (m[t].numpy() > 0).astype(np.uint8)
-        k, lab, stats, _ = cv2.connectedComponentsWithStats(a, connectivity=8)
-        if k <= 1:
-            continue
-        areas = stats[1:, cv2.CC_STAT_AREA]
-        pick = 1 + int(np.argmax(areas))
-        if prev is not None:
-            grown = cv2.dilate(prev, np.ones((31, 31), np.uint8)) > 0
-            overlap = np.bincount(lab[grown], minlength=k)[1:]
-            if overlap.max() > 0:
-                pick = 1 + int(np.argmax(overlap))
-        chosen = (lab == pick).astype(np.uint8)
-        out[t] = torch.from_numpy(chosen.astype(np.float32))
-        prev = chosen
+    prev_box = None
+    kernel = np.ones((31, 31), np.uint8)
+    n, h, w = m.shape[0], m.shape[1], m.shape[2]
+    chunk = max(1, min(16, (64 << 20) // max(1, h * w * 4)))
+
+    def _cc(t):
+        a = m[t].gt(0).to(torch.uint8).numpy()
+        return cv2.connectedComponentsWithStats(a, connectivity=8)[:3]
+
+    for s0 in range(0, n, chunk):
+        s1 = min(n, s0 + chunk)
+        ccs = _map_pool(_cc, range(s0, s1))
+        for offset, (k, lab, stats) in enumerate(ccs):
+            t = s0 + offset
+            if k <= 1:
+                continue
+            if k == 2:
+                pick = 1
+            else:
+                areas = stats[1:, cv2.CC_STAT_AREA]
+                pick = 1 + int(np.argmax(areas))
+                if prev is not None:
+                    px0, py0, px1, py1 = prev_box
+                    rx0, ry0 = max(0, px0 - 15), max(0, py0 - 15)
+                    rx1, ry1 = min(w, px1 + 15), min(h, py1 + 15)
+                    grown = cv2.dilate(prev[ry0:ry1, rx0:rx1], kernel) > 0
+                    overlap = np.bincount(lab[ry0:ry1, rx0:rx1][grown], minlength=k)[1:]
+                    if overlap.max() > 0:
+                        pick = 1 + int(np.argmax(overlap))
+            sx, sy, sw, sh = (int(stats[pick, c]) for c in (cv2.CC_STAT_LEFT, cv2.CC_STAT_TOP,
+                                                             cv2.CC_STAT_WIDTH, cv2.CC_STAT_HEIGHT))
+            sub = lab[sy:sy + sh, sx:sx + sw] == pick
+            out[t, sy:sy + sh, sx:sx + sw] = torch.from_numpy(sub.astype(np.float32))
+            if prev is None:
+                prev = np.zeros((h, w), np.uint8)
+            else:
+                px0, py0, px1, py1 = prev_box
+                prev[py0:py1, px0:px1] = 0
+            prev[sy:sy + sh, sx:sx + sw] = sub
+            prev_box = (sx, sy, sx + sw, sy + sh)
     return out
 
 
@@ -115,10 +254,12 @@ def _fill_flow(flow, valid):
     """Background motion at half the size of flow [1, 2, h, w]: the flow itself where `valid` [1, 1, h, w]
     (background seen in both frames), carried smoothly into the holes (people) from the background around them, fine
     scale first. -> [1, 2, h/2, w/2], same units as flow."""
-    f, v = F.avg_pool2d(flow * valid, 2), F.avg_pool2d(valid, 2)
+    fv = F.avg_pool2d(torch.cat([flow * valid, valid], dim=1), 2)
+    f, v = fv[:, :2], fv[:, 2:3]
     out, have = torch.zeros_like(f), torch.zeros_like(v)
     for sg in (2.0, 6.0, 16.0, 48.0):
-        num, den = _blur(f, sg), _blur(v, sg)
+        b = _blur_exact(fv, sg)
+        num, den = b[:, :2], b[:, 2:3]
         use = (den > 0.2).float() * (1 - have)
         out = out + use * num / den.clamp(min=1e-4)
         have = have + use
@@ -126,6 +267,29 @@ def _fill_flow(flow, valid):
     # where the background is seen, its own motion, unsmoothed: near and far things (a branch in front of distant
     # trees) move differently, and smoothing across their edge misplaces both
     return torch.where(v > 0.99, f, out)
+
+
+def _sample_batch(imgs, px, py, mode="bilinear"):
+    """imgs [B, C, h, w] read at pixel coordinates px, py [B, h', w'] -> [B, C, h', w']."""
+    hh, ww = imgs.shape[2:]
+    g = torch.stack([(px + 0.5) / ww * 2 - 1, (py + 0.5) / hh * 2 - 1], -1)
+    return F.grid_sample(imgs, g, mode=mode, padding_mode="border", align_corners=False)
+
+
+def _stage_moving(original, busy, n, dev):
+    """Pre-stage original [n, 3, h, w] and busy [n, 1, h, w] on dev when they fit comfortably in VRAM,
+    eliminating hundreds of per-step host->device transfers and bounding-box syncs in _moving_fill."""
+    if torch.device(dev).type == "cpu":
+        return None, None
+    h, w = original.shape[1], original.shape[2]
+    n_px = n * h * w
+    orig_dev = None
+    if n_px * 3 * 4 <= (256 << 20):
+        orig_dev = original[:n, ..., :3].to(dev, torch.float32).movedim(-1, 1).contiguous()
+    elif n_px * 3 * 2 <= (512 << 20):
+        orig_dev = original[:n, ..., :3].to(dev, torch.float16).movedim(-1, 1).contiguous()
+    busy_dev = busy[:n].to(dev).unsqueeze(1) if n_px <= (256 << 20) else None
+    return orig_dev, busy_dev
 
 
 def _background_flows(original, busy, n, h, w, dev, pbar=None):
@@ -136,67 +300,160 @@ def _background_flows(original, busy, n, h, w, dev, pbar=None):
     import numpy as np
     h2, w2 = h // 2, w // 2
     gray = np.empty((n, h2, w2), np.uint8)
-    for t in range(n):
-        g = (original[t, ..., :3].float().mean(-1) * 255).round().clamp(0, 255).byte().numpy()
+
+    def _to_gray(t):
+        arr = original[t, ..., :3].detach().cpu().numpy().astype(np.float32, copy=False)
+        g = np.clip(np.rint(arr.mean(axis=-1) * 255.0), 0.0, 255.0).astype(np.uint8)
         gray[t] = cv2.resize(g, (w2, h2), interpolation=cv2.INTER_AREA)
-    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+
+    _map_pool(_to_gray, range(n))
+
+    # Compute dense DIS optical flow pairs in parallel across CPU cores (each worker owns its DIS instance).
+    pairs = [(t, d) for t in range(n) for d in (1, -1) if 0 <= t + d < n]
+    tls = threading.local()
+
+    def _calc_pair(td):
+        t, d = td
+        dis = getattr(tls, "dis", None)
+        if dis is None:
+            dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+            tls.dis = dis
+        return td, dis.calc(gray[t], gray[t + d], None)
+
+    raw_flows = dict(_map_pool(_calc_pair, pairs))
+
     ys, xs = torch.meshgrid(torch.arange(h2, device=dev, dtype=torch.float32),
                             torch.arange(w2, device=dev, dtype=torch.float32), indexing="ij")
-    flows = {1: [], -1: []}
-    zero = torch.zeros((1, 2, h2 // 2, w2 // 2), dtype=torch.float16)
-    for t in range(n):
-        bt = F.max_pool2d(busy[t:t + 1, None].to(dev).float(), 2)
-        for d in (1, -1):
-            s = t + d
-            if not 0 <= s < n:
-                flows[d].append(zero)
-                continue
-            f = torch.from_numpy(dis.calc(gray[t], gray[s], None)).to(dev).permute(2, 0, 1)[None]
-            x1, y1 = xs + f[0, 0], ys + f[0, 1]
-            bs = _sample(F.max_pool2d(busy[s:s + 1, None].to(dev).float(), 2), x1, y1)
-            inb = ((x1 >= 0) & (x1 <= w2 - 1) & (y1 >= 0) & (y1 <= h2 - 1)).float()[None, None]
-            flows[d].append(_fill_flow(f, (1 - bt) * (bs < 0.01).float() * inb).half().cpu())
-        if pbar is not None:
-            pbar.update(1)
+    busy_half = torch.empty((n, 1, h2, w2), device=dev, dtype=torch.float32)
+    for s in range(0, n, BATCH):
+        e = min(n, s + BATCH)
+        busy_half[s:e] = F.max_pool2d(busy[s:e, None].to(dev).float(), 2)
+    # Keep tiny half-precision flow fields on dev when under 256 MB to avoid repeated host transfers in _moving_fill.
+    dev = torch.device(dev)
+    keep_on_dev = (dev.type != "cpu") and (2 * n * 2 * (h2 // 2) * (w2 // 2) * 2 <= (256 << 20))
+    out_dev = dev if keep_on_dev else torch.device("cpu")
+    zero = torch.zeros((1, 2, h2 // 2, w2 // 2), dtype=torch.float16, device=out_dev)
+    flows = {1: [zero] * n, -1: [zero] * n}
+
+    # Batch _fill_flow across multiple pairs at once to saturate the GPU.
+    for p0 in range(0, len(pairs), BATCH):
+        chunk = pairs[p0:p0 + BATCH]
+        f_batch = torch.from_numpy(np.stack([raw_flows.pop(td) for td in chunk])).to(dev).permute(0, 3, 1, 2)
+        t_idx = [td[0] for td in chunk]
+        s_idx = [td[0] + td[1] for td in chunk]
+        bt = busy_half[t_idx]
+        x1 = xs[None] + f_batch[:, 0]
+        y1 = ys[None] + f_batch[:, 1]
+        bs = _sample_batch(busy_half[s_idx], x1, y1)
+        inb = ((x1 >= 0) & (x1 <= w2 - 1) & (y1 >= 0) & (y1 <= h2 - 1)).float()[:, None]
+        filled = _fill_flow(f_batch, (1 - bt) * (bs < 0.01).float() * inb).half()
+        if not keep_on_dev:
+            filled = filled.cpu()
+        for i, (t, d) in enumerate(chunk):
+            flows[d][t] = filled[i:i + 1]
+    if pbar is not None:
+        pbar.update(n)
     return flows
 
 
-def _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev):
+def _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev, orig_dev=None, busy_dev=None):
     """The real background behind frame t's pixels `nd` ([h, w] bool, on dev), for a moving camera. Each pixel is
     followed along the background's motion into the frames before and after, until it lands on visible background
     there (outside `busy`). The nearest `k` such frames are tone-matched to this frame on the background that both show
     and averaged; each fades out toward the edge of what it can see, so the pieces join without seams. The grain lost
     by averaging is added back. -> None, or (y0, y1, x0, x1, fill [3, y1-y0, x1-x0], weight [y1-y0, x1-x0] 0..1)."""
     h, w = nd.shape
-    ys, xs = torch.nonzero(nd, as_tuple=True)
-    if len(ys) == 0:
+    row_any = nd.any(1)
+    if not bool(row_any.any()):
         return None
-    y0, y1 = max(0, int(ys.min()) - 8), min(h, int(ys.max()) + 9)
-    x0, x1 = max(0, int(xs.min()) - 8), min(w, int(xs.max()) + 9)
+    ys = torch.nonzero(row_any, as_tuple=False)
+    xs = torch.nonzero(nd.any(0), as_tuple=False)
+    y0, y1 = max(0, int(ys[0]) - 8), min(h, int(ys[-1]) + 9)
+    x0, x1 = max(0, int(xs[0]) - 8), min(w, int(xs[-1]) + 9)
     nd = nd[y0:y1, x0:x1]
-    free_t = (~busy[t, y0:y1, x0:x1]).to(dev)
-    tgt = original[t, y0:y1, x0:x1, :3].to(dev).float().movedim(-1, 0)
+    free_t = (~busy_dev[t, 0, y0:y1, x0:x1]) if busy_dev is not None else (~busy[t, y0:y1, x0:x1]).to(dev)
+    tgt = (orig_dev[t, :, y0:y1, x0:x1].float() if orig_dev is not None
+           else original[t, y0:y1, x0:x1, :3].to(dev).float().movedim(-1, 0))
     gy, gx = torch.meshgrid(torch.arange(y0, y1, device=dev, dtype=torch.float32),
                             torch.arange(x0, x1, device=dev, dtype=torch.float32), indexing="ij")
     pos = {1: (gx, gy), -1: (gx, gy)}
     acc = torch.zeros_like(tgt)
     wsum, w2sum, cap = (torch.zeros(tgt.shape[1:], device=dev) for _ in range(3))
     sigma = None
+    staged = orig_dev is not None and busy_dev is not None
     for j in range(1, search_frames + 1):
-        for d in (1, -1):
+        # Gather valid directions for this distance step; batch both directions together when staged on GPU.
+        dirs = [d for d in (1, -1) if 0 <= t + d * j < n]
+        if not dirs:
+            break
+        if staged and len(dirs) == 2 and sigma is not None:
+            s_list = [t + j, t - j]
+            px_b = torch.stack((pos[1][0], pos[-1][0]), dim=0)
+            py_b = torch.stack((pos[1][1], pos[-1][1]), dim=0)
+            fl_in = torch.cat((flows[1][t + j - 1], flows[-1][t - j + 1]), dim=0).float()
+            fl = _sample_batch(fl_in, (px_b - 1.5) / 4, (py_b - 1.5) / 4)
+            px_b = px_b + 2 * fl[:, 0]
+            py_b = py_b + 2 * fl[:, 1]
+            pos[1], pos[-1] = (px_b[0], py_b[0]), (px_b[1], py_b[1])
+            inb_b = (px_b >= 0) & (px_b <= w - 1) & (py_b >= 0) & (py_b <= h - 1)
+            fr_b = inb_b & (_sample_batch(busy_dev[s_list].float(), px_b, py_b)[:, 0] < 0.001)
+            col_a = _sample_batch(orig_dev[s_list].float(), px_b, py_b, "bicubic")
+            both_a = (free_t[None] & fr_b).float()[:, None]
+            db4 = F.avg_pool2d(torch.cat(((tgt[None] - col_a) * both_a, both_a), dim=1), 4, ceil_mode=True)
+            d4, b4 = db4[:, :3], db4[:, 3:4]
+            b_db = _blur(db4, 6.0)
+            drift = b_db[:, :3] / b_db[:, 3:4].clamp(min=0.05)
+            col_a = col_a + F.interpolate(drift, size=col_a.shape[2:], mode="bilinear", align_corners=False)
+            r4 = (d4 - drift * b4).abs().mean(1, keepdim=True)
+            rb4 = torch.cat((r4, b4), dim=1)
+            err, known = torch.zeros_like(b4), torch.zeros_like(b4)
+            for sg in (3.0, 8.0, 20.0):
+                b_rb = _blur(rb4, sg)
+                dn = b_rb[:, 1:2]
+                use = (dn > 0.1).float() * (1 - known)
+                err, known = err + use * b_rb[:, :1] / dn.clamp(min=1e-4), known + use
+            sure = (1 - (err - 0.04) / 0.05).clamp(0, 1) * known
+            sure = F.interpolate(sure, size=col_a.shape[2:], mode="bilinear", align_corners=False)[:, 0]
+            fw_a = ((_blur(fr_b.float()[:, None], 4.0)[:, 0] - 0.5) * 2).clamp(0, 1) * fr_b.float() * sure
+            for ai in range(2):
+                fw = fw_a[ai]
+                wgt = fw * (k - cap).clamp(0, 1)
+                acc = acc + col_a[ai] * wgt[None]
+                wsum, w2sum, cap = wsum + wgt, w2sum + wgt * wgt, cap + fw
+            if j >= (k + 1) // 2 and j % 2 == 0 and not bool((nd & (cap < k)).any()):
+                break
+            continue
+
+        for d in dirs:
             s = t + d * j
-            if not 0 <= s < n:
-                continue
             px, py = pos[d]
-            fl = _sample(flows[d][s - d].to(dev).float(), (px - 1.5) / 4, (py - 1.5) / 4)
+            fl_t = flows[d][s - d]
+            fl = _sample((fl_t if fl_t.device == dev else fl_t.to(dev)).float(), (px - 1.5) / 4, (py - 1.5) / 4)
             px, py = px + 2 * fl[0, 0], py + 2 * fl[0, 1]
             pos[d] = (px, py)
             inb = (px >= 0) & (px <= w - 1) & (py >= 0) & (py <= h - 1)
-            fr = inb & (_sample(busy[s:s + 1, None].to(dev).float(), px, py)[0, 0] < 0.001)
-            wanted = bool((nd & fr & (cap < k)).any())
-            if sigma is None or wanted:
-                col = _sample(original[s:s + 1, ..., :3].to(dev).float().movedim(-1, 1), px, py, "bicubic")[0]
-                both = (free_t & fr).float()[None, None]
+            if staged:
+                fr = inb & (_sample(busy_dev[s:s + 1].float(), px, py)[0, 0] < 0.001)
+                wanted = bool((nd & fr & (cap < k)).any())
+                if sigma is None or wanted:
+                    col = _sample(orig_dev[s:s + 1].float(), px, py, "bicubic")[0]
+                    both = (free_t & fr).float()[None, None]
+            else:
+                xlo, xhi, ylo, yhi = torch.stack([px.min(), px.max(), py.min(), py.max()]).tolist()
+                cx0, cx1 = max(0, math.floor(xlo) - 3), min(w, math.ceil(xhi) + 4)
+                cy0, cy1 = max(0, math.floor(ylo) - 3), min(h, math.ceil(yhi) + 4)
+                if cx1 <= cx0 or cy1 <= cy0:
+                    continue
+                px_c, py_c = px - cx0, py - cy0
+                b_src = (busy_dev[s:s + 1, :, cy0:cy1, cx0:cx1].float() if busy_dev is not None
+                         else busy[s:s + 1, cy0:cy1, cx0:cx1].unsqueeze(1).to(dev).float())
+                fr = inb & (_sample(b_src, px_c, py_c)[0, 0] < 0.001)
+                wanted = bool((nd & fr & (cap < k)).any())
+                if sigma is None or wanted:
+                    o_src = (orig_dev[s:s + 1, :, cy0:cy1, cx0:cx1].float() if orig_dev is not None
+                             else original[s:s + 1, cy0:cy1, cx0:cx1, :3].to(dev).float().movedim(-1, 1))
+                    col = _sample(o_src, px_c, py_c, "bicubic")[0]
+                    both = (free_t & fr).float()[None, None]
             if sigma is None:
                 # grain strength: the fine-detail difference from the neighboring frame on the same background
                 # (median-based, so a few bad matches don't skew it)
@@ -207,18 +464,22 @@ def _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev):
             if not wanted:
                 continue
             # light and exposure drift between the frames: the smoothed difference on background that both show
-            d4, b4 = F.avg_pool2d((tgt - col)[None] * both, 4, ceil_mode=True), F.avg_pool2d(both, 4, ceil_mode=True)
-            drift = _blur(d4, 6.0) / _blur(b4, 6.0).clamp(min=0.05)
+            db4 = F.avg_pool2d(torch.cat([(tgt - col)[None] * both, both], dim=1), 4, ceil_mode=True)
+            d4, b4 = db4[:, :3], db4[:, 3:4]
+            b_db = _blur(db4, 6.0)
+            drift = b_db[:, :3] / b_db[:, 3:4].clamp(min=0.05)
             col = col + F.interpolate(drift, size=col.shape[1:], mode="bilinear", align_corners=False)[0]
             # is this really the same background? What the two frames still differ by on the background next to
             # the pixel (beyond grain): large where the motion was followed wrongly (fast moves, motion blur) or
             # something unmasked moved through
             r4 = (d4 - drift * b4).abs().mean(1, keepdim=True)
+            rb4 = torch.cat([r4, b4], dim=1)
             err, known = torch.zeros_like(b4), torch.zeros_like(b4)
             for sg in (3.0, 8.0, 20.0):  # from the nearest background that both frames show
-                dn = _blur(b4, sg)
+                b_rb = _blur(rb4, sg)
+                dn = b_rb[:, 1:2]
                 use = (dn > 0.1).float() * (1 - known)
-                err, known = err + use * _blur(r4, sg) / dn.clamp(min=1e-4), known + use
+                err, known = err + use * b_rb[:, :1] / dn.clamp(min=1e-4), known + use
             sure = (1 - (err - 0.04) / 0.05).clamp(0, 1) * known  # 0.04 is about what grain and resampling leave
             sure = F.interpolate(sure, size=col.shape[1:], mode="bilinear", align_corners=False)[0, 0]
             # this frame's weight: 0 at the edge of what it sees, 1 from ~8 px inside; and only while the pixel
@@ -227,7 +488,7 @@ def _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev):
             wgt = fw * (k - cap).clamp(0, 1)
             acc = acc + col * wgt[None]
             wsum, w2sum, cap = wsum + wgt, w2sum + wgt * wgt, cap + fw
-        if j % 4 == 0 and not bool((nd & (cap < k)).any()):
+        if j >= (k + 1) // 2 and not bool((nd & (cap < k)).any()):
             break
     fill = acc / wsum.clamp(min=1e-3)[None]
     # share of the grain's variance left after averaging, and after resampling (about 0.8, measured)

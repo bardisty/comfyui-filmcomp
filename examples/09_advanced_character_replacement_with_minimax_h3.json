@@ -252,7 +252,7 @@
       "type": "FilmCompWriteVideo",
       "pos": [
         4180,
-        15200
+        15225
       ],
       "size": [
         675,
@@ -8262,7 +8262,7 @@
       ],
       "size": [
         650,
-        350
+        330
       ],
       "flags": {},
       "order": 97,
@@ -8273,24 +8273,24 @@
       "outputs": [],
       "title": "Start here",
       "widgets_values": [
-        "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Large clips scale down automatically. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
+        "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n**Blue** settings / **Green** temporary previews (`Ctrl+M`) / **Red** saves files  \n**Orange** generation / **Black** models / **Brown** notes / **Gray** processing\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       ],
       "widgets_values_named": {
-        "text": "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Large clips scale down automatically. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
+        "text": "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n**Blue** settings / **Green** temporary previews (`Ctrl+M`) / **Red** saves files  \n**Orange** generation / **Black** models / **Brown** notes / **Gray** processing\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 502,
       "type": "MarkdownNote",
       "pos": [
         50,
-        510
+        500
       ],
       "size": [
         650,
-        400
+        360
       ],
       "flags": {},
       "order": 98,
@@ -8301,13 +8301,13 @@
       "outputs": [],
       "title": "Dependencies",
       "widgets_values": [
-        "## Models and nodes\n\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, MiniMax H3 Pro 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n**Tracking** - [SAM 3.1](https://huggingface.co/Comfy-Org/sam3.1) in `checkpoints/`  \nsam3.1_multiplex_fp16\n\n**Character swap** - [Viggle Remake](https://huggingface.co/Viggle/Viggle-Remake/tree/main/comfyui) in `loras/`  \nviggle_remake_swap_comfyui  \n\n\n**Repaint** - [H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image)  \nminimax_h3_image_pruned_int8_convrot in `diffusion_models/`  \nminimax_h3_image_vae_fp16 in `vae/`\n\n**Video** - [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3)  \nminimax_h3_fl2va_pruned_int8_convrot and minimax_h3_ref2va_pruned_int8_convrot in `diffusion_models/`  \nqwen3vl_32b_minimax_h3_nvfp4_awq in `text_encoders/`  \nminimax_h3_video_vae_int8_convrot and minimax_h3_audio_vae_fp32 in `vae/`\n\n**Face pass** - [ref2v Turbo](https://huggingface.co/lightx2v/Minimax-h3-Turbo) in `loras/`  \nminimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16\n\n**Prompts**  Claude API by default. See 05 for credentials and the optional local model."
+        "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
       ],
       "widgets_values_named": {
-        "text": "## Models and nodes\n\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, MiniMax H3 Pro 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n**Tracking** - [SAM 3.1](https://huggingface.co/Comfy-Org/sam3.1) in `checkpoints/`  \nsam3.1_multiplex_fp16\n\n**Character swap** - [Viggle Remake](https://huggingface.co/Viggle/Viggle-Remake/tree/main/comfyui) in `loras/`  \nviggle_remake_swap_comfyui  \n\n\n**Repaint** - [H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image)  \nminimax_h3_image_pruned_int8_convrot in `diffusion_models/`  \nminimax_h3_image_vae_fp16 in `vae/`\n\n**Video** - [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3)  \nminimax_h3_fl2va_pruned_int8_convrot and minimax_h3_ref2va_pruned_int8_convrot in `diffusion_models/`  \nqwen3vl_32b_minimax_h3_nvfp4_awq in `text_encoders/`  \nminimax_h3_video_vae_int8_convrot and minimax_h3_audio_vae_fp32 in `vae/`\n\n**Face pass** - [ref2v Turbo](https://huggingface.co/lightx2v/Minimax-h3-Turbo) in `loras/`  \nminimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16\n\n**Prompts**  Claude API by default. See 05 for credentials and the optional local model."
+        "text": "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 703,
@@ -14626,7 +14626,7 @@
       ],
       "size": [
         850,
-        180
+        200
       ],
       "flags": {},
       "order": 258,
@@ -14637,13 +14637,13 @@
       "outputs": [],
       "title": "Prompt setup",
       "widgets_values": [
-        "**Claude API**  Set ANTHROPIC_API_KEY before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials). The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n**Local alternative**  Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`. Select the optional local writer below and press Ctrl+B to enable it. In sections 05 and 11, set each prompt writer's `provider` to `local LLM (llm input)`."
+        "### Claude API (default)\nSet `ANTHROPIC_API_KEY` before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials).\n\n**Privacy and cost**  The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n### Local LLM\n1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.\n2. Select **Optional local writer** below and press `Ctrl+B` to enable it.\n3. In **05** and **11**, set each prompt writer’s `provider` to `local LLM (llm input)`."
       ],
       "widgets_values_named": {
-        "text": "**Claude API**  Set ANTHROPIC_API_KEY before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials). The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n**Local alternative**  Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`. Select the optional local writer below and press Ctrl+B to enable it. In sections 05 and 11, set each prompt writer's `provider` to `local LLM (llm input)`."
+        "text": "### Claude API (default)\nSet `ANTHROPIC_API_KEY` before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials).\n\n**Privacy and cost**  The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n### Local LLM\n1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.\n2. Select **Optional local writer** below and press `Ctrl+B` to enable it.\n3. In **05** and **11**, set each prompt writer’s `provider` to `local LLM (llm input)`."
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 878,
@@ -15859,7 +15859,7 @@
       ],
       "size": [
         825,
-        225
+        200
       ],
       "flags": {},
       "order": 285,
@@ -15870,13 +15870,13 @@
       "outputs": [],
       "title": "Reading the masks",
       "widgets_values": [
-        "**Head and face**  The head guides the crop. Only the visible face inside the pasted area and figure can receive detail. Black in the blend weight preview means the original composite is preserved.\n\n**Temporary previews**  Select a muted green player and press Ctrl+M to enable it. Mute it again when you turn off face refinement. An active preview can run its own branch even when the final shot skips it."
+        "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Mute the green face previews when **Refine face** is off. An active preview can still run the face pass."
       ],
       "widgets_values_named": {
-        "text": "**Head and face**  The head guides the crop. Only the visible face inside the pasted area and figure can receive detail. Black in the blend weight preview means the original composite is preserved.\n\n**Temporary previews**  Select a muted green player and press Ctrl+M to enable it. Mute it again when you turn off face refinement. An active preview can run its own branch even when the final shot skips it."
+        "text": "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Mute the green face previews when **Refine face** is off. An active preview can still run the face pass."
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 905,
@@ -17241,7 +17241,7 @@
       ],
       "size": [
         850,
-        220
+        205
       ],
       "flags": {},
       "order": 315,
@@ -17252,24 +17252,24 @@
       "outputs": [],
       "title": "What to check",
       "widgets_values": [
-        "**Clean plate**  Watch the background with the performer removed. Check door frames, shrubs and grass for moving seams. The lawn shadow is handled separately in 09.\n\n**Cleanup**  Yellow shows where other frames supplied pixels. The feather extends outside the removal area.\n\n**Character**  Yellow follows the aligned figure. The combined preview in 08 also includes the old performer’s position, which can extend beyond the new outline."
+        "| Preview | What to look for |\n| --- | --- |\n| **Clean plate** | Play the shot. If straight edges or grass drift, check the camera track and cleanup. Section 09 handles the lawn shadow. |\n| **Cleanup** | Yellow marks pixels borrowed from other frames. The soft edge extends beyond the removal area. |\n| **Character** | Yellow should follow the new figure. Check hands and feet in motion. |\n| **Combined coverage** | Yellow also covers the original performer’s position. It can extend past the new outline. |"
       ],
       "widgets_values_named": {
-        "text": "**Clean plate**  Watch the background with the performer removed. Check door frames, shrubs and grass for moving seams. The lawn shadow is handled separately in 09.\n\n**Cleanup**  Yellow shows where other frames supplied pixels. The feather extends outside the removal area.\n\n**Character**  Yellow follows the aligned figure. The combined preview in 08 also includes the old performer’s position, which can extend beyond the new outline."
+        "text": "| Preview | What to look for |\n| --- | --- |\n| **Clean plate** | Play the shot. If straight edges or grass drift, check the camera track and cleanup. Section 09 handles the lawn shadow. |\n| **Cleanup** | Yellow marks pixels borrowed from other frames. The soft edge extends beyond the removal area. |\n| **Character** | Yellow should follow the new figure. Check hands and feet in motion. |\n| **Combined coverage** | Yellow also covers the original performer’s position. It can extend past the new outline. |"
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 935,
       "type": "MarkdownNote",
       "pos": [
         50,
-        985
+        930
       ],
       "size": [
         650,
-        270
+        235
       ],
       "flags": {},
       "order": 316,
@@ -17280,13 +17280,13 @@
       "outputs": [],
       "title": "Shot settings",
       "widgets_values": [
-        "**For a new shot**, start with the ground and face exclusions off. The example uses a lawn mask and turn timings specific to the dancer.\n\n**Refine face**  Adds a hi-res face pass. Turn it off for faster tests and leave the optional face previews muted.\n\n**Replace ground and shadow**  Use the generated ground and shadow. Adjust the ground mask in 09 to fit your shot before enabling this.\n\n**Use face exclusions**  Skip refinement during turns or when the face is hidden. Set your own frame ranges in 13 before enabling this.\n\n**Match monochrome print**  Enable for black-and-white film. Leave off to preserve color."
+        "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. For quick tests, turn it off and mute face previews. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
       ],
       "widgets_values_named": {
-        "text": "**For a new shot**, start with the ground and face exclusions off. The example uses a lawn mask and turn timings specific to the dancer.\n\n**Refine face**  Adds a hi-res face pass. Turn it off for faster tests and leave the optional face previews muted.\n\n**Replace ground and shadow**  Use the generated ground and shadow. Adjust the ground mask in 09 to fit your shot before enabling this.\n\n**Use face exclusions**  Skip refinement during turns or when the face is hidden. Set your own frame ranges in 13 before enabling this.\n\n**Match monochrome print**  Enable for black-and-white film. Leave off to preserve color."
+        "text": "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. For quick tests, turn it off and mute face previews. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 936,
@@ -17654,7 +17654,7 @@
       ],
       "size": [
         675,
-        220
+        255
       ],
       "flags": {},
       "order": 326,
@@ -17665,13 +17665,13 @@
       "outputs": [],
       "title": "Working size and output",
       "widgets_values": [
-        "**Working resolution** in 01 sets the short edge. Keep **prevent_upscaling** on for smaller clips. For memory pressure, try 480p or a shorter shot. The whole working clip stays in memory.\n\n**deliver_at_source_resolution** puts the finished replacement and cleanup over the original frames for both files. Generated areas keep working-size detail. Turn it off for faster working-size exports. The green preview always shows working size."
+        "### Default sizes at 720p\n| Source | Working clip | Master and review |\n| --- | --- | --- |\n| 640 × 480 | 640 × 480 | 640 × 480 |\n| 1920 × 1080 | 1280 × 720 | 1920 × 1080 |\n| 3840 × 2160 | 1280 × 720 | 3840 × 2160 |\n\nIn **01**, `working_resolution` sets the short edge. `prevent_upscaling` keeps smaller clips unchanged. The whole working clip stays in memory. Try 480p or a shorter shot if needed.\n\n`deliver_at_source_resolution` restores the original background outside the edit. Turn it off for working-size exports. Generated detail and previews stay at working size."
       ],
       "widgets_values_named": {
-        "text": "**Working resolution** in 01 sets the short edge. Keep **prevent_upscaling** on for smaller clips. For memory pressure, try 480p or a shorter shot. The whole working clip stays in memory.\n\n**deliver_at_source_resolution** puts the finished replacement and cleanup over the original frames for both files. Generated areas keep working-size detail. Turn it off for faster working-size exports. The green preview always shows working size."
+        "text": "### Default sizes at 720p\n| Source | Working clip | Master and review |\n| --- | --- | --- |\n| 640 × 480 | 640 × 480 | 640 × 480 |\n| 1920 × 1080 | 1280 × 720 | 1920 × 1080 |\n| 3840 × 2160 | 1280 × 720 | 3840 × 2160 |\n\nIn **01**, `working_resolution` sets the short edge. `prevent_upscaling` keeps smaller clips unchanged. The whole working clip stays in memory. Try 480p or a shorter shot if needed.\n\n`deliver_at_source_resolution` restores the original background outside the edit. Turn it off for working-size exports. Generated detail and previews stay at working size."
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     }
   ],
   "links": [

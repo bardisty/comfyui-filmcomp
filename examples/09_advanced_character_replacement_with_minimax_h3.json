@@ -8262,7 +8262,7 @@
       ],
       "size": [
         650,
-        330
+        575
       ],
       "flags": {},
       "order": 97,
@@ -8273,10 +8273,10 @@
       "outputs": [],
       "title": "Start here",
       "widgets_values": [
-        "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n**Blue** settings / **Green** temporary previews (`Ctrl+M`) / **Red** saves files  \n**Orange** generation / **Black** models / **Brown** notes / **Gray** processing\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
+        "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       ],
       "widgets_values_named": {
-        "text": "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n**Blue** settings / **Green** temporary previews (`Ctrl+M`) / **Red** saves files  \n**Orange** generation / **Black** models / **Brown** notes / **Gray** processing\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
+        "text": "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -8286,7 +8286,7 @@
       "type": "MarkdownNote",
       "pos": [
         50,
-        500
+        745
       ],
       "size": [
         650,
@@ -17314,7 +17314,7 @@
       "type": "MarkdownNote",
       "pos": [
         50,
-        930
+        1175
       ],
       "size": [
         650,
@@ -20656,7 +20656,7 @@
         0,
         0,
         2175,
-        1375
+        1450
       ],
       "color": "#385a76",
       "flags": {}

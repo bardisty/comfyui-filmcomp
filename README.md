@@ -50,7 +50,15 @@ pip install -r comfyui-filmcomp/requirements.txt
 
 ## Examples
 
-**Node colors**  Blue marks settings. Green nodes show temporary previews or comparisons. Select one and press Ctrl+M to toggle it. **Red nodes save files**, including review copies and masters. Orange nodes run generation, black nodes load models, brown nodes contain notes and gray nodes handle other processing.
+| Node color | What it does |
+| --- | --- |
+| **🔵 Blue** | Adjust these settings for your own shot. |
+| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |
+| **🔴 Red** | Save files to the output folder, including masters and review copies. |
+| **🟠 Orange** | Run the sampler to generate or refine the result. |
+| **⚫ Black** | Load models and weights. |
+| **⚙️ Gray** | Process frames or route data between steps. |
+| **🟤 Brown** | Read setup instructions and troubleshooting tips. |
 
 All nine examples are complete workflows built on public-domain 16 mm footage. The workflows include **Preview Video** nodes so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
@@ -114,11 +122,27 @@ Removes two cyclists from a 1950 panning shot along the Nyhavn quay in Copenhage
 
 To inspect the tracked head, moving crop or raw face render, select the corresponding muted green preview and press Ctrl+M. Mute these previews again when skipping face refinement.
 
-Replaces a young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street as real film. H3-Image repaints a single reference frame, Viggle-Animate renders him across the shot, **Replacement Composite** composites him back onto the footage, and an H3 `ref2va` pass refines his face (turn off **Change: refine the face** to skip it). Follows the [Replace a person](#replace-a-person) recipe. To try the compositing on its own with an included render, see [Example 08](#08-composite-a-replacement-render).
+Replace the young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street intact. The workflow follows the [Replace a person](#replace-a-person) recipe.
 
-You can also replace him with someone from a photograph. Turn on **Change: use a photo of the new person** in group 02 and load any clear photo of a man (the included sample is a 1943 Kodachrome of a garage mechanic). H3-Image drops the person from the photo into the shot's lighting, focus, and grain, and the face pass uses the photo as an extra reference. The prompts are already set up for any clear photo of a man, so you just swap the image.
+1. H3-Image repaints a single reference frame.
+2. Viggle-Animate renders the replacement across the shot.
+3. **Replacement Composite** puts him back onto the footage.
+4. An H3 `ref2va` pass refines his face. Turn off **Change: refine the face** to skip it.
 
-Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) with Viggle Chunked Sampler, [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) (for the Set and Get nodes that route links across the graph), and two of my other packs, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (v0.7.0 or later) and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish).
+**Use a reference photo**
+
+1. In group 02, turn on **Change: use a photo of the new person**.
+2. Load a clear photo of a man or try the included 1943 Kodachrome of a garage mechanic. The prompts are already set up for this.
+
+H3-Image matches the person to the shot's lighting, focus and grain. The face pass uses the photo as an extra reference. To try compositing with an included render, see [Example 08](#08-composite-a-replacement-render).
+
+**Requirements**
+
+- MiniMax H3 models and the SAM 3 checkpoint
+- [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) with Viggle Chunked Sampler
+- [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get
+- [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later
+- [Photo Finish](https://github.com/bardisty/comfyui-photo-finish)
 
 - Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
 - Clip: [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4)
@@ -128,7 +152,13 @@ Requires the MiniMax H3 models, the SAM 3 checkpoint, [ComfyUI-Viggle-Animate-H3
 
 ![The 1959 freeway sign reading Pasadena and Harbor Freeway, next to the result reading Hollywood and Ventura Freeway](docs/images/example_sign.webp)
 
-Changes an overhead freeway sign in a drifting 1959 shot from "Pasadena / Harbor Freeway" to "Hollywood / Ventura Freeway". It follows the [Regenerate a region on a moving camera](#regenerate-a-region-on-a-moving-camera) recipe and uses MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass. Requires the MiniMax H3 models, the SAM 3 checkpoint, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (v0.7.0 or later), and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes).
+Changes an overhead freeway sign in a drifting 1959 shot from "Pasadena / Harbor Freeway" to "Hollywood / Ventura Freeway". It follows the [Regenerate a region on a moving camera](#regenerate-a-region-on-a-moving-camera) recipe and uses MiniMax H3 Pro's Region Hi-Res Latent for the hi-res pass.
+
+**Requirements**
+
+- MiniMax H3 models and the SAM 3 checkpoint
+- [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later
+- [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes)
 
 - Workflow: [06_change_a_sign_in_a_moving_shot.json](examples/06_change_a_sign_in_a_moving_shot.json)
 - Clip: [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
@@ -144,7 +174,12 @@ Adds 16 mm film grain to the same included H3 render as Example 03, but with no 
 
 ![The original 1950 carriage ride, the raw Viggle-Animate render, and the new man composited onto the real film](docs/images/example_composite.webp)
 
-Composites an included raw render from Example 05's photo mode onto the original 1950 footage. Video replacement models redraw the whole frame, so the raw render in the middle makes the woman and the Paris street warmer and more saturated than the film on the left. SAM 3 tracks both clips and **Pick Tracked Person** isolates the new man. **Replacement Composite** puts only him onto the film plate, snapping the matte to his outline and matching his color and sharpness to the footage so the woman and the street stay untouched. **Match Motion Blur** and **Film Grain Match** then run on that matte alone.
+This example starts with the raw render from Example 05's photo mode. The replacement model redrew the whole frame, making the woman and the Paris street in the middle image warmer and more saturated than the 1950 film on the left.
+
+1. SAM 3 tracks people in both clips.
+2. **Pick Tracked Person** isolates the new man.
+3. **Replacement Composite** fits the matte to his outline and matches his color and sharpness to the film. The woman and street stay untouched.
+4. **Match Motion Blur** and **Film Grain Match** finish only the area inside that matte.
 
 To use your own clip from Wan Animate, VACE, or another model, load it in place of the included render and update the SAM 3 prompts for whoever you're replacing. It follows the [Replace a person](#replace-a-person) recipe without the optional face refine, and requires only FilmComp and the SAM 3 checkpoint.
 
@@ -157,26 +192,59 @@ To use your own clip from Wan Animate, VACE, or another model, load it in place 
 
 Replace a dancer with Santa while keeping the original camera movement. This builds on [Example 05](#05-replace-a-person) and [Example 08](#08-composite-a-replacement-render).
 
-In **01**, choose the footage, describe the replacement in one sentence and select a clear reference frame. For any other shot, turn off **Replace ground and shadow** and **Use face exclusions** until you adapt the matte in 09 and the frame ranges in 13. Follow the numbered groups across each row. All settings are visible on the main canvas.
-
-**Working resolution and delivery.** Load a short, constant-frame-rate file directly in 01. The default 720p setting scales the short edge during decode, so 1080p and UHD become 1280x720. With `prevent_upscaling` on, the dancer stays at 640x480. Tracking, generation and previews use the working clip. It still lives in memory alongside intermediate batches. Try 480p or a shorter take if memory is tight.
-
-With `deliver_at_source_resolution` on, the writer rereads larger originals one frame at a time for both the master and review. It keeps the source background outside the replacement, cleanup and enabled ground mask. Generated regions retain working-size detail. Turn this off for working-size exports. Keep the source file available until both files finish writing.
-
-**Prompt setup.** Both writers use Claude by default. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) before running. Sample frames and reference images go to Anthropic and API charges may apply. For local prompts, put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`, select **Optional local writer** in 05 and press Ctrl+B to enable it. Set the provider in both 05 and 11 to `local LLM (llm input)`.
-
-- **02 to 06** track the performer, stabilize the plate, repaint one frame and write the swap prompt from the footage and repaint. Check the removal mask and the raw render.
-- **07 to 09** align the render and reconstruct exposed background with Temporal Clean Plate. In 08a, watch the clean plate without the character, then compare the yellow cleanup and figure overlays. The cleanup follows the original dancer, so it can extend beyond the new figure. The 1949 lawn in 09 removes the dancer's cast shadow. With the blend off, check the original ground for leftover shadows.
-- **10 to 14** track and refine the head. If the tracker picks a bystander, increase **Head** to four objects in 10. The intersection keeps only coverage inside the replacement. Section 13 skips the five back-facing turns for the dancer. Replace the ranges in **Face exclusions / frame ranges** to protect frames on a different take. The comparison shows the composite before and after face refinement, before blur and grain.
-- **15 to 16** restore camera motion, match blur and grain inside the replacement mask and export with sound. **Match monochrome print** applies monochrome print matching across the shot.
-
-**Inspect the face pass.** Select a muted green player and press Ctrl+M to enable it. In 10a, check the yellow head and face overlays, moving crop and grayscale refinement strength. In 12a, play the raw hi-res crop alone or compare it on the right with the original crop on the left. The synchronized view uses extra memory. In 13a, check the actual blend weight and the shot before finishing. Turning off **Refine face** skips face tracking, the close-up prompt and the hi-res pass even with those diagnostics enabled. The swap prompt still runs. The preview before finishing shows the base composite.
-
-**Check the face at playback speed.** Section 10 tracks the whole head for the crop and the visible human face for the blend. Section 13 transfers fine luminance detail only inside the face, pasted region and figure. An empty face matte or an excluded frame keeps the base composite. If A and B look identical, check the face matte and the Detail Composite `weight` output. Small faces can leave little usable area after the inset.
+Install [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). The same workflow appears as [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film), with a guide to the swap and hi-res settings.
 
 Use FilmComp 0.4.0 or later and MiniMax H3 Pro 0.8.0 or later. Restart ComfyUI after updating. Check for the `cleanup` output on Temporal Clean Plate in 08 and the `face_mask` input on Detail Composite in 13.
 
-Install [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). The same workflow appears as [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film), with a guide to the swap and hi-res settings.
+**Try another shot**
+
+1. In 01, load one short, continuous take at a constant frame rate. A mostly static background with small camera shifts works best. Check timing if the clip isn't 24 fps.
+2. Replace the sentence in **Change the character here**. For example, “Turn the man leaning on the tree into a park ranger.”
+3. Pick a clear reference frame, counting from zero. This sets the camera reference, repaint, swap pin, head reference and comparison frame.
+4. Turn off **Replace ground and shadow** and **Use face exclusions** until you've adapted the ground matte in 09 and the frame ranges in 13. Set **Match monochrome print** independently for your footage.
+5. Choose a new output prefix in 16.
+
+**Working resolution and delivery**
+
+- **Working resolution** sets the short edge during decode. At the default 720p, 16:9 footage at 1080p or UHD becomes 1280x720 for tracking, generation and previews. Several frame batches share memory, so try 480p or a shorter take if memory is tight.
+- `prevent_upscaling` keeps smaller clips at their original size. The dancer stays at 640x480.
+- `deliver_at_source_resolution` makes the writer reread larger originals one frame at a time for the master and review copy. The original background stays intact outside the replacement, cleanup and enabled ground mask. Generated regions retain working-size detail. Keep the source available until both files finish writing. Turn this setting off for working-size exports.
+
+**Prompt setup**
+
+**Claude (default)** sends sample frames and reference images to Anthropic. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) before running. API charges may apply.
+
+**To write prompts locally**
+
+1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.
+2. In 05, select **Optional local writer** and press Ctrl+B to enable it.
+3. Set `provider` to `local LLM (llm input)` on both prompt writers in 05 and 11.
+
+Read across each row. Matching Set and Get names carry data between sections.
+
+- **02 to 06** track the performer, stabilize the plate, repaint one frame and write the swap prompt from the footage and repaint. Check the removal mask and the raw render.
+- **07 to 09** align the render and reconstruct exposed background with **Temporal Clean Plate**. The 1949 lawn in 09 replaces the dancer's cast shadow with Santa's. With the blend off, check the original ground for leftover shadows.
+- **10 to 14** track the head and refine the face before blur and grain.
+- **15 to 16** restore camera motion, match blur and grain inside the replacement mask and export with sound. **Match monochrome print** applies monochrome print matching across the shot.
+
+**Inspect the composite and face pass**
+
+Select a muted green player and press Ctrl+M to enable it.
+
+| Section | What to inspect |
+| --- | --- |
+| **08a** | Watch the clean plate without the character. Compare the yellow cleanup and figure overlays. Cleanup follows the original performer and can extend beyond the replacement. |
+| **10a** | Check the yellow head and face overlays, the moving crop and the grayscale refinement strength. |
+| **12a** | Play the raw hi-res crop alone or compare the original crop on the left with the hi-res result on the right. The synchronized view uses extra memory. |
+| **13a** | Watch the shot before finishing and inspect the blend weight. Black preserves the base composite. |
+| **14** | Compare the same reference frame before (A) and after (B) face refinement, before blur and grain. |
+
+**If A and B look identical**
+
+- Check **Refine face** in 01. Turning it off skips face tracking, the close-up prompt and the hi-res pass even with previews enabled. The swap prompt still runs and the preview shows the base composite.
+- Check the tracks in 10. The whole head guides the crop and the visible face guides the blend. If the tracker picks a bystander, set **Head** to four objects. The mask intersection filters out heads outside the replacement.
+- Check **Face exclusions / frame ranges** in 13. The dancer preset skips five back-facing turns. Excluded frames and empty face mattes keep the base composite.
+- Check the `weight` output on **Detail Composite** at playback speed. It transfers fine luminance detail only where the face, pasted region and figure overlap. On small faces, the inset can leave little usable area.
 
 - [Open the workflow](examples/09_advanced_character_replacement_with_minimax_h3.json)
 - [Download dancer_1949.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/dancer_1949.mp4)
@@ -344,7 +412,11 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 ### Output and upscaling
 
 - **Working Resolution** (`FilmComp/Write`) decodes a file from Load Video at the chosen short edge and passes audio, fps and a file reference to Write Video. For source-size export, connect the restored images, original camera track and stabilized coverage. If you replace the ground, supply the ground mask and its switch too. *(Example 09)*
-- **Write Video** (`FilmComp/Write`) encodes 16-bit frames with the ffmpeg libraries ComfyUI already ships (through PyAV, so there's nothing extra to install), converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds (left out under `--disable-metadata`), plus an optional browser-playable review copy. *(Used in every example)*
+- **Write Video** (`FilmComp/Write`) uses PyAV and the FFmpeg libraries included with ComfyUI. No separate install is needed. *(Used in every example)*
+  - **Format**. Choose ProRes 422 HQ (10-bit MOV) for a master, H.264 (8-bit MP4) for review or lossless FFV1 (10-bit MKV) for archiving.
+  - **Color and timing**. The writer converts 16-bit RGB with accurate rounding, applies BT.709 conversion and tags, and preserves exact frame rates such as `24000/1001`.
+  - **Metadata**. A JSON sidecar saves the workflow prompt and seeds unless you start ComfyUI with `--disable-metadata`.
+  - **Review copy**. Optionally write a browser-playable copy alongside the master.
 - **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
 - **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.
 
@@ -370,26 +442,46 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Motion blur and grain
 
+**Motion blur**
+
 - Always add grain last. Running **Match Motion Blur** after grain smears the grain out.
 - **Match Motion Blur** defaults to a `0.2` shutter instead of a textbook 180-degree shutter (`0.5`). Optical flow tends to overestimate motion when hands cross a face, and in testing `0.5` softened faces too much while `0.2` matched the plate.
+
+**Measure the surrounding grain**
+
 - **Film Grain Match**'s `auto_detect` writes its measured values into the node and turns itself off. Start from those numbers, then tune by eye on the encoded video.
+- **Film Grain Match** measures grain by brightness in a ring around the region. If your region is much darker or brighter than its immediate surroundings (such as a dark sign against a bright sky), widen `measure_ring` until the report has enough matching tones to compare.
+
+**Choose and tune a film stock**
+
 - **Film Grain** works in film units, so the same stock and gauge look the same at 1080p and 4K, and a smaller gauge gives bigger, stronger grain (8 mm is very grainy, 65 mm barely). `size` and `strength` adjust from there.
 - Only the `16 mm color, 1950s (measured)` stock is measured. The other stocks are starting points based on how those films behave, so tune them by eye. Black-and-white stocks add colorless grain but don't desaturate the picture.
 - The measured stock was fitted to 1024 px scans, so its finest detail is extrapolated. If its grain looks too soft on a 4K master, lower `size`.
-- Judge **Film Grain** on the encoded master, not in **Preview Video**, whose quick encode keeps only about a quarter of the finest grain. Film Grain's report shows how much of the grain is finer than 0.8 px: ProRes 422 HQ and **Write Video**'s H.264 keep that fine grain, but `crf 18` loses a good part of it and NVENC at its default settings nearly all. Little color grain survives delivery encodes.
-- **Film Grain Match** measures grain by brightness in a ring around the region. If your region is much darker or brighter than its immediate surroundings (such as a dark sign against a bright sky), widen `measure_ring` until the report has enough matching tones to compare.
+
+**Check the encoded master**
+
+- Judge grain on the master. **Preview Video** keeps only about a quarter of the finest grain.
+- Check the **Film Grain** report for detail finer than 0.8 px. ProRes 422 HQ and **Write Video**'s H.264 retain that detail. At `crf 18` much of it disappears, and default NVENC settings lose nearly all of it. Little color grain survives delivery encodes.
 
 ## Video I/O
 
-ComfyUI's built-in **Save Video** node truncates frames to 8-bit before YUV conversion, outputs 4:2:0, tags sRGB, and rounds 23.976 fps to `2997/125`. That's fine for quick previews, but it shifts untouched pixels slightly when you cut back into real film.
+When cutting a generated shot back into film, small changes to untouched pixels can make the cut visible.
 
-**Write Video** avoids those shifts by encoding 16-bit RGB with explicit BT.709 color conversion and tags. If you run `ffmpeg` yourself, convert with:
+| Feature | ComfyUI Save Video | FilmComp Write Video |
+| --- | --- | --- |
+| RGB input to YUV conversion | Truncated to 8-bit | 16-bit with accurate rounding |
+| Chroma sampling | 4:2:0 | 4:2:2 for ProRes, 4:2:0 for H.264, 4:4:4 for FFV1 |
+| Color handling | sRGB tag | Explicit BT.709 conversion and tags |
+| 23.976 fps footage | Rounded to `2997/125` | Preserved as `24000/1001` |
+| Typical use | Quick previews | Masters, review copies and archives |
+
+If you run `ffmpeg` yourself, use this conversion filter and tag the output as BT.709.
 
 ```text
 scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact
 ```
 
-and tag the output as BT.709. By default `ffmpeg` rounds down and writes untagged BT.601. For grainy H.264 exports, use `libx264` at `crf 8-10` with `-tune grain`, as **Write Video**'s H.264 does. On Film Grain's output at `crf 10`, `-tune grain` kept 89% of the finest grain instead of 67%, for about 40% more bitrate. In testing, NVENC kept only 80-96% of the film's moving grain.
+By default `ffmpeg` rounds down and writes untagged BT.601. For grainy H.264 exports, use `libx264` at `crf 8-10` with `-tune grain`. **Write Video** uses `crf 10` with this tuning. At that setting, testing on **Film Grain** output showed 89% retention of the finest grain versus 67% without tuning, at about 40% more bitrate. NVENC retained 80-96% of the film's moving grain.
 
 ## License
 

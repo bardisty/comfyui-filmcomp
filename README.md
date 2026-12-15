@@ -159,6 +159,10 @@ Replace a dancer with Santa while keeping the original camera movement. This bui
 
 In **01**, choose the footage, describe the replacement in one sentence and select a clear reference frame. For any other shot, turn off **Replace ground and shadow** and **Use face exclusions** until you adapt the matte in 09 and the frame ranges in 13. Follow the numbered groups across each row. All settings are visible on the main canvas.
 
+**Working resolution and delivery.** Load a short, constant-frame-rate file directly in 01. The default 720p setting scales the short edge during decode, so 1080p and UHD become 1280x720. With `prevent_upscaling` on, the dancer stays at 640x480. Tracking, generation and previews use the working clip. It still lives in memory alongside intermediate batches. Try 480p or a shorter take if memory is tight.
+
+With `deliver_at_source_resolution` on, the writer rereads larger originals one frame at a time for both the master and review. It keeps the source background outside the replacement, cleanup and enabled ground mask. Generated regions retain working-size detail. Turn this off for working-size exports. Keep the source file available until both files finish writing.
+
 **Prompt setup.** Both writers use Claude by default. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) before running. Sample frames and reference images go to Anthropic and API charges may apply. For local prompts, put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`, select **Optional local writer** in 05 and press Ctrl+B to enable it. Set the provider in both 05 and 11 to `local LLM (llm input)`.
 
 - **02 to 06** track the performer, stabilize the plate, repaint one frame and write the swap prompt from the footage and repaint. Check the removal mask and the raw render.
@@ -339,6 +343,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Output and upscaling
 
+- **Working Resolution** (`FilmComp/Write`) decodes a file from Load Video at the chosen short edge and passes audio, fps and a file reference to Write Video. For source-size export, connect the restored images, original camera track and stabilized coverage. If you replace the ground, supply the ground mask and its switch too. *(Example 09)*
 - **Write Video** (`FilmComp/Write`) encodes 16-bit frames with the ffmpeg libraries ComfyUI already ships (through PyAV, so there's nothing extra to install), converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds (left out under `--disable-metadata`), plus an optional browser-playable review copy. *(Used in every example)*
 - **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
 - **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.

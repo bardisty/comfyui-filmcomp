@@ -1,8 +1,8 @@
 {
   "id": "4d496ecb-7d77-4d94-84bb-83ddbecf3f4c",
   "revision": 14,
-  "last_node_id": 935,
-  "last_link_id": 301,
+  "last_node_id": 945,
+  "last_link_id": 310,
   "nodes": [
     {
       "id": 3,
@@ -58,22 +58,22 @@
     },
     {
       "id": 4,
-      "type": "GetVideoComponents",
+      "type": "FilmCompWorkingResolution",
       "pos": [
-        1450,
-        430
+        1300,
+        105
       ],
       "size": [
-        275,
-        125
+        475,
+        320
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
-        "Node name for S&R": "GetVideoComponents",
-        "cnr_id": "comfy-core"
+        "Node name for S&R": "FilmCompWorkingResolution",
+        "cnr_id": "filmcomp"
       },
       "inputs": [
         {
@@ -81,6 +81,33 @@
           "name": "video",
           "type": "VIDEO",
           "link": 1
+        },
+        {
+          "name": "working_resolution",
+          "localized_name": "working_resolution",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "working_resolution"
+          }
+        },
+        {
+          "name": "prevent_upscaling",
+          "localized_name": "prevent_upscaling",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "prevent_upscaling"
+          }
+        },
+        {
+          "name": "deliver_at_source_resolution",
+          "localized_name": "deliver_at_source_resolution",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "deliver_at_source_resolution"
+          }
         }
       ],
       "outputs": [
@@ -109,17 +136,26 @@
           ]
         },
         {
-          "localized_name": "bit_depth",
-          "name": "bit_depth",
-          "type": "COMBO",
-          "links": []
-        },
-        {
-          "localized_name": "color_space",
-          "name": "color_space",
-          "type": "COMBO",
-          "links": []
+          "name": "source",
+          "localized_name": "source",
+          "type": "FILMCOMP_SOURCE",
+          "links": [
+            302
+          ]
         }
+      ],
+      "title": "Working resolution and delivery",
+      "color": "#223544",
+      "bgcolor": "#2c4557",
+      "widgets_values_named": {
+        "working_resolution": "720p",
+        "prevent_upscaling": true,
+        "deliver_at_source_resolution": true
+      },
+      "widgets_values": [
+        "720p",
+        true,
+        true
       ]
     },
     {
@@ -219,8 +255,8 @@
         15200
       ],
       "size": [
-        525,
-        575
+        675,
+        650
       ],
       "flags": {},
       "order": 4,
@@ -276,6 +312,48 @@
           "shape": 7,
           "type": "AUDIO",
           "link": 8
+        },
+        {
+          "name": "source",
+          "localized_name": "source",
+          "type": "FILMCOMP_SOURCE",
+          "shape": 7,
+          "link": 305
+        },
+        {
+          "name": "track",
+          "localized_name": "track",
+          "type": "FILMCOMP_CAMERA_TRACK",
+          "shape": 7,
+          "link": 306
+        },
+        {
+          "name": "coverage",
+          "localized_name": "coverage",
+          "type": "MASK",
+          "shape": 7,
+          "link": 307
+        },
+        {
+          "name": "ground_mask",
+          "localized_name": "ground_mask",
+          "type": "MASK",
+          "shape": 7,
+          "link": 308
+        },
+        {
+          "name": "replace_ground",
+          "localized_name": "replace_ground",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 309
+        },
+        {
+          "name": "monochrome",
+          "localized_name": "monochrome",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 310
         }
       ],
       "outputs": [
@@ -781,7 +859,7 @@
         }
       ],
       "outputs": [],
-      "title": "Finished shot",
+      "title": "Finished shot at working resolution",
       "widgets_values": [
         24,
         832
@@ -3964,7 +4042,8 @@
           "name": "mask",
           "type": "MASK",
           "links": [
-            19
+            19,
+            303
           ]
         }
       ],
@@ -4324,7 +4403,8 @@
           "name": "MASK",
           "type": "MASK",
           "links": [
-            122
+            122,
+            304
           ]
         }
       ],
@@ -8193,10 +8273,10 @@
       "outputs": [],
       "title": "Start here",
       "widgets_values": [
-        "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Scale large clips down first. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
+        "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Large clips scale down automatically. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
       ],
       "widgets_values_named": {
-        "text": "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Scale large clips down first. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
+        "text": "## Character replacement in film footage\n\n**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDescribe a replacement in one sentence. The workflow tracks the performer, rebuilds the background, refines the face and matches the result to the original film.\n\n**Try the example**  Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. Check **Dependencies** below and **Prompt setup** in 05, then run with the defaults. Claude is selected by default and API charges may apply.\n\n**Use your own footage**  Load one short, continuous shot with a clear performer and little camera movement. Large clips scale down automatically. Pick a clear **Reference frame** (the first frame is 0), edit **Change the character here** and review **Shot settings** below.\n\nRead each row left to right. Blue marks settings. Green previews are temporary. Select one and press Ctrl+M to toggle it. **Red nodes save files.** Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\n*Source footage from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.*"
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -8234,7 +8314,7 @@
       "type": "SetNode",
       "pos": [
         1875,
-        605
+        405
       ],
       "size": [
         250,
@@ -8315,7 +8395,7 @@
       "type": "SetNode",
       "pos": [
         1875,
-        455
+        255
       ],
       "size": [
         250,
@@ -8748,7 +8828,7 @@
       "type": "GetNode",
       "pos": [
         3750,
-        16230
+        16250
       ],
       "size": [
         250,
@@ -8786,7 +8866,7 @@
       "type": "SetNode",
       "pos": [
         1875,
-        305
+        105
       ],
       "size": [
         250,
@@ -17207,6 +17287,391 @@
       },
       "color": "#432",
       "bgcolor": "#653"
+    },
+    {
+      "id": 936,
+      "type": "SetNode",
+      "pos": [
+        1875,
+        555
+      ],
+      "size": [
+        250,
+        75
+      ],
+      "flags": {},
+      "order": 317,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "SOURCE",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "FILMCOMP_SOURCE",
+          "type": "FILMCOMP_SOURCE",
+          "link": 302
+        }
+      ],
+      "outputs": [
+        {
+          "name": "FILMCOMP_SOURCE",
+          "type": "FILMCOMP_SOURCE",
+          "links": []
+        }
+      ],
+      "title": "Set_SOURCE",
+      "widgets_values": [
+        "SOURCE"
+      ],
+      "widgets_values_named": {
+        "Constant": "SOURCE"
+      }
+    },
+    {
+      "id": 937,
+      "type": "SetNode",
+      "pos": [
+        6350,
+        7205
+      ],
+      "size": [
+        250,
+        75
+      ],
+      "flags": {},
+      "order": 318,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "COVERAGE",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "link": 303
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "title": "Set_COVERAGE",
+      "widgets_values": [
+        "COVERAGE"
+      ],
+      "widgets_values_named": {
+        "Constant": "COVERAGE"
+      }
+    },
+    {
+      "id": 938,
+      "type": "SetNode",
+      "pos": [
+        1890,
+        8560
+      ],
+      "size": [
+        250,
+        75
+      ],
+      "flags": {},
+      "order": 319,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "GROUND_MASK",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "link": 304
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "title": "Set_GROUND_MASK",
+      "widgets_values": [
+        "GROUND_MASK"
+      ],
+      "widgets_values_named": {
+        "Constant": "GROUND_MASK"
+      }
+    },
+    {
+      "id": 939,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15250
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 320,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "FILMCOMP_SOURCE",
+          "type": "FILMCOMP_SOURCE",
+          "links": [
+            305
+          ]
+        }
+      ],
+      "title": "Get_SOURCE",
+      "widgets_values": [
+        "SOURCE"
+      ],
+      "widgets_values_named": {
+        "Constant": "SOURCE"
+      }
+    },
+    {
+      "id": 940,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15410
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 321,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "FILMCOMP_CAMERA_TRACK",
+          "type": "FILMCOMP_CAMERA_TRACK",
+          "links": [
+            306
+          ]
+        }
+      ],
+      "title": "Get_CAMERA",
+      "widgets_values": [
+        "CAMERA"
+      ],
+      "widgets_values_named": {
+        "Constant": "CAMERA"
+      }
+    },
+    {
+      "id": 941,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15570
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 322,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            307
+          ]
+        }
+      ],
+      "title": "Get_COVERAGE",
+      "widgets_values": [
+        "COVERAGE"
+      ],
+      "widgets_values_named": {
+        "Constant": "COVERAGE"
+      }
+    },
+    {
+      "id": 942,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15730
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 323,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            308
+          ]
+        }
+      ],
+      "title": "Get_GROUND_MASK",
+      "widgets_values": [
+        "GROUND_MASK"
+      ],
+      "widgets_values_named": {
+        "Constant": "GROUND_MASK"
+      }
+    },
+    {
+      "id": 943,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15890
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 324,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            309
+          ]
+        }
+      ],
+      "title": "Get_GROUND",
+      "widgets_values": [
+        "GROUND"
+      ],
+      "widgets_values_named": {
+        "Constant": "GROUND"
+      }
+    },
+    {
+      "id": 944,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        16050
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 325,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            310
+          ]
+        }
+      ],
+      "title": "Get_MONO",
+      "widgets_values": [
+        "MONO"
+      ],
+      "widgets_values_named": {
+        "Constant": "MONO"
+      }
+    },
+    {
+      "id": 945,
+      "type": "MarkdownNote",
+      "pos": [
+        4180,
+        14900
+      ],
+      "size": [
+        675,
+        220
+      ],
+      "flags": {},
+      "order": 326,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "title": "Working size and output",
+      "widgets_values": [
+        "**Working resolution** in 01 sets the short edge. Keep **prevent_upscaling** on for smaller clips. For memory pressure, try 480p or a shorter shot. The whole working clip stays in memory.\n\n**deliver_at_source_resolution** puts the finished replacement and cleanup over the original frames for both files. Generated areas keep working-size detail. Turn it off for faster working-size exports. The green preview always shows working size."
+      ],
+      "widgets_values_named": {
+        "text": "**Working resolution** in 01 sets the short edge. Keep **prevent_upscaling** on for smaller clips. For memory pressure, try 480p or a shorter shot. The whole working clip stays in memory.\n\n**deliver_at_source_resolution** puts the finished replacement and cleanup over the original frames for both files. Generated areas keep working-size detail. Turn it off for faster working-size exports. The green preview always shows working size."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
     }
   ],
   "links": [
@@ -19569,6 +20034,78 @@
       932,
       3,
       "MASK"
+    ],
+    [
+      302,
+      4,
+      3,
+      936,
+      0,
+      "FILMCOMP_SOURCE"
+    ],
+    [
+      303,
+      29,
+      1,
+      937,
+      0,
+      "MASK"
+    ],
+    [
+      304,
+      286,
+      0,
+      938,
+      0,
+      "MASK"
+    ],
+    [
+      305,
+      939,
+      0,
+      92,
+      6,
+      "FILMCOMP_SOURCE"
+    ],
+    [
+      306,
+      940,
+      0,
+      92,
+      7,
+      "FILMCOMP_CAMERA_TRACK"
+    ],
+    [
+      307,
+      941,
+      0,
+      92,
+      8,
+      "MASK"
+    ],
+    [
+      308,
+      942,
+      0,
+      92,
+      9,
+      "MASK"
+    ],
+    [
+      309,
+      943,
+      0,
+      92,
+      10,
+      "BOOLEAN"
+    ],
+    [
+      310,
+      944,
+      0,
+      92,
+      11,
+      "BOOLEAN"
     ]
   ],
   "groups": [
@@ -19675,7 +20212,7 @@
         0,
         7700,
         3700,
-        900
+        1050
       ],
       "color": "#396759",
       "flags": {}
@@ -19758,7 +20295,7 @@
       "bounding": [
         3700,
         14800,
-        1060,
+        1210,
         2025
       ],
       "color": "#396759",

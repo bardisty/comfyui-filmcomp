@@ -2,7 +2,7 @@
   "node_prefix": "FilmComp",
   "web_dir": "web",
   "examples_dir": "examples",
-  "external_nodes": ["SetNode", "GetNode", "ViggleTextCondLoader", "ViggleAnimateConditioningWindowed"],
+  "external_nodes": ["SetNode", "GetNode"],
   "external_prefixes": ["MiniMaxH3Pro", "PhotoFinish"],
   "media": [{"from": "examples/media", "to": ""}],
   "smoke_prompts": [

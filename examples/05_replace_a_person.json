@@ -1,8 +1,8 @@
 {
  "id": "8ef333a5-3a8e-4073-ab1e-a31e5f409656",
  "revision": 0,
- "last_node_id": 168,
- "last_link_id": 226,
+ "last_node_id": 172,
+ "last_link_id": 242,
  "nodes": [
   {
    "id": 1,
@@ -1167,7 +1167,7 @@
    "id": 18,
    "type": "UNETLoader",
    "pos": [
-    7650,
+    7075,
     105
    ],
    "size": [
@@ -1183,8 +1183,8 @@
     "cnr_id": "comfy-core",
     "models": [
      {
-      "name": "minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors",
-      "url": "https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/diffusion_models/minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors",
+      "name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
       "directory": "diffusion_models"
      }
     ]
@@ -1219,13 +1219,13 @@
      ]
     }
    ],
-   "title": "Model: Viggle-Animate (H3 ref2va viggle)",
+   "title": "H3 model (fl2va)",
    "widgets_values": [
-    "minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors",
+    "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
     "default"
    ],
    "widgets_values_named": {
-    "unet_name": "minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors",
+    "unet_name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
     "weight_dtype": "default"
    },
    "color": "#222",
@@ -1233,13 +1233,13 @@
   },
   {
    "id": 19,
-   "type": "LoraLoaderModelOnly",
+   "type": "LoraLoaderBypassModelOnly",
    "pos": [
-    8125,
-    305
+    7550,
+    105
    ],
    "size": [
-    350,
+    450,
     100
    ],
    "flags": {},
@@ -1247,12 +1247,12 @@
    "mode": 0,
    "showAdvanced": null,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly",
+    "Node name for S&R": "LoraLoaderBypassModelOnly",
     "cnr_id": "comfy-core",
     "models": [
      {
-      "name": "viggle_animate_dmd_lora.safetensors",
-      "url": "https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/loras/viggle_animate_dmd_lora.safetensors",
+      "name": "viggle_remake_swap_comfyui.safetensors",
+      "url": "https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors",
       "directory": "loras"
      }
     ]
@@ -1293,13 +1293,13 @@
      ]
     }
    ],
-   "title": "DMD LoRA (5 steps)",
+   "title": "Viggle Remake LoRA (swap)",
    "widgets_values": [
-    "viggle_animate_dmd_lora.safetensors",
+    "viggle_remake_swap_comfyui.safetensors",
     1
    ],
    "widgets_values_named": {
-    "lora_name": "viggle_animate_dmd_lora.safetensors",
+    "lora_name": "viggle_remake_swap_comfyui.safetensors",
     "strength_model": 1
    },
    "color": "#222",
@@ -1309,12 +1309,12 @@
    "id": 20,
    "type": "MiniMaxH3ProFastSampling",
    "pos": [
-    8775,
-    305
+    8125,
+    105
    ],
    "size": [
-    350,
-    75
+    375,
+    200
    ],
    "flags": {},
    "order": 98,
@@ -1322,6 +1322,7 @@
    "showAdvanced": null,
    "properties": {
     "Node name for S&R": "MiniMaxH3ProFastSampling",
+    "h3pro_preview_height": 76,
     "cnr_id": "minimax-h3-pro"
    },
    "inputs": [
@@ -1347,11 +1348,10 @@
      "name": "MODEL",
      "type": "MODEL",
      "links": [
-      29
+      227
      ]
     }
    ],
-   "title": "Fast Sampling (MiniMax H3 Pro)",
    "widgets_values": [
     "auto"
    ],
@@ -1360,76 +1360,11 @@
    }
   },
   {
-   "id": 21,
-   "type": "MiniMaxH3SigmaShift",
-   "pos": [
-    9250,
-    280
-   ],
-   "size": [
-    350,
-    100
-   ],
-   "flags": {},
-   "order": 110,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "MiniMaxH3SigmaShift",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "model",
-     "name": "model",
-     "type": "MODEL",
-     "link": 29
-    },
-    {
-     "localized_name": "shift_video",
-     "name": "shift_video",
-     "type": "FLOAT",
-     "widget": {
-      "name": "shift_video"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "shift_audio",
-     "name": "shift_audio",
-     "type": "FLOAT",
-     "widget": {
-      "name": "shift_audio"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "MODEL",
-     "name": "MODEL",
-     "type": "MODEL",
-     "links": [
-      34
-     ]
-    }
-   ],
-   "title": "Sigma shift 3/3",
-   "widgets_values": [
-    3,
-    3
-   ],
-   "widgets_values_named": {
-    "shift_video": 3,
-    "shift_audio": 3
-   }
-  },
-  {
    "id": 22,
    "type": "VAELoader",
    "pos": [
     7650,
-    1005
+    430
    ],
    "size": [
     350,
@@ -1483,10 +1418,10 @@
   },
   {
    "id": 23,
-   "type": "ViggleTextCondLoader",
+   "type": "VAELoader",
    "pos": [
-    7650,
-    655
+    9225,
+    595
    ],
    "size": [
     350,
@@ -1497,226 +1432,56 @@
    "mode": 0,
    "showAdvanced": null,
    "properties": {
-    "Node name for S&R": "ViggleTextCondLoader",
-    "cnr_id": "comfyui-viggle-animate-h3",
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core",
     "models": [
      {
-      "name": "fixed_embed_fwd_anyframe.safetensors",
-      "url": "https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/text_cond/fixed_embed_fwd_anyframe.safetensors",
-      "directory": "text_cond"
+      "name": "minimax_h3_audio_vae_fp32.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
+      "directory": "vae"
      }
     ]
    },
    "inputs": [
     {
-     "localized_name": "text_cond",
-     "name": "text_cond",
+     "localized_name": "vae_name",
+     "name": "vae_name",
      "type": "COMBO",
      "widget": {
-      "name": "text_cond"
+      "name": "vae_name"
      },
      "link": null
     }
    ],
    "outputs": [
     {
-     "localized_name": "text_cond",
-     "name": "text_cond",
-     "type": "TEXT_COND",
+     "localized_name": "VAE",
+     "name": "VAE",
+     "type": "VAE",
      "links": [
-      32
+      230
      ]
     }
    ],
-   "title": "Viggle text embedding",
+   "title": "H3 audio VAE",
    "widgets_values": [
-    "fixed_embed_fwd_anyframe.safetensors"
+    "minimax_h3_audio_vae_fp32.safetensors"
    ],
    "widgets_values_named": {
-    "text_cond": "fixed_embed_fwd_anyframe.safetensors"
+    "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
    },
    "color": "#222",
    "bgcolor": "#000"
   },
   {
-   "id": 24,
-   "type": "ViggleAnimateConditioningWindowed",
-   "pos": [
-    8125,
-    505
-   ],
-   "size": [
-    525,
-    250
-   ],
-   "flags": {},
-   "order": 93,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "ViggleAnimateConditioningWindowed",
-    "cnr_id": "comfyui-viggle-animate-h3"
-   },
-   "inputs": [
-    {
-     "localized_name": "cond_video",
-     "name": "cond_video",
-     "type": "IMAGE",
-     "link": 189
-    },
-    {
-     "localized_name": "ref_image",
-     "name": "ref_image",
-     "type": "IMAGE",
-     "link": 190
-    },
-    {
-     "localized_name": "text_cond",
-     "name": "text_cond",
-     "type": "TEXT_COND",
-     "link": 32
-    },
-    {
-     "localized_name": "vae",
-     "name": "vae",
-     "type": "VAE",
-     "link": 174
-    },
-    {
-     "localized_name": "width",
-     "name": "width",
-     "type": "INT",
-     "widget": {
-      "name": "width"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "height",
-     "name": "height",
-     "type": "INT",
-     "widget": {
-      "name": "height"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "chunk_frames",
-     "name": "chunk_frames",
-     "type": "INT",
-     "widget": {
-      "name": "chunk_frames"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "overlap_frames",
-     "name": "overlap_frames",
-     "type": "INT",
-     "widget": {
-      "name": "overlap_frames"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "continuation",
-     "name": "continuation",
-     "shape": 7,
-     "type": "COMBO",
-     "widget": {
-      "name": "continuation"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "cond_set",
-     "name": "cond_set",
-     "type": "VIGGLE_COND_SET",
-     "links": [
-      39
-     ]
-    },
-    {
-     "localized_name": "guider_positive",
-     "name": "guider_positive",
-     "type": "CONDITIONING",
-     "links": [
-      35
-     ]
-    }
-   ],
-   "title": "Viggle-Animate conditioning (motion from the shot, look from the repaint)",
-   "widgets_values": [
-    1024,
-    768,
-    124,
-    39,
-    "latent_overlap"
-   ],
-   "widgets_values_named": {
-    "width": 1024,
-    "height": 768,
-    "chunk_frames": 124,
-    "overlap_frames": 39,
-    "continuation": "latent_overlap"
-   }
-  },
-  {
-   "id": 25,
-   "type": "BasicGuider",
-   "pos": [
-    9725,
-    280
-   ],
-   "size": [
-    350,
-    75
-   ],
-   "flags": {},
-   "order": 118,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "BasicGuider",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "model",
-     "name": "model",
-     "type": "MODEL",
-     "link": 34
-    },
-    {
-     "localized_name": "conditioning",
-     "name": "conditioning",
-     "type": "CONDITIONING",
-     "link": 35
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "GUIDER",
-     "name": "GUIDER",
-     "type": "GUIDER",
-     "links": [
-      36
-     ]
-    }
-   ],
-   "title": "BasicGuider"
-  },
-  {
    "id": 26,
    "type": "KSamplerSelect",
    "pos": [
-    9725,
-    455
+    9275,
+    1800
    ],
    "size": [
-    350,
+    300,
     75
    ],
    "flags": {},
@@ -1744,7 +1509,7 @@
      "name": "SAMPLER",
      "type": "SAMPLER",
      "links": [
-      37
+      240
      ]
     }
    ],
@@ -1759,11 +1524,11 @@
    "id": 27,
    "type": "ManualSigmas",
    "pos": [
-    9725,
-    630
+    9125,
+    1975
    ],
    "size": [
-    350,
+    450,
     75
    ],
    "flags": {},
@@ -1791,67 +1556,149 @@
      "name": "SIGMAS",
      "type": "SIGMAS",
      "links": [
-      38
+      241
      ]
     }
    ],
-   "title": "Sigmas: 5 steps",
+   "title": "Sigmas: 6 steps (swap)",
    "widgets_values": [
-    "1.0, 0.9230769230769231, 0.8181818181818182, 0.6666666666666666, 0.42857142857142855, 0.0"
+    "1.0, 0.990476, 0.965243, 0.923077, 0.8, 0.631579, 0.0"
    ],
    "widgets_values_named": {
-    "sigmas": "1.0, 0.9230769230769231, 0.8181818181818182, 0.6666666666666666, 0.42857142857142855, 0.0"
+    "sigmas": "1.0, 0.990476, 0.965243, 0.923077, 0.8, 0.631579, 0.0"
    }
   },
   {
    "id": 28,
-   "type": "ViggleChunkedSampler",
+   "type": "MiniMaxH3ProRemakeHoldSampler",
    "pos": [
-    10200,
-    580
+    10000,
+    105
    ],
    "size": [
-    400,
-    300
+    525,
+    1275
    ],
    "flags": {},
    "order": 124,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
-    "Node name for S&R": "ViggleChunkedSampler",
-    "cnr_id": "comfyui-viggle-animate-h3"
+    "Node name for S&R": "MiniMaxH3ProRemakeHoldSampler",
+    "h3pro_preview_height": 103,
+    "cnr_id": "minimax-h3-pro"
    },
    "inputs": [
     {
-     "localized_name": "guider",
-     "name": "guider",
-     "type": "GUIDER",
-     "link": 36
+     "localized_name": "model",
+     "name": "model",
+     "type": "MODEL",
+     "link": 227
     },
     {
-     "localized_name": "sampler",
-     "name": "sampler",
-     "type": "SAMPLER",
-     "link": 37
-    },
-    {
-     "localized_name": "sigmas",
-     "name": "sigmas",
-     "type": "SIGMAS",
-     "link": 38
-    },
-    {
-     "localized_name": "cond_set",
-     "name": "cond_set",
-     "type": "VIGGLE_COND_SET",
-     "link": 39
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 228
     },
     {
      "localized_name": "vae",
      "name": "vae",
      "type": "VAE",
-     "link": 175
+     "link": 229
+    },
+    {
+     "localized_name": "audio_vae",
+     "name": "audio_vae",
+     "type": "VAE",
+     "link": 230
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "IMAGE",
+     "link": 231
+    },
+    {
+     "localized_name": "prompt",
+     "name": "prompt",
+     "type": "STRING",
+     "widget": {
+      "name": "prompt"
+     },
+     "link": 232
+    },
+    {
+     "localized_name": "ref_1",
+     "name": "ref_1",
+     "type": "IMAGE",
+     "link": 233
+    },
+    {
+     "localized_name": "pins",
+     "name": "pins",
+     "type": "STRING",
+     "widget": {
+      "name": "pins"
+     },
+     "link": 234
+    },
+    {
+     "localized_name": "short_edge",
+     "name": "short_edge",
+     "type": "INT",
+     "widget": {
+      "name": "short_edge"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "chunk_frames",
+     "name": "chunk_frames",
+     "type": "INT",
+     "widget": {
+      "name": "chunk_frames"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "overlap_frames",
+     "name": "overlap_frames",
+     "type": "INT",
+     "widget": {
+      "name": "overlap_frames"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "hold_frames",
+     "name": "hold_frames",
+     "type": "INT",
+     "widget": {
+      "name": "hold_frames"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "keyframe_until",
+     "name": "keyframe_until",
+     "type": "FLOAT",
+     "widget": {
+      "name": "keyframe_until"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "sampler",
+     "name": "sampler",
+     "type": "SAMPLER",
+     "link": 240
+    },
+    {
+     "localized_name": "sigmas",
+     "name": "sigmas",
+     "type": "SIGMAS",
+     "link": 241
     },
     {
      "localized_name": "seed",
@@ -1863,11 +1710,11 @@
      "link": null
     },
     {
-     "localized_name": "rerender_chunk",
-     "name": "rerender_chunk",
+     "localized_name": "rerender_window",
+     "name": "rerender_window",
      "type": "INT",
      "widget": {
-      "name": "rerender_chunk"
+      "name": "rerender_window"
      },
      "link": null
     },
@@ -1878,6 +1725,34 @@
      "widget": {
       "name": "rerender_seed"
      },
+     "link": null
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "localized_name": "ref_2",
+     "name": "ref_2",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "localized_name": "ref_3",
+     "name": "ref_3",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "localized_name": "ref_4",
+     "name": "ref_4",
+     "shape": 7,
+     "type": "IMAGE",
      "link": null
     }
    ],
@@ -1892,25 +1767,45 @@
      ]
     },
     {
-     "localized_name": "chunk_map",
-     "name": "chunk_map",
+     "localized_name": "audio",
+     "name": "audio",
+     "type": "AUDIO",
+     "links": []
+    },
+    {
+     "localized_name": "window_map",
+     "name": "window_map",
      "type": "STRING",
      "links": [
       41
      ]
     }
    ],
-   "title": "Render the swap (Viggle Chunked Sampler)",
+   "title": "Render the swap / Viggle Remake",
    "widgets_values": [
+    "",
+    "",
+    480,
+    124,
+    39,
+    17,
+    0.9,
     1950,
     "fixed",
     0,
     0
    ],
    "widgets_values_named": {
+    "prompt": "",
+    "pins": "",
+    "short_edge": 480,
+    "chunk_frames": 124,
+    "overlap_frames": 39,
+    "hold_frames": 17,
+    "keyframe_until": 0.9,
     "seed": 1950,
     "control_after_generate": "fixed",
-    "rerender_chunk": 0,
+    "rerender_window": 0,
     "rerender_seed": 0
    },
    "color": "#50321f",
@@ -1921,11 +1816,11 @@
    "type": "PreviewAny",
    "pos": [
     10725,
-    780
+    1125
    ],
    "size": [
-    350,
-    150
+    825,
+    275
    ],
    "flags": {},
    "order": 131,
@@ -1951,7 +1846,7 @@
      "links": null
     }
    ],
-   "title": "Check: chunk map",
+   "title": "Check: Remake window map and reference pin",
    "widgets_values": [],
    "widgets_values_named": {},
    "color": "#21382b",
@@ -2074,7 +1969,7 @@
    ],
    "size": [
     350,
-    200
+    625
    ],
    "flags": {},
    "order": 135,
@@ -2155,7 +2050,7 @@
      "links": null
     }
    ],
-   "title": "Write: the raw Viggle render",
+   "title": "Write: the raw Remake render",
    "widgets_values": [
     "filmcomp_examples/paris_carriage_replaced_render",
     "mp4",
@@ -6474,12 +6369,12 @@
      "links": null
     }
    ],
-   "title": "Set_VIGGLE_RENDER",
+   "title": "Set_REMAKE_RENDER",
    "widgets_values": [
-    "VIGGLE_RENDER"
+    "REMAKE_RENDER"
    ],
    "widgets_values_named": {
-    "Constant": "VIGGLE_RENDER"
+    "Constant": "REMAKE_RENDER"
    }
   },
   {
@@ -6487,7 +6382,7 @@
    "type": "SetNode",
    "pos": [
     8125,
-    855
+    430
    ],
    "size": [
     225,
@@ -6878,7 +6773,7 @@
    ],
    "size": [
     525,
-    800
+    1110
    ],
    "flags": {},
    "order": 16,
@@ -6889,10 +6784,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nIt needs the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate) and SAM 3, which ComfyUI offers to download, and four packs that ComfyUI-Manager installs: [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- The four prompts. Without a photo, the two plain prompts describe the new man. With **Change: use a photo of the new person** on, he comes from **Read: a photo of the new person**, and the two photo prompts describe the scene around him. Rewrite the pair you use for your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Viggle clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nInstall [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.8.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). ComfyUI offers the H3 models, Remake swap LoRA and SAM 3.1 checkpoint.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- Edit the repaint in 02 and the face prompt in 06 for your chosen mode. In 03, adapt the shared Remake prompt to the person, action and setting of your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Remake clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle Remake renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    ],
    "widgets_values_named": {
-    "text": "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nIt needs the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate) and SAM 3, which ComfyUI offers to download, and four packs that ComfyUI-Manager installs: [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- The four prompts. Without a photo, the two plain prompts describe the new man. With **Change: use a photo of the new person** on, he comes from **Read: a photo of the new person**, and the two photo prompts describe the scene around him. Rewrite the pair you use for your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Viggle clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "text": "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nInstall [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.8.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). ComfyUI offers the H3 models, Remake swap LoRA and SAM 3.1 checkpoint.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- Edit the repaint in 02 and the face prompt in 06 for your chosen mode. In 03, adapt the shared Remake prompt to the person, action and setting of your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Remake clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle Remake renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    },
    "color": "#302219",
    "bgcolor": "#3c3023"
@@ -6917,10 +6812,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**H3-Image** repaints one frame of the shot with the new person in the original man's place. With **Change: use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead. He keeps his face, hair and clothes from the photo, and H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the repaint before running the rest: select **Check: the repainted frame** and press **Execute to selected output nodes** in the bar above it."
+    "**H3-Image** repaints one frame of the shot with the new person in the original man's place. With **Change: use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead. He keeps his face, hair and clothes from the photo, and H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle Remake copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the repaint before running the rest: select **Check: the repainted frame** and press **Execute to selected output nodes** in the bar above it."
    ],
    "widgets_values_named": {
-    "text": "**H3-Image** repaints one frame of the shot with the new person in the original man's place. With **Change: use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead. He keeps his face, hair and clothes from the photo, and H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the repaint before running the rest: select **Check: the repainted frame** and press **Execute to selected output nodes** in the bar above it."
+    "text": "**H3-Image** repaints one frame of the shot with the new person in the original man's place. With **Change: use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead. He keeps his face, hair and clothes from the photo, and H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle Remake copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the repaint before running the rest: select **Check: the repainted frame** and press **Execute to selected output nodes** in the bar above it."
    },
    "color": "#302219",
    "bgcolor": "#3c3023"
@@ -6930,11 +6825,11 @@
    "type": "MarkdownNote",
    "pos": [
     7075,
-    105
+    680
    ],
    "size": [
-    450,
-    250
+    525,
+    340
    ],
    "flags": {},
    "order": 18,
@@ -6945,10 +6840,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**Viggle-Animate** redraws the shot with the repainted man, following the original's head turns and expressions frame by frame. It needs the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) pack. MiniMax H3 Pro's **Viggle Chunked Sampler** renders longer shots in overlapping windows; this 124-frame shot is one window. **Fast Sampling** after the DMD LoRA speeds up the render and keeps the sampler's per-window caching."
+    "### Viggle Remake\nThe repaint from 02 is `<Picture 1>` in both modes. Its frame number also sets the keyframe pin. The shot supplies the movement.\n\n**For another shot**, edit the six-section prompt in this group. Describe the person by position, then match the action and setting to your clip. No API key is required.\n\n**Check the render**\n\nThe 124 frames fit one window. The six-step swap uses a 480 px short edge. Group 05 fits it to the original plate. Check the window map for the pin and inspect the raw video before refining the face."
    ],
    "widgets_values_named": {
-    "text": "**Viggle-Animate** redraws the shot with the repainted man, following the original's head turns and expressions frame by frame. It needs the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) pack. MiniMax H3 Pro's **Viggle Chunked Sampler** renders longer shots in overlapping windows; this 124-frame shot is one window. **Fast Sampling** after the DMD LoRA speeds up the render and keeps the sampler's per-window caching."
+    "text": "### Viggle Remake\nThe repaint from 02 is `<Picture 1>` in both modes. Its frame number also sets the keyframe pin. The shot supplies the movement.\n\n**For another shot**, edit the six-section prompt in this group. Describe the person by position, then match the action and setting to your clip. No API key is required.\n\n**Check the render**\n\nThe 124 frames fit one window. The six-step swap uses a 480 px short edge. Group 05 fits it to the original plate. Check the window map for the pin and inspect the raw video before refining the face."
    },
    "color": "#302219",
    "bgcolor": "#3c3023"
@@ -7029,10 +6924,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "A face this small comes out of Viggle soft. With **Change: refine the face** off, this group is skipped and the finish takes the composite as it is. **Person Crop** cuts out his head and scales it to an H3 canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>, sped up by **Fast Sampling**. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the finished face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
+    "A face this small comes out of Remake soft. With **Change: refine the face** off, this group is skipped and the finish takes the composite as it is. **Person Crop** cuts out his head and scales it to an H3 canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>, sped up by **Fast Sampling**. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the finished face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
    ],
    "widgets_values_named": {
-    "text": "A face this small comes out of Viggle soft. With **Change: refine the face** off, this group is skipped and the finish takes the composite as it is. **Person Crop** cuts out his head and scales it to an H3 canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>, sped up by **Fast Sampling**. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the finished face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
+    "text": "A face this small comes out of Remake soft. With **Change: refine the face** off, this group is skipped and the finish takes the composite as it is. **Person Crop** cuts out his head and scales it to an H3 canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>, sped up by **Fast Sampling**. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the finished face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
    },
    "color": "#302219",
    "bgcolor": "#3c3023"
@@ -7522,49 +7417,11 @@
    }
   },
   {
-   "id": 113,
-   "type": "GetNode",
-   "pos": [
-    7650,
-    830
-   ],
-   "size": [
-    225,
-    75
-   ],
-   "flags": {},
-   "order": 35,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "cnr_id": "comfyui-kjnodes"
-   },
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "VAE",
-     "type": "VAE",
-     "links": [
-      174
-     ]
-    }
-   ],
-   "title": "Get_H3_VIDEO_VAE",
-   "widgets_values": [
-    "H3_VIDEO_VAE"
-   ],
-   "widgets_values_named": {
-    "Constant": "H3_VIDEO_VAE"
-   }
-  },
-  {
    "id": 114,
    "type": "GetNode",
    "pos": [
-    9725,
-    855
+    9350,
+    420
    ],
    "size": [
     225,
@@ -7585,7 +7442,7 @@
      "name": "VAE",
      "type": "VAE",
      "links": [
-      175
+      229
      ]
     }
    ],
@@ -8095,8 +7952,8 @@
    "id": 128,
    "type": "GetNode",
    "pos": [
-    7650,
-    305
+    9350,
+    770
    ],
    "size": [
     225,
@@ -8117,7 +7974,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      189
+      231
      ]
     }
    ],
@@ -8133,8 +7990,8 @@
    "id": 129,
    "type": "GetNode",
    "pos": [
-    7650,
-    480
+    9350,
+    1425
    ],
    "size": [
     225,
@@ -8155,7 +8012,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      190
+      233
      ]
     }
    ],
@@ -8171,8 +8028,8 @@
    "id": 130,
    "type": "GetNode",
    "pos": [
-    10200,
-    405
+    10725,
+    105
    ],
    "size": [
     225,
@@ -8311,12 +8168,12 @@
      ]
     }
    ],
-   "title": "Get_VIGGLE_RENDER",
+   "title": "Get_REMAKE_RENDER",
    "widgets_values": [
-    "VIGGLE_RENDER"
+    "REMAKE_RENDER"
    ],
    "widgets_values_named": {
-    "Constant": "VIGGLE_RENDER"
+    "Constant": "REMAKE_RENDER"
    }
   },
   {
@@ -8387,12 +8244,12 @@
      ]
     }
    ],
-   "title": "Get_VIGGLE_RENDER",
+   "title": "Get_REMAKE_RENDER",
    "widgets_values": [
-    "VIGGLE_RENDER"
+    "REMAKE_RENDER"
    ],
    "widgets_values_named": {
-    "Constant": "VIGGLE_RENDER"
+    "Constant": "REMAKE_RENDER"
    }
   },
   {
@@ -9744,6 +9601,179 @@
    "widgets_values_named": {
     "Constant": "FILM_FPS"
    }
+  },
+  {
+   "id": 169,
+   "type": "GetNode",
+   "pos": [
+    9350,
+    245
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 35,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      228
+     ]
+    }
+   ],
+   "title": "Get_H3_TEXT_ENCODER",
+   "widgets_values": [
+    "H3_TEXT_ENCODER"
+   ],
+   "widgets_values_named": {
+    "Constant": "H3_TEXT_ENCODER"
+   }
+  },
+  {
+   "id": 170,
+   "type": "GetNode",
+   "pos": [
+    8825,
+    1575
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 93,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "INT",
+     "type": "INT",
+     "links": [
+      242
+     ]
+    }
+   ],
+   "title": "Get_REPAINT_FRAME",
+   "widgets_values": [
+    "REPAINT_FRAME"
+   ],
+   "widgets_values_named": {
+    "Constant": "REPAINT_FRAME"
+   }
+  },
+  {
+   "type": "StringFormat",
+   "id": 171,
+   "title": "Frame number to swap pin",
+   "size": [
+    375,
+    150
+   ],
+   "flags": {},
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "StringFormat",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "name": "values.a",
+     "type": "*",
+     "link": 242
+    },
+    {
+     "name": "f_string",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "f_string"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [
+      234
+     ]
+    }
+   ],
+   "widgets_values": [
+    "{a}"
+   ],
+   "widgets_values_named": {
+    "f_string": "{a}"
+   },
+   "order": 118,
+   "pos": [
+    9200,
+    1575
+   ]
+  },
+  {
+   "type": "PrimitiveStringMultiline",
+   "id": 172,
+   "color": "#223544",
+   "bgcolor": "#2c4557",
+   "title": "Change: Remake swap prompt / both modes",
+   "size": [
+    1510,
+    380
+   ],
+   "flags": {},
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "PrimitiveStringMultiline",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "name": "value",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "value"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [
+      232
+     ]
+    }
+   ],
+   "widgets_values": [
+    "subject_definitions:\n<Video 1> is the source video for the editing task: a couple riding in an open carriage on a busy Paris street.\n<Picture 1> is a frame of the target video from [Shot 1].\n<Subject 1> is the man seated on the right in <Picture 1>, with exactly his face, hair, headwear, build and clothing. He replaces the young man in the dark suit on the right in <Video 1>.\n\nsummary:\n[video editing + character replacement] The target video is an edited version of <Video 1> with <Subject 1> seated on the right beside the woman. The single shot, camera movement, framing, motion and timing stay identical to <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the woman on the left, her teal dress and pearls, the carriage, cars, pedestrians, buildings, camera and all performances.\n<Picture 1> (appears in [Shot 1]): reference - the man's appearance, clothes and lighting are taken from this target frame.\n<Subject 1> (appears in [Shot 1]): fully_preserved - his identity, hair and outfit stay identical in every frame.\n\ndetailed_description:\n[Shot 1] A continuous frontal medium shot in vintage color film. <Subject 1> sits on the right, smiling and looking toward the woman beside him. She turns to meet his gaze, smiles and looks back toward the street. He follows her with his eyes and turns slightly forward as the carriage moves. His expression and head movements follow the seated man's exact performance in <Video 1>. His face and clothes match <Picture 1> throughout. The woman, passing traffic and pedestrians keep their original appearance and movement.\n\noverall_soundscape:\nThe soundtrack of <Video 1> continues unchanged.\n\nnon_diegetic_music:\nN/A"
+   ],
+   "widgets_values_named": {
+    "value": "subject_definitions:\n<Video 1> is the source video for the editing task: a couple riding in an open carriage on a busy Paris street.\n<Picture 1> is a frame of the target video from [Shot 1].\n<Subject 1> is the man seated on the right in <Picture 1>, with exactly his face, hair, headwear, build and clothing. He replaces the young man in the dark suit on the right in <Video 1>.\n\nsummary:\n[video editing + character replacement] The target video is an edited version of <Video 1> with <Subject 1> seated on the right beside the woman. The single shot, camera movement, framing, motion and timing stay identical to <Video 1>.\n\nretention_analysis:\n<Video 1> (source video editing): fully_preserved - the woman on the left, her teal dress and pearls, the carriage, cars, pedestrians, buildings, camera and all performances.\n<Picture 1> (appears in [Shot 1]): reference - the man's appearance, clothes and lighting are taken from this target frame.\n<Subject 1> (appears in [Shot 1]): fully_preserved - his identity, hair and outfit stay identical in every frame.\n\ndetailed_description:\n[Shot 1] A continuous frontal medium shot in vintage color film. <Subject 1> sits on the right, smiling and looking toward the woman beside him. She turns to meet his gaze, smiles and looks back toward the street. He follows her with his eyes and turns slightly forward as the carriage moves. His expression and head movements follow the seated man's exact performance in <Video 1>. His face and clothes match <Picture 1> throughout. The woman, passing traffic and pedestrians keep their original appearance and movement.\n\noverall_soundscape:\nThe soundtrack of <Video 1> continues unchanged.\n\nnon_diegetic_music:\nN/A"
+   },
+   "order": 110,
+   "pos": [
+    8065,
+    945
+   ]
   }
  ],
  "links": [
@@ -9754,6 +9784,38 @@
    2,
    0,
    "VIDEO"
+  ],
+  [
+   7,
+   7,
+   0,
+   8,
+   4,
+   "VAE"
+  ],
+  [
+   8,
+   4,
+   0,
+   8,
+   6,
+   "IMAGE"
+  ],
+  [
+   10,
+   7,
+   0,
+   11,
+   4,
+   "VAE"
+  ],
+  [
+   11,
+   4,
+   0,
+   11,
+   6,
+   "IMAGE"
   ],
   [
    14,
@@ -9868,73 +9930,9 @@
    "MODEL"
   ],
   [
-   29,
-   20,
-   0,
-   21,
-   0,
-   "MODEL"
-  ],
-  [
-   32,
-   23,
-   0,
-   24,
-   2,
-   "TEXT_COND"
-  ],
-  [
-   34,
-   21,
-   0,
-   25,
-   0,
-   "MODEL"
-  ],
-  [
-   35,
-   24,
-   1,
-   25,
-   1,
-   "CONDITIONING"
-  ],
-  [
-   36,
-   25,
-   0,
-   28,
-   0,
-   "GUIDER"
-  ],
-  [
-   37,
-   26,
-   0,
-   28,
-   1,
-   "SAMPLER"
-  ],
-  [
-   38,
-   27,
-   0,
-   28,
-   2,
-   "SIGMAS"
-  ],
-  [
-   39,
-   24,
-   0,
-   28,
-   3,
-   "VIGGLE_COND_SET"
-  ],
-  [
    41,
    28,
-   1,
+   2,
    29,
    0,
    "STRING"
@@ -9946,6 +9944,14 @@
    30,
    0,
    "IMAGE"
+  ],
+  [
+   44,
+   30,
+   0,
+   31,
+   0,
+   "VIDEO"
   ],
   [
    51,
@@ -10146,6 +10152,70 @@
    56,
    0,
    "MODEL"
+  ],
+  [
+   92,
+   53,
+   0,
+   57,
+   9,
+   "IMAGE"
+  ],
+  [
+   94,
+   48,
+   3,
+   57,
+   2,
+   "INT"
+  ],
+  [
+   95,
+   48,
+   4,
+   57,
+   3,
+   "INT"
+  ],
+  [
+   96,
+   48,
+   5,
+   57,
+   4,
+   "INT"
+  ],
+  [
+   99,
+   53,
+   0,
+   58,
+   9,
+   "IMAGE"
+  ],
+  [
+   101,
+   48,
+   3,
+   58,
+   2,
+   "INT"
+  ],
+  [
+   102,
+   48,
+   4,
+   58,
+   3,
+   "INT"
+  ],
+  [
+   103,
+   48,
+   5,
+   58,
+   4,
+   "INT"
   ],
   [
    106,
@@ -10516,6 +10586,38 @@
    "INT"
   ],
   [
+   165,
+   104,
+   0,
+   8,
+   0,
+   "CLIP"
+  ],
+  [
+   166,
+   105,
+   0,
+   11,
+   0,
+   "CLIP"
+  ],
+  [
+   167,
+   106,
+   0,
+   57,
+   0,
+   "CLIP"
+  ],
+  [
+   168,
+   107,
+   0,
+   58,
+   0,
+   "CLIP"
+  ],
+  [
    169,
    108,
    0,
@@ -10540,19 +10642,35 @@
    "BOOLEAN"
   ],
   [
-   174,
-   113,
+   172,
+   111,
    0,
-   24,
-   3,
+   11,
+   7,
+   "IMAGE"
+  ],
+  [
+   173,
+   112,
+   0,
+   58,
+   11,
+   "IMAGE"
+  ],
+  [
+   176,
+   115,
+   0,
+   57,
+   6,
    "VAE"
   ],
   [
-   175,
-   114,
+   177,
+   116,
    0,
-   28,
-   4,
+   58,
+   6,
    "VAE"
   ],
   [
@@ -10641,22 +10759,6 @@
    0,
    4,
    0,
-   "IMAGE"
-  ],
-  [
-   189,
-   128,
-   0,
-   24,
-   0,
-   "IMAGE"
-  ],
-  [
-   190,
-   129,
-   0,
-   24,
-   1,
    "IMAGE"
   ],
   [
@@ -10852,163 +10954,11 @@
    "FLOAT"
   ],
   [
-   165,
-   104,
-   0,
-   8,
-   0,
-   "CLIP"
-  ],
-  [
-   7,
-   7,
-   0,
-   8,
-   4,
-   "VAE"
-  ],
-  [
-   8,
-   4,
-   0,
-   8,
-   6,
-   "IMAGE"
-  ],
-  [
-   166,
-   105,
-   0,
-   11,
-   0,
-   "CLIP"
-  ],
-  [
-   10,
-   7,
-   0,
-   11,
-   4,
-   "VAE"
-  ],
-  [
-   11,
-   4,
-   0,
-   11,
-   6,
-   "IMAGE"
-  ],
-  [
-   172,
-   111,
-   0,
-   11,
-   7,
-   "IMAGE"
-  ],
-  [
-   167,
-   106,
-   0,
-   57,
-   0,
-   "CLIP"
-  ],
-  [
-   94,
-   48,
-   3,
-   57,
-   2,
-   "INT"
-  ],
-  [
-   95,
-   48,
-   4,
-   57,
-   3,
-   "INT"
-  ],
-  [
-   96,
-   48,
-   5,
-   57,
-   4,
-   "INT"
-  ],
-  [
-   176,
-   115,
-   0,
-   57,
-   6,
-   "VAE"
-  ],
-  [
-   92,
-   53,
-   0,
-   57,
-   9,
-   "IMAGE"
-  ],
-  [
    215,
    154,
    0,
    57,
    10,
-   "IMAGE"
-  ],
-  [
-   168,
-   107,
-   0,
-   58,
-   0,
-   "CLIP"
-  ],
-  [
-   101,
-   48,
-   3,
-   58,
-   2,
-   "INT"
-  ],
-  [
-   102,
-   48,
-   4,
-   58,
-   3,
-   "INT"
-  ],
-  [
-   103,
-   48,
-   5,
-   58,
-   4,
-   "INT"
-  ],
-  [
-   177,
-   116,
-   0,
-   58,
-   6,
-   "VAE"
-  ],
-  [
-   99,
-   53,
-   0,
-   58,
-   9,
    "IMAGE"
   ],
   [
@@ -11018,22 +10968,6 @@
    58,
    10,
    "IMAGE"
-  ],
-  [
-   173,
-   112,
-   0,
-   58,
-   11,
-   "IMAGE"
-  ],
-  [
-   44,
-   30,
-   0,
-   31,
-   0,
-   "VIDEO"
   ],
   [
    217,
@@ -11114,6 +11048,94 @@
    167,
    1,
    "FLOAT"
+  ],
+  [
+   227,
+   20,
+   0,
+   28,
+   0,
+   "MODEL"
+  ],
+  [
+   228,
+   169,
+   0,
+   28,
+   1,
+   "CLIP"
+  ],
+  [
+   229,
+   114,
+   0,
+   28,
+   2,
+   "VAE"
+  ],
+  [
+   230,
+   23,
+   0,
+   28,
+   3,
+   "VAE"
+  ],
+  [
+   231,
+   128,
+   0,
+   28,
+   4,
+   "IMAGE"
+  ],
+  [
+   232,
+   172,
+   0,
+   28,
+   5,
+   "STRING"
+  ],
+  [
+   233,
+   129,
+   0,
+   28,
+   6,
+   "IMAGE"
+  ],
+  [
+   234,
+   171,
+   0,
+   28,
+   7,
+   "STRING"
+  ],
+  [
+   240,
+   26,
+   0,
+   28,
+   13,
+   "SAMPLER"
+  ],
+  [
+   241,
+   27,
+   0,
+   28,
+   14,
+   "SIGMAS"
+  ],
+  [
+   242,
+   170,
+   0,
+   171,
+   0,
+   "INT"
   ]
  ],
  "groups": [
@@ -11143,12 +11165,12 @@
   },
   {
    "id": 3,
-   "title": "03 RENDER HIM INTO THE SHOT (Viggle-Animate)",
+   "title": "03 RENDER THE SWAP (Viggle Remake)",
    "bounding": [
     7025,
     0,
     4575,
-    1425
+    2100
    ],
    "color": "#5a3d6a",
    "flags": {}

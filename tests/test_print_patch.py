@@ -42,7 +42,7 @@ def test_print_tint_preserves_luma_and_rejects_extremes():
     assert torch.equal(look._print_tint(film * 0), torch.zeros(3))
 
 
-def test_print_removes_colour_seam(monkeypatch):
+def test_print_removes_color_seam(monkeypatch):
     monkeypatch.setattr(look.comfy.model_management, "get_torch_device", lambda: "cpu")
     monkeypatch.setattr(look.io, "NodeOutput", lambda *args, **kwargs: args)
     frames = torch.rand(10, 16, 16, 3)

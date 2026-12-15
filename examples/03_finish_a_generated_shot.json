@@ -1,8 +1,8 @@
 {
  "id": "411c8123-4506-4334-b3b0-b78a9b1a4a0c",
  "revision": 0,
- "last_node_id": 12,
- "last_link_id": 13,
+ "last_node_id": 14,
+ "last_link_id": 17,
  "nodes": [
   {
    "id": 1,
@@ -70,7 +70,7 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      5,
+      14,
       6
      ]
     },
@@ -81,23 +81,23 @@
      "links": null
     }
    ],
-   "title": "Match Film Look (black point, highlights, softness)",
+   "title": "Match Film Look (black point and highlights)",
    "widgets_values": [
     true,
     1,
-    -1
+    0
    ],
    "widgets_values_named": {
     "tone": true,
     "tone_strength": 1,
-    "soften": -1
+    "soften": 0
    }
   },
   {
    "id": 2,
    "type": "FilmCompMatchMotionBlur",
    "pos": [
-    2825,
+    3300,
     630
    ],
    "size": [
@@ -105,7 +105,7 @@
     150
    ],
    "flags": {},
-   "order": 7,
+   "order": 9,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -187,15 +187,15 @@
    "id": 3,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    2825,
-    105
+    2325,
+    805
    ],
    "size": [
     350,
     125
    ],
    "flags": {},
-   "order": 8,
+   "order": 10,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -252,15 +252,15 @@
    "id": 4,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    3300,
-    955
+    3775,
+    995
    ],
    "size": [
     350,
     125
    ],
    "flags": {},
-   "order": 9,
+   "order": 11,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -317,7 +317,7 @@
    "id": 5,
    "type": "FilmCompGrainMatch",
    "pos": [
-    3300,
+    3775,
     255
    ],
    "size": [
@@ -325,7 +325,7 @@
     600
    ],
    "flags": {},
-   "order": 10,
+   "order": 12,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -579,7 +579,7 @@
    "id": 6,
    "type": "FilmCompWriteVideo",
    "pos": [
-    3775,
+    4250,
     255
    ],
    "size": [
@@ -587,7 +587,7 @@
     175
    ],
    "flags": {},
-   "order": 11,
+   "order": 13,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -750,7 +750,8 @@
      "type": "IMAGE",
      "links": [
       4,
-      8
+      8,
+      15
      ]
     },
     {
@@ -880,7 +881,8 @@
      "links": [
       11,
       12,
-      13
+      13,
+      17
      ]
     },
     {
@@ -917,10 +919,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Finish a generated shot to match the film around it.** It runs with FilmComp alone.\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shots, set the blue nodes:\n- **Read: the film shot**: the real film your generated shot cuts with. Its look and grain are what gets matched.\n- **Read: the generated shot**: your render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe generated shot here is the raw H3 render from example 02. Match Film Look, Match Motion Blur and Film Grain Match match it to the film shot that it continues.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Finish a generated shot to match the film around it.** It runs with FilmComp alone.\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shots, set the blue nodes:\n- **Read: the film shot**: the real film your generated shot cuts with. Its look and grain are what gets matched.\n- **Read: the generated shot**: your render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe generated shot here is the raw H3 render from example 02. Compare the previews after tone, optics and motion blur with the finished video after grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Finish a generated shot to match the film around it.** It runs with FilmComp alone.\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shots, set the blue nodes:\n- **Read: the film shot**: the real film your generated shot cuts with. Its look and grain are what gets matched.\n- **Read: the generated shot**: your render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe generated shot here is the raw H3 render from example 02. Match Film Look, Match Motion Blur and Film Grain Match match it to the film shot that it continues.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Finish a generated shot to match the film around it.** It runs with FilmComp alone.\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shots, set the blue nodes:\n- **Read: the film shot**: the real film your generated shot cuts with. Its look and grain are what gets matched.\n- **Read: the generated shot**: your render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe generated shot here is the raw H3 render from example 02. Compare the previews after tone, optics and motion blur with the finished video after grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#302219",
    "bgcolor": "#3c3023"
@@ -934,7 +936,7 @@
    ],
    "size": [
     450,
-    250
+    380
    ],
    "flags": {},
    "order": 3,
@@ -945,13 +947,237 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. On the first run, auto_detect measures the film and writes the gains into the node."
+    "**Finish the shot**\n\n1. **Match Film Look** sets blacks and highlights. Leave `soften` at 0 so only **Match Film Optics** softens edges.\n2. **Match Film Optics** measures both clips. Leave `measure_mask` open for this full shot. For a local match, connect a mask around the same area in both clips.\n3. **Match Motion Blur** adds shutter blur to fast moves.\n4. **Film Grain Match** adds moving grain last.\n\n**New clip** Turn `auto_detect` back on in both Optics and Grain. Check the reports for skipped measurements."
    ],
    "widgets_values_named": {
-    "text": "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. On the first run, auto_detect measures the film and writes the gains into the node."
+    "text": "**Finish the shot**\n\n1. **Match Film Look** sets blacks and highlights. Leave `soften` at 0 so only **Match Film Optics** softens edges.\n2. **Match Film Optics** measures both clips. Leave `measure_mask` open for this full shot. For a local match, connect a mask around the same area in both clips.\n3. **Match Motion Blur** adds shutter blur to fast moves.\n4. **Film Grain Match** adds moving grain last.\n\n**New clip** Turn `auto_detect` back on in both Optics and Grain. Check the reports for skipped measurements."
    },
    "color": "#302219",
    "bgcolor": "#3c3023"
+  },
+  {
+   "id": 13,
+   "type": "FilmCompMatchFilmOptics",
+   "pos": [
+    2825,
+    105
+   ],
+   "size": [
+    375,
+    345
+   ],
+   "flags": {},
+   "order": 7,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompMatchFilmOptics",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 14
+    },
+    {
+     "localized_name": "film",
+     "name": "film",
+     "type": "IMAGE",
+     "link": 15,
+     "shape": 7
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "shape": 7,
+     "link": null
+    },
+    {
+     "localized_name": "measure_mask",
+     "name": "measure_mask",
+     "type": "MASK",
+     "shape": 7,
+     "link": null
+    },
+    {
+     "localized_name": "strength",
+     "name": "strength",
+     "type": "FLOAT",
+     "widget": {
+      "name": "strength"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "auto_detect",
+     "name": "auto_detect",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "auto_detect"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "red_shift",
+     "name": "red_shift",
+     "type": "FLOAT",
+     "widget": {
+      "name": "red_shift"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "blue_shift",
+     "name": "blue_shift",
+     "type": "FLOAT",
+     "widget": {
+      "name": "blue_shift"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "chroma_softness",
+     "name": "chroma_softness",
+     "type": "FLOAT",
+     "widget": {
+      "name": "chroma_softness"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "bloom",
+     "name": "bloom",
+     "type": "FLOAT",
+     "widget": {
+      "name": "bloom"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "halation",
+     "name": "halation",
+     "type": "FLOAT",
+     "widget": {
+      "name": "halation"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "optical_softness",
+     "name": "optical_softness",
+     "type": "FLOAT",
+     "widget": {
+      "name": "optical_softness"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      5,
+      16
+     ]
+    },
+    {
+     "localized_name": "report",
+     "name": "report",
+     "type": "STRING",
+     "links": null
+    }
+   ],
+   "title": "Match Film Optics (edges and color)",
+   "widgets_values": [
+    1,
+    true,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "widgets_values_named": {
+    "strength": 1,
+    "auto_detect": true,
+    "red_shift": 0,
+    "blue_shift": 0,
+    "chroma_softness": 0,
+    "bloom": 0,
+    "halation": 0,
+    "optical_softness": 0
+   }
+  },
+  {
+   "id": 14,
+   "type": "FilmCompPreviewVideo",
+   "pos": [
+    2825,
+    995
+   ],
+   "size": [
+    350,
+    125
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 16
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "widget": {
+      "name": "fps"
+     },
+     "link": 17
+    },
+    {
+     "localized_name": "max_width",
+     "name": "max_width",
+     "type": "INT",
+     "widget": {
+      "name": "max_width"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    }
+   ],
+   "outputs": [],
+   "title": "Preview: after Match Film Optics",
+   "widgets_values": [
+    24,
+    960
+   ],
+   "widgets_values_named": {
+    "fps": 24,
+    "max_width": 960
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
   }
  ],
  "links": [
@@ -989,7 +1215,7 @@
   ],
   [
    5,
-   1,
+   13,
    0,
    2,
    0,
@@ -1058,6 +1284,38 @@
    4,
    1,
    "FLOAT"
+  ],
+  [
+   14,
+   1,
+   0,
+   13,
+   0,
+   "IMAGE"
+  ],
+  [
+   15,
+   8,
+   0,
+   13,
+   1,
+   "IMAGE"
+  ],
+  [
+   16,
+   13,
+   0,
+   14,
+   0,
+   "IMAGE"
+  ],
+  [
+   17,
+   10,
+   2,
+   14,
+   1,
+   "FLOAT"
   ]
  ],
  "groups": [
@@ -1079,7 +1337,7 @@
    "bounding": [
     1700,
     0,
-    2475,
+    2950,
     1475
    ],
    "color": "#2f5a4a",

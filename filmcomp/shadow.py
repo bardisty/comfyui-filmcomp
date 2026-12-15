@@ -20,8 +20,8 @@ def _soft(m, grow, sigma):
 
 
 def _density(rgb, shadow, exclude, radius, softness):
-    # Estimate incident light from unshadowed neighbours. Normalize at borders and
-    # around occluders. A fully masked neighbourhood provides no lighting evidence.
+    # Estimate incident light from unshadowed neighbors. Normalize at borders and
+    # around occluders. A fully masked neighborhood provides no lighting evidence.
     y = _linear(rgb) @ rgb.new_tensor([0.2126, 0.7152, 0.0722])
     free = 1 - _dilate(torch.maximum(shadow, exclude), 3)
     samples = torch.stack((y * free, free), 1)
@@ -30,7 +30,7 @@ def _density(rgb, shadow, exclude, radius, softness):
     light, weight = samples.unbind(1)
     base = light / weight.clamp_min(1e-6)
     # Suppress fine texture before dividing. Extend density to the contact edge
-    # from visible ground rather than reading the colour of a boot.
+    # from visible ground rather than reading the color of a boot.
     ground = 1 - exclude
     obs, ref = _blur(torch.stack((y * ground, base * ground), 1), softness).unbind(1)
     loss = (1 - obs / ref.clamp_min(1e-5)).clamp(0, 1)

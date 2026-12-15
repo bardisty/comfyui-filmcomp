@@ -30,7 +30,7 @@ def test_shifted_contour_rejected_even_inside_matte(composite):
     assert unprotected[0, 15, 30] > 0.8
 
 
-def test_weight_is_interior_and_refinement_preserves_colour(composite):
+def test_weight_is_interior_and_refinement_preserves_color(composite):
     base = torch.tensor([0.3, 0.4, 0.6]).expand(2, 48, 48, 3)
     paste = base.clone() + 0.1
     paste[:, ::2] += 0.025

@@ -30,7 +30,27 @@
    ],
    "tone": true,
    "tone_strength": 1.0,
-   "soften": -1.0
+   "soften": 0.0
+  }
+ },
+ "11": {
+  "class_type": "SolidMask",
+  "inputs": {"width": 64, "height": 48, "value": 1.0}
+ },
+ "10": {
+  "class_type": "FilmCompMatchFilmOptics",
+  "inputs": {
+   "images": ["4", 0],
+   "measure_mask": ["11", 0],
+   "film": ["1", 0],
+   "strength": 1.0,
+   "auto_detect": true,
+   "red_shift": 0.0,
+   "blue_shift": 0.0,
+   "chroma_softness": 0.0,
+   "bloom": 0.0,
+   "halation": 0.0,
+   "optical_softness": 0.0
   }
  },
  "5": {
@@ -41,7 +61,7 @@
     0
    ],
    "render": [
-    "4",
+    "10",
     0
    ],
    "auto_detect": true,

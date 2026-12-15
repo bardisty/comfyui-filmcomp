@@ -102,7 +102,7 @@ Extends a 1959 shot from its final frame using MiniMax H3 (the models from Comfy
 
 ### 03 Finish a generated shot
 
-Runs the finishing pass from Example 02 on an included pre-rendered H3 clip. Because it needs only FilmComp, it's the fastest way to try the pack.
+Uses Example 02's pre-rendered H3 clip. Compare previews after **Match Film Look**, **Match Film Optics** and **Match Motion Blur**, then see the result with **Film Grain Match**. Because it needs only FilmComp, it's the fastest way to try the pack.
 
 - Workflow: [03_finish_a_generated_shot.json](examples/03_finish_a_generated_shot.json)
 - Clips: [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
@@ -284,6 +284,32 @@ All four sources are in the public domain.
 
 In compositing, order of operations usually matters more than tweaking any single slider. Here are the three main pipelines FilmComp is built around (`(core)` marks built-in ComfyUI nodes).
 
+### Match film optics
+
+1. Connect the generated or composited frames to **images** and a scan from the same scene to **film**. Use one continuous take per input, in sRGB. The frames do not need to line up. For lens shifts, use the full camera framing so the center of the image is also the center of the lens.
+2. Run with **auto_detect** on. The node samples up to eight frames from each input, fills in the six controls and switches **auto_detect** off. Adjust the values by eye or turn **auto_detect** back on for a new shot. Read the report for the render and reference estimates, then the correction applied. Pixel estimates use the analysis size in the report. Corrections use output pixels.
+3. Check bright edges, saturated details and the corners at full size. Lower **strength** to mix back the original.
+
+**For a replacement in the same shot**
+
+- **measure_mask** chooses where to sample in both clips. Cover the original and replacement with room around their edges. Values above 0.5 select edge centers. Use a single mask or one per frame for both clips. A small region can leave too few edges to estimate lens shifts. Leave it disconnected for unrelated shots.
+- **mask** limits where the correction appears. Leave room for halos. Connect the same mask to both inputs only if you want to measure and apply in the same area.
+- **Film Grain Match** uses its own **region**. Outside it, the node restores pixels from **film**. Use the repaired plate there if earlier passes removed an actor or added shadows.
+
+| Control | What to check |
+| --- | --- |
+| **red_shift** and **blue_shift** | Neutral edges near opposite corners. Each control moves one channel relative to green. Positive values move outward, measured in pixels at the corners. |
+| **optical_softness** | Overall edge softness, including fine lines such as neon tubes. Adds blur in pixels across all channels. |
+| **chroma_softness** | Color bleeding across an edge whose brightness stays sharp. Sets the additional blur in pixels. |
+| **bloom** | A broad neutral glow around bright highlights. |
+| **halation** | A tighter red-orange glow on the dark side of a bright edge. |
+
+Set a control to zero to disable that effect. With **auto_detect** off, you can disconnect **film**. If detection succeeds for only some effects, the others reset to zero. If none can be measured, the frames and controls stay unchanged and **auto_detect** stays on.
+
+Each effect needs consistent measurements in at least two thirds of the sampled frames in each clip. For fine edges, the node samples tiles at the smaller clip's resolution. Bloom and halation use a wider view capped at 960 pixels on the long edge. Motion blur and focus changes can affect the result. In [Example 03](#03-finish-a-generated-shot), **Match Film Look** handles tone with **soften** set to 0. **Match Film Optics** handles edge softness. Run grain last so the blur leaves it intact.
+
+Automatic matching only adds missing effects. It skips unreliable measurements and leaves stronger existing effects alone. The estimates depend on scene content. A colored sign alone cannot establish that a lens splits colors, and an overexposed sky can hide the shape of a halo.
+
 ### Replace a person
 
 1. Track the original subject with **SAM3 Video Track** (core) (for example, `"man"`), and track the rendered replacement (for example, `"person"`). Feed the render track and original mask into **Pick Tracked Person** to isolate the right subject by overlap so everyone else stays real film.
@@ -312,7 +338,7 @@ See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Vi
 ![Example 03: the raw H3 render beside the same frame after Match Film Look, Match Motion Blur, and Film Grain Match](docs/images/recipe_insert.jpg)
 
 1. Upscale the render to match the film's resolution with RTX Video Super Resolution ([ComfyUI Nvidia VFX Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes)) or **Topaz Video Upscale**.
-2. Run **Match Film Look**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected.
+2. Run **Match Film Look** with **soften** set to 0, **Match Film Optics**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected.
 3. Export with **Write Video**.
 
 If the shot doesn't cut into any film (a fully generated piece meant to look shot on film), there's no reference to match. In step 2, run **Match Motion Blur** and then **Film Grain** instead, choosing a stock and gauge, as [Example 07](#07-add-film-grain-to-a-generated-shot) does.
@@ -393,9 +419,10 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 - **Replacement Composite** (`FilmComp/Composite`) composites a re-rendered person or frame onto the original plate. It matches color, tone, sharpness, and black level, snaps the matte to the new subject's edges, and fills gaps left by the original person from neighboring frames. Supports `per frame`, `whole shot`, and `full frame` matte modes. *(Examples [05](#05-replace-a-person), [08](#08-composite-a-replacement-render))*
 - **Replacement Composite** accepts optional `holdout_frames` such as `47-55, 96-105`. These zero-based inclusive ranges preserve the original input and set the output matte to zero. Set `holdout_fade` to the number of transition frames on each side. For a face pass, use the underlying body composite as the original so turns retain the actor's hat and hair. Leave the field empty for a continuous blend.
 - **Frame Patch** (`FilmComp/Plate`) copies a small region from an aligned donor frame into one target frame. Use zero-based frame numbers and enter a convex polygon as pixel pairs in perimeter order. Feather spans both sides of the boundary. Check the donor for moving objects and parallax. The node skips out-of-range frames. Recheck the patch after changes to the render, framing or timing.
-- **Match Film Look** offers an optional `monochrome_print` finish for black-and-white scans. It applies a single reference midtone tint to the whole sequence, preserving the graded luminance. Leave it off for colour footage.
-- **Detail Composite** (`FilmComp/Composite`) transfers fine luminance detail from a refinement while preserving the base image’s colour, broad shading and silhouette. Connect the pre-refinement shot to `original`, the pasted frames to `refined`, the pasted mask to `mask` and the original figure matte to `limit_mask`. Both shots must be aligned. For face refinement, connect a visible-face matte in full-frame coordinates to `face_mask`. Values above 0.5 are included before the inset. Use `holdout_frames` for inclusive zero-based ranges such as `10-18, 25-25`. The fade applies outside the protected frames. Increase `inset` for a wider protected rim. Reduce `radius` to transfer finer textures. Edge protection rejects mismatched contours. Motion protection responds to brightness changes between adjacent base frames, including flashes and camera motion. Use zero for unrelated stills. Preview `weight` through **Mask to Image** to see where the refinement contributes. Black preserves the base. Bright areas show the blend fraction, even if the two images have identical texture.
+- **Match Film Look** offers an optional `monochrome_print` finish for black-and-white scans. It applies a single reference midtone tint to the whole sequence, preserving the graded luminance. Leave it off for color footage.
+- **Detail Composite** (`FilmComp/Composite`) transfers fine luminance detail from a refinement while preserving the base image’s color, broad shading and silhouette. Connect the pre-refinement shot to `original`, the pasted frames to `refined`, the pasted mask to `mask` and the original figure matte to `limit_mask`. Both shots must be aligned. For face refinement, connect a visible-face matte in full-frame coordinates to `face_mask`. Values above 0.5 are included before the inset. Use `holdout_frames` for inclusive zero-based ranges such as `10-18, 25-25`. The fade applies outside the protected frames. Increase `inset` for a wider protected rim. Reduce `radius` to transfer finer textures. Edge protection rejects mismatched contours. Motion protection responds to brightness changes between adjacent base frames, including flashes and camera motion. Use zero for unrelated stills. Preview `weight` through **Mask to Image** to see where the refinement contributes. Black preserves the base. Bright areas show the blend fraction, even if the two images have identical texture.
 - **Match Film Look** (`FilmComp/Grade`) maps a generated shot's black point and highlight ceiling to a reference shot from the film with a smooth roll-off, then blurs until its fine-to-coarse detail ratio matches. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot))*
+- **Match Film Optics** (`FilmComp/Grade`) compares the generated shot with a film reference. It can match radial chromatic aberration, edge and color softness, bloom and halation. Use it after **Match Film Look** and before **Film Grain Match**. [How to match optics](#match-film-optics)
 - **Match Motion Blur** (`FilmComp/Motion`) smears fast movement along its optical flow to mimic a film shutter while leaving still areas sharp. *(Examples [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person), [07](#07-add-film-grain-to-a-generated-shot), [08](#08-composite-a-replacement-render))*
 - **Film Grain Match** (`FilmComp/Grain`) adds frame-to-frame moving grain to a region or full shot across three grain sizes with the film's R/G/B color correlation. With `auto_detect` enabled, it measures the film first, writes the calibrated gains into the node's widgets, and prints a tone-by-tone comparison in its report. *(Examples [01](#01-remove-traffic-from-a-film-shot), [02](#02-continue-a-film-shot-with-minimax-h3), [03](#03-finish-a-generated-shot), [05](#05-replace-a-person), [08](#08-composite-a-replacement-render))*
 - **Film Grain** (`FilmComp/Grain`) adds film grain to a shot that has no film to match. Pick a `stock` and a `gauge`: grain is made fresh every frame on the GPU, sized for the gauge and the frame size, partly colored, and strongest in the mid-tones, without lifting blacks or dulling whites. The `16 mm color, 1950s (measured)` stock is fitted to the scanned film in the examples. On the H3 render from Example 03, with no film connected, it gave 97-124% of the original film's moving grain across darks, mid-tones, and highlights. Its report shows the grain it added in **Film Grain Match**'s units. *(Example [07](#07-add-film-grain-to-a-generated-shot))*
@@ -428,6 +455,9 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 ## Tips
 
 ### Camera and clean plates
+
+- If a generated sign slides against the background, use **Track Camera** twice. Track the original sign or its mounting surface on the plate and the rigid body of the replacement on the render. Exclude moving parts. Set the same explicit **reference_frame** on both nodes where the insert lines up.
+- On **Restore Camera Move**, connect the plate track to **track**, the render track to **render_track** and the moving render to **frames**. The node removes the generated drift and applies the plate motion in one warp. An optional **mask** moves with the render. Composite the corrected region onto the original plate. Leave **render_track** disconnected for an already stabilized insert.
 
 - Keep **Stabilize** margins turned on. Without them, areas outside the reference frame get clipped and come back as stretched edge streaks after **Restore Camera Move**.
 - In **Clean Static Area**, if moving objects always cover part of the region, lower `min_frames` and turn on `fill_unseen`. Leave `percentile` at `50`, because lower values pull in dark colors from whatever passed in front.

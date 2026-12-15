@@ -254,7 +254,7 @@ class Stabilize(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompStabilize",
             display_name="FilmComp: Stabilize",
-            search_aliases=["filmcomp", "stabilize", "stabilise", "steady", "remove camera shake", "gate weave"],
+            search_aliases=["filmcomp", "stabilize", "steady", "remove camera shake", "gate weave"],
             category=CATEGORY,
             **REPORTING,
             description="Warps frames onto the track's reference frame so the camera holds still. By default the "
@@ -332,21 +332,32 @@ class RestoreCameraMove(io.ComfyNode):
             category=CATEGORY,
             description="Warps stabilized frames back with the same track, so they move exactly like the original "
                         "shot again. Use it on the result of whatever you did on the stabilized frames (with or "
-                        "without Stabilize's margins; it tells them apart by size).",
+                        "without margins). If a generated insert already moves, connect its own render_track "
+                        "to replace that motion with the source move in a single resampling pass.",
             inputs=[
-                io.Image.Input("frames", tooltip="Frames in the stabilized (reference) frame."),
+                io.Image.Input("frames", tooltip="Stabilized frames, or the moving render when render_track is connected."),
                 CameraTrack.Input("track", tooltip="The same track that stabilized the frames."),
-                io.Mask.Input("mask", optional=True, tooltip="A stabilized mask to bring back too (one or per frame)."),
+                io.Mask.Input("mask", optional=True, tooltip="Mask in the input frames' coordinates (one or per frame)."),
+                CameraTrack.Input("render_track", optional=True,
+                                  tooltip="Track measured on the moving render. Set both tracks to the same explicit "
+                                          "reference frame where the insert lines up. Track rigid features only."),
             ],
             outputs=[io.Image.Output(display_name="frames"),
                      io.Mask.Output(display_name="mask", tooltip="The mask input moved back with the camera.")],
         )
 
     @classmethod
-    def execute(cls, frames, track, mask=None) -> io.NodeOutput:
+    def execute(cls, frames, track, mask=None, render_track=None) -> io.NodeOutput:
         n, CH, CW = frames.shape[0], frames.shape[1], frames.shape[2]
         mask = _frames(mask, n, "Restore Camera Move", "mask")
         W, H = track["width"], track["height"]
+        if render_track is not None:
+            if (render_track["width"], render_track["height"]) != (CW, CH):
+                raise ValueError("Restore Camera Move: render_track must match the moving render's dimensions.")
+            if render_track["reference"] != track["reference"]:
+                raise ValueError("Restore Camera Move: set the same reference_frame on both Track Camera nodes.")
+            if n > len(render_track["matrices"]):
+                raise ValueError("Restore Camera Move: render_track is shorter than the render.")
         ox, oy, mw, mh = _margins(track)
         if (CW, CH) == (W, H):
             ox = oy = 0
@@ -362,6 +373,9 @@ class RestoreCameraMove(io.ComfyNode):
         pbar = comfy.utils.ProgressBar(n)
         for t in range(n):
             Mi = np.linalg.inv(_shifted(track, t, ox, oy))
+            if render_track is not None:
+                # Render -> common reference -> source. Resample the pixels and matte only once.
+                Mi = Mi @ np.asarray(render_track["matrices"][t])
             out[t] = torch.from_numpy(np.clip(_warp(frames[t].cpu().numpy(), Mi, (W, H)), 0, 1))
             if mask is not None:
                 masks.append(_warp(_mask_np(mask, t, CH, CW), Mi, (W, H), interp=cv2.INTER_LINEAR,

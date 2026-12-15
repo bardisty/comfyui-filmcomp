@@ -253,7 +253,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     7875,
-    955
+    1080
    ],
    "size": [
     350,
@@ -318,7 +318,7 @@
    "type": "FilmCompGrainMatch",
    "pos": [
     7875,
-    255
+    155
    ],
    "size": [
     350,
@@ -580,7 +580,7 @@
    "type": "FilmCompWriteVideo",
    "pos": [
     8350,
-    255
+    155
    ],
    "size": [
     350,
@@ -2269,7 +2269,7 @@
     0,
     0,
     2050,
-    900
+    800
    ],
    "color": "#2f5070",
    "flags": {}
@@ -2293,7 +2293,7 @@
     6275,
     0,
     2475,
-    1475
+    1600
    ],
    "color": "#2f5a4a",
    "flags": {}

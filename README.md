@@ -72,7 +72,7 @@ All nine examples are complete workflows built on public-domain 16 mm footage. T
 | [02 Continue a film shot with MiniMax H3](#02-continue-a-film-shot-with-minimax-h3) | [MiniMax H3 models](#models) | 170 s |
 | [03 Finish a generated shot](#03-finish-a-generated-shot) | None (FilmComp only) | 70 s |
 | [04 Remove two cyclists from a moving shot](#04-remove-two-cyclists-from-a-moving-shot) | SAM 3 | 85 s |
-| [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3, 4 extra packs | about 8 min |
+| [05 Replace a person](#05-replace-a-person) | [MiniMax H3 models](#models), SAM 3.1, MiniMax H3 Pro, Photo Finish, KJNodes | 436 s with face pass |
 | [06 Change a sign in a moving shot](#06-change-a-sign-in-a-moving-shot) | [MiniMax H3 models](#models), SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
 | [07 Add film grain to a generated shot](#07-add-film-grain-to-a-generated-shot) | None (FilmComp only) | 20 s |
 | [08 Composite a replacement render](#08-composite-a-replacement-render) | SAM 3 | 160 s |
@@ -125,9 +125,11 @@ To inspect the tracked head, moving crop or raw face render, select the correspo
 Replace the young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street intact. The workflow follows the [Replace a person](#replace-a-person) recipe.
 
 1. H3-Image repaints a single reference frame.
-2. Viggle-Animate renders the replacement across the shot.
+2. MiniMax H3 Pro's **Remake Chunked Sampler** uses Viggle Remake's swap LoRA to carry the repaint through the shot. The frame selected in 02 also sets the keyframe pin in 03.
 3. **Replacement Composite** puts him back onto the footage.
 4. An H3 `ref2va` pass refines his face. Turn off **Change: refine the face** to skip it.
+
+The Paris clip fits one 124-frame window. Group 03 uses a six-step swap at 640x480. FilmComp fits the result to the 1024x768 plate for compositing. Both modes use the same editable Remake prompt, with the repainted frame as `<Picture 1>`. No prompt model or API key is required.
 
 **Use a reference photo**
 
@@ -138,10 +140,9 @@ H3-Image matches the person to the shot's lighting, focus and grain. The face pa
 
 **Requirements**
 
-- MiniMax H3 models and the SAM 3 checkpoint
-- [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) with Viggle Chunked Sampler
+- [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models)
 - [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get
-- [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later
+- [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.8.0 or later
 - [Photo Finish](https://github.com/bardisty/comfyui-photo-finish)
 
 - Workflow: [05_replace_a_person.json](examples/05_replace_a_person.json)
@@ -174,7 +175,7 @@ Adds 16 mm film grain to the same included H3 render as Example 03, but with no 
 
 ![The original 1950 carriage ride, the raw Viggle-Animate render, and the new man composited onto the real film](docs/images/example_composite.webp)
 
-This example starts with the raw render from Example 05's photo mode. The replacement model redrew the whole frame, making the woman and the Paris street in the middle image warmer and more saturated than the 1950 film on the left.
+This example uses a saved render from the earlier Viggle-Animate version of Example 05 in photo mode. The replacement model redrew the whole frame, making the woman and the Paris street in the middle image warmer and more saturated than the 1950 film on the left.
 
 1. SAM 3 tracks people in both clips.
 2. **Pick Tracked Person** isolates the new man.
@@ -257,9 +258,9 @@ Every workflow stores download metadata for its models, so ComfyUI prompts to do
 | File | Folder | Size | Examples |
 |---|---|---|---|
 | [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 05, 06, 08, 09 |
-| [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02, 09 |
+| [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02, 05, 09 |
 | [`minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 02 |
-| [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02, 09 |
+| [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02, 05, 09 |
 | [`qwen3vl_8b_fp8_scaled.safetensors`](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) | `text_encoders` | 10.6 GB | 09 (optional local prompts) |
 | [`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) | `text_encoders` | 15.7 GB | 02, 05, 06, 09 |
 | [`minimax_h3_video_vae_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) | `vae` | 2.8 GB | 02, 05, 06, 09 |
@@ -267,11 +268,8 @@ Every workflow stores download metadata for its models, so ComfyUI prompts to do
 | [`minimax_h3_image_vae_fp16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) | `vae` | 1.2 GB | 05, 06, 09 |
 | [`minimax_h3_ref2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06, 09 |
 | [`minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors`](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 05, 06, 09 |
-| [`minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/diffusion_models/minimax_h3_ref2va_viggle_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05 |
-| [`viggle_animate_dmd_lora.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/loras/viggle_animate_dmd_lora.safetensors) | `loras` | 3.8 GB | 05 |
-| [`fixed_embed_fwd_anyframe.safetensors`](https://huggingface.co/drbaph/Viggle-Animate-ComfyUI/resolve/main/text_cond/fixed_embed_fwd_anyframe.safetensors) | `text_cond` | 4 MB | 05 |
 | [`minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors`](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors) | `latent_upscale_models` | 0.7 GB | 06 |
-| [`viggle_remake_swap_comfyui.safetensors`](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) | `loras` | 3.8 GB | 09 |
+| [`viggle_remake_swap_comfyui.safetensors`](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) | `loras` | 3.8 GB | 05, 09 |
 
 ### Source footage
 
@@ -294,7 +292,7 @@ In compositing, order of operations usually matters more than tweaking any singl
 4. Run **Match Motion Blur**, then **Film Grain Match**, both masked to the composite's matte.
 5. Export with **Write Video**.
 
-See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Viggle-Animate, and [Example 08](#08-composite-a-replacement-render) for steps 1, 2, 4, and 5 on an included render.
+See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Viggle Remake, and [Example 08](#08-composite-a-replacement-render) for steps 1, 2, 4, and 5 on an included render.
 
 ### Regenerate a region on a moving camera
 
@@ -475,13 +473,7 @@ When cutting a generated shot back into film, small changes to untouched pixels 
 | 23.976 fps footage | Rounded to `2997/125` | Preserved as `24000/1001` |
 | Typical use | Quick previews | Masters, review copies and archives |
 
-If you run `ffmpeg` yourself, use this conversion filter and tag the output as BT.709.
-
-```text
-scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact
-```
-
-By default `ffmpeg` rounds down and writes untagged BT.601. For grainy H.264 exports, use `libx264` at `crf 8-10` with `-tune grain`. **Write Video** uses `crf 10` with this tuning. At that setting, testing on **Film Grain** output showed 89% retention of the finest grain versus 67% without tuning, at about 40% more bitrate. NVENC retained 80-96% of the film's moving grain.
+**Write Video** handles color conversion and tagging automatically. Its H.264 review preset uses `libx264` at CRF 10 with grain tuning. In testing, this preserved 89% of the finest film grain compared with 67% without tuning, at the cost of about 40% more bitrate.
 
 ## License
 

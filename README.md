@@ -473,13 +473,7 @@ When cutting a generated shot back into film, small changes to untouched pixels 
 | 23.976 fps footage | Rounded to `2997/125` | Preserved as `24000/1001` |
 | Typical use | Quick previews | Masters, review copies and archives |
 
-If you run `ffmpeg` yourself, use this conversion filter and tag the output as BT.709.
-
-```text
-scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bitexact
-```
-
-By default `ffmpeg` rounds down and writes untagged BT.601. For grainy H.264 exports, use `libx264` at `crf 8-10` with `-tune grain`. **Write Video** uses `crf 10` with this tuning. At that setting, testing on **Film Grain** output showed 89% retention of the finest grain versus 67% without tuning, at about 40% more bitrate. NVENC retained 80-96% of the film's moving grain.
+**Write Video** handles color conversion and tagging automatically. Its H.264 review preset uses `libx264` at CRF 10 with grain tuning. In testing, this preserved 89% of the finest film grain compared with 67% without tuning, at the cost of about 40% more bitrate.
 
 ## License
 

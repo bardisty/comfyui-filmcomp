@@ -50,6 +50,8 @@ pip install -r comfyui-filmcomp/requirements.txt
 
 ## Examples
 
+**Node colors**  Blue marks settings. Green nodes show temporary previews or comparisons. Select one and press Ctrl+M to toggle it. **Red nodes save files**, including review copies and masters. Orange nodes run generation, black nodes load models, brown nodes contain notes and gray nodes handle other processing.
+
 All nine examples are complete workflows built on public-domain 16 mm footage. The workflows include **Preview Video** nodes so you can see what each step does. If you want to test FilmComp right away without downloading large video models, start with [Example 03](#03-finish-a-generated-shot).
 
 1. Open a workflow from ComfyUI's template browser under **filmcomp** (**comfyui-filmcomp** if you installed via `git clone`), or download any `.json` file below and drag it onto the canvas. Templates open zoomed out to fit the full graph, so zoom into the **01 READ** or **Start here** group on the left and read its **Start here** note. Blue nodes are the ones to set for your own shot.
@@ -157,6 +159,10 @@ Replace a dancer with Santa while keeping the original camera movement. This bui
 
 In **01**, choose the footage, describe the replacement in one sentence and select a clear reference frame. For any other shot, turn off **Replace ground and shadow** and **Use face exclusions** until you adapt the matte in 09 and the frame ranges in 13. Follow the numbered groups across each row. All settings are visible on the main canvas.
 
+**Working resolution and delivery.** Load a short, constant-frame-rate file directly in 01. The default 720p setting scales the short edge during decode, so 1080p and UHD become 1280x720. With `prevent_upscaling` on, the dancer stays at 640x480. Tracking, generation and previews use the working clip. It still lives in memory alongside intermediate batches. Try 480p or a shorter take if memory is tight.
+
+With `deliver_at_source_resolution` on, the writer rereads larger originals one frame at a time for both the master and review. It keeps the source background outside the replacement, cleanup and enabled ground mask. Generated regions retain working-size detail. Turn this off for working-size exports. Keep the source file available until both files finish writing.
+
 **Prompt setup.** Both writers use Claude by default. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) before running. Sample frames and reference images go to Anthropic and API charges may apply. For local prompts, put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`, select **Optional local writer** in 05 and press Ctrl+B to enable it. Set the provider in both 05 and 11 to `local LLM (llm input)`.
 
 - **02 to 06** track the performer, stabilize the plate, repaint one frame and write the swap prompt from the footage and repaint. Check the removal mask and the raw render.
@@ -164,7 +170,7 @@ In **01**, choose the footage, describe the replacement in one sentence and sele
 - **10 to 14** track and refine the head. If the tracker picks a bystander, increase **Head** to four objects in 10. The intersection keeps only coverage inside the replacement. Section 13 skips the five back-facing turns for the dancer. Replace the ranges in **Face exclusions / frame ranges** to protect frames on a different take. The comparison shows the composite before and after face refinement, before blur and grain.
 - **15 to 16** restore camera motion, match blur and grain inside the replacement mask and export with sound. **Match monochrome print** applies monochrome print matching across the shot.
 
-**Inspect the face pass.** Select a muted green player and press Ctrl+M to enable it. In 10a, check the yellow head and face overlays, moving crop and grayscale refinement strength. In 12a, play the raw hi-res crop alone or compare it on the right with the original crop on the left. The synchronized view uses extra memory. In 13a, check the actual blend weight and the shot before finishing. Mute face diagnostics again when disabling refinement so they don't request the skipped work.
+**Inspect the face pass.** Select a muted green player and press Ctrl+M to enable it. In 10a, check the yellow head and face overlays, moving crop and grayscale refinement strength. In 12a, play the raw hi-res crop alone or compare it on the right with the original crop on the left. The synchronized view uses extra memory. In 13a, check the actual blend weight and the shot before finishing. Turning off **Refine face** skips face tracking, the close-up prompt and the hi-res pass even with those diagnostics enabled. The swap prompt still runs. The preview before finishing shows the base composite.
 
 **Check the face at playback speed.** Section 10 tracks the whole head for the crop and the visible human face for the blend. Section 13 transfers fine luminance detail only inside the face, pasted region and figure. An empty face matte or an excluded frame keeps the base composite. If A and B look identical, check the face matte and the Detail Composite `weight` output. Small faces can leave little usable area after the inset.
 
@@ -337,6 +343,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 ### Output and upscaling
 
+- **Working Resolution** (`FilmComp/Write`) decodes a file from Load Video at the chosen short edge and passes audio, fps and a file reference to Write Video. For source-size export, connect the restored images, original camera track and stabilized coverage. If you replace the ground, supply the ground mask and its switch too. *(Example 09)*
 - **Write Video** (`FilmComp/Write`) encodes 16-bit frames with the ffmpeg libraries ComfyUI already ships (through PyAV, so there's nothing extra to install), converts with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, and preserves exact frame rates (`24000/1001`). Exports ProRes 422 HQ 10-bit, H.264, or lossless FFV1 alongside a sidecar JSON containing the workflow prompt and seeds (left out under `--disable-metadata`), plus an optional browser-playable review copy. *(Used in every example)*
 - **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
 - **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.

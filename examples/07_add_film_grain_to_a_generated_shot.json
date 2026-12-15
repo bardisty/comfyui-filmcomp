@@ -53,8 +53,8 @@
     "file": "convertible_h3_render.mp4",
     "upload": "image"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 2,
@@ -423,8 +423,8 @@
     "seed": 0,
     "control_after_generate": "fixed"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 6,
@@ -577,8 +577,8 @@
     "format": "ProRes 422 HQ, 10-bit (.mov, master)",
     "review_copy": true
    },
-   "color": "#322",
-   "bgcolor": "#533"
+   "color": "#52282b",
+   "bgcolor": "#71373b"
   },
   {
    "id": 8,
@@ -600,10 +600,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nDownload [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe shot is the raw H3 render from example 02. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nDownload [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nThe shot is the raw H3 render from example 02. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nDownload [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe shot is the raw H3 render from example 02. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nDownload [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nThe shot is the raw H3 render from example 02. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"

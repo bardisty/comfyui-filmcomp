@@ -22,6 +22,8 @@ import folder_paths
 from comfy.cli_args import args
 from comfy_api.latest import io, ui
 from .ops import _frames
+from .camera import CameraTrack
+from .proxy import Source, WorkingResolution, _delivery
 
 CATEGORY = "FilmComp/Write"
 # The labels are stored in saved workflows, so they stay as they are. Each format: extension, encoder, pixel format,
@@ -166,6 +168,13 @@ class WriteVideo(io.ComfyNode):
                 io.Boolean.Input("review_copy", default=True,
                                  tooltip="Also write an H.264 copy (same tags) that previews in the browser."),
                 io.Audio.Input("audio", optional=True, tooltip="The original footage's audio, from Get Video Components."),
+                Source.Input("source", optional=True, tooltip="From Working Resolution. Enables source-size export."),
+                CameraTrack.Input("track", optional=True, tooltip="Track used to restore the working frames."),
+                io.Mask.Input("coverage", optional=True, tooltip="Stabilized replacement and cleanup coverage."),
+                io.Mask.Input("ground_mask", optional=True, lazy=True, tooltip="Optional stabilized ground replacement area."),
+                io.Boolean.Input("replace_ground", optional=True, force_input=True, default=False),
+                io.Boolean.Input("monochrome", optional=True, force_input=True, default=False,
+                                 tooltip="Convert the source background to monochrome too."),
             ],
             outputs=[io.String.Output(display_name="path", tooltip="The written file, relative to the output folder.")],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
@@ -173,20 +182,38 @@ class WriteVideo(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, images, fps, filename_prefix, format, review_copy, audio=None) -> io.NodeOutput:
+    def check_lazy_status(cls, source=None, replace_ground=False, ground_mask=None, **kwargs):
+        if source and source.native and source.size != source.working and replace_ground and ground_mask is None:
+            return ["ground_mask"]
+        return []
+
+    @classmethod
+    def execute(cls, images, fps, filename_prefix, format, review_copy, audio=None, source=None,
+                track=None, coverage=None, ground_mask=None, replace_ground=False, monochrome=False) -> io.NodeOutput:
         out_dir = folder_paths.get_output_directory()
         h, w = images.shape[1], images.shape[2]
+        chunks = None
+        if source is not None and source.native and source.working != source.size:
+            w, h = source.size
+            chunks = _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome)
+
+        def write_file(filename, fmt):
+            if chunks is None:
+                _write(filename, images, rate, fmt, audio)
+            else:
+                _encode("Write Video", filename, chunks(), w, h, rate, FORMATS[fmt], audio=audio)
+
         full, name, counter, sub, _ = folder_paths.get_save_image_path(filename_prefix, out_dir, w, h)
         rate = frame_rate(fps)
         ext = FORMATS[format]["ext"]
         base = "%s_%05d_" % (name, counter)
         path = os.path.join(full, base + "." + ext)
-        _write(path, images, rate, format, audio)
+        write_file(path, format)
         results = []
         review = None
         if review_copy and ext != "mp4":
             review = os.path.join(full, base + "review.mp4")
-            _write(review, images, rate, list(FORMATS)[1], audio)
+            write_file(review, list(FORMATS)[1])
             results.append(ui.SavedResult(os.path.basename(review), sub, io.FolderType.output))
         elif ext == "mp4":
             results.append(ui.SavedResult(os.path.basename(path), sub, io.FolderType.output))
@@ -214,18 +241,28 @@ class PreviewVideo(io.ComfyNode):
                         "folder; nothing is written to the output folder. It keeps only part of the finest film "
                         "grain, so judge grain on Write Video's output.",
             inputs=[
-                io.Image.Input("images", tooltip="The frames to play."),
-                io.Mask.Input("mask", optional=True, tooltip="Shown as a yellow tint over the frames."),
+                io.Image.Input("images", lazy=True, tooltip="The frames to play."),
+                io.Mask.Input("mask", optional=True, lazy=True, tooltip="Shown as a yellow tint over the frames."),
                 io.Float.Input("fps", default=24.0, min=1.0, max=240.0, step=0.001, tooltip="Playback speed."),
                 io.Int.Input("max_width", default=960, min=64, max=4096,
                              tooltip="Wider frames are scaled down for the preview."),
+                io.Boolean.Input("enabled", optional=True, force_input=True, default=True,
+                                 tooltip="When off, skip this preview and its image and mask branches."),
             ],
             outputs=[],
             is_output_node=True,
         )
 
     @classmethod
-    def execute(cls, images, fps, max_width, mask=None) -> io.NodeOutput:
+    def check_lazy_status(cls, enabled=True, **kwargs):
+        if not enabled:
+            return []
+        return [key for key in ("images", "mask") if key in kwargs and kwargs[key] is None]
+
+    @classmethod
+    def execute(cls, images, fps, max_width, mask=None, enabled=True) -> io.NodeOutput:
+        if not enabled:
+            return io.NodeOutput(ui=ui.PreviewVideo([]))
         import torch.nn.functional as F
         n, h, w = images.shape[0], images.shape[1], images.shape[2]
         mask = _frames(mask, n, "Preview Video", "mask")
@@ -253,4 +290,4 @@ class PreviewVideo(io.ComfyNode):
         return io.NodeOutput(ui=ui.PreviewVideo([ui.SavedResult(fname, sub, io.FolderType.temp)]))
 
 
-NODES = [WriteVideo, PreviewVideo]
+NODES = [WorkingResolution, WriteVideo, PreviewVideo]

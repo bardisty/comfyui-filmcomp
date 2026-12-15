@@ -661,8 +661,8 @@
     "format": "ProRes 422 HQ, 10-bit (.mov, master)",
     "review_copy": true
    },
-   "color": "#322",
-   "bgcolor": "#533"
+   "color": "#52282b",
+   "bgcolor": "#71373b"
   },
   {
    "id": 7,
@@ -713,8 +713,8 @@
     "file": "convertible.mp4",
     "upload": "image"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 8,
@@ -1302,8 +1302,8 @@
     "height": 768,
     "length": 90
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 16,
@@ -1591,8 +1591,8 @@
     }
    ],
    "title": "Render",
-   "color": "#332922",
-   "bgcolor": "#593930"
+   "color": "#50321f",
+   "bgcolor": "#764723"
   },
   {
    "id": 21,
@@ -1899,8 +1899,8 @@
     "format.codec.encoding.crf": 10,
     "codec": "auto"
    },
-   "color": "#322",
-   "bgcolor": "#533"
+   "color": "#52282b",
+   "bgcolor": "#71373b"
   },
   {
    "id": 25,
@@ -1922,10 +1922,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Continue a film shot with MiniMax H3, then make the new frames match the film.**\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then press **Run**. It needs the MiniMax H3 models of ComfyUI's H3 image-to-video template, and ComfyUI offers to download any that are missing. Example 03 runs the same finish without them.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. H3 starts from its last frame.\n- **Change: H3 image to video**: what happens next, and the render's size and length. Keep the length at or below your clip's frame count: the finish returns as many frames as the shorter of the two.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe render comes out clean, sharp and grainless. The finish matches it to the film shot's look, motion blur and grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Continue a film shot with MiniMax H3, then make the new frames match the film.**\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then press **Run**. It needs the MiniMax H3 models of ComfyUI's H3 image-to-video template, and ComfyUI offers to download any that are missing. Example 03 runs the same finish without them.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. H3 starts from its last frame.\n- **Change: H3 image to video**: what happens next, and the render's size and length. Keep the length at or below your clip's frame count: the finish returns as many frames as the shorter of the two.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nThe render comes out clean, sharp and grainless. The finish matches it to the film shot's look, motion blur and grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Continue a film shot with MiniMax H3, then make the new frames match the film.**\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then press **Run**. It needs the MiniMax H3 models of ComfyUI's H3 image-to-video template, and ComfyUI offers to download any that are missing. Example 03 runs the same finish without them.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. H3 starts from its last frame.\n- **Change: H3 image to video**: what happens next, and the render's size and length. Keep the length at or below your clip's frame count: the finish returns as many frames as the shorter of the two.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nThe render comes out clean, sharp and grainless. The finish matches it to the film shot's look, motion blur and grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Continue a film shot with MiniMax H3, then make the new frames match the film.**\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then press **Run**. It needs the MiniMax H3 models of ComfyUI's H3 image-to-video template, and ComfyUI offers to download any that are missing. Example 03 runs the same finish without them.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. H3 starts from its last frame.\n- **Change: H3 image to video**: what happens next, and the render's size and length. Keep the length at or below your clip's frame count: the finish returns as many frames as the shorter of the two.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nThe render comes out clean, sharp and grainless. The finish matches it to the film shot's look, motion blur and grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"

@@ -1,8 +1,8 @@
 {
   "id": "4d496ecb-7d77-4d94-84bb-83ddbecf3f4c",
   "revision": 14,
-  "last_node_id": 934,
-  "last_link_id": 301,
+  "last_node_id": 955,
+  "last_link_id": 320,
   "nodes": [
     {
       "id": 3,
@@ -58,22 +58,22 @@
     },
     {
       "id": 4,
-      "type": "GetVideoComponents",
+      "type": "FilmCompWorkingResolution",
       "pos": [
-        1450,
-        430
+        1300,
+        105
       ],
       "size": [
-        275,
-        125
+        475,
+        320
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
-        "Node name for S&R": "GetVideoComponents",
-        "cnr_id": "comfy-core"
+        "Node name for S&R": "FilmCompWorkingResolution",
+        "cnr_id": "filmcomp"
       },
       "inputs": [
         {
@@ -81,6 +81,33 @@
           "name": "video",
           "type": "VIDEO",
           "link": 1
+        },
+        {
+          "name": "working_resolution",
+          "localized_name": "working_resolution",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "working_resolution"
+          }
+        },
+        {
+          "name": "prevent_upscaling",
+          "localized_name": "prevent_upscaling",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "prevent_upscaling"
+          }
+        },
+        {
+          "name": "deliver_at_source_resolution",
+          "localized_name": "deliver_at_source_resolution",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "deliver_at_source_resolution"
+          }
         }
       ],
       "outputs": [
@@ -109,17 +136,26 @@
           ]
         },
         {
-          "localized_name": "bit_depth",
-          "name": "bit_depth",
-          "type": "COMBO",
-          "links": []
-        },
-        {
-          "localized_name": "color_space",
-          "name": "color_space",
-          "type": "COMBO",
-          "links": []
+          "name": "source",
+          "localized_name": "source",
+          "type": "FILMCOMP_SOURCE",
+          "links": [
+            302
+          ]
         }
+      ],
+      "title": "Working resolution and delivery",
+      "color": "#223544",
+      "bgcolor": "#2c4557",
+      "widgets_values_named": {
+        "working_resolution": "720p",
+        "prevent_upscaling": true,
+        "deliver_at_source_resolution": true
+      },
+      "widgets_values": [
+        "720p",
+        true,
+        true
       ]
     },
     {
@@ -165,8 +201,8 @@
       "id": 43,
       "type": "PrimitiveBoolean",
       "pos": [
-        850,
-        605
+        775,
+        1030
       ],
       "size": [
         275,
@@ -208,19 +244,19 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 92,
       "type": "FilmCompWriteVideo",
       "pos": [
         4180,
-        15200
+        15225
       ],
       "size": [
-        525,
-        575
+        675,
+        650
       ],
       "flags": {},
       "order": 4,
@@ -276,6 +312,48 @@
           "shape": 7,
           "type": "AUDIO",
           "link": 8
+        },
+        {
+          "name": "source",
+          "localized_name": "source",
+          "type": "FILMCOMP_SOURCE",
+          "shape": 7,
+          "link": 305
+        },
+        {
+          "name": "track",
+          "localized_name": "track",
+          "type": "FILMCOMP_CAMERA_TRACK",
+          "shape": 7,
+          "link": 306
+        },
+        {
+          "name": "coverage",
+          "localized_name": "coverage",
+          "type": "MASK",
+          "shape": 7,
+          "link": 307
+        },
+        {
+          "name": "ground_mask",
+          "localized_name": "ground_mask",
+          "type": "MASK",
+          "shape": 7,
+          "link": 308
+        },
+        {
+          "name": "replace_ground",
+          "localized_name": "replace_ground",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 309
+        },
+        {
+          "name": "monochrome",
+          "localized_name": "monochrome",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 310
         }
       ],
       "outputs": [
@@ -297,15 +375,15 @@
         "format": "ProRes 422 HQ, 10-bit (.mov, master)",
         "review_copy": true
       },
-      "color": "#21382b",
-      "bgcolor": "#2c4c3a"
+      "color": "#52282b",
+      "bgcolor": "#71373b"
     },
     {
       "id": 99,
       "type": "PrimitiveInt",
       "pos": [
         850,
-        780
+        605
       ],
       "size": [
         275,
@@ -781,7 +859,7 @@
         }
       ],
       "outputs": [],
-      "title": "Finished shot",
+      "title": "Finished shot at working resolution",
       "widgets_values": [
         24,
         832
@@ -861,7 +939,9 @@
       ],
       "widgets_values_named": {
         "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 24,
@@ -1866,7 +1946,9 @@
         "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
         "type": "minimax",
         "device": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 9,
@@ -1922,7 +2004,9 @@
       ],
       "widgets_values_named": {
         "vae_name": "minimax_h3_image_vae_fp16.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 10,
@@ -2139,7 +2223,9 @@
       "widgets_values_named": {
         "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
         "weight_dtype": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 12,
@@ -2268,7 +2354,9 @@
         "sampler_name": "euler",
         "scheduler": "simple",
         "denoise": 1
-      }
+      },
+      "color": "#50321f",
+      "bgcolor": "#764723"
     },
     {
       "id": 13,
@@ -2379,7 +2467,9 @@
       "widgets_values_named": {
         "unet_name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
         "weight_dtype": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 16,
@@ -2451,7 +2541,9 @@
       "widgets_values_named": {
         "lora_name": "viggle_remake_swap_comfyui.safetensors",
         "strength_model": 1
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 17,
@@ -2561,7 +2653,9 @@
       ],
       "widgets_values_named": {
         "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 19,
@@ -2617,7 +2711,9 @@
       ],
       "widgets_values_named": {
         "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 20,
@@ -2952,8 +3048,8 @@
         "rerender_window": 0,
         "rerender_seed": 0
       },
-      "color": "#223544",
-      "bgcolor": "#2c4557"
+      "color": "#50321f",
+      "bgcolor": "#764723"
     },
     {
       "id": 443,
@@ -3946,7 +4042,8 @@
           "name": "mask",
           "type": "MASK",
           "links": [
-            19
+            19,
+            303
           ]
         }
       ],
@@ -4306,7 +4403,8 @@
           "name": "MASK",
           "type": "MASK",
           "links": [
-            122
+            122,
+            304
           ]
         }
       ],
@@ -4900,7 +4998,9 @@
       "widgets_values_named": {
         "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
         "weight_dtype": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 50,
@@ -6042,7 +6142,9 @@
           "links": []
         }
       ],
-      "title": "Hi-res face pass"
+      "title": "Hi-res face pass",
+      "color": "#50321f",
+      "bgcolor": "#764723"
     },
     {
       "id": 83,
@@ -7056,15 +7158,15 @@
       "order": 84,
       "pos": [
         850,
-        955
+        780
       ]
     },
     {
       "id": 601,
       "type": "PrimitiveBoolean",
       "pos": [
-        50,
-        885
+        1490,
+        1030
       ],
       "size": [
         325,
@@ -7106,8 +7208,8 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 605,
@@ -7550,7 +7652,9 @@
         "clip_name": "qwen3vl_8b_fp8_scaled.safetensors",
         "type": "stable_diffusion",
         "device": "default"
-      }
+      },
+      "color": "#222",
+      "bgcolor": "#000"
     },
     {
       "id": 611,
@@ -8158,7 +8262,7 @@
       ],
       "size": [
         650,
-        225
+        330
       ],
       "flags": {},
       "order": 97,
@@ -8169,24 +8273,24 @@
       "outputs": [],
       "title": "Start here",
       "widgets_values": [
-        "**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDownload [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to ComfyUI/input. The clip is from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n\n**New shot**  Choose a clip, write one sentence and pick a clear frame. Check the mask and repaint. Scale large clips first.\n\nThe three blue switches below work independently. Adjust the ground matte in 09 and face exclusions in 13 before enabling them on a new shot. Use monochrome for black-and-white film.\n\nGreen previews are temporary. Ctrl+M mutes a preview."
+        "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n**Blue** settings / **Green** temporary previews (`Ctrl+M`) / **Red** saves files  \n**Orange** generation / **Black** models / **Brown** notes / **Gray** processing\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       ],
       "widgets_values_named": {
-        "text": "**MiniMax H3 Pro Example 12 / FilmComp Example 09**\n\nDownload [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to ComfyUI/input. The clip is from [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n\n**New shot**  Choose a clip, write one sentence and pick a clear frame. Check the mask and repaint. Scale large clips first.\n\nThe three blue switches below work independently. Adjust the ground matte in 09 and face exclusions in 13 before enabling them on a new shot. Use monochrome for black-and-white film.\n\nGreen previews are temporary. Ctrl+M mutes a preview."
+        "text": "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n**Blue** settings / **Green** temporary previews (`Ctrl+M`) / **Red** saves files  \n**Orange** generation / **Black** models / **Brown** notes / **Gray** processing\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 502,
       "type": "MarkdownNote",
       "pos": [
         50,
-        405
+        500
       ],
       "size": [
         650,
-        400
+        360
       ],
       "flags": {},
       "order": 98,
@@ -8197,20 +8301,20 @@
       "outputs": [],
       "title": "Dependencies",
       "widgets_values": [
-        "## Models and nodes\n\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, MiniMax H3 Pro 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n**Tracking** - [SAM 3.1](https://huggingface.co/Comfy-Org/sam3.1) in `checkpoints/`  \nsam3.1_multiplex_fp16\n\n**Character swap** - [Viggle Remake](https://huggingface.co/Viggle/Viggle-Remake/tree/main/comfyui) in `loras/`  \nviggle_remake_swap_comfyui  \n\n\n**Repaint** - [H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image)  \nminimax_h3_image_pruned_int8_convrot in `diffusion_models/`  \nminimax_h3_image_vae_fp16 in `vae/`\n\n**Video** - [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3)  \nminimax_h3_fl2va_pruned_int8_convrot and minimax_h3_ref2va_pruned_int8_convrot in `diffusion_models/`  \nqwen3vl_32b_minimax_h3_nvfp4_awq in `text_encoders/`  \nminimax_h3_video_vae_int8_convrot and minimax_h3_audio_vae_fp32 in `vae/`\n\n**Face pass** - [ref2v Turbo](https://huggingface.co/lightx2v/Minimax-h3-Turbo) in `loras/`  \nminimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16\n\n**Prompts**  Claude API by default. See 05 for credentials and the optional local model."
+        "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
       ],
       "widgets_values_named": {
-        "text": "## Models and nodes\n\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, MiniMax H3 Pro 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n**Tracking** - [SAM 3.1](https://huggingface.co/Comfy-Org/sam3.1) in `checkpoints/`  \nsam3.1_multiplex_fp16\n\n**Character swap** - [Viggle Remake](https://huggingface.co/Viggle/Viggle-Remake/tree/main/comfyui) in `loras/`  \nviggle_remake_swap_comfyui  \n\n\n**Repaint** - [H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image)  \nminimax_h3_image_pruned_int8_convrot in `diffusion_models/`  \nminimax_h3_image_vae_fp16 in `vae/`\n\n**Video** - [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3)  \nminimax_h3_fl2va_pruned_int8_convrot and minimax_h3_ref2va_pruned_int8_convrot in `diffusion_models/`  \nqwen3vl_32b_minimax_h3_nvfp4_awq in `text_encoders/`  \nminimax_h3_video_vae_int8_convrot and minimax_h3_audio_vae_fp32 in `vae/`\n\n**Face pass** - [ref2v Turbo](https://huggingface.co/lightx2v/Minimax-h3-Turbo) in `loras/`  \nminimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16\n\n**Prompts**  Claude API by default. See 05 for credentials and the optional local model."
+        "text": "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 703,
       "type": "SetNode",
       "pos": [
         1875,
-        605
+        405
       ],
       "size": [
         250,
@@ -8291,7 +8395,7 @@
       "type": "SetNode",
       "pos": [
         1875,
-        455
+        255
       ],
       "size": [
         250,
@@ -8724,7 +8828,7 @@
       "type": "GetNode",
       "pos": [
         3750,
-        16230
+        16250
       ],
       "size": [
         250,
@@ -8762,7 +8866,7 @@
       "type": "SetNode",
       "pos": [
         1875,
-        305
+        105
       ],
       "size": [
         250,
@@ -10994,8 +11098,8 @@
       "id": 776,
       "type": "SetNode",
       "pos": [
-        1450,
-        630
+        1150,
+        1030
       ],
       "size": [
         250,
@@ -12971,7 +13075,7 @@
       "type": "SetNode",
       "pos": [
         1450,
-        780
+        605
       ],
       "size": [
         250,
@@ -13442,8 +13546,8 @@
       "id": 840,
       "type": "SetNode",
       "pos": [
-        450,
-        885
+        1875,
+        1030
       ],
       "size": [
         250,
@@ -13790,7 +13894,7 @@
       "type": "SetNode",
       "pos": [
         1450,
-        930
+        780
       ],
       "size": [
         250,
@@ -14331,8 +14435,8 @@
       "id": 873,
       "type": "PrimitiveBoolean",
       "pos": [
-        50,
-        1040
+        775,
+        1210
       ],
       "size": [
         325,
@@ -14374,15 +14478,15 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 874,
       "type": "SetNode",
       "pos": [
-        450,
-        1040
+        1150,
+        1210
       ],
       "size": [
         250,
@@ -14424,8 +14528,8 @@
       "id": 875,
       "type": "PrimitiveBoolean",
       "pos": [
-        50,
-        1195
+        1490,
+        1210
       ],
       "size": [
         325,
@@ -14467,15 +14571,15 @@
       "widgets_values_named": {
         "value": true
       },
-      "color": "#24384a",
-      "bgcolor": "#33485c"
+      "color": "#223544",
+      "bgcolor": "#2c4557"
     },
     {
       "id": 876,
       "type": "SetNode",
       "pos": [
-        450,
-        1195
+        1875,
+        1210
       ],
       "size": [
         250,
@@ -14522,7 +14626,7 @@
       ],
       "size": [
         850,
-        180
+        200
       ],
       "flags": {},
       "order": 258,
@@ -14533,20 +14637,20 @@
       "outputs": [],
       "title": "Prompt setup",
       "widgets_values": [
-        "**Claude API**  Set ANTHROPIC_API_KEY before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials). The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n**Local alternative**  Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`. Select the optional local writer below and press Ctrl+B to enable it. In sections 05 and 11, set each prompt writer's `provider` to `local LLM (llm input)`."
+        "### Claude API (default)\nSet `ANTHROPIC_API_KEY` before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials).\n\n**Privacy and cost**  The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n### Local LLM\n1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.\n2. Select **Optional local writer** below and press `Ctrl+B` to enable it.\n3. In **05** and **11**, set each prompt writer’s `provider` to `local LLM (llm input)`."
       ],
       "widgets_values_named": {
-        "text": "**Claude API**  Set ANTHROPIC_API_KEY before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials). The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n**Local alternative**  Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `text_encoders/`. Select the optional local writer below and press Ctrl+B to enable it. In sections 05 and 11, set each prompt writer's `provider` to `local LLM (llm input)`."
+        "text": "### Claude API (default)\nSet `ANTHROPIC_API_KEY` before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials).\n\n**Privacy and cost**  The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n### Local LLM\n1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.\n2. Select **Optional local writer** below and press `Ctrl+B` to enable it.\n3. In **05** and **11**, set each prompt writer’s `provider` to `local LLM (llm input)`."
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 878,
       "type": "PreviewAny",
       "pos": [
         1725,
-        11330
+        11900
       ],
       "size": [
         800,
@@ -14565,7 +14669,7 @@
           "localized_name": "source",
           "name": "source",
           "type": "*",
-          "link": 259
+          "link": 320
         }
       ],
       "outputs": [
@@ -15076,7 +15180,7 @@
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 270,
@@ -15110,11 +15214,11 @@
       "type": "GetNode",
       "pos": [
         3850,
-        9690
+        9634
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 271,
@@ -15193,6 +15297,13 @@
           "shape": 7,
           "type": "MASK",
           "link": 271
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 311
         }
       ],
       "outputs": [],
@@ -15213,11 +15324,11 @@
       "type": "GetNode",
       "pos": [
         3850,
-        9515
+        9487
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 273,
@@ -15255,7 +15366,7 @@
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 274,
@@ -15289,11 +15400,11 @@
       "type": "GetNode",
       "pos": [
         4825,
-        9690
+        9634
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 275,
@@ -15372,6 +15483,13 @@
           "shape": 7,
           "type": "MASK",
           "link": 274
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 312
         }
       ],
       "outputs": [],
@@ -15392,11 +15510,11 @@
       "type": "GetNode",
       "pos": [
         4825,
-        9515
+        9487
       ],
       "size": [
         250,
-        100
+        90
       ],
       "flags": {},
       "order": 277,
@@ -15513,6 +15631,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 313
         }
       ],
       "outputs": [],
@@ -15693,6 +15818,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 314
         }
       ],
       "outputs": [],
@@ -15755,7 +15887,7 @@
       ],
       "size": [
         825,
-        225
+        200
       ],
       "flags": {},
       "order": 285,
@@ -15766,13 +15898,13 @@
       "outputs": [],
       "title": "Reading the masks",
       "widgets_values": [
-        "**Head and face**  The head guides the crop. Only the visible face inside the pasted area and figure can receive detail. Black in the blend weight preview means the original composite is preserved.\n\n**Temporary previews**  Select a muted green player and press Ctrl+M to enable it. Mute it again when you turn off face refinement. An active preview can run its own branch even when the final shot skips it."
+        "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Turning off **Refine face** skips these previews, face tracking and the close-up prompt. The swap prompt still runs."
       ],
       "widgets_values_named": {
-        "text": "**Head and face**  The head guides the crop. Only the visible face inside the pasted area and figure can receive detail. Black in the blend weight preview means the original composite is preserved.\n\n**Temporary previews**  Select a muted green player and press Ctrl+M to enable it. Mute it again when you turn off face refinement. An active preview can run its own branch even when the final shot skips it."
+        "text": "| Preview | How to read it |\n| --- | --- |\n| **Head** | The tracker uses the whole head to position the moving crop. |\n| **Face** | Only the visible face inside both the pasted crop and the figure can receive detail. |\n| **Blend weight** | Black keeps the base composite. If A and B look identical, check the face mask and excluded frames in 13. |\n\n**Toggle previews** with `Ctrl+M`. Turning off **Refine face** skips these previews, face tracking and the close-up prompt. The swap prompt still runs."
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
     },
     {
       "id": 905,
@@ -15862,6 +15994,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 315
         }
       ],
       "outputs": [],
@@ -16126,6 +16265,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 316
         }
       ],
       "outputs": [],
@@ -16349,6 +16495,13 @@
           "shape": 7,
           "type": "MASK",
           "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "shape": 7,
+          "link": 317
         }
       ],
       "outputs": [],
@@ -16493,7 +16646,7 @@
         }
       ],
       "outputs": [],
-      "title": "After face pass / before finishing",
+      "title": "Composite before finishing / face pass if enabled",
       "widgets_values": [
         24,
         832
@@ -17137,7 +17290,7 @@
       ],
       "size": [
         850,
-        220
+        205
       ],
       "flags": {},
       "order": 315,
@@ -17148,13 +17301,837 @@
       "outputs": [],
       "title": "What to check",
       "widgets_values": [
-        "**Clean plate**  Watch the background with the performer removed. Check door frames, shrubs and grass for moving seams. The lawn shadow is handled separately in 09.\n\n**Cleanup**  Yellow shows where other frames supplied pixels. The feather extends outside the removal area.\n\n**Character**  Yellow follows the aligned figure. The combined preview in 08 also includes the old performer’s position, which can extend beyond the new outline."
+        "| Preview | What to look for |\n| --- | --- |\n| **Clean plate** | Play the shot. If straight edges or grass drift, check the camera track and cleanup. Section 09 handles the lawn shadow. |\n| **Cleanup** | Yellow marks pixels borrowed from other frames. The soft edge extends beyond the removal area. |\n| **Character** | Yellow should follow the new figure. Check hands and feet in motion. |\n| **Combined coverage** | Yellow also covers the original performer’s position. It can extend past the new outline. |"
       ],
       "widgets_values_named": {
-        "text": "**Clean plate**  Watch the background with the performer removed. Check door frames, shrubs and grass for moving seams. The lawn shadow is handled separately in 09.\n\n**Cleanup**  Yellow shows where other frames supplied pixels. The feather extends outside the removal area.\n\n**Character**  Yellow follows the aligned figure. The combined preview in 08 also includes the old performer’s position, which can extend beyond the new outline."
+        "text": "| Preview | What to look for |\n| --- | --- |\n| **Clean plate** | Play the shot. If straight edges or grass drift, check the camera track and cleanup. Section 09 handles the lawn shadow. |\n| **Cleanup** | Yellow marks pixels borrowed from other frames. The soft edge extends beyond the removal area. |\n| **Character** | Yellow should follow the new figure. Check hands and feet in motion. |\n| **Combined coverage** | Yellow also covers the original performer’s position. It can extend past the new outline. |"
       },
-      "color": "#432",
-      "bgcolor": "#653"
+      "color": "#302219",
+      "bgcolor": "#3c3023"
+    },
+    {
+      "id": 935,
+      "type": "MarkdownNote",
+      "pos": [
+        50,
+        930
+      ],
+      "size": [
+        650,
+        235
+      ],
+      "flags": {},
+      "order": 316,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "title": "Shot settings",
+      "widgets_values": [
+        "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. Turn it off to skip the face prompt and diagnostics. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
+      ],
+      "widgets_values_named": {
+        "text": "**New shot?** Turn off **Replace ground and shadow** and **Use face exclusions** first. The defaults match the dancer’s lawn and turns.\n\n| Setting | When to use it |\n| --- | --- |\n| **Refine face** | Add a high-resolution face pass. Turn it off to skip the face prompt and diagnostics. |\n| **Replace ground and shadow** | Use the generated ground after fitting the mask in 09 to your shot. |\n| **Use face exclusions** | Skip turns or hidden faces. Set your own frame ranges in 13 first. |\n| **Match monochrome print** | Enable for black-and-white film. Leave off for color. |"
+      },
+      "color": "#302219",
+      "bgcolor": "#3c3023"
+    },
+    {
+      "id": 936,
+      "type": "SetNode",
+      "pos": [
+        1875,
+        555
+      ],
+      "size": [
+        250,
+        75
+      ],
+      "flags": {},
+      "order": 317,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "SOURCE",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "FILMCOMP_SOURCE",
+          "type": "FILMCOMP_SOURCE",
+          "link": 302
+        }
+      ],
+      "outputs": [
+        {
+          "name": "FILMCOMP_SOURCE",
+          "type": "FILMCOMP_SOURCE",
+          "links": []
+        }
+      ],
+      "title": "Set_SOURCE",
+      "widgets_values": [
+        "SOURCE"
+      ],
+      "widgets_values_named": {
+        "Constant": "SOURCE"
+      }
+    },
+    {
+      "id": 937,
+      "type": "SetNode",
+      "pos": [
+        6350,
+        7145
+      ],
+      "size": [
+        250,
+        75
+      ],
+      "flags": {},
+      "order": 318,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "COVERAGE",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "link": 303
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "title": "Set_COVERAGE",
+      "widgets_values": [
+        "COVERAGE"
+      ],
+      "widgets_values_named": {
+        "Constant": "COVERAGE"
+      }
+    },
+    {
+      "id": 938,
+      "type": "SetNode",
+      "pos": [
+        1890,
+        8560
+      ],
+      "size": [
+        250,
+        75
+      ],
+      "flags": {},
+      "order": 319,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "GROUND_MASK",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "link": 304
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "title": "Set_GROUND_MASK",
+      "widgets_values": [
+        "GROUND_MASK"
+      ],
+      "widgets_values_named": {
+        "Constant": "GROUND_MASK"
+      }
+    },
+    {
+      "id": 939,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15250
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 320,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "FILMCOMP_SOURCE",
+          "type": "FILMCOMP_SOURCE",
+          "links": [
+            305
+          ]
+        }
+      ],
+      "title": "Get_SOURCE",
+      "widgets_values": [
+        "SOURCE"
+      ],
+      "widgets_values_named": {
+        "Constant": "SOURCE"
+      }
+    },
+    {
+      "id": 940,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15410
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 321,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "FILMCOMP_CAMERA_TRACK",
+          "type": "FILMCOMP_CAMERA_TRACK",
+          "links": [
+            306
+          ]
+        }
+      ],
+      "title": "Get_CAMERA",
+      "widgets_values": [
+        "CAMERA"
+      ],
+      "widgets_values_named": {
+        "Constant": "CAMERA"
+      }
+    },
+    {
+      "id": 941,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15570
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 322,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            307
+          ]
+        }
+      ],
+      "title": "Get_COVERAGE",
+      "widgets_values": [
+        "COVERAGE"
+      ],
+      "widgets_values_named": {
+        "Constant": "COVERAGE"
+      }
+    },
+    {
+      "id": 942,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15730
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 323,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            308
+          ]
+        }
+      ],
+      "title": "Get_GROUND_MASK",
+      "widgets_values": [
+        "GROUND_MASK"
+      ],
+      "widgets_values_named": {
+        "Constant": "GROUND_MASK"
+      }
+    },
+    {
+      "id": 943,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        15890
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 324,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            309
+          ]
+        }
+      ],
+      "title": "Get_GROUND",
+      "widgets_values": [
+        "GROUND"
+      ],
+      "widgets_values_named": {
+        "Constant": "GROUND"
+      }
+    },
+    {
+      "id": 944,
+      "type": "GetNode",
+      "pos": [
+        3750,
+        16050
+      ],
+      "size": [
+        250,
+        100
+      ],
+      "flags": {},
+      "order": 325,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            310
+          ]
+        }
+      ],
+      "title": "Get_MONO",
+      "widgets_values": [
+        "MONO"
+      ],
+      "widgets_values_named": {
+        "Constant": "MONO"
+      }
+    },
+    {
+      "id": 945,
+      "type": "MarkdownNote",
+      "pos": [
+        4180,
+        14900
+      ],
+      "size": [
+        675,
+        255
+      ],
+      "flags": {},
+      "order": 326,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "title": "Working size and output",
+      "widgets_values": [
+        "### Default sizes at 720p\n| Source | Working clip | Master and review |\n| --- | --- | --- |\n| 640 × 480 | 640 × 480 | 640 × 480 |\n| 1920 × 1080 | 1280 × 720 | 1920 × 1080 |\n| 3840 × 2160 | 1280 × 720 | 3840 × 2160 |\n\nIn **01**, `working_resolution` sets the short edge. `prevent_upscaling` keeps smaller clips unchanged. The whole working clip stays in memory. Try 480p or a shorter shot if needed.\n\n`deliver_at_source_resolution` restores the original background outside the edit. Turn it off for working-size exports. Generated detail and previews stay at working size."
+      ],
+      "widgets_values_named": {
+        "text": "### Default sizes at 720p\n| Source | Working clip | Master and review |\n| --- | --- | --- |\n| 640 × 480 | 640 × 480 | 640 × 480 |\n| 1920 × 1080 | 1280 × 720 | 1920 × 1080 |\n| 3840 × 2160 | 1280 × 720 | 3840 × 2160 |\n\nIn **01**, `working_resolution` sets the short edge. `prevent_upscaling` keeps smaller clips unchanged. The whole working clip stays in memory. Try 480p or a shorter shot if needed.\n\n`deliver_at_source_resolution` restores the original background outside the edit. Turn it off for working-size exports. Generated detail and previews stay at working size."
+      },
+      "color": "#302219",
+      "bgcolor": "#3c3023"
+    },
+    {
+      "id": 946,
+      "type": "GetNode",
+      "pos": [
+        3850,
+        9780
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 327,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            311
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 947,
+      "type": "GetNode",
+      "pos": [
+        4825,
+        9780
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 328,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            312
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 948,
+      "type": "GetNode",
+      "pos": [
+        5800,
+        9690
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 329,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            313
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 949,
+      "type": "GetNode",
+      "pos": [
+        7180,
+        9690
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 330,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            314
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 950,
+      "type": "GetNode",
+      "pos": [
+        2780,
+        11830
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 331,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            315
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 951,
+      "type": "GetNode",
+      "pos": [
+        4780,
+        11830
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 332,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            316
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 952,
+      "type": "GetNode",
+      "pos": [
+        5330,
+        13605
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 333,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            317
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 953,
+      "type": "ComfySwitchNode",
+      "pos": [
+        1710,
+        11605
+      ],
+      "size": [
+        350,
+        125
+      ],
+      "flags": {},
+      "order": 334,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "ComfySwitchNode",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "switch",
+          "name": "switch",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "switch"
+          },
+          "link": 318
+        },
+        {
+          "localized_name": "on_false",
+          "name": "on_false",
+          "shape": 7,
+          "type": "STRING",
+          "link": 319
+        },
+        {
+          "localized_name": "on_true",
+          "name": "on_true",
+          "shape": 7,
+          "type": "STRING",
+          "link": 259
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "output",
+          "name": "output",
+          "type": "STRING",
+          "links": [
+            320
+          ]
+        }
+      ],
+      "title": "Preview face prompt if enabled",
+      "widgets_values": [
+        false
+      ],
+      "widgets_values_named": {
+        "switch": false
+      }
+    },
+    {
+      "type": "PrimitiveString",
+      "id": 954,
+      "title": "Message when face refinement is off",
+      "size": [
+        410,
+        115
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PrimitiveString",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "name": "value",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "value"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            319
+          ]
+        }
+      ],
+      "widgets_values": [
+        "Face refinement disabled."
+      ],
+      "widgets_values_named": {
+        "value": "Face refinement disabled."
+      },
+      "order": 335,
+      "pos": [
+        1025,
+        11855
+      ]
+    },
+    {
+      "id": 955,
+      "type": "GetNode",
+      "pos": [
+        1025,
+        11700
+      ],
+      "size": [
+        250,
+        90
+      ],
+      "flags": {},
+      "order": 336,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            318
+          ]
+        }
+      ],
+      "title": "Get_FACE_ON",
+      "widgets_values": [
+        "FACE_ON"
+      ],
+      "widgets_values_named": {
+        "Constant": "FACE_ON"
+      }
     }
   ],
   "links": [
@@ -19178,8 +20155,8 @@
       259,
       613,
       0,
-      878,
-      0,
+      953,
+      2,
       "STRING"
     ],
     [
@@ -19517,6 +20494,158 @@
       932,
       3,
       "MASK"
+    ],
+    [
+      302,
+      4,
+      3,
+      936,
+      0,
+      "FILMCOMP_SOURCE"
+    ],
+    [
+      303,
+      29,
+      1,
+      937,
+      0,
+      "MASK"
+    ],
+    [
+      304,
+      286,
+      0,
+      938,
+      0,
+      "MASK"
+    ],
+    [
+      305,
+      939,
+      0,
+      92,
+      6,
+      "FILMCOMP_SOURCE"
+    ],
+    [
+      306,
+      940,
+      0,
+      92,
+      7,
+      "FILMCOMP_CAMERA_TRACK"
+    ],
+    [
+      307,
+      941,
+      0,
+      92,
+      8,
+      "MASK"
+    ],
+    [
+      308,
+      942,
+      0,
+      92,
+      9,
+      "MASK"
+    ],
+    [
+      309,
+      943,
+      0,
+      92,
+      10,
+      "BOOLEAN"
+    ],
+    [
+      310,
+      944,
+      0,
+      92,
+      11,
+      "BOOLEAN"
+    ],
+    [
+      311,
+      946,
+      0,
+      891,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      312,
+      947,
+      0,
+      895,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      313,
+      948,
+      0,
+      898,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      314,
+      949,
+      0,
+      902,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      315,
+      950,
+      0,
+      906,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      316,
+      951,
+      0,
+      911,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      317,
+      952,
+      0,
+      916,
+      4,
+      "BOOLEAN"
+    ],
+    [
+      318,
+      955,
+      0,
+      953,
+      0,
+      "BOOLEAN"
+    ],
+    [
+      319,
+      954,
+      0,
+      953,
+      1,
+      "STRING"
+    ],
+    [
+      320,
+      953,
+      0,
+      878,
+      0,
+      "STRING"
     ]
   ],
   "groups": [
@@ -19623,7 +20752,7 @@
         0,
         7700,
         3700,
-        900
+        1050
       ],
       "color": "#396759",
       "flags": {}
@@ -19706,7 +20835,7 @@
       "bounding": [
         3700,
         14800,
-        1060,
+        1210,
         2025
       ],
       "color": "#396759",

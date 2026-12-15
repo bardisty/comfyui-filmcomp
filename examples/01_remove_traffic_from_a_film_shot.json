@@ -53,8 +53,8 @@
     "file": "traffic.mp4",
     "upload": "image"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 2,
@@ -253,8 +253,8 @@
    "widgets_values_named": {
     "text": "car"
    },
-   "color": "#223",
-   "bgcolor": "#335"
+   "color": "#223544",
+   "bgcolor": "#2c4557"
   },
   {
    "id": 5,
@@ -1543,8 +1543,8 @@
     "format": "ProRes 422 HQ, 10-bit (.mov, master)",
     "review_copy": true
    },
-   "color": "#322",
-   "bgcolor": "#533"
+   "color": "#52282b",
+   "bgcolor": "#71373b"
   },
   {
    "id": 19,
@@ -1566,10 +1566,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\nThe group colors say what each step does: blue reads the footage, green finds things with SAM 3, purple runs a generative model, teal is FilmComp's own processing, and red writes the result.\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"

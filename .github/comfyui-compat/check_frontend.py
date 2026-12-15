@@ -79,12 +79,14 @@ class Run:
             arg=first, timeout=180_000)
         page.wait_for_timeout(1500)
         page.keyboard.press("Escape")
-        # note which nodes the server's "executed" messages reach, to explain a missing report
+        # note which nodes the server's "executed" messages reach, to explain a missing report, and whether each
+        # came before the frontend knew the job: the frontend drops a node's output that arrives that early
         page.evaluate("""() => {
-          window.__compat = { executed: {} };
+          window.__compat = { executed: {}, jobKnown: true };
           window.comfyAPI.api.api.addEventListener("executed", (e) => {
             const d = e.detail || {};
-            window.__compat.executed[String(d.display_node ?? d.node)] = Object.keys(d.output || {});
+            window.__compat.executed[String(d.display_node ?? d.node)] =
+              { keys: Object.keys(d.output || {}), early: !window.__compat.jobKnown };
           });
         }""")
         return page
@@ -157,7 +159,7 @@ class Run:
     def check_examples_load(self, page, mode):
         prefix = self.cfg.get("node_prefix", "\0")
         for wf in sorted((self.pack / self.cfg.get("examples_dir", "examples")).glob("*.json")):
-            data = json.loads(wf.read_text())
+            data = json.loads(wf.read_text(encoding="utf-8"))
             try:
                 missing = page.evaluate(
                     """async ({data, name, prefix}) => {
@@ -180,12 +182,16 @@ class Run:
               // Queue the way the Run button does, so the frontend ties the job to the open workflow
               // (it ignores results for jobs it can't tie to the open workflow). The api call is
               // wrapped only to read the job id from the server's answer.
+              // The frontend ties the job to the workflow as soon as this call answers.
               const api = window.comfyAPI.api.api;
               const original = api.queuePrompt;
               let answer = null, thrown = null;
+              window.__compat.executed = {};
+              window.__compat.jobKnown = false;
               api.queuePrompt = async function (...args) {
                 try { answer = await original.apply(this, args); return answer; }
                 catch (e) { thrown = e; throw e; }
+                finally { window.__compat.jobKnown = true; }
               };
               try { await window.app.queuePrompt(0, 1); }
               catch (e) { thrown = thrown || e; }
@@ -216,20 +222,40 @@ class Run:
         report = self.fe.get("report_widget") or {}
         if not report.get("prefix"):
             return
-        texty = [nid for nid, o in entry.get("outputs", {}).items() if o.get("text")]
-        problems = page.evaluate(
-            """({ids, report}) => {
-              const out = [];
-              for (const id of ids) {
+        texty = {nid: o for nid, o in entry.get("outputs", {}).items() if o.get("text")}
+        result = page.evaluate(
+            """({outputs, report}) => {
+              const problems = [], raced = [];
+              const shown = (node) => {
+                const w = node.widgets?.find(w => w.name === report.widget);
+                if (!w) return `shows no ${report.widget}`;
+                const v = (w.value != null ? String(w.value) : "") + (w.element?.textContent ?? "") + (w.element?.querySelector?.("textarea")?.value ?? "");
+                return v.trim() ? null : `has an empty ${report.widget}`;
+              };
+              for (const [id, output] of Object.entries(outputs)) {
                 const node = window.app.rootGraph.getNodeById(isNaN(+id) ? id : +id);
                 if (!node || !node.type?.startsWith(report.prefix)) continue;
-                const w = node.widgets?.find(w => w.name === report.widget);
-                if (!w) { out.push(`${node.type} (#${id}) shows no ${report.widget} after the run`); continue; }
-                const v = (w.value != null ? String(w.value) : "") + (w.element?.textContent ?? "") + (w.element?.querySelector?.("textarea")?.value ?? "");
-                if (!v.trim()) out.push(`${node.type} (#${id}) has an empty ${report.widget} after the run`);
+                const missing = shown(node);
+                if (!missing) continue;
+                // The frontend drops a node's output when it arrives before the frontend knows the job (a node that
+                // finishes within milliseconds of the queue, right after cached ones). That is not the pack's doing:
+                // hand the node the same output the way the frontend would have, and check the report shows then.
+                if (window.__compat?.executed?.[id]?.early) {
+                  let again;
+                  try { node.onExecuted?.(output); again = shown(node); }
+                  catch (e) { again = "throws " + String(e?.message || e); }
+                  if (!again) { raced.push(`${node.type} (#${id})`); continue; }
+                  problems.push(`${node.type} (#${id}) ${missing} after the run, and ${again} when handed its output`);
+                  continue;
+                }
+                problems.push(`${node.type} (#${id}) ${missing} after the run`);
               }
-              return out;
-            }""", {"ids": texty, "report": report})
+              return { problems, raced };
+            }""", {"outputs": texty, "report": report})
+        for r in result["raced"]:
+            print(f"  [{mode}] {label}: {r} finished before the frontend knew the job, so the frontend dropped its "
+                  "output; handed the same output, it shows its report")
+        problems = result["problems"]
         for p in problems:
             self.fail(mode, f"{label}: {p}")
         if problems:
@@ -250,7 +276,8 @@ class Run:
                   node.onExecuted?.(output);
                   manual = node.widgets?.some(w => w.name === report.widget) ? "report appears" : "still no report";
                 } catch (e) { manual = "throws " + String(e?.stack || e).slice(0, 500); }
-                out.push(`#${id} ${node.type}: executed message ${seen ? "arrived with " + seen.join(",") : "never arrived"}; onExecuted by hand: ${manual}`);
+                const when = seen?.early ? " before the frontend knew the job" : "";
+                out.push(`#${id} ${node.type}: executed message ${seen ? "arrived" + when + " with " + seen.keys.join(",") : "never arrived"}; onExecuted by hand: ${manual}`);
               }
               return out;
             }""", {"outputs": entry.get("outputs", {}), "report": report})
@@ -263,7 +290,7 @@ class Run:
     def run_graphs(self, page, mode):
         if self.fe.get("run_smoke_prompts"):
             for item in self.cfg.get("smoke_prompts", []):
-                prompt = json.loads((self.cfg_dir / item["file"]).read_text())
+                prompt = json.loads((self.cfg_dir / item["file"]).read_text(encoding="utf-8"))
                 page.evaluate("async ({p, n}) => { await window.app.loadApiJson(p, n); }", {"p": prompt, "n": item["file"]})
                 page.keyboard.press("Escape")
                 entry = self.queue_current(page, mode, item["file"], item.get("timeout", 300))
@@ -274,7 +301,7 @@ class Run:
         for name in self.fe.get("run_examples", []):
             wf = self.pack / self.cfg.get("examples_dir", "examples") / name
             page.evaluate("async ({d, n}) => { await window.app.loadGraphData(d, true, true, n); }",
-                          {"d": json.loads(wf.read_text()), "n": wf.stem})
+                          {"d": json.loads(wf.read_text(encoding="utf-8")), "n": wf.stem})
             page.keyboard.press("Escape")
             entry = self.queue_current(page, mode, name, 600)
             if entry:
@@ -329,4 +356,4 @@ if __name__ == "__main__":
     ap.add_argument("--shots")
     ap.add_argument("--pack-name", help="folder name under custom_nodes, if it differs from --pack-dir")
     a = ap.parse_args()
-    Run(a, json.loads(Path(a.config).read_text())).main()
+    Run(a, json.loads(Path(a.config).read_text(encoding="utf-8"))).main()

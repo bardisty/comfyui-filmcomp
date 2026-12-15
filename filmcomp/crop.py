@@ -30,7 +30,24 @@ def _canvas_for(w, h, short_edge=768):
     if nw * nh > cap:
         s = math.sqrt(cap / (nw * nh))
         nw, nh = nw * s, nh * s
-    return max(32, round(nw / 32) * 32), max(32, round(nh / 32) * 32)
+    cw, ch = max(32, round(nw / 32) * 32), max(32, round(nh / 32) * 32)
+    if cw * ch <= cap:
+        return cw, ch
+
+    # Rounding (including the 32 px minimum) can put us back over budget.
+    # Try the rounded short side and one grid step down. Fit the long side
+    # to the source aspect at each size, preferring more pixels on ties.
+    aspect = max(w, h) / min(w, h)
+    short = min(cw, ch)
+    candidates = []
+    for side in (short, short - 32):
+        if side < 32:
+            continue
+        limit = int(cap // (side * 32)) * 32
+        long_side = min(round(side * aspect / 32) * 32, limit)
+        candidates.append((long_side, side))
+    width, height = min(candidates, key=lambda size: (abs(size[0] / size[1] - aspect), -size[0] * size[1]))
+    return (width, height) if w >= h else (height, width)
 
 
 def _parse_box(box, node):

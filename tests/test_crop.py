@@ -41,13 +41,22 @@ def test_canvas_sides_are_multiples_of_32_and_keep_orientation(w, h, short_edge)
 def test_canvas_keeps_the_box_aspect(w, h, short_edge):
     assume(1 / 4 <= w / h <= 4)  # beyond this the 32 px floor on the short side dominates
     cw, ch = _canvas_for(w, h, short_edge)
-    # each side moves by at most 16 px when rounded to 32
+    # Allow for grid rounding on both axes, including adjustments at the area cap.
     assert abs((cw / ch) / (w / h) - 1) <= 40 / min(cw, ch)
 
 
-@pytest.mark.xfail(strict=True, reason="rounding the sides to 32 can push the area a few percent over the cap the "
-                                       "docstring promises (e.g. 1667x705 at 768 -> 1568x672); decide whether H3 "
-                                       "needs the cap exactly")
+@pytest.mark.parametrize("w,h,short_edge,expected", [
+    (1667, 705, 768, (1504, 640)),  # formerly 1568 x 672, over budget
+    (705, 1667, 768, (640, 1504)),
+    (16, 28, 288, (256, 448)),  # exact aspect one grid step down
+    (4096, 16, 256, (3584, 32)),  # the minimum height still counts against the cap
+    (1344, 768, 768, (1344, 768)),  # already at the cap
+    (4, 3, 768, (1024, 768)),
+])
+def test_canvas_grid_sizes(w, h, short_edge, expected):
+    assert _canvas_for(w, h, short_edge) == expected
+
+
 @given(sides, sides, short_edges)
 def test_canvas_area_stays_under_the_cap(w, h, short_edge):
     cw, ch = _canvas_for(w, h, short_edge)

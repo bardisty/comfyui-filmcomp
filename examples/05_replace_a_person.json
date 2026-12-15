@@ -6878,7 +6878,7 @@
    ],
    "size": [
     525,
-    1200
+    800
    ],
    "flags": {},
    "order": 16,
@@ -6889,13 +6889,13 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nIt needs the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate) and SAM 3, which ComfyUI offers to download, and four packs that ComfyUI-Manager installs: [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- The four prompts. Without a photo, the two plain prompts describe the new man. With **Change: use a photo of the new person** on, he comes from **Read: a photo of the new person**, and the two photo prompts describe the scene around him. Rewrite the pair you use for your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Viggle clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nIt needs the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate) and SAM 3, which ComfyUI offers to download, and four packs that ComfyUI-Manager installs: [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- The four prompts. Without a photo, the two plain prompts describe the new man. With **Change: use a photo of the new person** on, he comes from **Read: a photo of the new person**, and the two photo prompts describe the scene around him. Rewrite the pair you use for your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Viggle clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    ],
    "widgets_values_named": {
-    "text": "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nIt needs the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate) and SAM 3, which ComfyUI offers to download, and four packs that ComfyUI-Manager installs: [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- The four prompts. Without a photo, the two plain prompts describe the new man. With **Change: use a photo of the new person** on, he comes from **Read: a photo of the new person**, and the two photo prompts describe the scene around him. Rewrite the pair you use for your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Viggle clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "text": "**Replace a person in a film shot.**\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`, then press **Run**. The photo is only used with photo mode on, but ComfyUI checks that the file exists either way.\n\nIt needs the MiniMax H3 models (H3-Image, ref2va, Viggle-Animate) and SAM 3, which ComfyUI offers to download, and four packs that ComfyUI-Manager installs: [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- The four prompts. Without a photo, the two plain prompts describe the new man. With **Change: use a photo of the new person** on, he comes from **Read: a photo of the new person**, and the two photo prompts describe the scene around him. Rewrite the pair you use for your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Viggle clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle-Animate renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 95,
@@ -6922,8 +6922,8 @@
    "widgets_values_named": {
     "text": "**H3-Image** repaints one frame of the shot with the new person in the original man's place. With **Change: use a photo of the new person** off, the prompt describes him; change it to change who he becomes. Turn it on to put the man in the photo there instead. He keeps his face, hair and clothes from the photo, and H3-Image gives him the frame's light, focus and grain. The photo prompt works for any clear photo of a man, so you only swap the photo.\n\nEither way, the repaint is the reference for everything after it: Viggle-Animate copies his look from it, and the face pass uses it as <Picture 1> and <Picture 2>. Check the repaint before running the rest: select **Check: the repainted frame** and press **Execute to selected output nodes** in the bar above it."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 96,
@@ -6950,8 +6950,8 @@
    "widgets_values_named": {
     "text": "**Viggle-Animate** redraws the shot with the repainted man, following the original's head turns and expressions frame by frame. It needs the [ComfyUI-Viggle-Animate-H3](https://github.com/Saganaki22/ComfyUI-Viggle-Animate-H3) pack. MiniMax H3 Pro's **Viggle Chunked Sampler** renders longer shots in overlapping windows; this 124-frame shot is one window. **Fast Sampling** after the DMD LoRA speeds up the render and keeps the sampler's per-window caching."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 97,
@@ -6978,8 +6978,8 @@
    "widgets_values_named": {
     "text": "SAM 3 tracks the man being replaced and the woman in the shot, and every man in the render. The man being replaced is tracked as one object, because men in dark suits also walk behind the carriage, and one who touched his outline would be replaced too. **Pick Tracked Person** keeps only the one in the render who sits where the original man sat. The woman becomes the exclude mask, so she stays real film everywhere."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 98,
@@ -7006,8 +7006,8 @@
    "widgets_values_named": {
     "text": "**Replacement Composite** puts only the new man on the footage: his matte snapped to the render's edges, the original man fully covered, colors matched on the ring of background around him. Grain is 0 here because grain goes on once, at the end."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 99,
@@ -7034,8 +7034,8 @@
    "widgets_values_named": {
     "text": "A face this small comes out of Viggle soft. With **Change: refine the face** off, this group is skipped and the finish takes the composite as it is. **Person Crop** cuts out his head and scales it to an H3 canvas, **Detail Strength Mask** limits the refine to the head, and H3 ref2va refines the crop at denoise 0.4 with the repaint cropped to the same box as <Picture 1>, sped up by **Fast Sampling**. With a photo, the photo is also <Picture 3>, which pulls the face back toward it. **Paste Crop** puts it back, and Image Composite Masked keeps it only inside the same mask. Photo Finish's **Face Identity Check** compares the finished face with the repaint; it pairs faces by their place in the frame, so it can't compare with the photo."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 100,
@@ -7062,8 +7062,8 @@
    "widgets_values_named": {
     "text": "**Match Motion Blur** and **Film Grain Match** run on the new man's matte only, so the rest of the shot stays exactly as filmed."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 101,

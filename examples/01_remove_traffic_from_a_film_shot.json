@@ -1555,7 +1555,7 @@
    ],
    "size": [
     525,
-    675
+    550
    ],
    "flags": {},
    "order": 2,
@@ -1566,13 +1566,13 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n**Node colors**  Blue for settings, green for temporary previews and comparisons, red for files saved to disk. Orange runs generation, black loads models, brown marks notes and gray handles other processing.\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 20,
@@ -1599,8 +1599,8 @@
    "widgets_values_named": {
     "text": "**Track Camera** measures how every frame sits against a reference frame, using only what is outside the cars. Here the camera drifts by up to 77 px over the shot, on top of the gate weave. **Stabilize** takes the move out, on a canvas with margins so no frame loses its edges, and turns the area to clean into the area that all frames cover together."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 21,
@@ -1627,8 +1627,8 @@
    "widgets_values_named": {
     "text": "**Clean Static Area** makes each pixel the median of the frames where no car covers it (SAM 3 masks, grown 16 px for motion blur). Where no frame shows a pixel clear of cars, that pixel is filled from the clean pixels around it. **Restore Camera Move** puts the move back with the same track, so the result moves exactly like the film."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   },
   {
    "id": 22,
@@ -1655,8 +1655,8 @@
    "widgets_values_named": {
     "text": "A median has no grain that moves from frame to frame, so the cleaned road would look frozen. **Film Grain Match** with no region gives the whole frame the shot's own moving grain back; auto_detect measures it on the first run."
    },
-   "color": "#432",
-   "bgcolor": "#653"
+   "color": "#302219",
+   "bgcolor": "#3c3023"
   }
  ],
  "links": [

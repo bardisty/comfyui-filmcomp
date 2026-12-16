@@ -296,11 +296,29 @@ def test_crop_with_box_pads_an_old_box_for_h3(monkeypatch):
     assert clip.shape[0] == 39
 
 
-@pytest.mark.parametrize("grid", [[0, 5], [17], "17k+5", [17.0, 5]])
+def test_crop_with_box_reads_a_box_saved_before_it_stored_the_frame_size(monkeypatch):
+    import json
+    frames, _ = _clip(5)
+    box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5})
+    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+    assert clip.shape[0] == 5
+
+
+@pytest.mark.parametrize("grid", [[0, 5], [17], "17k+5", [17.0, 5], [True, 5], [17, True]])
 def test_crop_with_box_rejects_a_bad_grid(monkeypatch, grid):
     import json
     frames, _ = _clip(5)
     box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5, "grid": grid})
+    with pytest.raises(ValueError, match="box input"):
+        _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+
+
+@pytest.mark.parametrize("change", [{"w": True}, {"h": 0}, {"w": 64.5}, {"xy": [[40, True]] * 5},
+                                    {"xy": [[40, 20, 0]] * 5}, {"xy": [40, 20]}, {"W": False}, {"H": "96"}])
+def test_crop_with_box_rejects_a_bad_size_or_position(monkeypatch, change):
+    import json
+    frames, _ = _clip(5)
+    box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5, "W": 160, "H": 96, "grid": [8, 1]} | change)
     with pytest.raises(ValueError, match="box input"):
         _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
 

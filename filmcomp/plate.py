@@ -205,7 +205,7 @@ class TemporalCleanPlate(io.ComfyNode):
             out, valid = _moving_clean_plate(original, need, busy, n, h, w, int(search_frames), int(frames_averaged),
                                              torch.Generator(device=dev).manual_seed(seed), dev)
             info = ("fully recovered %.1f%% of the removed area from other frames along the background's motion; "
-                    "%.1f%% is partly recovered and blended with the original (0 < valid < 1); the other %.1f%% is "
+                    "%.1f%% is partly recovered and blended with the original (0 < valid < 0.99); the other %.1f%% is "
                     "uncovered nowhere within search_frames and keeps the original (valid = 0 there)"
                     % _recovered(valid, need))
             return io.NodeOutput(out, valid, valid * need, ui=ui.PreviewText(info))

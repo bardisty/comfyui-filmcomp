@@ -5460,7 +5460,7 @@
    ],
    "size": [
     450,
-    275
+    300
    ],
    "flags": {},
    "order": 19,
@@ -5471,10 +5471,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it. **Restore Camera Move** puts the drift back. **Composite to Source Resolution** then takes only the sign from that result and keeps every other pixel of the original film, so nothing outside the sign is resampled.\n\nThere is no Film Grain Match here. The hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
+    "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it. **Restore Camera Move** puts the drift back. **Composite to Source Resolution** then takes only the sign and a few feathered pixels around it from that result. Everywhere else the frame is the original film, so nothing outside the sign is resampled.\n\nThere is no Film Grain Match here. The hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
    ],
    "widgets_values_named": {
-    "text": "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it. **Restore Camera Move** puts the drift back. **Composite to Source Resolution** then takes only the sign from that result and keeps every other pixel of the original film, so nothing outside the sign is resampled.\n\nThere is no Film Grain Match here. The hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
+    "text": "**Paste Crop** puts the render back on the canvas, and only the sign (grown 8 px) is kept from it. **Restore Camera Move** puts the drift back. **Composite to Source Resolution** then takes only the sign and a few feathered pixels around it from that result. Everywhere else the frame is the original film, so nothing outside the sign is resampled.\n\nThere is no Film Grain Match here. The hi-res pass refines the real footage at denoise 0.4, so the sign keeps the film's own grain and needs none added."
    },
    "color": "#432",
    "bgcolor": "#653"

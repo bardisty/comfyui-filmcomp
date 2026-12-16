@@ -97,9 +97,12 @@ def _check_size(node, name, images, W, H, ref):
                                                                   ref, W, H))
 
 
-def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the mask is empty in every frame"):
+def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the mask is empty in every frame",
+                size_quantile=0.9):
     """One box size for the whole shot around the (focused part of the) masked object, per-frame position (smoothed
-    when following), and the canvas it scales to. m [n, H, W] -> (bw, bh, cw, ch, xy, boxes)."""
+    when following), and the canvas it scales to. When following, the size is the size_quantile of the per-frame boxes
+    (0.9: a frame where the mask briefly grows doesn't blow up the whole crop). m [n, H, W] -> (bw, bh, cw, ch, xy,
+    boxes)."""
     canvas = canvas or _canvas_for
     n, H, W = m.shape
     # per-frame box of the focused part of the person
@@ -123,9 +126,9 @@ def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the ma
             boxes[t] = min(((abs(u - t), boxes[u]) for u in range(n) if boxes[u] is not None))[1]
     bt = torch.tensor(boxes, dtype=torch.float32)  # [n, 4] x0 x1 y0 y1
     if follow:
-        # fixed window size (the 90th-percentile box), center smoothed over time
-        bw = float(torch.quantile(bt[:, 1] - bt[:, 0], 0.9)) * (1 + margin)
-        bh = float(torch.quantile(bt[:, 3] - bt[:, 2], 0.9)) * (1 + margin)
+        # fixed window size (the size_quantile box), center smoothed over time
+        bw = float(torch.quantile(bt[:, 1] - bt[:, 0], size_quantile)) * (1 + margin)
+        bh = float(torch.quantile(bt[:, 3] - bt[:, 2], size_quantile)) * (1 + margin)
         cx, cy = (bt[:, 0] + bt[:, 1]) / 2, (bt[:, 2] + bt[:, 3]) / 2
         r = 12
         k = torch.exp(-(torch.arange(-r, r + 1, dtype=torch.float32) ** 2) / (2 * 5.0 ** 2))
@@ -473,8 +476,10 @@ class InpaintCrop(io.ComfyNode):
                 r = torch.maximum(r, pr * (_dilate(r, 160) > 0).float())
             m[s:e] = (_dilate(r, grow) > 0).to(torch.uint8).cpu()
         boxed = _track_one_object(m.float()) > 0 if single_object else _focus_pieces(m > 0, focus)
+        # every piece: size the box for the frame that needs the most, not the 90th percentile, so every frame's
+        # pieces fit and _crop_boxes keeps them inside
         bw, bh, cw, ch, xy, _ = _crop_boxes(boxed, focus if single_object else "full person", margin, short_edge,
-                                            follow,
+                                            follow, size_quantile=0.9 if single_object else 1.0,
                                             empty="Inpaint Crop: the mask is empty in every frame, so there is "
                                                   "nobody to remove.")
         # frames where a mask piece single_object dropped lies (partly) outside the box, so it isn't removed

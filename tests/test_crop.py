@@ -303,3 +303,17 @@ def test_crop_with_box_rejects_a_bad_grid(monkeypatch, grid):
     box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5, "grid": grid})
     with pytest.raises(ValueError, match="box input"):
         _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+
+
+def test_inpaint_crop_every_piece_mode_sizes_the_box_for_the_widest_frame(monkeypatch):
+    # a second object shows up in one frame only: the 90th-percentile box would miss it
+    import json
+    frames, mask = _two_blobs(21)
+    mask[:, :, 240:] = 0
+    mask[10, 70:90, 440:460] = 1
+    (_, _, box, *_), info = _run_inpaint_crop(monkeypatch, frames, mask, margin=0.3, single_object=False)
+    b = json.loads(box)
+    bx, by = b["xy"][10]
+    assert bool(mask[10, by:by + b["h"], bx:bx + b["w"]].sum() == mask[10].sum())
+    assert "WARNING" not in info
+

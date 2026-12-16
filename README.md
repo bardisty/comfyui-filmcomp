@@ -82,7 +82,7 @@ All nine examples are complete workflows built on public-domain 16 mm footage. T
 
 ![The 1959 shot with passing cars, next to the result with the traffic removed](docs/images/example_traffic.webp)
 
-Clears passing cars from a 1959 highway shot without using a generative model. SAM 3 tracks the cars, **Track Camera** and **Stabilize** hold the background steady, and **Clean Static Area** replaces the traffic with the median pixels from unobstructed frames. **Restore Camera Move** puts back the original camera drift, and **Film Grain Match** adds moving grain where the cars were. Every other pixel stays the original film.
+Clears passing cars from a 1959 highway shot without using a generative model. SAM 3 tracks the cars, **Track Camera** and **Stabilize** hold the background steady, and **Clean Static Area** replaces the traffic with the median pixels from unobstructed frames. **Restore Camera Move** puts back the original camera drift, and **Film Grain Match** adds moving grain where the cars were. Away from the cars and the feathered edge around them, the frame stays the original film.
 
 - Workflow: [01_remove_traffic_from_a_film_shot.json](examples/01_remove_traffic_from_a_film_shot.json)
 - Clip: [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
@@ -349,7 +349,7 @@ See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-
 
 [Camera](#camera-filmcompcamera) (4)&emsp;[Clean plates](#clean-plates-filmcompplate) (4)&emsp;[Cropping](#cropping-filmcompcrop) (5)&emsp;[Mattes](#mattes-filmcompmatte) (3)&emsp;[Compositing](#compositing-and-finishing) (8)&emsp;[Output](#output-and-upscaling) (4)
 
-Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
+Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
 
 Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports in them come from runs of Examples [01](#01-remove-traffic-from-a-film-shot), [03](#03-finish-a-generated-shot), and [07](#07-add-film-grain-to-a-generated-shot).
 
@@ -439,8 +439,8 @@ Person Crop, Crop a Fixed Box and Inpaint Crop pad the frame count to the rule p
 ### Output and upscaling
 
 - **Working Resolution** (`FilmComp/Write`) decodes a file from Load Video at the chosen short edge and passes audio, fps and a file reference to Write Video. For source-size export, connect the restored images, original camera track and stabilized coverage. If you replace the ground, supply the ground mask and its switch too. *(Example 09)*
-- **Write Video** (`FilmComp/Write`) uses PyAV and the FFmpeg libraries included with ComfyUI. No separate install is needed. For an element a colorist or compositor can work on, connect the matte (for example Restore Camera Move's mask) and choose ProRes 4444: the matte is written as straight, full-range alpha, and the sidecar JSON records it. At source size, alpha is 0 outside the coverage, where the frame is the original plate. *(Used in every example)*
-  - **Format**. Choose ProRes 422 HQ (10-bit MOV) for a master, H.264 (8-bit MP4) for review or lossless FFV1 (10-bit MKV) for archiving.
+- **Write Video** (`FilmComp/Write`) uses PyAV and the FFmpeg libraries included with ComfyUI. No separate install is needed. For an element a colorist or compositor can work on, connect the matte (for example Restore Camera Move's mask) and choose ProRes 4444: the matte is written as straight, full-range alpha, and the sidecar JSON records it. At source size, alpha is 0 outside the coverage and its feathered edge, where the frame is the original plate. *(Used in every example)*
+  - **Format**. Choose ProRes 422 HQ (10-bit MOV) for a master, H.264 (8-bit MP4) for review, lossless FFV1 (10-bit MKV) for archiving, or ProRes 4444 (10-bit MOV with alpha) for an element with its matte.
   - **Color and timing**. The writer converts 16-bit RGB with accurate rounding, applies BT.709 conversion and tags, and preserves exact frame rates such as `24000/1001`.
   - **Metadata**. A JSON sidecar saves the workflow prompt and seeds unless you start ComfyUI with `--disable-metadata`.
   - **Review copy**. Optionally write a browser-playable copy alongside the master.
@@ -503,7 +503,7 @@ When cutting a generated shot back into film, small changes to untouched pixels 
 | Chroma sampling | 4:2:0 | 4:2:2 for ProRes 422 HQ, 4:2:0 for H.264, 4:4:4 for FFV1 and ProRes 4444 |
 | Color handling | sRGB tag | Explicit BT.709 conversion and tags |
 | 23.976 fps footage | Rounded to `2997/125` | Preserved as `24000/1001` |
-| Typical use | Quick previews | Masters, review copies and archives |
+| Typical use | Quick previews | Masters, review copies, archives and elements with alpha |
 
 **Write Video** handles color conversion and tagging automatically. Its H.264 review preset uses `libx264` at CRF 10 with grain tuning. In testing, this preserved 89% of the finest film grain compared with 67% without tuning, at the cost of about 40% more bitrate.
 

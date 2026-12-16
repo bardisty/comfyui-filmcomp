@@ -297,7 +297,9 @@ class TrackCamera(io.ComfyNode):
                        "their fit is unreliable and the residual below doesn't cover them. Shrink the exclude mask or "
                        "exclude_grow, or use a simpler model."
                        % (len(weak), n, MIN_FEATURES, _frame_list(weak)))
-        # A frame-to-frame failure the fit to the reference then corrected is reported, but not as a failure.
+        # A frame-to-frame failure the fit to the reference then corrected is reported, but not as a failure. The
+        # reference itself is exact by definition, whatever its neighbor's fit did.
+        step_failed = [t for t in step_failed if t != ref]
         fixed = [t for t in step_failed if t in good]
         if fixed:
             rep.insert(rep.index(fit_line) + 1, "The frame-to-frame fit failed on frames %s; the fit to the reference "

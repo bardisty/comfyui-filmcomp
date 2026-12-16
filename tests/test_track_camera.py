@@ -89,3 +89,11 @@ def test_one_frame_is_not_reported_as_a_failure(track):
     result, report = track(_shot(n=1))
     assert result["matrices"] == [np.eye(3).tolist()]
     assert "WARNING" not in report and "one frame, nothing to fit" in report
+
+
+def test_reference_frame_is_never_reported_as_failed(monkeypatch):
+    monkeypatch.setattr(camera.io, "NodeOutput", lambda *args, **kwargs: args)
+    result, report = camera.TrackCamera.execute(_shot(n=9, blank=4), camera.MODELS[0], 5, 24)
+    assert result["reference"] == 5
+    first = report.splitlines()[0]
+    assert first.startswith("WARNING: The fit failed on 1 of 9 frames") and "frames 4-5" not in first

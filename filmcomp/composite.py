@@ -419,7 +419,8 @@ class ReplacementComposite(io.ComfyNode):
             description="Pastes only the replaced person from a character-replacement render back onto the original footage: "
                         "the original person's mask plus the new person's mask (limited to the area around the original "
                         "person, so other people in the generated frame are ignored), grown and feathered. The generated "
-                        "layer is color-matched to the footage in a ring around the person and given the footage's grain.",
+                        "layer is color-matched to the footage in a ring around the person, and given the footage's "
+                        "grain when grain is above 0.",
             inputs=[
                 io.Image.Input("original", tooltip="The source footage at full resolution."),
                 io.Image.Input("generated", tooltip="The replacement render; resized to the original if smaller."),
@@ -461,7 +462,7 @@ class ReplacementComposite(io.ComfyNode):
                                tooltip="per frame: the cutout follows the person frame by frame. whole shot: one fixed area (every frame's mask combined) for the whole shot, so no "
                                        "cutout edge moves over the background. Best for close-ups, where the person sweeps "
                                        "through much of the frame and the background is soft. full frame: the whole render, "
-                                       "no cutout at all (still color- and grain-matched to the footage)."),
+                                       "no cutout at all (still color-matched to the footage)."),
                 io.Int.Input("temporal_radius", default=1, min=0, max=8,
                              tooltip="Each frame's mask also covers its neighbors' (+-frames), hiding mask flicker."),
                 io.Boolean.Input("snap_paste", default=False, advanced=True,
@@ -490,9 +491,10 @@ class ReplacementComposite(io.ComfyNode):
                 io.Boolean.Input("color_match", default=True,
                                  tooltip="Match the generated layer's per-channel mean/contrast to the plate in a ring "
                                          "around the person, where both show the same background."),
-                io.Float.Input("grain", default=1.0, min=0.0, max=3.0, step=0.05,
-                               tooltip="Grain added to the generated layer: 1.0 matches the footage's measured grain. "
-                                       "Set 0 when Film Grain Match adds grain at the end, so it goes on once."),
+                io.Float.Input("grain", default=0.0, min=0.0, max=3.0, step=0.05,
+                               tooltip="Grain added to the generated layer. 0 = none, for Film Grain Match to add at "
+                                       "the end. 1.0 matches the footage's measured grain: use it when Film Grain "
+                                       "Match doesn't run after this node."),
                 io.Combo.Input("edge", options=["snap to the render", "grow and feather"], default="snap to the render",
                                tooltip="How the new person's outline is cut from the render (needs generated_mask; per "
                                        "frame matte). snap to the render: the mask is snapped to his real edges in the "

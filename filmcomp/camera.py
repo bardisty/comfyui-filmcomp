@@ -257,7 +257,7 @@ class TrackCamera(io.ComfyNode):
         resid = [r[1] for r in refined]
         inliers = [r[2] for r in refined]
         matched = [r[3] for r in refined]
-        ref_failed = [t for t in range(n) if refined[t][4]]
+        ref_failed = {t for t in range(n) if refined[t][4]}
         pbar.update(n)
         mats = [M / M[2, 2] for M in mats]
         shift = np.array([(M @ c)[:2] / (M @ c)[2] - c[:2] for M in mats])
@@ -298,14 +298,20 @@ class TrackCamera(io.ComfyNode):
                        "below doesn't cover them. Exclude anything that moves on its own, shrink the exclude mask or "
                        "exclude_grow, or use a simpler model."
                        % (len(weak), n, MIN_FEATURES, 100 * MIN_INLIER_RATIO, _frame_list(weak)))
-        failed = sorted(set(step_failed) | set(ref_failed))
+        # A frame-to-frame failure the fit to the reference then corrected is reported, but not as a failure.
+        fixed = [t for t in step_failed if t in good]
+        if fixed:
+            rep.insert(3, "The frame-to-frame fit failed on frames %s; the fit to the reference corrected them."
+                       % _frame_list(fixed))
+        step_failed = [t for t in step_failed if t not in fixed]
+        failed = sorted(set(step_failed) | ref_failed)
         if failed:
             why = []
             if step_failed:
                 why.append("frame to frame on frames %s (no movement assumed)" % _frame_list(step_failed))
             if ref_failed:
                 why.append("against the reference on frames %s (only the frame-to-frame estimate is used)"
-                           % _frame_list(ref_failed))
+                           % _frame_list(sorted(ref_failed)))
             rep.insert(0, "WARNING: The fit failed on %d of %d frames: %s. Too few features matched: a blank, flash "
                        "or very blurred frame, or an exclude mask that covers too much."
                        % (len(failed), n, "; ".join(why)))

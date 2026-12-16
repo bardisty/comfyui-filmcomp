@@ -71,10 +71,13 @@ def test_half_the_picture_moving_is_reported_weak(track):
 def test_blank_frame_reports_the_failed_fits(track):
     result, report = track(_shot(n=9, blank=4))
     first = report.splitlines()[0]
-    assert first.startswith("WARNING: The fit failed on 2 of 9 frames")
-    assert "frame to frame on frames 4-5" in first
-    assert "against the reference on frames 4 " in first
+    assert first.startswith("WARNING: The fit failed on 1 of 9 frames")
+    assert "frame to frame on frames 4 " in first and "against the reference on frames 4 " in first
     assert "frames 4)" not in report     # a failed frame isn't counted again as weak
+    # Frame 5 couldn't be fitted to the blank frame 4 either, but the fit to the reference recovered it.
+    assert "The frame-to-frame fit failed on frames 5; the fit to the reference corrected them." in report
+    ref = result["reference"]
+    assert np.allclose(np.array(result["matrices"][5])[:2, 2], PAN * (5 - ref), atol=0.2)
 
 
 def test_one_frame_is_not_reported_as_a_failure(track):

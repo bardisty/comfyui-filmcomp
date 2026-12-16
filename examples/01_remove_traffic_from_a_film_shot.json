@@ -1,8 +1,8 @@
 {
  "id": "f534320f-559a-425c-83cb-4aac10db6a81",
  "revision": 0,
- "last_node_id": 22,
- "last_link_id": 34,
+ "last_node_id": 23,
+ "last_link_id": 36,
  "nodes": [
   {
    "id": 1,
@@ -13,7 +13,7 @@
    ],
    "size": [
     350,
-    325
+    350
    ],
    "flags": {},
    "order": 0,
@@ -108,11 +108,11 @@
      "name": "fps",
      "type": "FLOAT",
      "links": [
-      30,
-      31,
       32,
       33,
-      34
+      34,
+      35,
+      36
      ]
     },
     {
@@ -138,7 +138,7 @@
    ],
    "size": [
     350,
-    125
+    100
    ],
    "flags": {},
    "order": 1,
@@ -265,7 +265,7 @@
    ],
    "size": [
     400,
-    200
+    175
    ],
    "flags": {},
    "order": 9,
@@ -396,7 +396,8 @@
      "links": [
       8,
       18,
-      22
+      22,
+      29
      ]
     }
    ],
@@ -511,7 +512,7 @@
     200
    ],
    "flags": {},
-   "order": 14,
+   "order": 15,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -749,10 +750,10 @@
    ],
    "size": [
     425,
-    275
+    250
    ],
    "flags": {},
-   "order": 15,
+   "order": 16,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -885,10 +886,10 @@
    ],
    "size": [
     350,
-    75
+    100
    ],
    "flags": {},
-   "order": 17,
+   "order": 18,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -913,6 +914,13 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "render_track",
+     "name": "render_track",
+     "shape": 7,
+     "type": "FILMCOMP_CAMERA_TRACK",
      "link": null
     }
    ],
@@ -968,7 +976,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 31
+     "link": 33
     },
     {
      "localized_name": "max_width",
@@ -985,6 +993,13 @@
      "shape": 7,
      "type": "MASK",
      "link": 22
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -1012,7 +1027,7 @@
     125
    ],
    "flags": {},
-   "order": 16,
+   "order": 17,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1033,7 +1048,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 32
+     "link": 34
     },
     {
      "localized_name": "max_width",
@@ -1050,6 +1065,13 @@
      "shape": 7,
      "type": "MASK",
      "link": 24
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -1077,7 +1099,7 @@
     125
    ],
    "flags": {},
-   "order": 18,
+   "order": 19,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1098,7 +1120,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 33
+     "link": 35
     },
     {
      "localized_name": "max_width",
@@ -1114,6 +1136,13 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
      "link": null
     }
    ],
@@ -1142,7 +1171,7 @@
     125
    ],
    "flags": {},
-   "order": 19,
+   "order": 20,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1163,7 +1192,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 34
+     "link": 36
     },
     {
      "localized_name": "max_width",
@@ -1179,6 +1208,13 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
      "link": null
     }
    ],
@@ -1197,17 +1233,82 @@
   },
   {
    "id": 17,
-   "type": "FilmCompGrainMatch",
+   "type": "GrowMask",
    "pos": [
     9725,
+    155
+   ],
+   "size": [
+    450,
+    100
+   ],
+   "flags": {},
+   "order": 14,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GrowMask",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "link": 29
+    },
+    {
+     "localized_name": "expand",
+     "name": "expand",
+     "type": "INT",
+     "widget": {
+      "name": "expand"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "tapered_corners",
+     "name": "tapered_corners",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "tapered_corners"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": [
+      30
+     ]
+    }
+   ],
+   "title": "The cars, grown 24 px (motion blur): only these pixels change",
+   "widgets_values": [
+    24,
+    true
+   ],
+   "widgets_values_named": {
+    "expand": 24,
+    "tapered_corners": true
+   }
+  },
+  {
+   "id": 18,
+   "type": "FilmCompGrainMatch",
+   "pos": [
+    10300,
     105
    ],
    "size": [
-    425,
-    600
+    350,
+    550
    ],
    "flags": {},
-   "order": 20,
+   "order": 21,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1394,7 +1495,7 @@
      "name": "region",
      "shape": 7,
      "type": "MASK",
-     "link": null
+     "link": 30
     }
    ],
    "outputs": [
@@ -1403,7 +1504,7 @@
      "name": "composite",
      "type": "IMAGE",
      "links": [
-      29
+      31
      ]
     },
     {
@@ -1413,7 +1514,7 @@
      "links": null
     }
    ],
-   "title": "Film Grain Match (the median has no grain that moves)",
+   "title": "Film Grain Match (only where the cars were)",
    "widgets_values": [
     true,
     10,
@@ -1458,18 +1559,18 @@
    }
   },
   {
-   "id": 18,
+   "id": 19,
    "type": "FilmCompWriteVideo",
    "pos": [
-    10275,
+    10775,
     105
    ],
    "size": [
     350,
-    175
+    300
    ],
    "flags": {},
-   "order": 21,
+   "order": 22,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1481,13 +1582,13 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 29
+     "link": 31
     },
     {
      "localized_name": "fps",
      "name": "fps",
      "type": "FLOAT",
-     "link": 30
+     "link": 32
     },
     {
      "localized_name": "filename_prefix",
@@ -1522,6 +1623,55 @@
      "shape": 7,
      "type": "AUDIO",
      "link": null
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "shape": 7,
+     "type": "FILMCOMP_SOURCE",
+     "link": null
+    },
+    {
+     "localized_name": "track",
+     "name": "track",
+     "shape": 7,
+     "type": "FILMCOMP_CAMERA_TRACK",
+     "link": null
+    },
+    {
+     "localized_name": "coverage",
+     "name": "coverage",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "ground_mask",
+     "name": "ground_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "replace_ground",
+     "name": "replace_ground",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "monochrome",
+     "name": "monochrome",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "matte",
+     "name": "matte",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
@@ -1547,7 +1697,7 @@
    "bgcolor": "#71373b"
   },
   {
-   "id": 19,
+   "id": 20,
    "type": "MarkdownNote",
    "pos": [
     50,
@@ -1555,7 +1705,7 @@
    ],
    "size": [
     525,
-    550
+    850
    ],
    "flags": {},
    "order": 2,
@@ -1571,11 +1721,11 @@
    "widgets_values_named": {
     "text": "**Remove the passing traffic from a film shot.** No generative model is used.\n\nDownload [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves through the shot**: SAM 3 text for what to remove (`car` here).\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 16 mm shot from 1959, cars stream past a wall and a hedge while the camera drifts and the film weaves in the gate. SAM 3 finds the cars, Track Camera and Stabilize take out the drift and the weave, Clean Static Area rebuilds the road and the wall from the frames where no car covers them, and Restore Camera Move puts the camera move back. Film Grain Match gives the cleaned frames the film's moving grain again.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
-   "id": 20,
+   "id": 21,
    "type": "MarkdownNote",
    "pos": [
     4275,
@@ -1599,11 +1749,11 @@
    "widgets_values_named": {
     "text": "**Track Camera** measures how every frame sits against a reference frame, using only what is outside the cars. Here the camera drifts by up to 77 px over the shot, on top of the gate weave. **Stabilize** takes the move out, on a canvas with margins so no frame loses its edges, and turns the area to clean into the area that all frames cover together."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
-   "id": 21,
+   "id": 22,
    "type": "MarkdownNote",
    "pos": [
     7000,
@@ -1627,19 +1777,19 @@
    "widgets_values_named": {
     "text": "**Clean Static Area** makes each pixel the median of the frames where no car covers it (SAM 3 masks, grown 16 px for motion blur). Where no frame shows a pixel clear of cars, that pixel is filled from the clean pixels around it. **Restore Camera Move** puts the move back with the same track, so the result moves exactly like the film."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
-   "id": 22,
+   "id": 23,
    "type": "MarkdownNote",
    "pos": [
     9150,
-    105
+    155
    ],
    "size": [
     450,
-    175
+    250
    ],
    "flags": {},
    "order": 5,
@@ -1650,13 +1800,13 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "A median has no grain that moves from frame to frame, so the cleaned road would look frozen. **Film Grain Match** with no region gives the whole frame the shot's own moving grain back; auto_detect measures it on the first run."
+    "Only the pixels where the cars were change: SAM 3's masks, grown 24 px for motion blur, are **Film Grain Match**'s `region`. Everywhere else the frame is the original film, untouched, with its own grain. A median has no grain that moves from frame to frame, so inside the region **Film Grain Match** adds the shot's own moving grain back; auto_detect measures it on the first run."
    ],
    "widgets_values_named": {
-    "text": "A median has no grain that moves from frame to frame, so the cleaned road would look frozen. **Film Grain Match** with no region gives the whole frame the shot's own moving grain back; auto_detect measures it on the first run."
+    "text": "Only the pixels where the cars were change: SAM 3's masks, grown 24 px for motion blur, are **Film Grain Match**'s `region`. Everywhere else the frame is the original film, untouched, with its own grain. A median has no grain that moves from frame to frame, so inside the region **Film Grain Match** adds the shot's own moving grain back; auto_detect measures it on the first run."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   }
  ],
  "links": [
@@ -1872,7 +2022,7 @@
    27,
    2,
    0,
-   17,
+   18,
    0,
    "IMAGE"
   ],
@@ -1880,39 +2030,39 @@
    28,
    12,
    0,
-   17,
+   18,
    1,
    "IMAGE"
   ],
   [
    29,
+   6,
+   0,
    17,
    0,
-   18,
-   0,
-   "IMAGE"
+   "MASK"
   ],
   [
    30,
-   2,
-   2,
+   17,
+   0,
    18,
-   1,
-   "FLOAT"
+   20,
+   "MASK"
   ],
   [
    31,
-   2,
-   2,
-   13,
-   1,
-   "FLOAT"
+   18,
+   0,
+   19,
+   0,
+   "IMAGE"
   ],
   [
    32,
    2,
    2,
-   14,
+   19,
    1,
    "FLOAT"
   ],
@@ -1920,12 +2070,28 @@
    33,
    2,
    2,
-   15,
+   13,
    1,
    "FLOAT"
   ],
   [
    34,
+   2,
+   2,
+   14,
+   1,
+   "FLOAT"
+  ],
+  [
+   35,
+   2,
+   2,
+   15,
+   1,
+   "FLOAT"
+  ],
+  [
+   36,
    2,
    2,
    16,
@@ -1941,7 +2107,7 @@
     0,
     0,
     1575,
-    750
+    1050
    ],
    "color": "#2f5070",
    "flags": {}
@@ -1988,8 +2154,8 @@
    "bounding": [
     9100,
     0,
-    1575,
-    1025
+    2075,
+    975
    ],
    "color": "#6a2f2f",
    "flags": {}

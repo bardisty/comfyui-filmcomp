@@ -345,7 +345,7 @@ def _margins(track, node="Camera track"):
         lo, hi = np.minimum(lo, p.min(1)), np.maximum(hi, p.max(1))
     if bad:
         raise ValueError("%s: the camera fit on frames %s sends a corner of the frame to or past infinity, or stretches "
-                         "it more than %d times as much as another corner, so no stabilized canvas can hold those "
+                         "it %d or more times as much as another corner, so no stabilized canvas can hold those "
                          "frames. Track the shot with the similarity model, or with an exclude mask that covers "
                          "everything that moves on its own." % (node, _frame_list(bad), MAX_CORNER_STRETCH))
     ox, oy = (int(np.ceil(-v / 8.0)) * 8 for v in lo)

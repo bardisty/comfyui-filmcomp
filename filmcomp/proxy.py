@@ -162,7 +162,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
     if (images.shape[:3] != (source.count, ph, pw) or (track["width"], track["height"]) != (pw, ph)
             or len(track["matrices"]) != source.count):
         raise ValueError("Write Video: source, restored frames and track must describe the same shot.")
-    ox, oy, mw, mh = _margins(track)
+    ox, oy, mw, mh = _margins(track, "Write Video")
     if coverage.shape[1:] == (ph, pw):
         ox = oy = 0
     elif coverage.shape[1:] != (mh, mw):

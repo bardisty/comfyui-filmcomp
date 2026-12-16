@@ -365,7 +365,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 <details>
 <summary>Screenshot</summary>
 
-<img src="docs/images/nodes_camera.webp" width="878" alt="Track Camera, Stabilize, and Restore Camera Move in ComfyUI, with Track Camera's and Stabilize's reports from Example 01">
+<img src="docs/images/nodes_camera.webp" width="878" alt="Track Camera, Stabilize, Restore Camera Move, and Composite to Source Resolution in ComfyUI, with Track Camera's and Stabilize's reports from Example 01">
 
 </details>
 
@@ -382,7 +382,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 <details>
 <summary>Screenshot</summary>
 
-<img src="docs/images/nodes_plate.webp" width="692" alt="Temporal Clean Plate and Clean Static Area in ComfyUI, with Clean Static Area's report from Example 01">
+<img src="docs/images/nodes_plate.webp" width="718" alt="Temporal Clean Plate, Shadow Extract, Shadow Composite, and Clean Static Area in ComfyUI, with Clean Static Area's report from Example 01">
 
 </details>
 
@@ -432,7 +432,7 @@ Person Crop, Crop a Fixed Box and Inpaint Crop pad the frame count to the rule p
 <details>
 <summary>Screenshot</summary>
 
-<img src="docs/images/nodes_finish.webp" width="848" alt="Replacement Composite, Match Film Look, Match Motion Blur, Film Grain Match, and Film Grain in ComfyUI, with the reports from Examples 03 and 07">
+<img src="docs/images/nodes_finish.webp" width="848" alt="Replacement Composite, Frame Patch, Detail Composite, Match Film Look, Match Film Optics, Match Motion Blur, Film Grain Match, and Film Grain in ComfyUI, with the reports from Examples 03 and 07">
 
 </details>
 
@@ -450,7 +450,7 @@ Person Crop, Crop a Fixed Box and Inpaint Crop pad the frame count to the rule p
 <details>
 <summary>Screenshot</summary>
 
-<img src="docs/images/nodes_output.webp" width="868" alt="Write Video, Preview Video, and Topaz Video Upscale in ComfyUI">
+<img src="docs/images/nodes_output.webp" width="822" alt="Working Resolution, Write Video, Preview Video, and Topaz Video Upscale in ComfyUI">
 
 </details>
 

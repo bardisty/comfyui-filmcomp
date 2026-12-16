@@ -127,8 +127,10 @@ def _nnls3_np(An, bn):
     # equations A.T A instead squares the condition number: on a nearly singular A it left a residual of 1e-7 where
     # the exact answer has none (#64)
     try:
-        x = np.linalg.solve(An, bn)
-        if np.isfinite(x).all() and (x >= 0.0).all() and np.linalg.norm(An @ x - bn) <= np.linalg.norm(bn):
+        with np.errstate(all="ignore"):   # a nearly singular A gives a huge x, rejected below or by the subsets
+            x = np.linalg.solve(An, bn)
+            ok = np.isfinite(x).all() and (x >= 0.0).all() and np.linalg.norm(An @ x - bn) <= np.linalg.norm(bn)
+        if ok:
             return x
     except np.linalg.LinAlgError:
         pass

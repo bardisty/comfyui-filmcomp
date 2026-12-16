@@ -151,7 +151,7 @@ def test_patching_a_stub_restores_it_for_later_tests():
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(write.ui, "PreviewVideo", None)
         patch.setattr(write.WriteVideo, "hidden", None)
-    assert callable(write.ui.PreviewVideo) and hasattr(write.WriteVideo, "hidden")
+    assert callable(write.ui.PreviewVideo) and write.WriteVideo.hidden is None
 
 
 @pytest.fixture

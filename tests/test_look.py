@@ -99,7 +99,9 @@ def test_color_matches_a_known_cast(run):
 
     out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
     assert error(render) > 6
-    assert error(out) < 2.5
+    # The darkest and brightest bands the render barely shows get no cast, and the smoothing carries some of that
+    # into their neighbors, so the match isn't exact there.
+    assert error(out) < 3
     assert float((look._luma(out) - look._luma(render)).abs().max()) < 1e-3   # color only, luma kept
     half = run(render, film, False, 1.0, 0.0, False, 0.5)[0]
     assert error(out) < error(half) < error(render)
@@ -133,8 +135,22 @@ def test_clipped_whites_stay_in_range(run):
         out = run(frames, ref, False, 1.0, 0.0, False, 1.0)[0]
         assert torch.equal(out[:, :12], frames[:, :12])
         assert 0 <= float(out.min()) and float(out.max()) <= 1
+        # With tone on, white is brought down to the film's ceiling first: it must still stay neutral.
+        plain = run(frames, ref, True, 1.0, 0.0, False)[0]
         out = run(frames, ref, True, 1.0, 0.0, False, 1.0)[0]
+        assert torch.equal(out[:, :12], plain[:, :12])
         assert 0 <= float(out.min()) and float(out.max()) <= 1
+
+
+def test_clipped_white_stays_neutral_when_the_film_has_warm_highlights(run):
+    import torch
+    frames = _clip(1, n=4, h=128, w=128)
+    frames[:, :40] = 1.0                                   # a clipped sky, enough to measure the top band
+    film = _clip(2, n=4, h=128, w=128) * 0.92
+    film[:, :40] = torch.tensor([0.98, 0.92, 0.80]) * 0.94  # warm highlights below white
+    out = run(frames, film, True, 1.0, 0.0, False, 1.0)[0]
+    sky = out[:, :40]
+    assert float((sky - look._luma(sky)[..., None]).abs().max()) < 1e-6
 
 
 def test_monochrome_print_ignores_color_strength(run):
@@ -144,6 +160,18 @@ def test_monochrome_print_ignores_color_strength(run):
     out, text = run(render, film, True, 1.0, 0.0, True, 1.0)[:2]
     assert torch.equal(out, plain)
     assert "monochrome_print" in text
+
+
+def test_color_keeps_luma_when_a_band_holds_several_colors(run):
+    import torch
+    # Per-channel medians of foliage, skin and sky in one band have luma; the cast must not carry it.
+    g = torch.Generator().manual_seed(4)
+    colors = torch.tensor([[0.30, 0.50, 0.25], [0.62, 0.45, 0.38], [0.40, 0.48, 0.62]])
+    pick = torch.randint(0, 3, (4, 48, 64), generator=g)
+    render = (colors[pick] + 0.01 * torch.randn(4, 48, 64, 3, generator=g)).clamp(0, 1)
+    film = _clip(2) * 0.2 + 0.36
+    out = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
+    assert float((look._luma(out) - look._luma(render)).abs().mean()) < 0.2 / 255
 
 
 def test_band_fill_interpolates_gaps_and_leaves_ends_neutral():

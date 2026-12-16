@@ -139,7 +139,8 @@ def _chroma_bands(rgb, y):
     for b in range(COLOR_BANDS):
         m = idx == b
         if int(m.sum()) >= need:
-            med[b], ok[b] = c[m].median(dim=0).values, True
+            v = c[m].median(dim=0).values
+            med[b], ok[b] = v - _luma(v), True   # per-channel medians can carry luma: keep only the color
     return med, ok
 
 
@@ -204,9 +205,10 @@ def _color_match(film, rend, strength):
     return (_band_curve(rm), cast_curve, gain), info
 
 
-def _apply_color(x, base, cast, gain):
+def _apply_color(x, base, cast, gain, source):
     """Chroma -> base + cast + gain * (chroma - base), per luma. Kept in 0-1 by pulling chroma toward neutral, so
-    luma is unchanged and pure white and black stay neutral."""
+    luma is unchanged. Fades out where `source` (the frame before the tone curve) is near white, so clipped whites,
+    which the tone curve may have brought down, stay neutral."""
     y = _luma(x).clamp(0, 1)
     pos = y * (len(base) - 1)
     i = pos.long().clamp(max=len(base) - 2)
@@ -216,7 +218,8 @@ def _apply_color(x, base, cast, gain):
     yy = y[..., None]
     room = torch.where(c < 0, yy / (-c).clamp(min=1e-7), (1 - yy) / c.clamp(min=1e-7))
     keep = room.amin(dim=-1, keepdim=True).clamp(max=1)
-    return (yy + c * keep).clamp(0, 1)
+    fade = ((1 - _luma(source)) / 0.05).clamp(0, 1)[..., None]
+    return x.lerp((yy + c * keep).clamp(0, 1), fade)
 
 
 class MatchFilmLook(io.ComfyNode):
@@ -314,7 +317,7 @@ class MatchFilmLook(io.ComfyNode):
         out = torch.empty_like(images[..., :3])
         pbar = comfy.utils.ProgressBar(images.shape[0])
         for s in range(0, images.shape[0], 8):
-            x = images[s:s + 8, ..., :3].to(dev).float()
+            x = src = images[s:s + 8, ..., :3].to(dev).float()
             if tint is not None:
                 y = _luma(x).clamp(0, 1)
                 if lut is not None:
@@ -323,7 +326,7 @@ class MatchFilmLook(io.ComfyNode):
             elif lut is not None:
                 x = cls._grade(x, lut, tone_strength)
             if color is not None:
-                x = _apply_color(x, *color)
+                x = _apply_color(x, *color, src)
             if sigma > 0:
                 x = _blur(x.movedim(-1, 1), sigma).movedim(1, -1)
             out[s:s + 8] = x.clamp(0, 1).to(out.device, out.dtype)

@@ -338,7 +338,7 @@ See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Vi
 ![Example 03: the raw H3 render beside the same frame after Match Film Look, Match Motion Blur, and Film Grain Match](docs/images/recipe_insert.jpg)
 
 1. Upscale the render to match the film's resolution with RTX Video Super Resolution ([ComfyUI Nvidia VFX Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes)) or **Topaz Video Upscale**.
-2. Run **Match Film Look** with **soften** set to 0, **Match Film Optics**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected.
+2. Run **Match Film Look** with **soften** set to 0, **Match Film Optics**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected. The reference can be shorter than the render or another size: **Film Grain Match** grains every frame and keeps the grain's size in the picture.
 3. Export with **Write Video**.
 
 If the shot doesn't cut into any film (a fully generated piece meant to look shot on film), there's no reference to match. In step 2, run **Match Motion Blur** and then **Film Grain** instead, choosing a stock and gauge, as [Example 07](#07-add-film-grain-to-a-generated-shot) does.

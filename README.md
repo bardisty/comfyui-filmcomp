@@ -87,9 +87,9 @@ Clears passing cars from a 1959 highway shot without using a generative model. S
 - Workflow: [01_remove_traffic_from_a_film_shot.json](examples/01_remove_traffic_from_a_film_shot.json)
 - Clip: [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
 
-Here is the core of the graph in ComfyUI, from the SAM 3 car masks through **Film Grain Match**:
+Here is the core of the graph in ComfyUI, from the SAM 3 car masks through **Film Grain Match**. The video loader, the SAM 3 model and prompt, the mask of the area to clean, the previews and Write Video are left out, so the inputs they feed show as unconnected:
 
-![Example 01's core nodes in ComfyUI: SAM 3 car masks, Track Camera, Stabilize, Clean Static Area, Restore Camera Move, and Film Grain Match wired together](docs/images/example_workflow.png)
+<img src="docs/images/example_workflow.webp" width="880" alt="Example 01's core nodes in ComfyUI: SAM 3 tracks the cars, then Track Camera, Stabilize, Clean Static Area, Restore Camera Move, the cars' mask grown 24 px, and Film Grain Match wired together">
 
 ### 02 Continue a film shot with MiniMax H3
 

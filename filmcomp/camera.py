@@ -259,6 +259,8 @@ class TrackCamera(io.ComfyNode):
         ref_failed = {t for t in range(n) if refined[t][4]}
         pbar.update(n)
         mats = [M / M[2, 2] for M in mats]
+        track = {"model": model, "reference": ref, "width": Ww, "height": Hh, "matrices": [M.tolist() for M in mats]}
+        ox, oy, cw, ch = _margins(track, "Track Camera")
         shift = np.array([(M @ c)[:2] / (M @ c)[2] - c[:2] for M in mats])
         S = np.diag([1 / 8, 1 / 8, 1.0])
         unseen = 0.0
@@ -266,8 +268,6 @@ class TrackCamera(io.ComfyNode):
             v = _warp(np.ones((Hh // 8, Ww // 8), np.uint8), S @ M @ np.linalg.inv(S), (Ww // 8, Hh // 8),
                       interp=cv2.INTER_NEAREST, border=cv2.BORDER_CONSTANT)
             unseen = max(unseen, 1 - float(v.mean()))
-        track = {"model": model, "reference": ref, "width": Ww, "height": Hh, "matrices": [M.tolist() for M in mats]}
-        ox, oy, cw, ch = _margins(track)
         # Weak: too few matches agree with the fit. The share that agrees is reported but doesn't make a frame weak: on
         # film with the traffic excluded, good fits (within 1 px) go down to half, as low as fits locked onto something
         # that moves on its own
@@ -320,15 +320,34 @@ class TrackCamera(io.ComfyNode):
         return io.NodeOutput(track, text, ui={"text": (text,)})
 
 
-def _margins(track):
-    """Offset (x, y) and size (w, h) of a canvas that holds every frame warped onto the reference, in multiples of 8."""
+# The most a frame's matrix may stretch one corner of the frame over another: the ratio of the largest to the smallest
+# homogeneous w at the corners. Similarity and translation keep w = 1. The shipped clips tracked with the homography
+# model reach 1.45 (a wide pan on a 2.8x wide canvas). With a 60 degree lens, 10 is a pan of about 55 degrees off the
+# reference, on a canvas about 10 frames wide; past it the canvas grows without limit as a corner's w nears 0. A corner
+# at or past infinity has w at or below 0 and fails too.
+MAX_CORNER_STRETCH = 10.0
+
+
+def _margins(track, node="Camera track"):
+    """Offset (x, y) and size (w, h) of a canvas that holds every frame warped onto the reference, in multiples of 8.
+    Raises a readable error if a frame's matrix sends a frame corner to or past infinity (or nearly so)."""
     W, H = track["width"], track["height"]
     corners = np.array([[0, 0, 1], [W, 0, 1], [0, H, 1], [W, H, 1]], np.float64).T
     lo, hi = np.zeros(2), np.array([W, H], np.float64)
-    for M in track["matrices"]:
+    bad = []
+    for t, M in enumerate(track["matrices"]):
         p = np.array(M) @ corners
+        w = p[2] * np.sign(p[2].sum())  # a matrix and its negative are the same warp
+        if not (np.isfinite(p).all() and w.min() * MAX_CORNER_STRETCH > w.max()):
+            bad.append(t)
+            continue
         p = p[:2] / p[2]
         lo, hi = np.minimum(lo, p.min(1)), np.maximum(hi, p.max(1))
+    if bad:
+        raise ValueError("%s: the camera fit on frames %s sends a corner of the frame to or past infinity, or stretches "
+                         "it more than %d times as much as another corner, so no stabilized canvas can hold those "
+                         "frames. Track the shot with the similarity model, or with an exclude mask that covers "
+                         "everything that moves on its own." % (node, _frame_list(bad), MAX_CORNER_STRETCH))
     ox, oy = (int(np.ceil(-v / 8.0)) * 8 for v in lo)
     cw = int(np.ceil((hi[0] + ox) / 8.0)) * 8
     ch = int(np.ceil((hi[1] + oy) / 8.0)) * 8
@@ -403,7 +422,7 @@ class Stabilize(io.ComfyNode):
         _check(track, frames)
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         mask = _frames(mask, n, "Stabilize", "mask")
-        ox, oy, CW, CH = _margins(track) if canvas == cls.CANVAS[0] else (0, 0, W, H)
+        ox, oy, CW, CH = _margins(track, "Stabilize") if canvas == cls.CANVAS[0] else (0, 0, W, H)
         out = torch.empty((n, CH, CW, frames.shape[3]), dtype=frames.dtype)
         unseen = np.empty((n, CH, CW), dtype=np.float32)
         m_arr = np.empty((n, CH, CW), dtype=np.float32) if mask is not None else None
@@ -476,7 +495,7 @@ class RestoreCameraMove(io.ComfyNode):
                 raise ValueError("Restore Camera Move: set the same reference_frame on both Track Camera nodes.")
             if n > len(render_track["matrices"]):
                 raise ValueError("Restore Camera Move: render_track is shorter than the render.")
-        ox, oy, mw, mh = _margins(track)
+        ox, oy, mw, mh = _margins(track, "Restore Camera Move")
         if (CW, CH) == (W, H):
             ox = oy = 0
         elif (CW, CH) != (mw, mh):
@@ -647,7 +666,7 @@ class CompositeToPlate(io.ComfyNode):
             raise ValueError("Composite to Source Resolution: finished frames must match the track and plate length.")
         if min(w, h) < 1 or w < pw or h < ph or abs(w * ph - h * pw) > max(w, h):
             raise ValueError("Composite to Source Resolution: use the same framing and aspect ratio as the proxy.")
-        ox, oy, mw, mh = _margins(track)
+        ox, oy, mw, mh = _margins(track, "Composite to Source Resolution")
         if coverage.shape[1:] == (ph, pw):
             ox = oy = 0
         elif coverage.shape[1:] != (mh, mw):

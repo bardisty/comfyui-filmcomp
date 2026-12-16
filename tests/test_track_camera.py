@@ -97,3 +97,55 @@ def test_reference_frame_is_never_reported_as_failed(monkeypatch):
     assert result["reference"] == 5
     first = report.splitlines()[0]
     assert first.startswith("WARNING: The fit failed on 1 of 9 frames") and "frames 4-5" not in first
+
+
+def _track_of(*matrices, w=W, h=H):
+    return {"model": camera.MODELS[0], "reference": 0, "width": w, "height": h,
+            "matrices": [np.asarray(M, np.float64).tolist() for M in matrices]}
+
+
+def _perspective(g):
+    """A homography whose w is 1 at x = 0 and 1 + g at x = W (g = -1: the right edge at infinity)."""
+    return [[1, 0, 0], [0, 1, 0], [g / W, 0, 1]]
+
+
+@pytest.mark.parametrize("g", [-1.5, -1.0, -0.95])     # behind the camera, at infinity, 20 times stretched
+def test_margins_refuse_a_corner_at_or_past_infinity(g):
+    track = _track_of(np.eye(3), _perspective(g), np.eye(3), _perspective(g), _perspective(g))
+    with pytest.raises(ValueError, match=r"^Stabilize: the camera fit on frames 1, 3-4 sends a corner of the frame "
+                                         r"to or past infinity.*similarity model"):
+        camera._margins(track, "Stabilize")
+
+
+def test_margins_refuse_a_broken_matrix_without_a_node_name():
+    with pytest.raises(ValueError, match=r"^Camera track: the camera fit on frames 1 "):
+        camera._margins(_track_of(np.eye(3), np.full((3, 3), np.nan)))
+
+
+def test_margins_keep_strong_but_finite_perspective_and_ignore_the_matrix_sign():
+    M = np.array([[1, 0, -30], [0, 1, 12], [0, 0, 1]]) @ np.array(_perspective(4.0))   # 5 times stretched, moved
+    margins = camera._margins(_track_of(np.eye(3), M))
+    assert margins == camera._margins(_track_of(np.eye(3), -2.5 * M))
+    assert margins[0] == 32 and margins[2] > W
+
+
+@pytest.mark.parametrize("model", camera.MODELS[1:])
+def test_similarity_and_translation_fits_keep_w_at_1(model):
+    # so the corner check above can't refuse a track made with them
+    rng = np.random.default_rng(3)
+    src = rng.random((200, 2)).astype(np.float32) * [W, H]
+    angle, scale = 0.3, 1.4
+    A = scale * np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+    M, _ = camera._fit(src, (src @ A.T + [9, -4]).astype(np.float32), model)
+    assert M[2].tolist() == [0.0, 0.0, 1.0]
+
+
+@pytest.mark.filterwarnings("ignore:divide by zero")    # the camera path's center point is at infinity too
+def test_track_camera_stops_on_a_fit_that_sends_a_corner_past_infinity(monkeypatch):
+    # Every fit is P: frame t chains to P^t, the reference (2) maps them to P^(t-2), and the two refinement passes
+    # make it P^t again, so frame 0 ends on the identity and frames 1, 3 and 4 send the right edge past infinity
+    monkeypatch.setattr(camera.io, "NodeOutput", lambda *args, **kwargs: args)
+    monkeypatch.setattr(camera, "_fit", lambda src, dst, model: (np.array(_perspective(-2.0)), len(src)))
+    with pytest.raises(ValueError, match=r"^Track Camera: the camera fit on frames 1, 3-4 sends a corner of the "
+                                         r"frame to or past infinity"):
+        camera.TrackCamera.execute(_shot(n=5), camera.MODELS[0], 2, 24)

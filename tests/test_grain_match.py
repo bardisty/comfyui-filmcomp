@@ -1,0 +1,158 @@
+"""Film Grain Match's full-frame mode (no region): a render of any length and size gets grain on every frame, measured
+on the film as given, with grain that keeps its size in the picture, and without lifting blacks."""
+import math
+import re
+
+import pytest
+import torch
+import torch.nn.functional as F
+
+import comfy.model_management as mm
+from comfy_api.latest import io
+from filmcomp import grain
+
+
+@pytest.fixture(autouse=True)
+def _cpu(monkeypatch):
+    monkeypatch.setattr(mm, "get_torch_device", lambda: torch.device("cpu"), raising=False)
+
+
+def picture(n, h, w, lo=0.2, hi=0.8):
+    """A smooth picture with flat areas from lo to hi, the same in picture units at any size."""
+    yy = (torch.arange(h).float() + 0.5) / h
+    xx = (torch.arange(w).float() + 0.5) / w
+    f = 0.5 + 0.5 * torch.sin(2 * math.pi * 1.5 * xx)[None] * torch.cos(2 * math.pi * yy)[:, None]
+    return (lo + (hi - lo) * f).view(1, h, w, 1).expand(n, h, w, 3)
+
+
+def noise(n, h, w, sd, seed, sigma):
+    """Fresh grain every frame: blurred gaussian noise, partly shared by R, G and B, std sd."""
+    g = torch.Generator().manual_seed(seed)
+    z = torch.randn(n * 3, 1, h, w, generator=g)
+    r = 3
+    k = torch.exp(-0.5 * (torch.arange(-r, r + 1).float() / sigma) ** 2)
+    k = k / k.sum()
+    z = F.conv2d(F.pad(z, (r, r, 0, 0), mode="reflect"), k.view(1, 1, 1, -1))
+    z = F.conv2d(F.pad(z, (0, 0, r, r), mode="reflect"), k.view(1, 1, -1, 1))
+    z = z.view(n, 3, h, w).permute(0, 2, 3, 1)
+    z = 0.6 * z.mean(-1, keepdim=True) + 0.4 * z
+    return z / z.std() * sd
+
+
+def film(n, h, w, sigma=0.6):
+    return (picture(n, h, w) + noise(n, h, w, 4 / 255, 1, sigma)).clamp(0, 1)
+
+
+def render(n, h, w, lo=0.2, hi=0.8):
+    """A clean render with a faint noise of its own, as generated video has."""
+    return (picture(n, h, w, lo, hi) + noise(n, h, w, 0.6 / 255, 99, 0.3)).clamp(0, 1)
+
+
+def run(film, render, region=None, **kw):
+    args = dict(auto_detect=False, feather=10.0, strength=1.0, dark_gain=1.0, mid_gain=1.0, bright_gain=1.0,
+                dark_level=85, mid_level=130, bright_level=170, fine=1.0, medium=1.0, coarse=1.0,
+                match=grain.MATCH[0], channel_link=-1.0, smoothing=5, edge_grain=True, measure_ring=200, seed=0)
+    args.update(kw)
+    io.NodeOutput.reset_mock()
+    grain.FilmGrainMatch.execute(film, render, region=region, **args)
+    return io.NodeOutput.call_args.args[0], io.NodeOutput.call_args.args[1]
+
+
+def tones(report):
+    """{tone: (film, ours)} from the report's brightness grain lines."""
+    return {m[1]: (float(m[2]), float(m[3])) for m in re.finditer(r"(darks|mid-tones|highlights)\s+film ([\d.]+)\s+ours ([\d.]+)", report)}
+
+
+def autocorr(x, lag):
+    """Horizontal autocorrelation of the grain that changes between frames, at this lag in pixels."""
+    d = (x[1:] - x[:-1]).mean(-1)
+    d = d - d.mean()
+    return float((d[..., :-lag] * d[..., lag:]).mean() / (d * d).mean())
+
+
+def test_dark_render_keeps_its_black_level():
+    """Grain clipped at black lifts it. A render darker than anything measurable used to get 4x the grain too."""
+    r = render(8, 96, 128, 0.0, 0.02)
+    out, _ = run(film(8, 96, 128), r)
+    dark = r[0, ..., 0] <= torch.quantile(r[0, ..., 0], 0.1)
+    lift = float(out[:, dark].mean() - r[:, dark].mean()) * 255
+    assert abs(lift) < 0.05
+    assert float((out - r).std()) * 255 < 1.5   # 3 std fits above black: at most 5/3 for these 0-5 pixels
+
+
+def test_mid_tones_keep_their_grain_strength():
+    """The headroom limit only touches pixels near black or white: mid-tones get the film's grain."""
+    out, report = run(film(8, 96, 128), render(8, 96, 128, 0.3, 0.7))
+    for name, (f, ours) in tones(report).items():
+        assert ours == pytest.approx(f, rel=0.2), name
+
+
+def test_long_render_gets_grain_on_every_frame():
+    r = render(40, 96, 128)
+    out, report = run(film(24, 96, 128), r)
+    assert out.shape[0] == 40
+    added = (out - r).std((1, 2, 3))
+    assert float(added[24:].mean()) == pytest.approx(float(added[:24].mean()), rel=0.1)
+    assert float(added.min()) > 0.5 * float(added.mean())
+    assert "WARNING" not in report and "back and forth" in report
+
+
+def test_film_frames_run_back_and_forth_past_its_end():
+    f = torch.arange(5).float().view(5, 1, 1, 1).expand(5, 32, 32, 3) / 255
+    m = grain._Matcher(f, torch.zeros(13, 32, 32, 3), None, 10.0, 200, 0.0)
+    assert [round(float(m.film_frame(t).mean())) for t in range(13)] == [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4]
+
+
+def test_one_film_frame_has_no_moving_grain_to_match():
+    out, report = run(film(1, 64, 64), render(6, 64, 64))
+    assert out.shape[0] == 6
+    assert report.startswith("WARNING: moving grain is measured between frames")
+
+
+def test_larger_render_gets_grain_twice_the_size():
+    """A render at twice the film's size gets grain twice as large in pixels, as strong once shrunk back."""
+    f = film(12, 96, 128, sigma=1.0)
+    r1, r2 = render(12, 96, 128), render(12, 192, 256)
+    same, _ = run(f, r1)
+    big, report = run(f, r2)
+    assert big.shape == r2.shape
+    a1, a2 = same - r1, big - r2
+    assert autocorr(a2, 2) == pytest.approx(autocorr(a1, 1), abs=0.05)
+    assert autocorr(a2, 4) == pytest.approx(autocorr(a1, 2), abs=0.08)
+    shrunk = F.interpolate(a2.permute(0, 3, 1, 2), size=(96, 128), mode="bicubic", antialias=True)
+    assert float(shrunk.std()) == pytest.approx(float(a1.std()), rel=0.15)
+    assert "matched at the smaller scale" in report
+
+
+def test_smaller_render_matches_the_film_at_its_own_scale():
+    out, report = run(film(12, 192, 256), render(12, 96, 128))
+    assert out.shape == (12, 96, 128, 3)
+    t = tones(report)
+    assert len(t) == 3
+    for name, (f, ours) in t.items():
+        assert ours == pytest.approx(f, rel=0.15), name
+
+
+@pytest.mark.parametrize("film_size, render_size", [((96, 128), (80, 128)), ((128, 96), (96, 128)),
+                                                     ((108, 256), (96, 128))])
+def test_film_of_another_shape_is_only_measured(film_size, render_size):
+    """Letterboxed, portrait or wider film: the full-frame insert is all render, with grain."""
+    r = render(6, *render_size)
+    out, report = run(film(6, *film_size), r)
+    assert out.shape == r.shape
+    assert float((out - r).std()) * 255 > 1
+
+
+def test_region_still_needs_a_film_of_the_render_size():
+    region = torch.zeros(1, 192, 256)
+    region[:, 40:120, 60:200] = 1
+    with pytest.raises(ValueError, match="film is 128x96 but render is 256x192"):
+        run(film(4, 96, 128), render(4, 192, 256), region=region)
+
+
+def test_region_still_stops_at_the_film_end():
+    region = torch.zeros(1, 96, 128)
+    region[:, 30:70, 40:90] = 1
+    out, report = run(film(6, 96, 128), render(9, 96, 128), region=region)
+    assert out.shape[0] == 6
+    assert report.startswith("WARNING: render has 9 frames but film only 6")

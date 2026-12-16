@@ -209,6 +209,33 @@ def _piecewise_gain(lum, levels, gains):
     return torch.from_numpy(np.interp(lum.cpu().numpy(), levels, gains).astype(np.float32)).to(lum.device)[None]
 
 
+def _sinc_taps(n_in, n_out, a=6):
+    """Windowed-sinc (Lanczos) resampling of n_in pixels to n_out: (source index, weight), each [n_out, taps], mirrored
+    at the edges. Shrinking widens the kernel, so it also removes the detail the smaller size can't hold."""
+    s = n_out / n_in
+    k = min(s, 1.0)
+    u = (torch.arange(n_out, dtype=torch.float64) + 0.5) / s - 0.5
+    r = math.ceil(a / k)
+    j = torch.floor(u)[:, None] + torch.arange(1 - r, r + 1, dtype=torch.float64)
+    d = (u[:, None] - j) * k
+    w = torch.sinc(d) * torch.sinc(d / a) * (d.abs() < a)
+    j = j.long()
+    j = torch.where(j < 0, -j - 1, j)
+    j = torch.where(j >= n_in, 2 * n_in - 1 - j, j).clamp(0, n_in - 1)
+    return j, (w / w.sum(1, keepdim=True)).float()
+
+
+def _resample(x, taps):
+    """x [C, h, w] -> [C, H, W] with the (rows, columns) taps of _sinc_taps."""
+    for dim, (j, w) in ((1, taps[0]), (2, taps[1])):
+        y = 0
+        for k in range(j.shape[1]):
+            wk = w[:, k].view(-1, 1) if dim == 1 else w[:, k]
+            y = y + x.index_select(dim, j[:, k]) * wk
+        x = y
+    return x
+
+
 class _Settings:
     def __init__(self, strength, gains, levels, sizes, moving, smoothing, edge_grain):
         self.strength = float(strength)
@@ -231,14 +258,31 @@ class _Matcher:
     def __init__(self, film, render, region, feather, measure_ring, channel_link):
         self.dev = dev = torch.device(comfy.model_management.get_torch_device())
         self.film, self.render = film, render
-        self.n = min(film.shape[0], render.shape[0])
-        H, W = film.shape[1], film.shape[2]
-        if tuple(render.shape[1:3]) != (H, W):
-            raise ValueError("Film Grain Match: film is %dx%d but render is %dx%d. Connect the frames the render was "
-                             "pasted into as film, or resize the film reference to the render's size."
-                             % (W, H, render.shape[2], render.shape[1]))
-        # no region: a full-frame insert. The whole render gets grain, measured on the whole film frames
+        # no region: a full-frame insert. The whole render gets grain, measured on the whole film frames. The film is
+        # only measured, so it can have any length and size; with a region it is blended around it, so it must match
         self.whole = region is None
+        self.film_n = film.shape[0]
+        self.n = render.shape[0] if self.whole else min(film.shape[0], render.shape[0])
+        H, W = render.shape[1], render.shape[2]
+        fh, fw = film.shape[1], film.shape[2]
+        # A film of another size: grain keeps its size in the picture, as in Film Grain (the long sides give the
+        # scale). Both are measured at the smaller scale, where both hold the grain: a larger film is resized to the
+        # render's scale; a larger render is measured at the film's, and the grain made there is resized to it
+        self.size, self._film_taps = (H, W), None   # the size the render's grain is measured and made at
+        if (fh, fw) != (H, W):
+            if not self.whole:
+                raise ValueError("Film Grain Match: film is %dx%d but render is %dx%d. Connect the frames the render "
+                                 "was pasted into as film, or resize the film reference to the render's size."
+                                 % (fw, fh, W, H))
+            r = max(H, W) / max(fh, fw)
+            if r > 1:
+                self.size = (max(16, round(H / r)), max(16, round(W / r)))
+                self._down = [tuple(v.to(dev) for v in _sinc_taps(a, b)) for a, b in zip((H, W), self.size)]
+                self._up = [tuple(v.to(dev) for v in _sinc_taps(b, a)) for a, b in zip((H, W), self.size)]
+            else:
+                self._film_taps = [tuple(v.to(dev) for v in _sinc_taps(a, max(16, round(a * r)))) for a in (fh, fw)]
+        self.scaled = self.size != (H, W)
+        self.other_size = (fh, fw) != (H, W)
         reg = torch.ones((1, H, W)) if self.whole else region.float()
         if reg.shape[1:] != (H, W):
             reg = F.interpolate(reg[:, None], size=(H, W), mode="bilinear")[:, 0]
@@ -269,12 +313,13 @@ class _Matcher:
             s1 = torch.zeros(3, dtype=acc_dt, device=dev)
             s2 = torch.zeros((3, 3), dtype=acc_dt, device=dev)
             cnt_c = 0
-            if self.n > 1:
-                p = self.frame(0, film)
+            if min(self.n, self.film_n) > 1:
+                p = self.film_frame(0)
                 for t in range(1, min(21, self.n)):
-                    _, _, ring = self.masks(t, need_alpha=False)
-                    c = self.frame(t, film)
-                    m = ring & self.f.measurable(c) & self.f.still(c, p)
+                    c = self.film_frame(t)
+                    m = self.f.measurable(c) & self.f.still(c, p)
+                    if not self.whole:   # a full-frame insert's ring is the whole frame
+                        m = self.masks(t, need_alpha=False)[2] & m
                     self._fo_moving[t] = self._store_mask(m)
                     v = self.f.band(c - p, 0.8, 1.8)[:, m]
                     nv = v.shape[1]
@@ -362,6 +407,22 @@ class _Matcher:
     def frame(self, t, src):
         return src[t, self.y0:self.y1, self.x0:self.x1, :3].to(self.dev).permute(2, 0, 1).float() * 255
 
+    def film_frame(self, t):
+        """The film frame measured for render frame t. Past the film's end its frames run back and forth, so
+        neighboring render frames always get neighboring film frames (a loop would measure its jump as grain)."""
+        if t >= self.film_n:
+            p = 2 * (self.film_n - 1)
+            t = t % p if p else 0
+            t = min(t, p - t)
+        if self.film.shape[1:3] == self.render.shape[1:3]:
+            return self.frame(t, self.film)
+        x = self.film[t, :, :, :3].to(self.dev).permute(2, 0, 1).float() * 255
+        return x if self._film_taps is None else _resample(x, self._film_taps)
+
+    def measured(self, x):
+        """A render-sized [C, H, W] tensor at the scale the grain is measured at (itself when that is the same)."""
+        return _resample(x, self._down) if self.scaled else x
+
     def masks(self, t, need_alpha=True, need_ring=True, cache=False):
         if self._static_masks is not None:
             return self._static_masks
@@ -429,7 +490,7 @@ class _Matcher:
         e1, e2 = float(edges[0][1]), float(edges[1][1])
         sums_t = torch.zeros((3, 4, 3), dtype=torch.float32, device=dev)
         cnt_t = torch.zeros((3, 3), dtype=torch.float32, device=dev)
-        hh, ww = self.y1 - self.y0, self.x1 - self.x0
+        hh, ww = self.size if self.scaled else (self.y1 - self.y0, self.x1 - self.x0)
         ema_f = ema_g = None
         prev = None
         prev_t = None
@@ -443,8 +504,9 @@ class _Matcher:
             key = (t, s.moving)
             cached = self._frame_cache.get(key)
             core, alpha, ring = self.masks(t, need_alpha=True, need_ring=(cached is None), cache=do_cache)
-            fc = self.frame(t, self.film)
+            fc = self.film_frame(t)
             g = self.frame(t, self.render)
+            gm = self.measured(g)   # g is what gets grain; gm is measured, at the film's scale
             need_prev_frames = (cached is None) or (stats and prev is not None and s.moving and (
                 stats != "detect" or reuse_base_stats is None
             ))
@@ -452,8 +514,8 @@ class _Matcher:
                 if prev_t is not None and j == prev_t:
                     fp, gp = prev_fc, prev_g
                 else:
-                    fp = self.frame(j, self.film)
-                    gp = self.frame(j, self.render)
+                    fp = self.film_frame(j)
+                    gp = self.measured(self.frame(j, self.render))
             if cached is not None:
                 tf, tg, sg, fo_s, fi_s = cached
                 fo = fo_s if fo_s.device == dev else fo_s.to(dev)
@@ -464,17 +526,17 @@ class _Matcher:
                     fo_m = self._fo_moving[t]
                     fo = fo_m if fo_m.device == dev else fo_m.to(dev)
                 else:
-                    fo = ring & f.measurable(fc)
+                    fo = f.measurable(fc) if self.whole else ring & f.measurable(fc)
                     if s.moving:
                         fo = fo & f.still(fc, fp)
-                fi = core & f.measurable(g)
+                fi = f.measurable(gm) if self.scaled else core & f.measurable(gm)
                 if s.moving:
-                    fi = fi & f.still(g, gp)
-                if s.moving:
-                    all_b = f.bands(torch.cat(((fc - fp) * inv_sqrt2, (g - gp) * inv_sqrt2, g), dim=0))
-                    tf = _robust_bands([b[:3] for b in all_b], fo) ** 2
-                    tg = _robust_bands([b[3:6] for b in all_b], fi) ** 2
-                    g_bands = [b[6:] for b in all_b]
+                    fi = fi & f.still(gm, gp)
+                if s.moving:   # the film may be another size than the render: filter them apart
+                    tf = _robust_bands(f.bands((fc - fp) * inv_sqrt2), fo) ** 2
+                    all_b = f.bands(torch.cat(((gm - gp) * inv_sqrt2, gm), dim=0))
+                    tg = _robust_bands([b[:3] for b in all_b], fi) ** 2
+                    g_bands = [b[3:] for b in all_b]
                     g_bands_fi = torch.cat(g_bands, dim=0)[:, fi]
                     if g_bands_fi.shape[1] < 64:
                         sg = torch.zeros((3, 3), device=dev)
@@ -482,9 +544,8 @@ class _Matcher:
                         med = g_bands_fi.median(1, keepdim=True).values
                         sg = (MAD * (g_bands_fi - med).abs().median(1).values).view(3, 3)
                 else:
-                    all_b = f.bands(torch.cat((fc, g), dim=0))
-                    tf = _robust_bands([b[:3] for b in all_b], fo) ** 2
-                    g_bands = [b[3:] for b in all_b]
+                    tf = _robust_bands(f.bands(fc), fo) ** 2
+                    g_bands = f.bands(gm)
                     g_bands_fi = torch.cat(g_bands, dim=0)[:, fi]
                     if g_bands_fi.shape[1] < 64:
                         sg = torch.zeros((3, 3), device=dev)
@@ -515,30 +576,36 @@ class _Matcher:
             for _ in range(2):   # measure what the grain adds and rescale, per size and channel
                 added_noise = mix(wc, amps)
                 if g_bands_fi is not None:
-                    nb_fi = torch.cat(f.bands(added_noise), dim=0)[:, fi]
-                    v = g_bands_fi + nb_fi
-                    if v.shape[1] < 64:
-                        got = torch.zeros((3, 3), device=dev)
-                    else:
-                        med = v.median(1, keepdim=True).values
-                        got = (MAD * (v - med).abs().median(1).values).view(3, 3)
+                    v = g_bands_fi + torch.cat(f.bands(added_noise), dim=0)[:, fi]
                 else:
-                    got = _robust_bands(f.bands(g + added_noise), fi)
+                    v = torch.cat(f.bands(gm + added_noise), dim=0)[:, fi]
+                if v.shape[1] < 64:
+                    break   # no flat render pixels to measure on (e.g. all near black): keep the solved amounts
+                med = v.median(1, keepdim=True).values
+                got = (MAD * (v - med).abs().median(1).values).view(3, 3)
                 added = (got ** 2 - sg ** 2).clamp(min=1e-6)
                 amps = amps * (want / added).clamp(0, 4).T
             lum = f.blur(g.mean(0, keepdim=True), 3)[0]
-            kmap = _piecewise_gain(lum, s.levels, s.gains) * s.strength
-            g2 = g + mix(wc, amps) * kmap
-            comp = fc * (1 - alpha) + g2 * alpha
+            noise = _resample(mix(wc, amps), self._up) if self.scaled else mix(wc, amps)
+            # as in Film Grain, 3 std of grain fits between each pixel and black or white: grain clipped there would
+            # lift blacks and dull whites. Only pixels near black or white get less grain
+            head = torch.minimum(g, 255 - g).clamp(min=0) / (3 * noise.std((1, 2)).clamp(min=1e-6)[:, None, None])
+            kmap = torch.minimum(_piecewise_gain(lum, s.levels, s.gains) * s.strength, head)
+            g2 = g + noise * kmap
+            # a film of another size only measures: the full-frame insert is all render
+            comp = g2 if self.other_size else fc * (1 - alpha) + g2 * alpha
             if wc2 is not None:
                 comp = comp + mix(wc2, amps) * kmap * (2 * alpha * (1 - alpha)).clamp(0, 1).sqrt()
+            cm = comp   # ours, as measured: at the film's scale
+            if stats and self.scaled:
+                cm, lum = self.measured(comp), f.blur(gm.mean(0, keepdim=True), 3)[0]
             if stats and prev is not None:
                 # compare grain within the same brightness range, since grain strength depends on brightness
                 if stats == "report":
                     # Report only uses HIGHPASS (band index 3) on film (0) and ours (1).
                     items = (
                         (0, (fc - fp) if s.moving else fc, f.blur(fc.mean(0, keepdim=True), 3)[0], fo),
-                        (1, (comp - prev) if s.moving else comp, f.blur(comp.mean(0, keepdim=True), 3)[0], fi),
+                        (1, (cm - prev) if s.moving else cm, f.blur(cm.mean(0, keepdim=True), 3)[0], fi),
                     )
                     for kind, x, l_, m_ in items:
                         y = x.mean(0, keepdim=True) * stats_scale
@@ -551,12 +618,12 @@ class _Matcher:
                     if reuse_base_stats is None:
                         items = (
                             (0, (fc - fp) if s.moving else fc, f.blur(fc.mean(0, keepdim=True), 3)[0], fo),
-                            (1, (comp - prev) if s.moving else comp, f.blur(comp.mean(0, keepdim=True), 3)[0], fi),
-                            (2, (g - gp) if s.moving else g, lum, fi),
+                            (1, (cm - prev) if s.moving else cm, f.blur(cm.mean(0, keepdim=True), 3)[0], fi),
+                            (2, (gm - gp) if s.moving else gm, lum, fi),
                         )
                     else:
                         items = (
-                            (1, (comp - prev) if s.moving else comp, f.blur(comp.mean(0, keepdim=True), 3)[0], fi),
+                            (1, (cm - prev) if s.moving else cm, f.blur(cm.mean(0, keepdim=True), 3)[0], fi),
                         )
                     for kind, x, l_, m_ in items:
                         y = x.mean(0, keepdim=True) * stats_scale
@@ -567,10 +634,10 @@ class _Matcher:
                             sums_t[kind, :3, ti] += (b3 * tm[ti]).sum(1)
                 else:
                     if s.moving:
-                        srcs = ((fc - fp), (comp - prev), (g - gp))
+                        srcs = ((fc - fp), (cm - prev), (gm - gp))
                     else:
-                        srcs = (fc, comp, g)
-                    tones = (f.blur(fc.mean(0, keepdim=True), 3)[0], f.blur(comp.mean(0, keepdim=True), 3)[0], lum)
+                        srcs = (fc, cm, gm)
+                    tones = (f.blur(fc.mean(0, keepdim=True), 3)[0], f.blur(cm.mean(0, keepdim=True), 3)[0], lum)
                     where = (fo, fi, fi)
                     for kind, (x, l_, m_) in enumerate(zip(srcs, tones, where)):
                         y = x.mean(0, keepdim=True) * stats_scale
@@ -579,9 +646,9 @@ class _Matcher:
                         cnt_t[kind] += tm.sum(1)
                         for ti in range(3):
                             sums_t[kind, :, ti] += (b4 * tm[ti]).sum(1)
-            prev = comp
+            prev = cm
             prev_t = t
-            prev_fc, prev_g = fc, g
+            prev_fc, prev_g = fc, gm
             if out is not None:
                 out[t, self.y0:self.y1, self.x0:self.x1, :3] = (comp / 255).clamp(0, 1).permute(1, 2, 0).to(
                     out.device, out.dtype)
@@ -692,14 +759,14 @@ class FilmGrainMatch(io.ComfyNode):
                 io.Image.Input("film", tooltip="With a region mask, this image supplies the background outside it. "
                                               "Use the composited plate here to preserve earlier repairs and shadows. "
                                               "For a full-frame insert, connect the original grain reference."),
-                io.Image.Input("render", tooltip="The footage with the regenerated region pasted in (same size), e.g. "
-                                                 "from Paste Crop."),
+                io.Image.Input("render", tooltip="The footage with the regenerated region pasted in (same size as film), "
+                                                 "e.g. from Paste Crop. Without a region, any size."),
                 io.Mask.Input("region", optional=True,
                               tooltip="Where the render replaces the film (one frame or one per frame). The core "
                                       "(> 0.5) is where the render's grain is measured. Leave it unconnected for a "
-                                      "full-frame insert: the whole render gets grain, measured on the whole film "
-                                      "frames (connect the original shot as film, or any shot from the same film that "
-                                      "is at least as long as the render: the output has the shorter length)."),
+                                      "full-frame insert: every render frame gets grain, measured on the whole film "
+                                      "frames (connect the original shot as film, or any shot from the same film, of "
+                                      "any length and size)."),
                 io.Boolean.Input("auto_detect", default=True,
                                  tooltip="Measure the film and set strength, the three gains, the three levels and "
                                          "fine/medium/coarse so the region's grain matches the film around it. The "
@@ -782,10 +849,11 @@ class FilmGrainMatch(io.ComfyNode):
             s = _Settings(detected["strength"], [detected[k] for k in ("dark_gain", "mid_gain", "bright_gain")],
                           [detected[k] for k in ("dark_level", "mid_level", "bright_level")],
                           [detected[k] for k in ("fine", "medium", "coarse")], s.moving, s.smoothing, s.edge_grain)
-        out = film[:m.n].clone()
+        same = film.shape[0] >= m.n and film.shape[1:3] == render.shape[1:3]
+        out = (film if same else render)[:m.n].clone()
         sums, cnt = m.run(range(m.n), s, seed, out=out, stats="report", pbar=pbar)
 
-        if m.n < 2:
+        if min(m.n, m.film_n) < 2:
             lines = ["Film Grain Match (%s)" % match]
             if match == MATCH[0]:
                 lines.insert(0, "WARNING: moving grain is measured between frames, and there is only one, so no grain "
@@ -808,8 +876,15 @@ class FilmGrainMatch(io.ComfyNode):
                 lines.append("  %-10s film %.2f  ours %.2f  (%+.0f%%)" % (name, fv, ov, (ov / fv - 1) * 100))
             else:
                 lines.append("  %-10s too few flat pixels in this tone to compare" % name)
+        if film.shape[1:3] != render.shape[1:3]:
+            lines.append("The film is %dx%d and the render %dx%d: the grain was matched at the smaller scale, so it "
+                         "keeps its size in the picture." % (film.shape[2], film.shape[1], render.shape[2],
+                                                             render.shape[1]))
+        if m.n > m.film_n > 1:
+            lines.append("The film has %d frames and the render %d: past the film's end, its frames are measured "
+                         "back and forth." % (m.film_n, m.n))
         lines.append("These numbers are a guide: check by eye, ideally on the encoded video.")
-        if render.shape[0] > film.shape[0]:
+        if m.n < render.shape[0]:
             lines.insert(0, "WARNING: render has %d frames but film only %d, so the output stops at frame %d. "
                          "Connect a film reference at least as long as the render."
                          % (render.shape[0], film.shape[0], m.n))

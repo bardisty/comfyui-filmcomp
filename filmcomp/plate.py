@@ -388,7 +388,7 @@ class CleanStaticArea(io.ComfyNode):
             raise ValueError("Clean Static Area: the frames have %d frames but the track has only %d. Connect the "
                              "frames the track was measured on (or their stabilized canvas)."
                              % (n, len(track["matrices"])))
-        ox, oy = _margins(track)[:2] if moved else (0, 0)
+        ox, oy = _margins(track, "Clean Static Area")[:2] if moved else (0, 0)
 
         def to_frames(m2d, t):
             """[h, w] float numpy in shot coordinates -> [H, W] on the frames (moved with the track if needed)."""

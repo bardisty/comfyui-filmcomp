@@ -82,7 +82,7 @@ All nine examples are complete workflows built on public-domain 16 mm footage. T
 
 ![The 1959 shot with passing cars, next to the result with the traffic removed](docs/images/example_traffic.webp)
 
-Clears passing cars from a 1959 highway shot without using a generative model. SAM 3 tracks the cars, **Track Camera** and **Stabilize** hold the background steady, and **Clean Static Area** replaces the traffic with the median pixels from unobstructed frames. **Restore Camera Move** and **Film Grain Match** then put back the original camera drift and moving grain.
+Clears passing cars from a 1959 highway shot without using a generative model. SAM 3 tracks the cars, **Track Camera** and **Stabilize** hold the background steady, and **Clean Static Area** replaces the traffic with the median pixels from unobstructed frames. **Restore Camera Move** puts back the original camera drift, and **Film Grain Match** adds moving grain where the cars were. Every other pixel stays the original film.
 
 - Workflow: [01_remove_traffic_from_a_film_shot.json](examples/01_remove_traffic_from_a_film_shot.json)
 - Clip: [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
@@ -328,10 +328,10 @@ See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Vi
 2. Run **Clean Static Area** with per-frame SAM 3 masks to rebuild static background behind moving occluders (such as passing cars).
 3. Subtract the cleaned area from your region using **MaskComposite** (core) so the generative model only redraws what's still missing.
 4. Cut out the working region with **Crop a Fixed Box**, run your generative model, and stitch the output back with **Paste Crop**.
-5. Run **Restore Camera Move** with the same track so the regenerated material moves with the original camera.
-6. Finish with **Match Motion Blur**, **Film Grain Match**, and **Write Video**.
+5. Run **Restore Camera Move** with the same track so the regenerated material moves with the original camera. Then run **Composite to Source Resolution** with the stabilized coverage, so the pixels outside the region stay the original film instead of being resampled twice.
+6. Finish with **Match Motion Blur**, **Film Grain Match** (with `region` connected, so only the region gets grain), and **Write Video**.
 
-[Example 01](#01-remove-traffic-from-a-film-shot) (shown above) skips steps 3 and 4 because it only removes traffic. [Example 06](#06-change-a-sign-in-a-moving-shot) skips steps 2 and 3 because nothing crosses in front of the sign, and runs two H3 passes in step 4 (a half-size preview followed by MiniMax H3 Pro's Region Hi-Res Latent). It also skips **Film Grain Match**, since the `0.4`-denoise hi-res pass keeps the film's own grain.
+[Example 01](#01-remove-traffic-from-a-film-shot) (shown above) skips steps 3 and 4 because it only removes traffic. Its cleaned area is the whole frame, so instead of **Composite to Source Resolution** it keeps the film through **Film Grain Match**'s `region`: the grown car masks. [Example 06](#06-change-a-sign-in-a-moving-shot) skips steps 2 and 3 because nothing crosses in front of the sign, and runs two H3 passes in step 4 (a half-size preview followed by MiniMax H3 Pro's Region Hi-Res Latent). It also skips **Film Grain Match**, since the `0.4`-denoise hi-res pass keeps the film's own grain.
 
 ### Finish a generated shot
 
@@ -347,7 +347,7 @@ See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-
 
 ## Nodes
 
-[Camera](#camera-filmcompcamera) (3)&emsp;[Clean plates](#clean-plates-filmcompplate) (2)&emsp;[Cropping](#cropping-filmcompcrop) (5)&emsp;[Mattes](#mattes-filmcompmatte) (3)&emsp;[Compositing](#compositing-and-finishing) (5)&emsp;[Output](#output-and-upscaling) (3)
+[Camera](#camera-filmcompcamera) (4)&emsp;[Clean plates](#clean-plates-filmcompplate) (4)&emsp;[Cropping](#cropping-filmcompcrop) (5)&emsp;[Mattes](#mattes-filmcompmatte) (3)&emsp;[Compositing](#compositing-and-finishing) (8)&emsp;[Output](#output-and-upscaling) (4)
 
 Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
 

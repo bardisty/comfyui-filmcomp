@@ -215,8 +215,12 @@ def _sinc_taps(n_in, n_out, a=6):
 
 
 def _resample(x, taps):
-    """x [C, h, w] -> [C, H, W] with the (rows, columns) taps of _sinc_taps."""
-    for dim, (j, w) in ((1, taps[0]), (2, taps[1])):
+    """x [C, h, w] -> [C, H, W] with the (rows, columns) taps of _sinc_taps. A side whose taps are None keeps its
+    size."""
+    for dim, side in ((1, taps[0]), (2, taps[1])):
+        if side is None:
+            continue
+        j, w = side
         y = 0
         for k in range(j.shape[1]):
             wk = w[:, k].view(-1, 1) if dim == 1 else w[:, k]
@@ -269,7 +273,12 @@ class _Matcher:
                 self._down = [tuple(v.to(dev) for v in _sinc_taps(a, b)) for a, b in zip((H, W), self.size)]
                 self._up = [tuple(v.to(dev) for v in _sinc_taps(b, a)) for a, b in zip((H, W), self.size)]
             else:
-                self._film_taps = [tuple(v.to(dev) for v in _sinc_taps(a, max(16, round(a * r)))) for a in (fh, fw)]
+                # a side that keeps its size needs no taps (a film of the render's long edge and another shape)
+                taps = []
+                for a in (fh, fw):
+                    b = max(16, round(a * r))
+                    taps.append(None if b == a else tuple(v.to(dev) for v in _sinc_taps(a, b)))
+                self._film_taps = None if taps == [None, None] else taps
         self.scaled = self.size != (H, W)
         self.other_size = (fh, fw) != (H, W)
         reg = torch.ones((1, H, W)) if self.whole else region.float()
@@ -526,15 +535,8 @@ class _Matcher:
                     fi = fi & f.still(gm, gp)
                 if s.moving:   # the film may be another size than the render: filter them apart
                     tf = _robust_bands(f.bands((fc - fp) * inv_sqrt2), fo) ** 2
-                    all_b = f.bands(torch.cat(((gm - gp) * inv_sqrt2, gm), dim=0))
-                    tg = _robust_bands([b[:3] for b in all_b], fi) ** 2
-                    g_bands = [b[3:] for b in all_b]
-                    g_bands_fi = torch.cat(g_bands, dim=0)[:, fi]
-                    if g_bands_fi.shape[1] < 64:
-                        sg = torch.zeros((3, 3), device=dev)
-                    else:
-                        med = g_bands_fi.median(1, keepdim=True).values
-                        sg = (MAD * (g_bands_fi - med).abs().median(1).values).view(3, 3)
+                    tg = _robust_bands(f.bands((gm - gp) * inv_sqrt2), fi) ** 2
+                    sg = g_bands_fi = None   # the still picture's grain isn't matched here
                 else:
                     tf = _robust_bands(f.bands(fc), fo) ** 2
                     g_bands = f.bands(gm)
@@ -567,7 +569,12 @@ class _Matcher:
 
             for _ in range(2):   # measure what the grain adds and rescale, per size and channel
                 added_noise = mix(wc, amps)
-                if g_bands_fi is not None:
+                if sg is None:
+                    # moving grain: the render's own moving grain is noise, so the two add up, and the added grain is
+                    # measured alone. Measured on top of the still picture, the picture's own detail swamped it on
+                    # small frames, and the grain was scaled up to 4 times
+                    v = torch.cat(f.bands(added_noise), dim=0)[:, fi]
+                elif g_bands_fi is not None:
                     v = g_bands_fi + torch.cat(f.bands(added_noise), dim=0)[:, fi]
                 else:
                     v = torch.cat(f.bands(gm + added_noise), dim=0)[:, fi]
@@ -575,7 +582,7 @@ class _Matcher:
                     break   # no flat render pixels to measure on (e.g. all near black): keep the solved amounts
                 med = v.median(1, keepdim=True).values
                 got = (MAD * (v - med).abs().median(1).values).view(3, 3)
-                added = (got ** 2 - sg ** 2).clamp(min=1e-6)
+                added = (got ** 2 - (0 if sg is None else sg ** 2)).clamp(min=1e-6)
                 amps = amps * (want / added).clamp(0, 4).T
             lum = f.blur(g.mean(0, keepdim=True), 3)[0]
             noise = _resample(mix(wc, amps), self._up) if self.scaled else mix(wc, amps)

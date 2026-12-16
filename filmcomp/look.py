@@ -132,8 +132,8 @@ class MatchFilmLook(io.ComfyNode):
             **REPORTING,
             description="Grades and softens a generated shot to the film it is cut into, using a reference shot from "
                         "the same film (usually the one it replaces). Maps the black point and the highlight ceiling "
-                        "to the film's with a smooth roll-off (mid-tones stay), then blurs until the ratio of fine to "
-                        "coarse detail matches the film's. Run it before Film Grain Match.",
+                        "to the film's with a smooth roll-off (mid-tones stay). With soften at -1 it also blurs until the "
+                        "ratio of fine to coarse detail matches the film's. Run it before Film Grain Match.",
             inputs=[
                 io.Image.Input("images", tooltip="The generated shot."),
                 io.Image.Input("film", tooltip="A reference shot from the film (the shot it replaces)."),
@@ -141,9 +141,10 @@ class MatchFilmLook(io.ComfyNode):
                                  tooltip="Map the black point and highlights to the film's (no clipped digital whites)."),
                 io.Float.Input("tone_strength", default=1.0, min=0.0, max=1.0, step=0.05,
                                tooltip="How far the tone mapping goes toward the film (1 = all the way)."),
-                io.Float.Input("soften", default=-1.0, min=-1.0, max=4.0, step=0.05,
-                               tooltip="Blur (gaussian sigma, px). -1 = auto: match the film's fine-to-coarse detail "
-                                       "ratio. 0 = off."),
+                io.Float.Input("soften", default=0.0, min=-1.0, max=4.0, step=0.05,
+                               tooltip="Blur (gaussian sigma, px). 0 = off, for Match Film Optics to soften after this "
+                                       "node. -1 = auto: match the film's fine-to-coarse detail ratio. Use it when "
+                                       "Match Film Optics doesn't follow."),
                 io.Boolean.Input("monochrome_print", default=False, optional=True,
                                  tooltip="For black-and-white scans only. Replace color with a single tint "
                                          "sampled from the reference midtones across the shot."),

@@ -999,6 +999,13 @@
      "shape": 7,
      "type": "MASK",
      "link": 20
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -1023,7 +1030,7 @@
    ],
    "size": [
     350,
-    825
+    875
    ],
    "flags": {},
    "order": 19,
@@ -1322,6 +1329,26 @@
       "name": "black_match"
      },
      "link": null
+    },
+    {
+     "localized_name": "holdout_frames",
+     "name": "holdout_frames",
+     "shape": 7,
+     "type": "STRING",
+     "widget": {
+      "name": "holdout_frames"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "holdout_fade",
+     "name": "holdout_fade",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "holdout_fade"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -1372,7 +1399,9 @@
     "render",
     48,
     2,
-    0
+    0,
+    "",
+    2
    ],
    "widgets_values_named": {
     "local_match": 32,
@@ -1400,7 +1429,9 @@
     "revealed_background": "render",
     "reveal_search": 48,
     "reveal_frames": 2,
-    "black_match": 0
+    "black_match": 0,
+    "holdout_frames": "",
+    "holdout_fade": 2
    }
   },
   {
@@ -1453,6 +1484,13 @@
      "shape": 7,
      "type": "MASK",
      "link": 27
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -1473,7 +1511,7 @@
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     7675,
-    505
+    530
    ],
    "size": [
     350,
@@ -1547,12 +1585,12 @@
    ],
    "title": "Match Motion Blur (on his matte)",
    "widgets_values": [
-    0.2,
+    0.5,
     9,
     2
    ],
    "widgets_values_named": {
-    "shutter": 0.2,
+    "shutter": 0.5,
     "samples": 9,
     "min_motion": 2
    }
@@ -1825,7 +1863,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     8625,
-    905
+    930
    ],
    "size": [
     350,
@@ -1870,6 +1908,13 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -1894,7 +1939,7 @@
    ],
    "size": [
     350,
-    175
+    325
    ],
    "flags": {},
    "order": 24,
@@ -1950,6 +1995,55 @@
      "shape": 7,
      "type": "AUDIO",
      "link": null
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "shape": 7,
+     "type": "FILMCOMP_SOURCE",
+     "link": null
+    },
+    {
+     "localized_name": "track",
+     "name": "track",
+     "shape": 7,
+     "type": "FILMCOMP_CAMERA_TRACK",
+     "link": null
+    },
+    {
+     "localized_name": "coverage",
+     "name": "coverage",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "ground_mask",
+     "name": "ground_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "replace_ground",
+     "name": "replace_ground",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "monochrome",
+     "name": "monochrome",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "matte",
+     "name": "matte",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
@@ -1983,7 +2077,7 @@
    ],
    "size": [
     525,
-    625
+    1050
    ],
    "flags": {},
    "order": 3,
@@ -1999,8 +2093,8 @@
    "widgets_values_named": {
     "text": "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nDownload [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. This included render comes from the earlier Viggle-Animate version of Example 05 in photo mode. You only need FilmComp and SAM 3 to composite it.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
    "id": 23,
@@ -2027,8 +2121,8 @@
    "widgets_values_named": {
     "text": "SAM 3 tracks the man being replaced and the woman in the film, and every man in the render. The man being replaced is tracked as one object, so the men in dark suits walking behind the carriage stay as filmed. **Pick Tracked Person** keeps only the man in the render who sits where the original man sat. The woman becomes the exclude mask: she stays real film except where the new man covers her."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
    "id": 24,
@@ -2055,15 +2149,15 @@
    "widgets_values_named": {
     "text": "**Replacement Composite** keeps only the new man from the render. His matte is the original man's mask plus the new man's, snapped to the new man's edges in the render, so the original man is fully covered and the film runs right up to the cap and the shirt. The render's own street and woman are dropped. He is then matched to the film: color and tone on the ring of background around him, where both show the same street, and sharpness band by band. grain is 0 because Film Grain Match adds grain once, at the end.\n\nFor harder shots: **original_props_mask** for what the original person holds, **revealed_background: footage** when the new person is smaller and the render's background shows where the original stood (it brings in the real background from the frames before and after, and is slower), **black_match** for renders with lifted blacks, and **matte: whole shot** or **full frame** for close-ups."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
    "id": 25,
    "type": "MarkdownNote",
    "pos": [
     7100,
-    505
+    530
    ],
    "size": [
     450,
@@ -2083,8 +2177,8 @@
    "widgets_values_named": {
     "text": "**Match Motion Blur** and **Film Grain Match** run on the composite's matte only, so the rest of the shot stays exactly as filmed."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   }
  ],
  "links": [
@@ -2401,7 +2495,7 @@
     0,
     0,
     1575,
-    950
+    1250
    ],
    "color": "#2f5070",
    "flags": {}
@@ -2437,7 +2531,7 @@
     7050,
     0,
     1975,
-    1425
+    1450
    ],
    "color": "#6a2f2f",
    "flags": {}

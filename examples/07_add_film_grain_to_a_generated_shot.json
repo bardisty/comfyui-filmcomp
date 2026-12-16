@@ -127,7 +127,7 @@
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     2300,
-    805
+    830
    ],
    "size": [
     350,
@@ -202,12 +202,12 @@
    ],
    "title": "Match Motion Blur (shutter blur on fast moves)",
    "widgets_values": [
-    0.2,
+    0.5,
     9,
     2
    ],
    "widgets_values_named": {
-    "shutter": 0.2,
+    "shutter": 0.5,
     "samples": 9,
     "min_motion": 2
    }
@@ -261,6 +261,13 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
      "link": null
     }
    ],
@@ -431,7 +438,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     3375,
-    905
+    930
    ],
    "size": [
     425,
@@ -476,6 +483,13 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -500,7 +514,7 @@
    ],
    "size": [
     350,
-    175
+    325
    ],
    "flags": {},
    "order": 8,
@@ -556,6 +570,55 @@
      "shape": 7,
      "type": "AUDIO",
      "link": null
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "shape": 7,
+     "type": "FILMCOMP_SOURCE",
+     "link": null
+    },
+    {
+     "localized_name": "track",
+     "name": "track",
+     "shape": 7,
+     "type": "FILMCOMP_CAMERA_TRACK",
+     "link": null
+    },
+    {
+     "localized_name": "coverage",
+     "name": "coverage",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "ground_mask",
+     "name": "ground_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "replace_ground",
+     "name": "replace_ground",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "monochrome",
+     "name": "monochrome",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "matte",
+     "name": "matte",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
@@ -589,7 +652,7 @@
    ],
    "size": [
     525,
-    500
+    775
    ],
    "flags": {},
    "order": 1,
@@ -605,15 +668,15 @@
    "widgets_values_named": {
     "text": "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nDownload [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`, then press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe shot is the raw H3 render from example 02. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
    "id": 9,
    "type": "MarkdownNote",
    "pos": [
     1725,
-    805
+    830
    ],
    "size": [
     450,
@@ -633,8 +696,8 @@
    "widgets_values_named": {
     "text": "**Match Motion Blur** runs first, because blurring after the grain would smear it. **Film Grain** then adds grain with no film to match: pick a **stock** and a **gauge**. Smaller film is enlarged more, so its grain is bigger and stronger (8 mm is very grainy, 65 mm barely). `16 mm color, 1950s (measured)` is fitted to the scanned film in these examples; the other stocks are starting points to tune by eye with **strength** and **size**.\n\n**Match Film Look** needs a reference shot, so it isn't used here. Judge the grain on the written master: Preview Video's quick encode keeps only part of the finest grain."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   }
  ],
  "links": [
@@ -719,7 +782,7 @@
     0,
     0,
     1575,
-    700
+    975
    ],
    "color": "#2f5070",
    "flags": {}

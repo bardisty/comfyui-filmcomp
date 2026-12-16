@@ -13,7 +13,7 @@
    ],
    "size": [
     375,
-    150
+    200
    ],
    "flags": {},
    "order": 19,
@@ -62,6 +62,26 @@
       "name": "soften"
      },
      "link": null
+    },
+    {
+     "localized_name": "monochrome_print",
+     "name": "monochrome_print",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "monochrome_print"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "color_strength",
+     "name": "color_strength",
+     "shape": 7,
+     "type": "FLOAT",
+     "widget": {
+      "name": "color_strength"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -71,7 +91,7 @@
      "type": "IMAGE",
      "links": [
       25,
-      26
+      27
      ]
     },
     {
@@ -85,12 +105,16 @@
    "widgets_values": [
     true,
     1,
-    -1
+    -1,
+    false,
+    0
    ],
    "widgets_values_named": {
     "tone": true,
     "tone_strength": 1,
-    "soften": -1
+    "soften": -1,
+    "monochrome_print": false,
+    "color_strength": 0
    }
   },
   {
@@ -105,7 +129,7 @@
     150
    ],
    "flags": {},
-   "order": 21,
+   "order": 22,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -117,7 +141,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 25
+     "link": 27
     },
     {
      "localized_name": "shutter",
@@ -160,7 +184,7 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      27,
+      26,
       29
      ]
     },
@@ -173,12 +197,12 @@
    ],
    "title": "Match Motion Blur (shutter blur on fast moves)",
    "widgets_values": [
-    0.2,
+    0.5,
     9,
     2
    ],
    "widgets_values_named": {
-    "shutter": 0.2,
+    "shutter": 0.5,
     "samples": 9,
     "min_motion": 2
    }
@@ -195,7 +219,7 @@
     125
    ],
    "flags": {},
-   "order": 22,
+   "order": 21,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -207,7 +231,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 26
+     "link": 25
     },
     {
      "localized_name": "fps",
@@ -232,6 +256,13 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
      "link": null
     }
    ],
@@ -272,7 +303,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 27
+     "link": 26
     },
     {
      "localized_name": "fps",
@@ -297,6 +328,13 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
      "link": null
     }
    ],
@@ -584,7 +622,7 @@
    ],
    "size": [
     350,
-    175
+    325
    ],
    "flags": {},
    "order": 26,
@@ -640,6 +678,55 @@
      "shape": 7,
      "type": "AUDIO",
      "link": 32
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "shape": 7,
+     "type": "FILMCOMP_SOURCE",
+     "link": null
+    },
+    {
+     "localized_name": "track",
+     "name": "track",
+     "shape": 7,
+     "type": "FILMCOMP_CAMERA_TRACK",
+     "link": null
+    },
+    {
+     "localized_name": "coverage",
+     "name": "coverage",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "ground_mask",
+     "name": "ground_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "replace_ground",
+     "name": "replace_ground",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "monochrome",
+     "name": "monochrome",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "matte",
+     "name": "matte",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
@@ -1911,7 +1998,7 @@
    ],
    "size": [
     525,
-    600
+    900
    ],
    "flags": {},
    "order": 7,
@@ -1927,8 +2014,8 @@
    "widgets_values_named": {
     "text": "**Continue a film shot with MiniMax H3, then make the new frames match the film.**\n\nDownload [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) into `ComfyUI/input/`, then press **Run**. It needs the MiniMax H3 models of ComfyUI's H3 image-to-video template, and ComfyUI offers to download any that are missing. Example 03 runs the same finish without them.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. H3 starts from its last frame.\n- **Change: H3 image to video**: what happens next, and the render's size and length. The render can be longer than your clip: the finish keeps every frame of it.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe render comes out clean, sharp and grainless. The finish matches it to the film shot's look, motion blur and grain.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
    "id": 26,
@@ -1939,7 +2026,7 @@
    ],
    "size": [
     450,
-    250
+    225
    ],
    "flags": {},
    "order": 8,
@@ -1955,8 +2042,8 @@
    "widgets_values_named": {
     "text": "**H3 image to video** starts from the film shot's last frame and continues it for 3.75 s (90 frames), as in ComfyUI's own H3 image-to-video template (fl2va model, turbo LoRA, 6 steps, res_multistep). Film Grain Match grains every frame of the render, even past the end of the film shot it measures. Any image-to-video model works here, because FilmComp only needs the frames."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
    "id": 27,
@@ -1983,8 +2070,8 @@
    "widgets_values_named": {
     "text": "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. On the first run, auto_detect measures the film and writes the gains into the node."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   }
  ],
  "links": [
@@ -2176,23 +2263,23 @@
    25,
    1,
    0,
-   2,
-   0,
-   "IMAGE"
-  ],
-  [
-   26,
-   1,
-   0,
    3,
    0,
    "IMAGE"
   ],
   [
-   27,
+   26,
    2,
    0,
    4,
+   0,
+   "IMAGE"
+  ],
+  [
+   27,
+   1,
+   0,
+   2,
    0,
    "IMAGE"
   ],
@@ -2269,7 +2356,7 @@
     0,
     0,
     2050,
-    800
+    1100
    ],
    "color": "#2f5070",
    "flags": {}

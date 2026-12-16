@@ -337,7 +337,7 @@ See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Vi
 
 ![Example 03: the raw H3 render beside the same frame after Match Film Look, Match Motion Blur, and Film Grain Match](docs/images/recipe_insert.jpg)
 
-1. Upscale the render to match the film's resolution with RTX Video Super Resolution ([ComfyUI Nvidia VFX Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes)) or **Topaz Video Upscale**.
+1. Upscale the render to match the film's resolution with RTX Video Super Resolution ([ComfyUI Nvidia VFX Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes)) or Topaz with your own API key ([Topaz API](https://github.com/bardisty/comfyui-topaz-api)).
 2. Run **Match Film Look** (its default **soften** of 0 leaves edge softness to **Match Film Optics**), **Match Film Optics**, **Match Motion Blur**, and **Film Grain Match**, passing a reference shot from the same film and leaving `region` unconnected. The reference can be shorter than the render or another size: **Film Grain Match** grains every frame and keeps the grain's size in the picture.
 3. Export with **Write Video**.
 
@@ -347,9 +347,9 @@ See [Example 02](#02-continue-a-film-shot-with-minimax-h3) and [Example 03](#03-
 
 ## Nodes
 
-[Camera](#camera-filmcompcamera) (4)&emsp;[Clean plates](#clean-plates-filmcompplate) (4)&emsp;[Cropping](#cropping-filmcompcrop) (5)&emsp;[Mattes](#mattes-filmcompmatte) (3)&emsp;[Compositing](#compositing-and-finishing) (8)&emsp;[Output](#output-and-upscaling) (4)
+[Camera](#camera-filmcompcamera) (4)&emsp;[Clean plates](#clean-plates-filmcompplate) (4)&emsp;[Cropping](#cropping-filmcompcrop) (5)&emsp;[Mattes](#mattes-filmcompmatte) (3)&emsp;[Compositing](#compositing-and-finishing) (8)&emsp;[Output](#output) (3)
 
-Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, and **Topaz Video Upscale** also expose a `report` string output.
+Nodes that measure the footage print a live report directly on the node after each run. Reports include camera path stats, crop scale factors, clean-plate coverage, grain measurements by tone, and warnings (for example, if a locked-off clean plate detects camera movement). **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, and **Film Grain** also expose a `report` string output.
 
 Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports in them come from runs of Examples [01](#01-remove-traffic-from-a-film-shot), [03](#03-finish-a-generated-shot), and [07](#07-add-film-grain-to-a-generated-shot).
 
@@ -439,7 +439,7 @@ Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are mu
 
 </details>
 
-### Output and upscaling
+### Output
 
 - **Working Resolution** (`FilmComp/Write`) decodes a file from Load Video at the chosen short edge and passes audio, fps and a file reference to Write Video. For source-size export, connect the restored images, original camera track and stabilized coverage. If you replace the ground, supply the ground mask and its switch too. *(Example 09)*
 - **Write Video** (`FilmComp/Write`) uses PyAV and the FFmpeg libraries included with ComfyUI. No separate install is needed. For an element a colorist or compositor can work on, connect the matte (for example Restore Camera Move's mask) and choose ProRes 4444: the matte is written as straight, full-range alpha, and the sidecar JSON records it. At source size, alpha is 0 outside the coverage and its feathered edge, where the frame is the original plate. *(Used in every example)*
@@ -448,12 +448,11 @@ Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are mu
   - **Metadata**. A JSON sidecar saves the workflow prompt and seeds unless you start ComfyUI with `--disable-metadata`.
   - **Review copy**. Optionally write a browser-playable copy alongside the master.
 - **Preview Video** (`FilmComp/Write`) plays frames inline inside the node from a quick H.264 in ComfyUI's temp folder, with an optional yellow mask overlay for inspecting mattes and intermediate steps. *(Used in every example)*
-- **Topaz Video Upscale** (`FilmComp/Upscale`) upscales or interpolates a clip through Topaz Labs' Video API using your own API key from `TOPAZ_API_KEY` or `<ComfyUI user dir>/topaz_api_key.txt`. The key is never stored as a node widget, so it stays out of saved workflows.
 
 <details>
 <summary>Screenshot</summary>
 
-<img src="docs/images/nodes_output.webp" width="822" alt="Working Resolution, Write Video, Preview Video, and Topaz Video Upscale in ComfyUI">
+<img src="docs/images/nodes_output.webp" width="782" alt="Working Resolution, Write Video, and Preview Video in ComfyUI">
 
 </details>
 

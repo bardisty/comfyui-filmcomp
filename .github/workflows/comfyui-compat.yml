@@ -61,8 +61,6 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
     env:
-      # nothing in these tests may call a paid API
-      TOPAZ_API_KEY: ""
       # the matrix reaches shell commands only through these variables
       LANE: ${{ matrix.lane }}
       COMFYUI_REF: ${{ matrix.comfyui }}

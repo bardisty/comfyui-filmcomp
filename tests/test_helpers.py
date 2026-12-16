@@ -86,16 +86,31 @@ vectors = arrays(np.float64, 3, elements=st.floats(-2, 2))
 
 @given(matrices, vectors)
 def test_nnls_is_non_negative_and_no_worse_than_its_start(A, b):
-    A, b = torch.from_numpy(A), torch.from_numpy(b)
+    # a degenerate A (subnormal entries) has no finite start to compare with
+    assume(_check_nnls(torch.from_numpy(A), torch.from_numpy(b)))
+
+
+def test_nnls_is_no_worse_than_its_start_when_it_is_near_the_float_limit():
+    """A subnormal entry gives a start of ~9e307: the rounding allowance overflowed to inf, times A's zeros NaN."""
+    A = torch.zeros((3, 3), dtype=torch.float64)
+    A[0, 0] = 2.0 ** -1023
+    assert _check_nnls(A, torch.ones(3, dtype=torch.float64))
+
+
+def _check_nnls(A, b):
     x = _nnls(A, b)
     assert torch.isfinite(x).all() and (x >= 0).all()
     x0 = torch.clamp(torch.linalg.lstsq(A, b[:, None]).solution[:, 0], min=0)
-    assume(torch.isfinite(x0).all())      # a degenerate A (subnormal entries) has no finite start to compare with
+    if not torch.isfinite(x0).all():
+        return False
     # a nearly singular A gives a huge least-squares start (|x0| ~ 1e14 at condition ~1e15), where float64 rounding
     # in A @ x alone is ~0.1: allow that much (the usual bound, eps * |A| |x|, taken without squaring so it can't
-    # overflow), which stays ~1e-14 for the well-conditioned matrices the node uses
-    rounding = 64 * torch.finfo(torch.float64).eps * float((A.abs() @ (x0.abs() + x.abs())).sum())
+    # overflow), which stays ~1e-14 for the well-conditioned matrices the node uses. |x| is scaled to at most 1 first,
+    # so a start near the float limit can't overflow
+    k = max(float(x0.abs().max()), float(x.abs().max()), 1.0)
+    rounding = 64 * torch.finfo(torch.float64).eps * float((A.abs() @ (x0.abs() / k + x.abs() / k)).sum()) * k
     assert torch.linalg.norm(A @ x - b) <= torch.linalg.norm(A @ x0 - b) + 1e-9 + rounding
+    return True
 
 
 def test_nnls_is_finite_for_a_degenerate_matrix():

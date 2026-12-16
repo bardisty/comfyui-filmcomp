@@ -1,10 +1,15 @@
+import asyncio
+
+import aiohttp
 import pytest
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from filmcomp.upscale_topaz import (ENCODER_MAX_SIDE, ENCODERS, GENERATIVE, GENERATIVE_INTERPOLATION,
                                     INTERPOLATION, MODEL_IDS, MODEL_KIND, MODEL_MAX_SIDE, NO_UPSCALE, PRECISION_FIELDS,
-                                    RESOLUTIONS, build_filters, build_request, target_size)
+                                    RESOLUTIONS, _https, _json, build_filters, build_request, target_size)
 
 sizes = st.integers(64, 8192)
 unit = st.floats(0, 1)
@@ -136,6 +141,50 @@ def test_request_describes_a_valid_job(model, interp, w, h, fps, frames, resolut
         assert out_fps == src["frameRate"]
     else:
         assert out_fps == filters[-1]["fps"]
+
+
+async def _serve(handler):
+    app = web.Application()
+    app.router.add_route("*", "/{tail:.*}", handler)
+    server = TestServer(app, host="127.0.0.1")
+    await server.start_server()
+    return server
+
+
+def test_api_calls_refuse_redirects_so_the_key_stays_with_topaz():
+    async def run():
+        seen = []
+
+        async def elsewhere(request):
+            seen.append(request.headers.get("X-API-Key"))
+            return web.json_response({"requestId": "stolen"})
+
+        async def api(request):
+            if request.path.endswith("/ok"):
+                return web.json_response({"requestId": "r1"})
+            raise web.HTTPTemporaryRedirect(str(other.make_url("/collect")))
+
+        other = await _serve(elsewhere)
+        topaz = await _serve(api)
+        try:
+            async with aiohttp.ClientSession(headers={"X-API-Key": "secret"}) as s:
+                assert await _json(s, "GET", str(topaz.make_url("/video/r1/ok"))) == {"requestId": "r1"}
+                with pytest.raises(RuntimeError, match="redirect"):
+                    await _json(s, "PATCH", str(topaz.make_url("/video/r1/accept")))
+        finally:
+            await topaz.close()
+            await other.close()
+        return seen
+
+    assert asyncio.run(run()) == []  # the key never reached the other server
+
+
+@pytest.mark.parametrize("url", ["http://bucket.example/upload?sig=1", "ftp://bucket.example/x", "", None,
+                                 "https:///no-host"])
+def test_transfer_urls_must_be_https(url):
+    with pytest.raises(RuntimeError, match="https"):
+        _https(url, "upload")
+    assert _https("https://bucket.example/upload?sig=1", "upload") == "https://bucket.example/upload?sig=1"
 
 
 def test_starlight_27_rejects_outputs_past_4096_px_before_upload():

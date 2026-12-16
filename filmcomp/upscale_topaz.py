@@ -15,6 +15,7 @@ import os
 import shutil
 import tempfile
 import time
+from urllib.parse import urlsplit
 
 import aiohttp
 
@@ -216,15 +217,29 @@ def api_key():
 
 
 async def _json(session, method, url, **kwargs):
+    # A redirect is an error, not followed: on a redirect to another host aiohttp drops only the Authorization and
+    # Cookie headers, so the session's X-API-Key would go to whatever host the redirect named.
     for attempt in range(6):
-        async with session.request(method, url, **kwargs) as r:
+        async with session.request(method, url, allow_redirects=False, **kwargs) as r:
             if r.status == 429 and attempt < 5:  # rate limited: back off and retry
                 await asyncio.sleep(2 ** attempt)
                 continue
+            if 300 <= r.status < 400:
+                raise RuntimeError("Topaz %s %s answered with a redirect (%d); FilmComp doesn't follow redirects with "
+                                   "your API key" % (method, url.replace(API, ""), r.status))
             text = await r.text()
             if r.status >= 400:
                 raise RuntimeError("Topaz %s %s failed (%d): %s" % (method, url.replace(API, ""), r.status, text[:1500]))
             return await r.json(content_type=None) if text else {}
+
+
+def _https(url, what):
+    """The presigned upload or download URL Topaz handed back, refused unless it is https with a host. The URL itself is
+    a short-lived credential, so errors leave it out."""
+    parts = urlsplit(url) if isinstance(url, str) else None
+    if parts is None or parts.scheme.lower() != "https" or not parts.hostname:
+        raise RuntimeError("Topaz gave a %s URL that isn't https; FilmComp won't use it" % what)
+    return url
 
 
 def build_request(video_meta, filters, resolution, encoder, compression):
@@ -368,10 +383,15 @@ class TopazVideoUpscale(io.ComfyNode):
 
     @staticmethod
     async def _put(url, path):
+        _https(url, "upload")
         timeout = aiohttp.ClientTimeout(total=None, sock_connect=60, sock_read=1800)
         async with aiohttp.ClientSession(timeout=timeout, trust_env=True) as s:  # presigned URL: no API key here
             with open(path, "rb") as f:
-                async with s.put(url, data=f, headers={"Content-Type": "video/mp4"}) as r:
+                # not following a redirect keeps the video going only to the host Topaz named
+                async with s.put(url, data=f, headers={"Content-Type": "video/mp4"}, allow_redirects=False) as r:
+                    if 300 <= r.status < 400:
+                        raise RuntimeError("Topaz upload answered with a redirect (%d); FilmComp doesn't follow it"
+                                           % r.status)
                     if r.status >= 400:
                         raise RuntimeError("Topaz upload failed (%d): %s" % (r.status, (await r.text())[:500]))
                     etag = r.headers.get("ETag") or r.headers.get("etag")
@@ -407,11 +427,14 @@ class TopazVideoUpscale(io.ComfyNode):
 
     @staticmethod
     async def _download(url, path):
+        _https(url, "download")
         timeout = aiohttp.ClientTimeout(total=None, sock_connect=60, sock_read=1800)
         async with aiohttp.ClientSession(timeout=timeout, trust_env=True) as s:
+            # nothing secret is sent, so a storage redirect is followed, but the file must still arrive over https
             async with s.get(url) as r:
                 if r.status >= 400:
                     raise RuntimeError("Topaz download failed (%d)" % r.status)
+                _https(str(r.url), "download")
                 with open(path, "wb") as f:
                     async for chunk in r.content.iter_chunked(1 << 20):
                         f.write(chunk)

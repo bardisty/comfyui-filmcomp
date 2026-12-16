@@ -462,7 +462,7 @@ class ReplacementComposite(io.ComfyNode):
                                tooltip="per frame: the cutout follows the person frame by frame. whole shot: one fixed area (every frame's mask combined) for the whole shot, so no "
                                        "cutout edge moves over the background. Best for close-ups, where the person sweeps "
                                        "through much of the frame and the background is soft. full frame: the whole render, "
-                                       "no cutout at all (still color- and grain-matched to the footage)."),
+                                       "no cutout at all (still color-matched to the footage)."),
                 io.Int.Input("temporal_radius", default=1, min=0, max=8,
                              tooltip="Each frame's mask also covers its neighbors' (+-frames), hiding mask flicker."),
                 io.Boolean.Input("snap_paste", default=False, advanced=True,

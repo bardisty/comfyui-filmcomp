@@ -115,11 +115,14 @@ def test_nnls_tolerates_a_nearly_singular_matrix():
     assert (x >= 0).all() and torch.isfinite(x).all()
 
 
-def test_nnls_is_exact_when_the_answer_is_non_negative():
-    """#64: solving through A.T A (condition 1.3e9 here) left a residual of 1e-7 where x = [0, 0, 1] is exact."""
-    A = torch.tensor([[1.1920929e-07, 1.078125, 1.0], [0.0, 6.10351562e-05, 0.0], [1.5, 0.0, 0.0]], dtype=torch.float64)
-    x = _nnls(A, torch.tensor([1.0, 0.0, 0.0], dtype=torch.float64))
-    assert float(torch.linalg.norm(A @ x - torch.tensor([1.0, 0.0, 0.0], dtype=torch.float64))) < 1e-12
+@pytest.mark.parametrize("A, b, best", [   # #64: solving A.T A missed the first; an early bare solve, the second
+    ([[1.1920929e-07, 1.078125, 1.0], [0.0, 6.10351562e-05, 0.0], [1.5, 0.0, 0.0]], [1.0, 0.0, 0.0], 0.0),
+    ([[-4.191617568643258, 1.1666286862365898, 1.1935776104126998], [4.7078758979933975, -0.2835687278512507,
+      -1.7190143873426444], [-0.8573461549180895, 3.1870103089109856, -0.842562267170405]],
+     [0.8551170044367318, -1.4667170453438256, 1.1239132221323596], 0.5242227552)])
+def test_nnls_reaches_the_optimum_on_a_nearly_singular_matrix(A, b, best):
+    A, b = torch.tensor(A, dtype=torch.float64), torch.tensor(b, dtype=torch.float64)
+    assert float(torch.linalg.norm(A @ _nnls(A, b) - b)) < best + 1e-9
 
 
 @given(st.integers(1, 6), st.integers(1, 6))

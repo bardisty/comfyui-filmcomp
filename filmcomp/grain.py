@@ -123,19 +123,19 @@ def _robust_bands(bands, m):
 
 def _nnls3_np(An, bn):
     """Exact 3x3 non-negative least squares in float64 on CPU (active-set over all 8 subsets of {0, 1, 2})."""
-    # Fast path: solve A x = b itself (LU with pivoting) and keep x when it is non-negative. Solving the normal
-    # equations A.T A instead squares the condition number: on a nearly singular A it left a residual of 1e-7 where
-    # the exact answer has none (#64)
-    try:
-        with np.errstate(all="ignore"):   # a nearly singular A gives a huge x, rejected below or by the subsets
-            x = np.linalg.solve(An, bn)
-            ok = np.isfinite(x).all() and (x >= 0.0).all() and np.linalg.norm(An @ x - bn) <= np.linalg.norm(bn)
-        if ok:
-            return x
-    except np.linalg.LinAlgError:
-        pass
     best_x = np.zeros(3, dtype=np.float64)
     best_r = float(np.linalg.norm(bn))
+    # The full solve, on A itself (LU with pivoting): solving the normal equations A.T A instead squares the condition
+    # number, and on a nearly singular A left a residual of 1e-7 where the exact answer has none (#64). It competes
+    # with the subsets below rather than returning early, since a nearly singular A can give a huge, inexact x
+    try:
+        with np.errstate(all="ignore"):
+            x = np.linalg.solve(An, bn)
+            r = float(np.linalg.norm(An @ x - bn))
+        if np.isfinite(x).all() and (x >= 0.0).all() and r < best_r:
+            best_x, best_r = x, r
+    except np.linalg.LinAlgError:
+        pass
     try:
         x_ls = np.maximum(np.linalg.lstsq(An, bn, rcond=None)[0], 0.0)
         if np.isfinite(x_ls).all():

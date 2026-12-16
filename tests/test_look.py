@@ -1,3 +1,4 @@
+import re
 import types
 
 import pytest
@@ -130,12 +131,7 @@ def test_color_limits_hold_against_a_tinted_reference(run):
     rm, rok = _band_cast(render)
     om, _ = _band_cast(out)
     assert float((om - rm)[rok].norm(dim=1).max()) <= look.CAST_LIMIT * 1.05
-    def spread(x):
-        rgb = x.reshape(-1, 3)
-        y = look._luma(rgb)
-        return look._spread(rgb, y, look._chroma_bands(rgb, y)[0])
-
-    assert spread(out) / spread(render) <= look.SATURATION_RANGE[1] + 0.05
+    assert _spread(out) / _spread(render) <= look.SATURATION_RANGE[1] + 0.05
     assert "cast limited" in text
 
 
@@ -163,6 +159,34 @@ def test_saturation_gain_is_limited_both_ways(run, k, bound):
     color = next(line for line in text.splitlines() if line.startswith("Color: "))
     assert ("saturation x%.2f" % limit) in color and color.endswith(", limited")
     assert _spread(out) / _spread(render) == pytest.approx(limit, rel=0.1)
+
+
+def test_color_strength_scales_the_saturation_gain(run):
+    # At half strength the gain goes half way to the clamped x1.25: x1.125.
+    render, film = _clip(1), _saturated(_clip(2), 5.0)
+    out, text = run(render, film, False, 1.0, 0.0, False, 0.5)[:2]
+    gain = float(re.search(r"saturation x(\d\.\d+)", text).group(1))
+    assert gain == pytest.approx(1.125, abs=0.006)
+    assert _spread(out) / _spread(render) == pytest.approx(1.125, rel=0.08)
+
+
+def test_color_is_measured_after_the_tone_curve(run, monkeypatch):
+    # Each band should compare matched tones, so the render is measured as the tone curve leaves it.
+    import torch
+    seen = {}
+    real = look._color_match
+
+    def spy(film, rend, strength):
+        seen["rend"] = rend
+        return real(film, rend, strength)
+
+    monkeypatch.setattr(look, "_color_match", spy)
+    render, film = _clip(1) * 0.6 + 0.2, _blue(_clip(2))
+    run(render, film, True, 1.0, 0.0, False, 1.0)
+    rs = look._sample(render)
+    lut, _ = look._tone_lut(look._luma(look._sample(film)), look._luma(rs))
+    assert torch.equal(seen["rend"], look.MatchFilmLook._grade(rs, lut, 1.0))
+    assert not torch.equal(seen["rend"], rs)
 
 
 @pytest.mark.parametrize("level", [0.01, 0.99])
@@ -227,7 +251,7 @@ def test_color_keeps_luma_when_a_band_holds_several_colors(run):
     render = (colors[pick] + 0.01 * torch.randn(4, 48, 64, 3, generator=g)).clamp(0, 1)
     film = _clip(2) * 0.2 + 0.36
     out = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
-    assert float((look._luma(out) - look._luma(render)).abs().mean()) < 0.2 / 255
+    assert float((look._luma(out) - look._luma(render)).abs().max()) < 0.01 / 255
 
 
 def test_band_fill_interpolates_gaps_and_leaves_ends_neutral():

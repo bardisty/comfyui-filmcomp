@@ -88,6 +88,18 @@ def test_problems():
     assert "no \"### Before you update\"" in rn.problems(fenced, "1.0.0")[0]
     sample = rn.Section("", "### Before you update\n\n```markdown\n### New\n```\n\n### New\n\n- Something.")
     assert rn.problems(sample, "1.0.0") == []
+    # a shorter fence inside a longer one doesn't close it
+    nested = rn.Section("", "### New\n\n~~~~\n```markdown\n### Before you update\n\n- Reload.\n```\n~~~~")
+    assert "no \"### Before you update\"" in rn.problems(nested, "1.0.0")[0]
+
+
+def test_a_shorter_fence_inside_a_longer_one_neither_ends_nor_starts_a_section():
+    changelog = ("## 0.7.2: Nested\n\n### Before you update\n\n- Nothing to do.\n\n````\n```markdown\n"
+                 "## 0.0.1: inside\n```\n````\n\nAfter the sample.\n\n## 0.7.1\n\n- Older.")
+    section = rn.find_section(changelog, "0.7.2")
+    assert section.body.endswith("After the sample.")
+    assert rn.find_section(changelog, "0.0.1") is None
+    assert rn.fenced(["````", "```", "## x", "```", "````", "## y"]) == [True] * 5 + [False]
 
 
 def test_the_pull_request_list_is_folded_under_the_notes():

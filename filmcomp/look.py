@@ -241,7 +241,8 @@ class MatchFilmLook(io.ComfyNode):
             description="Grades and softens a generated shot to the film it is cut into, using a reference shot from "
                         "the same film (usually the one it replaces). Maps the black point and the highlight ceiling "
                         "to the film's with a smooth roll-off (mid-tones stay). With soften at -1 it also blurs until the "
-                        "ratio of fine to coarse detail matches the film's. Run it before Film Grain Match.",
+                        "ratio of fine to coarse detail matches the film's. color_strength above 0 also moves the color cast "
+                        "in each tone and the saturation toward the film's. Run it before Film Grain Match.",
             inputs=[
                 io.Image.Input("images", tooltip="The generated shot."),
                 io.Image.Input("film", tooltip="A reference shot from the film (the shot it replaces)."),

@@ -48,9 +48,10 @@ def _padded(n, length, label):
 
 def _canvas_for(w, h, short_edge=768):
     """Canvas for a w x h box: short edge `short_edge`, area capped at short_edge^2 * 1.75 (1344/768), sides multiples
-    of 32. A box wider than 1.75:1 gets a shorter short edge to stay under the cap. A 16:9 box gets H3's 1344x768 at
-    768, VOID's 672x384 at 384 and Wan's 832x480 at 480; at 720 it gets 1280x704, next to Wan's 1280x720 (720 isn't a
-    multiple of 32). 32 px sides also suit models on a 16 px grid (Wan) or a 32 px grid (LTX)."""
+    of 32. A box much wider than 1.75:1, such as 2:1, gets a shorter short edge to stay under the cap (rounding keeps
+    16:9 at the full short edge). A 16:9 box gets H3's 1344x768 at 768, VOID's 672x384 at 384 and Wan's 832x480 at
+    480; at 704 it gets 1280x704, next to Wan's 1280x720 (720 isn't a multiple of 32). 32 px sides also suit models on
+    a 16 px grid (Wan) or a 32 px grid (LTX)."""
     ratio = w / h
     nw, nh = (short_edge * ratio, short_edge) if ratio >= 1 else (short_edge, short_edge / ratio)
     cap = short_edge * short_edge * 1344 / 768

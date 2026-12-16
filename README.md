@@ -396,7 +396,7 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 Person Crop, Crop a Fixed Box and Inpaint Crop pad the frame count to the rule picked in `frame_grid`: MiniMax H3 (17k+5, the default for the first two), VOID (8k-3, Inpaint Crop's default), Wan / Hunyuan (4k+1), LTX (8k+1), or none.
 
-Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are multiples of 32, and its area is at most 1.75 times the short edge squared, so a box wider than 1.75:1 gets a shorter short edge. A 16:9 box gets 1344x768 at 768 (MiniMax H3's size), 832x480 at 480 (Wan's 480p size) and 672x384 at 384 (VOID's). The 32 px sides also fit models on a 16 px grid, such as Wan, or a 32 px grid, such as LTX.
+Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are multiples of 32, and its area is at most 1.75 times the short edge squared, so a box much wider than that, such as 2:1, gets a shorter short edge. A 16:9 box gets 1344x768 at 768 (MiniMax H3's size), 832x480 at 480 (Wan's 480p size) and 672x384 at 384 (VOID's). The 32 px sides also fit models on a 16 px grid, such as Wan, or a 32 px grid, such as LTX.
 
 <details>
 <summary>Screenshot</summary>

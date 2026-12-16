@@ -80,3 +80,11 @@ def test_still_clip_is_untouched(run):
     frames = block_clip(1).repeat(4, 1, 1, 1)
     out, _ = run(frames)
     assert torch.equal(out, frames)
+
+
+def test_chunks_match_one_pass(run, monkeypatch):
+    frames = block_clip(7)
+    monkeypatch.setattr(motion, "_CHUNK", 1000)
+    whole, _ = run(frames)
+    monkeypatch.setattr(motion, "_CHUNK", 2)
+    assert torch.equal(run(frames)[0], whole)

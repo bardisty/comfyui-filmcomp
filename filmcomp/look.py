@@ -121,6 +121,107 @@ def _print_tint(film):
     return offset - _luma(offset)
 
 
+COLOR_BANDS = 8            # luma bands the color cast is measured in
+CAST_LIMIT = 0.06          # longest cast correction per band, as an RGB offset (about 15 8-bit codes)
+SATURATION_RANGE = (0.5, 1.25)
+
+
+def _band_index(y):
+    return (y * COLOR_BANDS).long().clamp(0, COLOR_BANDS - 1)
+
+
+def _chroma_bands(rgb, y):
+    """Median chroma (RGB minus luma) per luma band [bands, 3], and which bands had enough pixels [bands]."""
+    idx, c = _band_index(y), rgb - y[:, None]
+    med = torch.zeros(COLOR_BANDS, 3, device=rgb.device)
+    ok = torch.zeros(COLOR_BANDS, dtype=torch.bool)
+    need = max(200, y.numel() // 500)
+    for b in range(COLOR_BANDS):
+        m = idx == b
+        if int(m.sum()) >= need:
+            v = c[m].median(dim=0).values
+            med[b], ok[b] = v - _luma(v), True   # per-channel medians can carry luma: keep only the color
+    return med, ok
+
+
+def _fill_bands(v, ok):
+    """Bands without enough pixels take a value interpolated from their neighbors, and 0 (neutral) past the outermost
+    measured band: no cast is guessed for the ends of the tone range the two clips don't both show."""
+    good = torch.nonzero(ok).flatten().tolist()
+    out = v.clone()
+    for b in range(len(v)):
+        lo = [g for g in good if g <= b]
+        hi = [g for g in good if g >= b]
+        if not lo or not hi:
+            out[b] = 0.0
+        elif lo[-1] != hi[0]:
+            out[b] = v[lo[-1]].lerp(v[hi[0]], (b - lo[-1]) / (hi[0] - lo[-1]))
+    return out
+
+
+def _band_curve(v, size=256):
+    """[bands, 3] values per band -> a smooth [size, 3] curve over luma 0-1. Each band keeps its own value away from
+    its edges (interpolating between band centers would carry a strong band's value into its neighbor)."""
+    curve = v[_band_index(torch.linspace(0, 1, size, device=v.device))]
+    k = torch.exp(-0.5 * (torch.arange(-24, 25, device=v.device) / 8.0) ** 2)
+    padded = F.pad(curve.T[:, None], (24, 24), mode="replicate")
+    return F.conv1d(padded, (k / k.sum())[None, None])[:, 0].T
+
+
+def _spread(rgb, y, med):
+    """Median distance of each pixel's chroma from its band's median, mid-tones only (clipped ends carry none)."""
+    mid = (y > 0.05) & (y < 0.95)
+    d = (rgb - y[:, None] - med[_band_index(y)]).norm(dim=1)
+    return float(d[mid].median()) if mid.any() else 0.0
+
+
+def _color_match(film, rend, strength):
+    """Per-tone color cast and saturation to move the render toward the film: (base, cast, gain) or None, and info.
+
+    Both are measured on display-referred RGB, as the tone curve is: chroma is RGB minus luma, so moving it keeps luma.
+    """
+    f, r = film.reshape(-1, 3)[::7], rend.reshape(-1, 3)[::7]
+    fy, ry = _luma(f).clamp(0, 1), _luma(r).clamp(0, 1)
+    fm, fok = _chroma_bands(f, fy)
+    rm, rok = _chroma_bands(r, ry)
+    both = fok & rok
+    if not both.any():
+        return None, "no tones in common, color unchanged"
+    cast = _fill_bands(fm - rm, both)
+    norm = cast.norm(dim=1, keepdim=True)
+    limited = bool((norm > CAST_LIMIT).any())
+    cast = cast * (CAST_LIMIT / norm.clamp(min=CAST_LIMIT)) * strength
+    fm, rm = _fill_bands(fm, fok), _fill_bands(rm, rok)
+    f_sp, r_sp = _spread(f, fy, fm), _spread(r, ry, rm)
+    raw = f_sp / r_sp if r_sp > 1e-4 else 1.0
+    full = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
+    gain = 1 + strength * (full - 1)
+    cast_curve = _band_curve(cast)
+    at = [round(t * (len(cast_curve) - 1)) for t in (0.15, 0.5, 0.85)]
+    info = ("shadows %+.1f %+.1f %+.1f, mids %+.1f %+.1f %+.1f, highlights %+.1f %+.1f %+.1f (8-bit RGB)%s; "
+            "saturation x%.2f (film chroma %.1f, render %.1f)%s") % (
+        *(255 * cast_curve[at]).flatten().tolist(), ", cast limited" if limited else "",
+        gain, 255 * f_sp, 255 * r_sp, ", limited" if raw != full else "")
+    return (_band_curve(rm), cast_curve, gain), info
+
+
+def _apply_color(x, base, cast, gain, source):
+    """Chroma -> base + cast + gain * (chroma - base), per luma. Kept in 0-1 by pulling chroma toward neutral, so
+    luma is unchanged. Fades out where `source` (the frame before the tone curve) is near white, so clipped whites,
+    which the tone curve may have brought down, stay neutral."""
+    y = _luma(x).clamp(0, 1)
+    pos = y * (len(base) - 1)
+    i = pos.long().clamp(max=len(base) - 2)
+    t = (pos - i)[..., None]
+    b, o = base[i].lerp(base[i + 1], t), cast[i].lerp(cast[i + 1], t)
+    c = b + o + gain * (x - y[..., None] - b)
+    yy = y[..., None]
+    room = torch.where(c < 0, yy / (-c).clamp(min=1e-7), (1 - yy) / c.clamp(min=1e-7))
+    keep = room.amin(dim=-1, keepdim=True).clamp(max=1)
+    fade = ((1 - _luma(source)) / 0.05).clamp(0, 1)[..., None]
+    return x.lerp((yy + c * keep).clamp(0, 1), fade)
+
+
 class MatchFilmLook(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -148,13 +249,17 @@ class MatchFilmLook(io.ComfyNode):
                 io.Boolean.Input("monochrome_print", default=False, optional=True,
                                  tooltip="For black-and-white scans only. Replace color with a single tint "
                                          "sampled from the reference midtones across the shot."),
+                io.Float.Input("color_strength", default=0.0, min=0.0, max=1.0, step=0.05, optional=True,
+                               tooltip="How far the color cast in each tone and the saturation go toward the film's "
+                                       "(1 = all the way, limited). 0 = off. Ignored with monochrome_print."),
             ],
             outputs=[io.Image.Output(display_name="images"),
                      io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
         )
 
     @classmethod
-    def execute(cls, images, film, tone, tone_strength, soften, monochrome_print=False) -> io.NodeOutput:
+    def execute(cls, images, film, tone, tone_strength, soften, monochrome_print=False,
+                color_strength=0.0) -> io.NodeOutput:
         dev = comfy.model_management.get_torch_device()
         lines = []
         fs, rs = _sample(film), _sample(images)
@@ -165,12 +270,18 @@ class MatchFilmLook(io.ComfyNode):
         if tone and tone_strength > 0:
             lut, info = _tone_lut(_luma(fs), _luma(rs))
             lines.append("Tone: " + info)
+        rs_t = cls._grade(rs, lut, tone_strength) if lut is not None else rs
+        color = None
+        if color_strength > 0:
+            if tint is not None:
+                lines.append("Color: unchanged, monochrome_print sets the color")
+            else:
+                # Measured after the tone curve, so each band compares matched tones.
+                color, info = _color_match(fs, rs_t, float(color_strength))
+                lines.append("Color: " + info)
         sigma = float(soften)
         if sigma < 0:
             target = _detail_ratio(fs)
-            rs_t = rs
-            if lut is not None:
-                rs_t = cls._grade(rs, lut, tone_strength)
             # _blur is linear, so blurring 1-channel luma matches blurring 3-channel RGB identically at 3x less work.
             lum_r = _luma(rs_t)[:, None]
             scale = rs.shape[2] / images.shape[2]
@@ -206,7 +317,7 @@ class MatchFilmLook(io.ComfyNode):
         out = torch.empty_like(images[..., :3])
         pbar = comfy.utils.ProgressBar(images.shape[0])
         for s in range(0, images.shape[0], 8):
-            x = images[s:s + 8, ..., :3].to(dev).float()
+            x = src = images[s:s + 8, ..., :3].to(dev).float()
             if tint is not None:
                 y = _luma(x).clamp(0, 1)
                 if lut is not None:
@@ -214,6 +325,8 @@ class MatchFilmLook(io.ComfyNode):
                 x = y[..., None] + tint
             elif lut is not None:
                 x = cls._grade(x, lut, tone_strength)
+            if color is not None:
+                x = _apply_color(x, *color, src)
             if sigma > 0:
                 x = _blur(x.movedim(-1, 1), sigma).movedim(1, -1)
             out[s:s + 8] = x.clamp(0, 1).to(out.device, out.dtype)

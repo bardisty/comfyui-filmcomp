@@ -2075,7 +2075,7 @@
    "type": "CheckpointLoaderSimple",
    "pos": [
     12325,
-    1605
+    1580
    ],
    "size": [
     350,
@@ -6853,7 +6853,7 @@
    "type": "MarkdownNote",
    "pos": [
     11750,
-    1080
+    1405
    ],
    "size": [
     450,
@@ -7763,7 +7763,7 @@
    "type": "GetNode",
    "pos": [
     12325,
-    1080
+    1405
    ],
    "size": [
     225,
@@ -7784,83 +7784,9 @@
      "name": "CLIP",
      "type": "CLIP",
      "links": [
-      184
-     ]
-    }
-   ],
-   "title": "Get_SAM3_CLIP",
-   "widgets_values": [
-    "SAM3_CLIP"
-   ],
-   "widgets_values_named": {
-    "Constant": "SAM3_CLIP"
-   }
-  },
-  {
-   "id": 124,
-   "type": "GetNode",
-   "pos": [
-    12325,
-    1430
-   ],
-   "size": [
-    225,
-    75
-   ],
-   "flags": {},
-   "order": 46,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "cnr_id": "comfyui-kjnodes"
-   },
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "CLIP",
-     "type": "CLIP",
-     "links": [
+      184,
+      186,
       185
-     ]
-    }
-   ],
-   "title": "Get_SAM3_CLIP",
-   "widgets_values": [
-    "SAM3_CLIP"
-   ],
-   "widgets_values_named": {
-    "Constant": "SAM3_CLIP"
-   }
-  },
-  {
-   "id": 125,
-   "type": "GetNode",
-   "pos": [
-    12325,
-    1255
-   ],
-   "size": [
-    225,
-    75
-   ],
-   "flags": {},
-   "order": 47,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "GetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "cnr_id": "comfyui-kjnodes"
-   },
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "CLIP",
-     "type": "CLIP",
-     "links": [
-      186
      ]
     }
    ],
@@ -10731,7 +10657,7 @@
   ],
   [
    185,
-   124,
+   123,
    0,
    34,
    1,
@@ -10739,7 +10665,7 @@
   ],
   [
    186,
-   125,
+   123,
    0,
    35,
    1,

@@ -2,6 +2,13 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.8.0: Topaz Video Upscale moves to its own pack
+
+### Before you update
+
+- **Topaz Video Upscale** is no longer part of FilmComp. It's now **Topaz API: Video Upscale** in its own pack, [Topaz API (own key)](https://github.com/bardisty/comfyui-topaz-api). If a saved workflow uses it, install Topaz API from ComfyUI-Manager and replace the node. The inputs and the API key setup are the same, and none of the examples use it. Topaz API's version also doesn't follow redirects with your API key, which the copy in FilmComp 0.7.0 and earlier did.
+- Otherwise, saved workflows load and run as before.
+
 ## 0.7.0: Match Film Look matches the film's color
 
 ### Before you update

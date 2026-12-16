@@ -2,6 +2,25 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.7.0: Match Film Look matches the film's color
+
+### Before you update
+
+- Newly placed **Replacement Composite**, **Match Film Look** and **Match Motion Blur** nodes start at `grain` 0, `soften` 0 and `shutter` 0.5, the values the README's finishing recipe uses. Saved workflows keep their values. Raise `grain` to 1 when no Film Grain Match runs after Replacement Composite, and set `soften` to -1 when no Match Film Optics follows Match Film Look.
+- Reload examples 02, 03, 05, 07 and 08 to get Match Motion Blur's new `shutter` of 0.5, a 180-degree film shutter. Saved copies keep 0.2, which leaves fast hands nearly as crisp as the render. Example 09 keeps its 0.25.
+- If **Track Camera** now stops on a shot that tracked before, usually a very wide pan with the homography model, track it with the `similarity` model.
+
+### New
+
+- **Match Film Look** has a `color_strength` input that matches the film's color cast in each tone, and its saturation, after the tone curve. It's off (0) by default. On the Paris example at `1`, the render's mean chroma went from 12.9 to 7.3, against the film's 7.1. The cast and the saturation change are limited, so a reference shot in different light can't repaint the render. The report's `Color:` line shows what was applied. Luma doesn't change, and clipped whites stay neutral.
+
+### Fixed
+
+- **Film Grain Match** adds the film's grain strength on small frames, under about 160 px on the short side, in its default moving-grain mode. Before, it added up to twice as much. A film reference with the render's long edge but another shape is no longer resampled to its own size, which made each of its frames about 100 times slower to measure.
+- **Track Camera** stops with an error naming the frames when a fit sends a corner of the frame to or past infinity. Before, it made a huge or wrong stabilized canvas. Stabilize, Restore Camera Move, Composite to Source Resolution, Clean Static Area and Write Video check tracks the same way.
+- **Match Motion Blur**'s tooltip says what a rerun on a fast hand move showed: at 0.5 the hand smears like film and the face keeps 99% of its fine detail. The old advice to stay near 0.2 came from a bug that 0.6.0 fixed.
+- **Person Crop** and **Inpaint Crop** describe their canvas for any video model: sides in multiples of 32, and an area of at most 1.75 times the short edge squared. **Crop a Fixed Box** says it scales to the size you set.
+
 ## 0.6.0: Write Video delivers elements with alpha
 
 ### Before you update

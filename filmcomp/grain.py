@@ -249,7 +249,7 @@ class _Matcher:
         self.film, self.render = film, render
         # no region: a full-frame insert. The whole render gets grain, measured on the whole film frames. The film is
         # only measured, so it can have any length and size; with a region it is blended around it, so it must match
-        self.whole = region is None
+        self.whole = self.no_region = region is None
         self.film_n = film.shape[0]
         self.n = render.shape[0] if self.whole else min(film.shape[0], render.shape[0])
         H, W = render.shape[1], render.shape[2]
@@ -435,7 +435,10 @@ class _Matcher:
         inside_b = r > 0.01
         if need_alpha or self._static_reg or cache:
             inside = inside_b.float()
-            alpha = self.f.blur(inside[None], self.feather).clamp(0, 1) if self.feather > 0 else inside[None]
+            # no region: the mask is all ones, and feathering it changes nothing (and can't pad a frame smaller than
+            # 4 x feather)
+            alpha = (self.f.blur(inside[None], self.feather).clamp(0, 1) if self.feather > 0 and not self.no_region
+                     else inside[None])
         else:
             alpha = None
         if not need_ring and not self._static_reg and not cache:
@@ -680,7 +683,7 @@ def _detect(m, base, seed, rounds=DETECT_ROUNDS, min_px=500, pbar=None):
     measured = sum(len(r) - 1 for r in runs)   # the first frame of each run has no neighbor to compare
     tones = m.region_tones([t for r in runs for t in r[::3]])
     notes = []
-    if measured == 0:
+    if measured == 0 or (base.moving and m.film_n < 2):
         return base, ["it needs at least 2 frames to measure the grain that moves (connect the whole shot)"]
     if tones.size < 200:
         return base, ["the region is too small to measure (connect a larger region)"]

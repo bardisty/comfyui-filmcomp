@@ -156,3 +156,14 @@ def test_region_still_stops_at_the_film_end():
     out, report = run(film(6, 96, 128), render(9, 96, 128), region=region)
     assert out.shape[0] == 6
     assert report.startswith("WARNING: render has 9 frames but film only 6")
+
+
+def test_a_full_frame_render_smaller_than_the_feather_runs():
+    out, report = run(film(6, 96, 96), render(8, 32, 32), auto_detect=True)
+    assert out.shape == (8, 32, 32, 3)
+
+
+def test_one_film_frame_in_moving_mode_skips_auto_detect():
+    out, report = run(film(1, 96, 128), render(8, 96, 128), auto_detect=True)
+    assert out.shape[0] == 8
+    assert "widen measure_ring" not in report

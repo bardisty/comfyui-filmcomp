@@ -21,7 +21,7 @@ import torch
 import folder_paths
 from comfy.cli_args import args
 from comfy_api.latest import io, ui
-from .ops import _frames
+from .ops import _frames, _mask_resize
 from .camera import CameraTrack
 from .proxy import Source, WorkingResolution, _delivery
 
@@ -40,6 +40,11 @@ FORMATS = {
     "FFV1 10-bit, lossless (.mkv, archive)": {
         "ext": "mkv", "codec": "ffv1", "pix": "yuv444p10le", "options": {"level": "3"},
         "audio": ("flac", "s16", {})},
+    # An element for a colorist or compositor: the matte as straight alpha, full range. Without a matte it is opaque
+    # 4:4:4 with no alpha plane.
+    "ProRes 4444, 10-bit + alpha (.mov, element)": {
+        "ext": "mov", "codec": "prores_ks", "pix": "yuv444p10le", "alpha": "yuva444p10le",
+        "options": {"profile": "4", "vendor": "apl0"}, "audio": ("pcm_s16le", "s16", {})},
 }
 PREVIEW = {"codec": "libx264", "pix": "yuv420p", "options": {"preset": "veryfast", "crf": "20", "tune": "grain"},
            "container": {"movflags": "+faststart"}}
@@ -65,16 +70,18 @@ def _layout(channels):
 
 def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None):
     """Encode frames with the ffmpeg libraries that ComfyUI ships in PyAV, so no ffmpeg program is needed. chunks
-    yields [N, H, W, 3] arrays in the src pixel format. The RGB to YUV conversion runs through ffmpeg's scale filter,
-    as -vf did. Audio is interleaved with the video as it goes and keeps all its samples: a plate's audio can end
-    slightly before its video, and every frame must be kept."""
+    yields [N, H, W, 3] arrays in the src pixel format, or [N, H, W, 4] for rgba64le, which writes the format's alpha
+    pixel format (its alpha channel is requantized in place). The RGB to YUV conversion runs through ffmpeg's scale
+    filter, as -vf did. Audio is interleaved with the video as it goes and keeps all its samples: a plate's audio can
+    end slightly before its video, and every frame must be kept."""
     rate = fractions.Fraction(rate)
     tb = 1 / rate
+    pix = spec["alpha"] if src == "rgba64le" else spec["pix"]
     try:
         with av.open(path, "w", container_options=spec.get("container", {})) as out:
             v = out.add_stream(spec["codec"], rate=rate, options={**spec["options"], **ENCODER})
             vc = v.codec_context
-            vc.width, vc.height, vc.pix_fmt = w, h, spec["pix"]
+            vc.width, vc.height, vc.pix_fmt = w, h, pix
             # frame and slice threads, the ffmpeg default; PyAV's own is slice threads only, which x264 compresses worse
             vc.thread_type = "AUTO"
             a = pcm = None
@@ -90,7 +97,7 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
                     setattr(a.codec_context, k, val)
             graph = av.filter.Graph()
             graph.link_nodes(graph.add_buffer(width=w, height=h, format=src, time_base=tb), graph.add("scale", scale),
-                             graph.add("format", spec["pix"]), graph.add("setparams", TAGS),
+                             graph.add("format", pix), graph.add("setparams", TAGS),
                              graph.add("buffersink")).configure()
             sent = 0
 
@@ -104,6 +111,10 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
 
             n = 0
             for chunk in chunks:
+                if src == "rgba64le":
+                    # The scale filter takes 16-bit alpha to 10 bits as round(a / 64), which is up to a code off
+                    # round(a * 1023 / 65535). Hand it the 10-bit code times 64, so alpha lands on its nearest code.
+                    chunk[..., 3] = (chunk[..., 3].astype("<u4") * 1023 + 32767) // 65535 << 6
                 for arr in chunk:
                     f = av.VideoFrame.from_ndarray(arr, format=src)
                     f.pts, f.time_base = n, tb
@@ -120,7 +131,8 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
         raise RuntimeError("%s: couldn't write %s: %s" % (node, os.path.basename(path), e)) from e
 
 
-def _write(path, images, rate, fmt, audio=None):
+def _write(path, images, rate, fmt, audio=None, matte=None):
+    """With a matte (one per frame, any size), writes it as the format's alpha."""
     n, h, w = images.shape[0], images.shape[1], images.shape[2]
     if w % 2 or h % 2:
         raise ValueError("Write Video: the frames are %dx%d, and video needs an even width and height. Crop or resize "
@@ -128,17 +140,24 @@ def _write(path, images, rate, fmt, audio=None):
 
     def chunks():
         for s in range(0, n, 8):
-            yield (images[s:s + 8, ..., :3].clamp(0, 1) * 65535).round().to(torch.int32).cpu().numpy().astype("<u2")
+            x = images[s:s + 8, ..., :3]
+            if matte is not None:
+                x = torch.cat([x, _mask_resize(matte[s:s + 8].float(), h, w)[..., None].to(x)], dim=-1)
+            yield (x.clamp(0, 1) * 65535).round().to(torch.int32).cpu().numpy().astype("<u2")
 
-    _encode("Write Video", path, chunks(), w, h, rate, FORMATS[fmt], audio=audio)
+    _encode("Write Video", path, chunks(), w, h, rate, FORMATS[fmt], "rgb48le" if matte is None else "rgba64le",
+            audio=audio)
 
 
-def sidecar(path, review, frames, w, h, rate, fmt, prompt):
+def sidecar(path, review, frames, w, h, rate, fmt, prompt, alpha=None):
     """The sidecar JSON's contents. The prompt holds every widget value in the workflow, so it is left out when ComfyUI
-    runs with --disable-metadata, as ComfyUI's own savers do."""
+    runs with --disable-metadata, as ComfyUI's own savers do. alpha says how the file's alpha is stored, when it has
+    one."""
     side = {"file": os.path.basename(path), "review": os.path.basename(review) if review else None,
             "frames": frames, "size": [w, h], "fps": rate, "format": fmt,
             "color": "BT.709 matrix/primaries/transfer, limited range"}
+    if alpha:
+        side["alpha"] = alpha
     if not args.disable_metadata:
         side["prompt"] = prompt
     return side
@@ -155,7 +174,8 @@ class WriteVideo(io.ComfyNode):
             description="Writes a finished shot for going back into the film: 16-bit in, explicit BT.709 conversion "
                         "with accurate rounding, BT.709 tags, the exact frame rate (24000/1001 for 23.976), and the "
                         "original footage's audio. A sidecar JSON next to it records the prompt that made it (seeds and all "
-                        "settings), unless ComfyUI runs with --disable-metadata. Optionally a review copy (H.264) that plays in the browser.",
+                        "settings), unless ComfyUI runs with --disable-metadata. Optionally a review copy (H.264) that plays in the browser. "
+                        "ProRes 4444 writes the matte as straight alpha, for grading or compositing the element.",
             inputs=[
                 io.Image.Input("images", tooltip="The finished frames, at full precision."),
                 io.Float.Input("fps", default=23.976, min=1.0, max=240.0, step=0.001, force_input=True,
@@ -164,7 +184,8 @@ class WriteVideo(io.ComfyNode):
                                 tooltip="Path under ComfyUI's output folder; a counter and the extension are added."),
                 io.Combo.Input("format", options=list(FORMATS), default=list(FORMATS)[0],
                                tooltip="ProRes for a master to cut back into the film, H.264 to review (tuned "
-                                       "to keep film grain), FFV1 to archive losslessly."),
+                                       "to keep film grain), FFV1 to archive losslessly, ProRes 4444 for an element "
+                                       "with the matte as its alpha."),
                 io.Boolean.Input("review_copy", default=True,
                                  tooltip="Also write an H.264 copy (same tags) that previews in the browser."),
                 io.Audio.Input("audio", optional=True, tooltip="The original footage's audio, from Get Video Components."),
@@ -175,6 +196,9 @@ class WriteVideo(io.ComfyNode):
                 io.Boolean.Input("replace_ground", optional=True, force_input=True, default=False),
                 io.Boolean.Input("monochrome", optional=True, force_input=True, default=False,
                                  tooltip="Convert the source background to monochrome too."),
+                io.Mask.Input("matte", optional=True,
+                              tooltip="The element's matte, matching the images (Restore Camera Move's mask). Written "
+                                      "as straight alpha by ProRes 4444; other formats have no alpha."),
             ],
             outputs=[io.String.Output(display_name="path", tooltip="The written file, relative to the output folder.")],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
@@ -189,26 +213,31 @@ class WriteVideo(io.ComfyNode):
 
     @classmethod
     def execute(cls, images, fps, filename_prefix, format, review_copy, audio=None, source=None,
-                track=None, coverage=None, ground_mask=None, replace_ground=False, monochrome=False) -> io.NodeOutput:
+                track=None, coverage=None, ground_mask=None, replace_ground=False, monochrome=False,
+                matte=None) -> io.NodeOutput:
         out_dir = folder_paths.get_output_directory()
         h, w = images.shape[1], images.shape[2]
+        alpha = matte is not None and "alpha" in FORMATS[format]
+        unused = matte is not None and not alpha
+        matte = _frames(matte, images.shape[0], "Write Video", "matte") if alpha else None
         chunks = None
         if source is not None and source.native and source.working != source.size:
             w, h = source.size
-            chunks = _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome)
+            chunks = _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte)
 
-        def write_file(filename, fmt):
+        def write_file(filename, fmt, with_alpha=False):
             if chunks is None:
-                _write(filename, images, rate, fmt, audio)
+                _write(filename, images, rate, fmt, audio, matte if with_alpha else None)
             else:
-                _encode("Write Video", filename, chunks(), w, h, rate, FORMATS[fmt], audio=audio)
+                _encode("Write Video", filename, chunks(with_alpha), w, h, rate, FORMATS[fmt],
+                        "rgba64le" if with_alpha else "rgb48le", audio=audio)
 
         full, name, counter, sub, _ = folder_paths.get_save_image_path(filename_prefix, out_dir, w, h)
         rate = frame_rate(fps)
         ext = FORMATS[format]["ext"]
         base = "%s_%05d_" % (name, counter)
         path = os.path.join(full, base + "." + ext)
-        write_file(path, format)
+        write_file(path, format, alpha)
         results = []
         review = None
         if review_copy and ext != "mp4":
@@ -217,12 +246,17 @@ class WriteVideo(io.ComfyNode):
             results.append(ui.SavedResult(os.path.basename(review), sub, io.FolderType.output))
         elif ext == "mp4":
             results.append(ui.SavedResult(os.path.basename(path), sub, io.FolderType.output))
-        side = sidecar(path, review, int(images.shape[0]), w, h, rate, format, cls.hidden.prompt)
+        side = sidecar(path, review, int(images.shape[0]), w, h, rate, format, cls.hidden.prompt,
+                       "straight" if alpha else None)
         with open(os.path.join(full, base + ".json"), "w", encoding="utf-8") as f:
             json.dump(side, f, indent=1, ensure_ascii=False, default=str)
         rel = os.path.relpath(path, out_dir)
-        wrote = "wrote %s (output folder)%s, and its settings in %s" % (
-            rel, (", review copy " + os.path.basename(review)) if review else "", base + ".json")
+        wrote = "wrote %s (output folder)%s%s, and its settings in %s" % (
+            rel, " with the matte as straight alpha" if alpha else "",
+            (", review copy " + os.path.basename(review)) if review else "", base + ".json")
+        if unused:
+            wrote += ("\nWARNING: the matte is connected, but %s has no alpha, so it isn't written. Choose "
+                      "ProRes 4444 to deliver the element with its matte." % format.split(",")[0])
         if not results:
             return io.NodeOutput(rel, ui=ui.PreviewText(wrote))
         return io.NodeOutput(rel, ui={**ui.PreviewVideo(results).as_dict(), "text": (wrote,)})

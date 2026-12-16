@@ -439,7 +439,7 @@ Person Crop, Crop a Fixed Box and Inpaint Crop pad the frame count to the rule p
 ### Output and upscaling
 
 - **Working Resolution** (`FilmComp/Write`) decodes a file from Load Video at the chosen short edge and passes audio, fps and a file reference to Write Video. For source-size export, connect the restored images, original camera track and stabilized coverage. If you replace the ground, supply the ground mask and its switch too. *(Example 09)*
-- **Write Video** (`FilmComp/Write`) uses PyAV and the FFmpeg libraries included with ComfyUI. No separate install is needed. *(Used in every example)*
+- **Write Video** (`FilmComp/Write`) uses PyAV and the FFmpeg libraries included with ComfyUI. No separate install is needed. For an element a colorist or compositor can work on, connect the matte (for example Restore Camera Move's mask) and choose ProRes 4444: the matte is written as straight, full-range alpha, and the sidecar JSON records it. At source size, alpha is 0 outside the coverage, where the frame is the original plate. *(Used in every example)*
   - **Format**. Choose ProRes 422 HQ (10-bit MOV) for a master, H.264 (8-bit MP4) for review or lossless FFV1 (10-bit MKV) for archiving.
   - **Color and timing**. The writer converts 16-bit RGB with accurate rounding, applies BT.709 conversion and tags, and preserves exact frame rates such as `24000/1001`.
   - **Metadata**. A JSON sidecar saves the workflow prompt and seeds unless you start ComfyUI with `--disable-metadata`.
@@ -500,7 +500,7 @@ When cutting a generated shot back into film, small changes to untouched pixels 
 | Feature | ComfyUI Save Video | FilmComp Write Video |
 | --- | --- | --- |
 | RGB input to YUV conversion | Truncated to 8-bit | 16-bit with accurate rounding |
-| Chroma sampling | 4:2:0 | 4:2:2 for ProRes, 4:2:0 for H.264, 4:4:4 for FFV1 |
+| Chroma sampling | 4:2:0 | 4:2:2 for ProRes 422 HQ, 4:2:0 for H.264, 4:4:4 for FFV1 and ProRes 4444 |
 | Color handling | sRGB tag | Explicit BT.709 conversion and tags |
 | 23.976 fps footage | Rounded to `2997/125` | Preserved as `24000/1001` |
 | Typical use | Quick previews | Masters, review copies and archives |

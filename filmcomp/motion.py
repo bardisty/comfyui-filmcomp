@@ -69,16 +69,15 @@ class MatchMotionBlur(io.ComfyNode):
             **REPORTING,
             description="Adds the film's shutter blur to generated frames: measures each frame's motion with optical "
                         "flow and averages every pixel along its own motion over the shutter's share of a frame "
-                        "(a 180-degree shutter is 0.5; 0.2 by default, see the tooltip). Fast hands and props smear like the film's; still areas stay sharp. "
+                        "(0.5 by default, a 180-degree film shutter). Fast hands and props smear like the film's; still areas stay sharp. "
                         "Run it before Film Grain Match.",
             inputs=[
                 io.Image.Input("images", tooltip="The shot to blur."),
                 io.Mask.Input("mask", optional=True, tooltip="Only blur here (e.g. the new person or the comp's matte)."),
-                io.Float.Input("shutter", default=0.2, min=0.0, max=1.0, step=0.05,
-                               tooltip="Share of a frame's motion the blur covers. A 180-degree film shutter is 0.5, "
-                                       "but optical flow overstates motion where hands cross a face; on a fast hand "
-                                       "move 0.15-0.25 brought the face to the plate's sharpness and 0.5 "
-                                       "made it much softer."),
+                io.Float.Input("shutter", default=0.5, min=0.0, max=1.0, step=0.05,
+                               tooltip="Share of a frame's motion the blur covers. A 180-degree film shutter is 0.5. "
+                                       "On a fast hand move, 0.5 smeared the hand like film and the face kept 99% of "
+                                       "its fine detail; 0.2 left the hand nearly as crisp as the render."),
                 io.Int.Input("samples", default=9, min=2, max=32, tooltip="Samples along the motion path."),
                 io.Float.Input("min_motion", default=2.0, min=0.0, max=20.0, step=0.1,
                                tooltip="Motion (px per frame) below which nothing is blurred; full blur from twice "

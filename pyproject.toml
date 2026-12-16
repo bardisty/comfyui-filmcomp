@@ -1,6 +1,6 @@
 [project]
 name = "filmcomp"
-description = "Composite generated characters and effects into film footage. Match color, grain, sharpness and edges, stabilize camera motion, refine mattes, rebuild backgrounds with clean plates, blend shadows and upscale with Topaz."
+description = "Composite generated characters and effects into film footage. Match color, grain, sharpness and edges, stabilize camera motion, refine mattes, rebuild backgrounds with clean plates and blend shadows."
 version = "0.7.0"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"

@@ -390,9 +390,11 @@ Each group below has a collapsed screenshot of its nodes in ComfyUI. The reports
 
 - **Person Crop** follows a tracked person with a smoothed box and scales the crop to a model's native canvas and frame grid. *(Example [05](#05-replace-a-person))*
 - **Crop a Fixed Box** crops a fixed rectangle and optional region mask the same way, padding the frame count to the model's grid. *(Example [06](#06-change-a-sign-in-a-moving-shot))*
-- **Crop With Box** reuses a box from another crop node to cut matching crops from reference stills or auxiliary clips. *(Example [05](#05-replace-a-person))*
+- **Crop With Box** reuses a box from another crop node to cut matching crops from reference stills or auxiliary clips, padding clips the way that node did. *(Example [05](#05-replace-a-person))*
 - **Inpaint Crop** crops around a subject and removal mask at a video inpainting model's native resolution (such as VOID at 672x384) so the fill stays sharp. It boxes one object; turn off `single_object` to box every piece of the mask.
 - **Paste Crop** scales a processed crop back into its box, drops padding frames, and maps an optional crop-space mask back into frame space for blending. *(Examples [05](#05-replace-a-person), [06](#06-change-a-sign-in-a-moving-shot))*
+
+Person Crop, Crop a Fixed Box and Inpaint Crop pad the frame count to the rule picked in `frame_grid`: MiniMax H3 (17k+5, the default for the first two), VOID (8k-3, Inpaint Crop's default), Wan / Hunyuan (4k+1), LTX (8k+1), or none.
 
 <details>
 <summary>Screenshot</summary>

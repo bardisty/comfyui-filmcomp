@@ -3,7 +3,7 @@ import torch
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
-from filmcomp.crop import FOCUS, _canvas_for, _crop_boxes, _grid_length, _void_length
+from filmcomp.crop import FOCUS, FRAME_GRIDS, _canvas_for, _crop_boxes, _grid_length, _pad_length, _void_length
 
 short_edges = st.integers(256 // 32, 1536 // 32).map(lambda k: k * 32)  # the widget range, step 32
 sides = st.floats(16, 4096)
@@ -152,16 +152,23 @@ def test_empty_mask_is_a_readable_error():
         _crop_boxes(torch.zeros(3, 32, 32), "full person", 0.1, 768, True)
 
 
-def _run_inpaint_crop(monkeypatch, frames, mask, **kwargs):
+def _run(monkeypatch, node, *args, **kwargs):
+    """A crop node's outputs, run on the CPU without ComfyUI, and its report (None for Paste Crop and Crop With Box)."""
     from filmcomp import crop
     monkeypatch.setattr(crop.comfy.model_management, "get_torch_device", lambda: torch.device("cpu"))
     monkeypatch.setattr(crop.comfy.utils, "common_upscale",
                         lambda x, w, h, method, crop_mode: torch.nn.functional.interpolate(x, size=(h, w)))
     monkeypatch.setattr(crop.io, "NodeOutput", lambda *outputs, ui=None: outputs)
+    crop.ui.PreviewText.reset_mock()
+    outputs = getattr(crop, node).execute(*args, **kwargs)
+    report = crop.ui.PreviewText.call_args
+    return outputs, report.args[0] if report else None
+
+
+def _run_inpaint_crop(monkeypatch, frames, mask, **kwargs):
     args = dict(grow=0, focus="full person", margin=0.1, short_edge=256, follow=True)
     args.update(kwargs)
-    outputs = crop.InpaintCrop.execute(frames, mask, **args)
-    return outputs, crop.ui.PreviewText.call_args.args[0]  # the report
+    return _run(monkeypatch, "InpaintCrop", frames, mask, **args)
 
 
 def _two_blobs(n=6):
@@ -210,3 +217,89 @@ def test_inpaint_crop_single_object_off_focuses_each_piece(monkeypatch, focus):
     (_, _, box, *_), _ = _run_inpaint_crop(monkeypatch, frames, mask, focus=focus, single_object=False)
     assert _covers(box, 20, 60, 10, 10 + round(80 * FOCUS[focus]))
     assert _covers(box, 400, 460, 120, 120 + round(30 * FOCUS[focus]))
+
+
+@given(st.integers(1, 2000), st.sampled_from(sorted(FRAME_GRIDS)))
+def test_pad_length_is_the_next_length_on_the_grid(n, label):
+    step, first = FRAME_GRIDS[label]
+    g = _pad_length(n, (step, first))
+    assert g >= n and g >= first
+    assert (g - first) % step == 0
+    assert g - step < max(n, first)
+
+
+def test_grids_keep_the_old_rules():
+    assert [_pad_length(n, FRAME_GRIDS["MiniMax H3 (17k+5)"]) for n in range(1, 60)] == \
+        [_grid_length(n) for n in range(1, 60)]
+    assert [_pad_length(n, FRAME_GRIDS["VOID (8k-3)"]) for n in range(1, 60)] == \
+        [_void_length(n) for n in range(1, 60)]
+    assert [_pad_length(n, FRAME_GRIDS["Wan / Hunyuan (4k+1)"]) for n in (1, 2, 5, 6, 81)] == [1, 5, 5, 9, 81]
+    assert [_pad_length(n, FRAME_GRIDS["LTX (8k+1)"]) for n in (1, 2, 9, 10, 97)] == [1, 9, 9, 17, 97]
+    assert [_pad_length(n, FRAME_GRIDS["none"]) for n in (1, 2, 23)] == [1, 2, 23]
+
+
+def _clip(n=23):
+    g = torch.Generator().manual_seed(52)
+    mask = torch.zeros(n, 96, 160)
+    mask[:, 30:70, 60:100] = 1
+    return torch.rand(n, 96, 160, 3, generator=g), mask
+
+
+def _crop_node(monkeypatch, node, frames, mask, label):
+    """(crop, box, length, report) from a padding crop node, at its default grid when label is None."""
+    grid = {} if label is None else {"frame_grid": label}
+    if node == "PersonCrop":
+        out, report = _run(monkeypatch, node, frames, "full person", 0.1, 256, mask=mask, **grid)
+        return out[0], out[2], out[5], report
+    if node == "InpaintCrop":
+        out, report = _run_inpaint_crop(monkeypatch, frames, mask, **grid)
+        return out[0], out[2], out[6], report
+    out, report = _run(monkeypatch, node, frames, 40, 20, 64, 48, 64, 64, mask=mask, **grid)
+    return out[0], out[2], out[5], report
+
+
+@pytest.mark.parametrize("node", ["PersonCrop", "InpaintCrop", "FixedBoxCrop"])
+@pytest.mark.parametrize("label", sorted(FRAME_GRIDS))
+def test_crop_nodes_pad_to_the_chosen_grid_and_crop_with_box_follows(monkeypatch, node, label):
+    n = 23
+    frames, mask = _clip(n)
+    crop, box, length, report = _crop_node(monkeypatch, node, frames, mask, label)
+    assert length == crop.shape[0] == _pad_length(n, FRAME_GRIDS[label])
+    assert torch.equal(crop[n:], crop[n - 1:n].expand(length - n, -1, -1, -1))
+    assert ("padded for %s" % label in report) == (label != "none")
+    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, crop.shape[2], crop.shape[1])
+    assert clip.shape[0] == length
+    (pasted, _), _ = _run(monkeypatch, "PasteCrop", frames, crop, box)
+    assert pasted.shape[0] == n
+
+
+@pytest.mark.parametrize("node,label", [("PersonCrop", "MiniMax H3 (17k+5)"), ("FixedBoxCrop", "MiniMax H3 (17k+5)"),
+                                        ("InpaintCrop", "VOID (8k-3)")])
+def test_crop_nodes_default_to_their_old_grid(monkeypatch, node, label):
+    frames, mask = _clip(23)
+    _, box, length, _ = _crop_node(monkeypatch, node, frames, mask, None)
+    assert length == _pad_length(23, FRAME_GRIDS[label])
+
+
+def test_inpaint_crop_box_pads_crop_with_box_for_void(monkeypatch):
+    frames, mask = _clip(23)
+    _, box, length, _ = _crop_node(monkeypatch, "InpaintCrop", frames, mask, None)
+    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+    assert clip.shape[0] == length == 29  # 17k+5 would give 39
+
+
+def test_crop_with_box_pads_an_old_box_for_h3(monkeypatch):
+    import json
+    frames, _ = _clip(23)
+    box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 23, "W": 160, "H": 96})
+    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+    assert clip.shape[0] == 39
+
+
+@pytest.mark.parametrize("grid", [[0, 5], [17], "17k+5", [17.0, 5]])
+def test_crop_with_box_rejects_a_bad_grid(monkeypatch, grid):
+    import json
+    frames, _ = _clip(5)
+    box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5, "grid": grid})
+    with pytest.raises(ValueError, match="box input"):
+        _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)

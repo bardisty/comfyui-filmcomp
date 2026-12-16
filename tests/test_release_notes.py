@@ -3,6 +3,10 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("tomllib", reason="release_notes.py reads pyproject.toml with tomllib (Python 3.11+); CI runs 3.12")
+
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("release_notes", ROOT / ".github" / "scripts" / "release_notes.py")
 rn = importlib.util.module_from_spec(_spec)
@@ -79,6 +83,11 @@ def test_problems():
     assert "no \"### Before you update\"" in rn.problems(rn.find_section(CHANGELOG, "0.6.0"), "0.6.0")[0]
     empty = rn.Section("", "### Before you update\n\n### New\n\n- Something.")
     assert "is empty" in rn.problems(empty, "1.0.0")[0]
+    # a sample heading inside a code fence is not the section's own heading, and doesn't end it either
+    fenced = rn.Section("", "### New\n\n```markdown\n### Before you update\n\n- Reload example 01.\n```")
+    assert "no \"### Before you update\"" in rn.problems(fenced, "1.0.0")[0]
+    sample = rn.Section("", "### Before you update\n\n```markdown\n### New\n```\n\n### New\n\n- Something.")
+    assert rn.problems(sample, "1.0.0") == []
 
 
 def test_the_pull_request_list_is_folded_under_the_notes():
@@ -106,6 +115,7 @@ def test_main_check_and_notes(tmp_path, capsys):
     out, title = tmp_path / "notes.md", tmp_path / "title.txt"
 
     assert rn.main(["check", "--version", "0.7.0", "--changelog", str(changelog)]) == 0
+    assert rn.main(["check", "--version", "v0.7.0", "--changelog", str(changelog)]) == 0
     assert rn.main(["check", "--version", "0.8.0", "--changelog", str(changelog)]) == 1
     assert "::error file=CHANGELOG.md::" in capsys.readouterr().out
 

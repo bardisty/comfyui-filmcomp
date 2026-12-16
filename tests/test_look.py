@@ -2,7 +2,7 @@ import types
 
 import pytest
 
-from filmcomp import composite, look
+from filmcomp import composite, look, motion
 
 
 class _Kind:
@@ -37,9 +37,11 @@ def _inputs(module, node, monkeypatch):
 @pytest.mark.parametrize("module, node, name, default", [
     (composite, composite.ReplacementComposite, "grain", 0.0),
     (look, look.MatchFilmLook, "soften", 0.0),
+    (motion, motion.MatchMotionBlur, "shutter", 0.5),
 ])
 def test_finishing_defaults_follow_the_recipe(monkeypatch, module, node, name, default):
     # Film Grain Match adds grain and Match Film Optics softens later in the recipe, so a newly placed node does neither.
+    # Match Motion Blur defaults to a 180-degree film shutter.
     spec = _inputs(module, node, monkeypatch)[name]
     assert spec["default"] == default
     assert spec["min"] <= default <= spec["max"]
@@ -80,11 +82,23 @@ def test_color_strength_default_matches_saved_workflows(monkeypatch):
 
 
 @pytest.mark.parametrize("tone", [True, False])
-def test_color_strength_zero_is_bit_identical(run, tone):
+def test_color_strength_zero_leaves_the_output_as_before(run, monkeypatch, tone):
+    # Saved workflows have no color_strength: at its default of 0 the color step must not run at all, and the output
+    # must be what the tone curve alone gives (the frames themselves with tone off).
     import torch
+
+    def never(*args, **kwargs):
+        raise AssertionError("the color step ran at color_strength 0")
+
+    monkeypatch.setattr(look, "_color_match", never)
+    monkeypatch.setattr(look, "_apply_color", never)
     render, film = _clip(1), _blue(_clip(2))
-    before = run(render, film, tone, 1.0, 0.0, False)[0]
-    assert torch.equal(run(render, film, tone, 1.0, 0.0, False, 0.0)[0], before)
+    expected = render
+    if tone:
+        lut, _ = look._tone_lut(look._luma(look._sample(film)), look._luma(look._sample(render)))
+        expected = look.MatchFilmLook._grade(render, lut, 1.0).clamp(0, 1)
+    assert torch.equal(run(render, film, tone, 1.0, 0.0, False)[0], expected)
+    assert torch.equal(run(render, film, tone, 1.0, 0.0, False, 0.0)[0], expected)
 
 
 def test_color_matches_a_known_cast(run):
@@ -123,6 +137,48 @@ def test_color_limits_hold_against_a_tinted_reference(run):
 
     assert spread(out) / spread(render) <= look.SATURATION_RANGE[1] + 0.05
     assert "cast limited" in text
+
+
+def _spread(x):
+    rgb = x.reshape(-1, 3)
+    y = look._luma(rgb)
+    return look._spread(rgb, y, look._chroma_bands(rgb, y)[0])
+
+
+def _saturated(clip, k):
+    """The clip with its chroma around luma scaled by k: luma unchanged, saturation k times as much."""
+    y = look._luma(clip)[..., None]
+    return (y + k * (clip - y)).clamp(0, 1)
+
+
+@pytest.mark.parametrize("k, bound", [(5.0, 1), (0.2, 0)])
+def test_saturation_gain_is_limited_both_ways(run, k, bound):
+    # The film's colors spread 5 times as far as the render's, or a fifth as far: the gain stops at the range's ends.
+    render = _clip(1)
+    film = _saturated(_clip(2), k)
+    raw = _spread(film) / _spread(render)
+    assert (raw > look.SATURATION_RANGE[1]) if bound else (raw < look.SATURATION_RANGE[0])
+    out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
+    limit = look.SATURATION_RANGE[bound]
+    color = next(line for line in text.splitlines() if line.startswith("Color: "))
+    assert ("saturation x%.2f" % limit) in color and color.endswith(", limited")
+    assert _spread(out) / _spread(render) == pytest.approx(limit, rel=0.1)
+
+
+@pytest.mark.parametrize("level", [0.01, 0.99])
+def test_saturation_is_unchanged_when_the_film_has_no_mid_tones(run, level):
+    # An all-dark or all-white reference has no mid-tone color to measure: the saturation stays as it is.
+    import torch
+    # The render runs from black to white, so it shares the film's tones and a cast is still matched there.
+    ramp = torch.linspace(0, 1, 128).expand(4, 96, 128)[..., None]
+    render = (ramp + 0.03 * torch.nn.functional.interpolate(
+        torch.randn(4, 3, 3, 4, generator=torch.Generator().manual_seed(1)), (96, 128),
+        mode="bilinear").movedim(1, -1)).clamp(0, 1)
+    film = torch.full_like(render, level)
+    film[..., 2] = min(level + 0.01, 1.0)
+    out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
+    assert "saturation unchanged (too few mid-tones to measure)" in text
+    assert _spread(out) / _spread(render) == pytest.approx(1.0, abs=0.05)
 
 
 def test_clipped_whites_stay_in_range(run):

@@ -72,15 +72,22 @@ def problems(section: Section | None, version: str) -> list[str]:
     """What keeps the section from being published as release notes; empty when it's fine."""
     if section is None:
         return [f"CHANGELOG.md has no section for {version}. Add one headed \"## {version}: <a few words>\"."]
-    lines = section.body.split("\n")
-    start = next((i + 1 for i, line in enumerate(lines) if BEFORE_YOU_UPDATE.match(line)), None)
+    # A heading inside a code fence is an example, not the section's own heading
+    lines, fenced, in_fence = section.body.split("\n"), [], False
+    for line in lines:
+        if FENCE.match(line):
+            in_fence = not in_fence
+            fenced.append(True)
+        else:
+            fenced.append(in_fence)
+    start = next((i + 1 for i, line in enumerate(lines) if not fenced[i] and BEFORE_YOU_UPDATE.match(line)), None)
     if start is None:
         return [f"The {version} section in CHANGELOG.md has no \"### Before you update\" heading."]
     under = []
-    for line in lines[start:]:
-        if SUBHEADING.match(line):
+    for i in range(start, len(lines)):
+        if not fenced[i] and SUBHEADING.match(lines[i]):
             break
-        under.append(line)
+        under.append(lines[i])
     if not "".join(under).strip():
         return [f"\"### Before you update\" in the {version} section is empty. If there's nothing to do, say so."]
     return []
@@ -118,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title-out", type=Path, help="notes: write the release title here")
     args = parser.parse_args(argv)
 
-    version = args.version or project_version(ROOT / "pyproject.toml")
+    version = (args.version or project_version(ROOT / "pyproject.toml")).removeprefix("v")
     text = args.changelog.read_text(encoding="utf-8") if args.changelog.exists() else ""
     section = find_section(text, version)
     found = problems(section, version)

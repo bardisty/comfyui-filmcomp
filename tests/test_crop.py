@@ -335,3 +335,13 @@ def test_inpaint_crop_every_piece_mode_sizes_the_box_for_the_widest_frame(monkey
     assert bool(mask[10, by:by + b["h"], bx:bx + b["w"]].sum() == mask[10].sum())
     assert "WARNING" not in info
 
+
+@pytest.mark.parametrize("drop", ["W", "H"])
+def test_crop_with_box_rejects_a_box_with_only_one_of_the_frame_sizes(monkeypatch, drop):
+    # Paste Crop reads both W and H whenever either is there: a box with one of them would fail later with a KeyError
+    import json
+    frames, _ = _clip(5)
+    box = {"w": 64, "h": 48, "xy": [[40, 20]] * 5, "W": 160, "H": 96, "grid": [8, 1]}
+    del box[drop]
+    with pytest.raises(ValueError, match="box input"):
+        _run(monkeypatch, "CropWithBox", frames, json.dumps(box), 0, 64, 64)

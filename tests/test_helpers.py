@@ -115,6 +115,13 @@ def test_nnls_tolerates_a_nearly_singular_matrix():
     assert (x >= 0).all() and torch.isfinite(x).all()
 
 
+def test_nnls_is_exact_when_the_answer_is_non_negative():
+    """#64: solving through A.T A (condition 1.3e9 here) left a residual of 1e-7 where x = [0, 0, 1] is exact."""
+    A = torch.tensor([[1.1920929e-07, 1.078125, 1.0], [0.0, 6.10351562e-05, 0.0], [1.5, 0.0, 0.0]], dtype=torch.float64)
+    x = _nnls(A, torch.tensor([1.0, 0.0, 0.0], dtype=torch.float64))
+    assert float(torch.linalg.norm(A @ x - torch.tensor([1.0, 0.0, 0.0], dtype=torch.float64))) < 1e-12
+
+
 @given(st.integers(1, 6), st.integers(1, 6))
 def test_frames_repeats_one_frame_cuts_long_ones_and_names_short_ones(k, n):
     m = torch.arange(k, dtype=torch.float32).view(k, 1, 1).expand(k, 4, 4)

@@ -123,28 +123,15 @@ def _robust_bands(bands, m):
 
 def _nnls3_np(An, bn):
     """Exact 3x3 non-negative least squares in float64 on CPU (active-set over all 8 subsets of {0, 1, 2})."""
-    G = An.T @ An
-    c = An.T @ bn
-    # Fast path: unconstrained 3x3 normal equation solve via Cramer's rule when well-conditioned and feasible.
-    g00, g01, g02 = G[0, 0], G[0, 1], G[0, 2]
-    g11, g12, g22 = G[1, 1], G[1, 2], G[2, 2]
-    c0, c1, c2 = c[0], c[1], c[2]
-    m00 = g11 * g22 - g12 * g12
-    m01 = g01 * g22 - g12 * g02
-    m02 = g01 * g12 - g11 * g02
-    det = g00 * m00 - g01 * m01 + g02 * m02
-    scale = (g00 + g11 + g22) / 3.0
-    if scale > 0.0 and abs(det) > 1e-10 * (scale ** 3):
-        m11 = g00 * g22 - g02 * g02
-        m12 = g00 * g12 - g01 * g02
-        m22 = g00 * g11 - g01 * g01
-        x0 = (m00 * c0 - m01 * c1 + m02 * c2) / det
-        x1 = (-m01 * c0 + m11 * c1 - m12 * c2) / det
-        x2 = (m02 * c0 - m12 * c1 + m22 * c2) / det
-        if x0 >= 0.0 and x1 >= 0.0 and x2 >= 0.0 and math.isfinite(x0) and math.isfinite(x1) and math.isfinite(x2):
-            cand = np.array([x0, x1, x2], dtype=np.float64)
-            if float(np.linalg.norm(An @ cand - bn)) <= float(np.linalg.norm(bn)):
-                return cand
+    # Fast path: solve A x = b itself (LU with pivoting) and keep x when it is non-negative. Solving the normal
+    # equations A.T A instead squares the condition number: on a nearly singular A it left a residual of 1e-7 where
+    # the exact answer has none (#64)
+    try:
+        x = np.linalg.solve(An, bn)
+        if np.isfinite(x).all() and (x >= 0.0).all() and np.linalg.norm(An @ x - bn) <= np.linalg.norm(bn):
+            return x
+    except np.linalg.LinAlgError:
+        pass
     best_x = np.zeros(3, dtype=np.float64)
     best_r = float(np.linalg.norm(bn))
     try:

@@ -57,15 +57,20 @@ def test_good_pan_tracks_the_true_move_without_warnings(track, model):
     assert "100% of the tracked features agree with the fit" in report
 
 
-def test_half_the_picture_moving_is_reported_weak(track):
+def test_half_the_picture_moving_shows_low_agreement_without_a_warning(track):
+    # Half the matches belong to something moving on its own. The share that agrees is reported, but it isn't a warning:
+    # on film with the traffic excluded, good fits go down to half too
     result, report = track(_shot(moving_half=True))
-    assert report.startswith("WARNING: ")
-    assert "fewer than 70% of their tracked features" in report.splitlines()[0]
-    runs = re.search(r"\(frames ([\d, -]+)\)", report).group(1).split(", ")
-    weak = {t for r in runs for t in range(int(r.split("-")[0]), int(r.split("-")[-1]) + 1)}
-    assert len(weak) >= 3
-    worst = re.search(r"worst frame [\d.]+ px, frame (\d+)\)", report)   # the residual leaves weak frames out
-    assert int(worst.group(1)) not in weak if worst else "no frame other than the reference has a reliable fit" in report
+    assert "WARNING" not in report
+    lowest = int(re.search(r"agree with the fit \(median, lowest (\d+)%", report).group(1))
+    assert lowest < 70
+
+
+def test_too_few_agreeing_features_is_reported_weak(track, monkeypatch):
+    monkeypatch.setattr(camera, "MIN_FEATURES", 10 ** 6)     # every frame is short of agreeing features
+    result, report = track(_shot())
+    assert report.startswith("WARNING: 6 of 7 frames have fewer than 1000000 features that agree with the fit")
+    assert "no frame other than the reference has a reliable fit" in report
 
 
 def test_blank_frame_reports_the_failed_fits(track):

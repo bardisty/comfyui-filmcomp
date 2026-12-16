@@ -84,7 +84,6 @@ def _flow_pairs(a, b, mask, max_pts=3000, pts_a=None):
 
 
 MIN_FEATURES = 20
-MIN_INLIER_RATIO = 0.7   # under 70% of the matches agree with the fit: much of what was tracked moved on its own
 
 
 def _frame_list(frames, most=12):
@@ -269,9 +268,10 @@ class TrackCamera(io.ComfyNode):
             unseen = max(unseen, 1 - float(v.mean()))
         track = {"model": model, "reference": ref, "width": Ww, "height": Hh, "matrices": [M.tolist() for M in mats]}
         ox, oy, cw, ch = _margins(track)
-        # Weak: too few matches agree with the fit, in number or as a share of the matches (something else moved).
-        weak = [t for t in range(n) if t != ref and t not in ref_failed
-                and (inliers[t] < MIN_FEATURES or inliers[t] < MIN_INLIER_RATIO * matched[t])]
+        # Weak: too few matches agree with the fit. The share that agrees is reported but doesn't make a frame weak: on
+        # film with the traffic excluded, good fits (within 1 px) go down to half, as low as fits locked onto something
+        # that moves on its own
+        weak = [t for t in range(n) if t != ref and t not in ref_failed and inliers[t] < MIN_FEATURES]
         good = [t for t in range(n) if t != ref and t not in weak and t not in ref_failed]
         if good:
             ratio = [inliers[t] / matched[t] for t in good]
@@ -293,16 +293,15 @@ class TrackCamera(io.ComfyNode):
                "A point (x, y) of the reference frame is at (x + %d, y + %d) on it."
                % (cw, ch, ox, oy, cw - Ww - ox, ch - Hh - oy, ox, oy)]
         if weak:
-            rep.insert(0, "WARNING: %d of %d frames have fewer than %d features that agree with the fit, or fewer than "
-                       "%d%% of their tracked features (frames %s), so their fit is unreliable and the residual "
-                       "below doesn't cover them. Exclude anything that moves on its own, shrink the exclude mask or "
+            rep.insert(0, "WARNING: %d of %d frames have fewer than %d features that agree with the fit (frames %s), so "
+                       "their fit is unreliable and the residual below doesn't cover them. Shrink the exclude mask or "
                        "exclude_grow, or use a simpler model."
-                       % (len(weak), n, MIN_FEATURES, 100 * MIN_INLIER_RATIO, _frame_list(weak)))
+                       % (len(weak), n, MIN_FEATURES, _frame_list(weak)))
         # A frame-to-frame failure the fit to the reference then corrected is reported, but not as a failure.
         fixed = [t for t in step_failed if t in good]
         if fixed:
-            rep.insert(3, "The frame-to-frame fit failed on frames %s; the fit to the reference corrected them."
-                       % _frame_list(fixed))
+            rep.insert(rep.index(fit_line) + 1, "The frame-to-frame fit failed on frames %s; the fit to the reference "
+                       "corrected them." % _frame_list(fixed))
         step_failed = [t for t in step_failed if t not in fixed]
         failed = sorted(set(step_failed) | ref_failed)
         if failed:

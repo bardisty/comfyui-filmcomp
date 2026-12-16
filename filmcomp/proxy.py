@@ -4,11 +4,12 @@ from dataclasses import dataclass
 import os
 
 import av
+import cv2
 import numpy as np
 import torch
 
 from comfy_api.latest import io, ui
-from .camera import _margins, _native_frame, _pixel_scale, _shifted
+from .camera import _margins, _native_frame, _pixel_scale, _shifted, _warp
 from .ops import REPORTING
 
 Source = io.Custom("FILMCOMP_SOURCE")
@@ -142,8 +143,18 @@ class WorkingResolution(io.ComfyNode):
         return io.NodeOutput(*result, ui=ui.PreviewText(report))
 
 
-def _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome):
-    """Return a fresh iterator for each encode. Only the current plate frame is composited at full size."""
+def _native_matte(matte, mask, transform, size):
+    """The matte at source size, as alpha for the native frame. The matte follows the finished frames (camera space,
+    working size) and is scaled the same way. Outside the coverage the frame is the untouched plate, so alpha falls to
+    0 there along the same feathered edge _native_frame blends with."""
+    support = cv2.dilate((mask > 0.002).astype(np.float32), np.ones((5, 5), np.uint8))
+    mix = _warp(cv2.GaussianBlur(support, (5, 5), 1), transform, size, cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)
+    return np.clip(cv2.resize(matte, size, interpolation=cv2.INTER_LINEAR), 0, 1) * mix
+
+
+def _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte=None):
+    """Return a fresh iterator for each encode. Only the current plate frame is composited at full size. With
+    alpha=True each frame also carries the matte as a fourth channel."""
     w, h = source.size
     pw, ph = source.working
     if track is None or coverage is None:
@@ -163,7 +174,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
         raise ValueError("Write Video: supply a matching ground mask when replacing the ground.")
     scale = _pixel_scale(w / pw, h / ph)
 
-    def chunks():
+    def chunks(alpha=False):
         if _stamp(source.path) != source.stamp:
             raise ValueError("Write Video: source file changed. Reload the clip.")
         with av.open(source.path) as container:
@@ -182,6 +193,9 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                     mask = np.maximum(mask, ground_mask[t % len(ground_mask)].float().cpu().numpy())
                 transform = scale @ np.linalg.inv(_shifted(track, t, ox, oy))
                 rgb = _native_frame(plate, images[t, ..., :3].float().cpu().numpy(), mask, transform)
+                if alpha:
+                    a = _native_matte(matte[t].float().cpu().numpy(), mask, transform, (w, h))
+                    rgb = np.concatenate([rgb, a[..., None].astype(np.float32)], axis=2)
                 np.rint(rgb * 65535, out=rgb)
                 yield rgb.astype("<u2")[None]
                 del plate, raw, rgb

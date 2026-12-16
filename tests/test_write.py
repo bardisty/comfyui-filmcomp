@@ -1,17 +1,23 @@
 """Write Video's encoding: every format keeps the frame count, the exact rate, the BT.709 tags and all of the audio,
 and the conversion keeps 16-bit precision."""
+import json
 from fractions import Fraction
+from types import SimpleNamespace
 
 import av
 import numpy as np
 import pytest
 import torch
 
+from filmcomp import write
 from filmcomp.write import FORMATS, _write
 
 N, H, W = 12, 64, 96
 RATE = "24000/1001"
 SR = 48000
+ELEMENT = "ProRes 4444, 10-bit + alpha (.mov, element)"
+# The ProRes decoder hands 4:4:4 back as 12 bits, whatever the encoder was given
+DECODED = {("prores_ks", "yuv444p10le"): "yuv444p12le", ("prores_ks", "yuva444p10le"): "yuva444p12le"}
 
 
 def _audio(samples, channels=2):
@@ -28,7 +34,8 @@ def test_every_format_keeps_frames_rate_tags_and_audio(tmp_path, fmt):
     _write(path, torch.rand(N, H, W, 3), RATE, fmt, _audio(samples))
     with av.open(path) as c:
         v, a = c.streams.video[0], c.streams.audio[0]
-        assert v.codec_context.codec.id == av.Codec(spec["codec"], "w").id and v.codec_context.pix_fmt == spec["pix"]
+        assert v.codec_context.codec.id == av.Codec(spec["codec"], "w").id and v.codec_context.pix_fmt == DECODED.get(
+            (spec["codec"], spec["pix"]), spec["pix"])
         assert v.average_rate == Fraction(RATE)
         frames = list(c.decode(v))
         f = frames[0]
@@ -96,3 +103,104 @@ def test_preview_requests_only_connected_inputs_when_enabled(monkeypatch):
     monkeypatch.setattr(write.ui, "PreviewVideo", lambda files: files)
     monkeypatch.setattr(write.io, "NodeOutput", lambda ui: ui)
     assert preview.execute(None, 24, 832, enabled=False) == []
+
+
+def _planes(path):
+    """Every decoded frame's planes, as 16-bit arrays: [frames][plane] -> [H, W]."""
+    with av.open(path) as c:
+        frames = list(c.decode(video=0))
+    return frames[0].format.name, [[np.frombuffer(bytes(p), "<u2").reshape(f.height, -1)[:, :f.width].astype(int)
+                                    for p in f.planes] for f in frames]
+
+
+def test_element_writes_the_matte_as_full_range_alpha_and_leaves_the_color_alone(tmp_path):
+    """A ramp matte comes back on its nearest 10-bit code everywhere, 0 and 1023 included (full range, not video
+    range), and the Y, U and V planes are the same as the opaque file's. (On grain or noise they differ: with alpha,
+    prores_ks spends more bits on the picture too.)"""
+    rng = np.random.default_rng(1)
+    y, x = torch.meshgrid(torch.linspace(0, 1, H), torch.linspace(0, 1, W), indexing="ij")
+    images = torch.stack([x, y, (x + y) / 2], -1)[None].repeat(3, 1, 1, 1)
+    matte = torch.linspace(0, 1, W).view(1, 1, W).expand(3, H, W).contiguous()
+    matte[1] = torch.from_numpy(rng.uniform(0, 1, (H, W)).astype(np.float32))
+    _write(str(tmp_path / "e.mov"), images, RATE, ELEMENT, matte=matte)
+    _write(str(tmp_path / "o.mov"), images, RATE, ELEMENT)
+    fmt, element = _planes(str(tmp_path / "e.mov"))
+    opaque_fmt, opaque = _planes(str(tmp_path / "o.mov"))
+    assert (fmt, opaque_fmt) == ("yuva444p12le", "yuv444p12le")
+    a16 = (matte * 65535).round().to(torch.int64).numpy()                  # as the node hands it to the encoder
+    want = (a16 * 1023 + 32767) // 65535
+    assert np.abs(want - matte.double().numpy() * 1023).max() < 0.51       # the nearest 10-bit code
+    for t in range(3):
+        a = element[t][3]
+        assert np.array_equal(a, (want[t] << 2) | (want[t] >> 8))          # 10 bits, replicated to 12
+        assert np.array_equal(element[t][:3], opaque[t])
+    assert element[0][3].min() == 0 and element[0][3].max() == 4095
+
+
+def test_a_matte_of_another_size_or_a_single_frame_is_fitted(tmp_path):
+    matte = torch.zeros(1, H // 2, W // 2)
+    matte[:, :, W // 4:] = 1
+    _write(str(tmp_path / "e.mov"), torch.rand(2, H, W, 3), RATE, ELEMENT, matte=matte.expand(2, -1, -1))
+    _, planes = _planes(str(tmp_path / "e.mov"))
+    for frame in planes:
+        assert frame[3][:, :W // 2 - 1].max() == 0 and frame[3][:, W // 2 + 1:].min() == 4095
+
+
+@pytest.fixture
+def node(tmp_path, monkeypatch):
+    monkeypatch.setattr(write.folder_paths, "get_output_directory", lambda: str(tmp_path))
+    monkeypatch.setattr(write.folder_paths, "get_save_image_path", lambda *a: (str(tmp_path), "test", 1, "", ""))
+    monkeypatch.setattr(write, "args", SimpleNamespace(disable_metadata=False))
+    monkeypatch.setattr(write.WriteVideo, "hidden", SimpleNamespace(prompt=None), raising=False)
+    monkeypatch.setattr(write.ui, "PreviewText", lambda text: text, raising=False)
+    monkeypatch.setattr(write.ui, "PreviewVideo", lambda files: SimpleNamespace(as_dict=lambda: {}), raising=False)
+    monkeypatch.setattr(write.io, "NodeOutput", lambda path, ui: ui if isinstance(ui, str) else ui["text"][0],
+                        raising=False)
+
+    def run(fmt, matte=None, **kwargs):
+        report = write.WriteVideo.execute(torch.rand(2, H, W, 3), 24.0, "test", fmt, True, matte=matte, **kwargs)
+        with open(str(tmp_path / "test_00001_.json"), encoding="utf-8") as f:
+            side = json.load(f)
+        return report, side, str(tmp_path / ("test_00001_." + FORMATS[fmt]["ext"]))
+    return run
+
+
+def test_node_records_straight_alpha_and_warns_when_the_format_has_none(node, tmp_path):
+    report, side, path = node(ELEMENT, torch.ones(1, H, W))
+    assert side["alpha"] == "straight" and "straight alpha" in report and "WARNING" not in report
+    assert _planes(path)[0] == "yuva444p12le"
+    assert _planes(str(tmp_path / "test_00001_review.mp4"))[0] == "yuv420p"     # the review copy stays opaque
+    report, side, path = node(ELEMENT)
+    assert "alpha" not in side and "alpha" not in report and _planes(path)[0] == "yuv444p12le"
+    for fmt in list(FORMATS)[:3]:
+        report, side, path = node(fmt, torch.ones(1, H, W))
+        assert "alpha" not in side
+        assert "\nWARNING: the matte is connected, but %s has no alpha" % fmt.split(",")[0] in report
+        assert _planes(path)[0] == DECODED.get((FORMATS[fmt]["codec"], FORMATS[fmt]["pix"]), FORMATS[fmt]["pix"])
+
+
+def test_source_size_element_keeps_the_matte_inside_the_coverage(node, tmp_path):
+    """At source size the frame is the plate outside the coverage, so alpha is 0 there even where the matte is 1, and
+    the matte is scaled up with the finished frames inside it."""
+    from filmcomp.proxy import _decode
+    shot = str(tmp_path / "plate.mov")
+    plate = torch.full((3, 96, 160, 3), 0.2)
+    plate[:, :, ::2, :] = 0.8
+    _write(shot, plate, RATE, next(iter(FORMATS)))
+    images, _, _, source = _decode(shot, 48, True, True)
+    coverage = torch.zeros(3, 48, 80)
+    coverage[:, 12:36, 20:60] = 1
+    matte = torch.zeros(3, 48, 80)
+    matte[:, :, 40:] = 1                     # the right half, which reaches past the coverage
+    track = dict(width=80, height=48, matrices=[np.eye(3)] * 3)
+    write.WriteVideo.execute(images.fill_(1), 24.0, "test", ELEMENT, False, source=source, track=track,
+                             coverage=coverage, matte=matte)
+    fmt, planes = _planes(str(tmp_path / "test_00001_.mov"))
+    assert fmt == "yuva444p12le" and len(planes) == 3
+    for frame in planes:
+        a = frame[3]
+        assert a.shape == (96, 160)
+        assert a[30:66, 84:116].min() == 4095            # matte 1, inside the coverage
+        assert a[30:66, 4:76].max() == 0                 # matte 0, inside the coverage
+        # outside the coverage and its feathered edge (about 4 working pixels)
+        assert a[:12].max() == 0 and a[84:].max() == 0 and a[:, 136:].max() == 0

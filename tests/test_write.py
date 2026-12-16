@@ -146,16 +146,23 @@ def test_a_matte_of_another_size_or_a_single_frame_is_fitted(tmp_path):
         assert frame[3][:, :W // 2 - 1].max() == 0 and frame[3][:, W // 2 + 1:].min() == 4095
 
 
+def test_patching_a_stub_restores_it_for_later_tests():
+    # The fixture below patches stubbed ComfyUI names; undoing that once deleted them, and test_proxy.py then failed
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(write.ui, "PreviewVideo", None)
+        patch.setattr(write.WriteVideo, "hidden", None)
+    assert callable(write.ui.PreviewVideo) and write.WriteVideo.hidden is None
+
+
 @pytest.fixture
 def node(tmp_path, monkeypatch):
     monkeypatch.setattr(write.folder_paths, "get_output_directory", lambda: str(tmp_path))
     monkeypatch.setattr(write.folder_paths, "get_save_image_path", lambda *a: (str(tmp_path), "test", 1, "", ""))
     monkeypatch.setattr(write, "args", SimpleNamespace(disable_metadata=False))
-    monkeypatch.setattr(write.WriteVideo, "hidden", SimpleNamespace(prompt=None), raising=False)
-    monkeypatch.setattr(write.ui, "PreviewText", lambda text: text, raising=False)
-    monkeypatch.setattr(write.ui, "PreviewVideo", lambda files: SimpleNamespace(as_dict=lambda: {}), raising=False)
-    monkeypatch.setattr(write.io, "NodeOutput", lambda path, ui: ui if isinstance(ui, str) else ui["text"][0],
-                        raising=False)
+    monkeypatch.setattr(write.WriteVideo, "hidden", SimpleNamespace(prompt=None))
+    monkeypatch.setattr(write.ui, "PreviewText", lambda text: text)
+    monkeypatch.setattr(write.ui, "PreviewVideo", lambda files: SimpleNamespace(as_dict=lambda: {}))
+    monkeypatch.setattr(write.io, "NodeOutput", lambda path, ui: ui if isinstance(ui, str) else ui["text"][0])
 
     def run(fmt, matte=None, **kwargs):
         report = write.WriteVideo.execute(torch.rand(2, H, W, 3), 24.0, "test", fmt, True, matte=matte, **kwargs)

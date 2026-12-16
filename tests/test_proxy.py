@@ -42,7 +42,7 @@ def test_master_and_review(shot, tmp_path, monkeypatch, native):
     monkeypatch.setattr(write.folder_paths, "get_output_directory", lambda: str(tmp_path))
     monkeypatch.setattr(write.folder_paths, "get_save_image_path", lambda *a: (str(tmp_path), "test", 1, "", ""))
     monkeypatch.setattr(write, "args", SimpleNamespace(disable_metadata=False))
-    monkeypatch.setattr(write.WriteVideo, "hidden", SimpleNamespace(prompt=None), raising=False)
+    monkeypatch.setattr(write.WriteVideo, "hidden", SimpleNamespace(prompt=None))
     write.WriteVideo.execute(images.fill_(1), fps, "test", next(iter(write.FORMATS)), True,
                              audio, source, track, coverage)
     for extension in (".mov", "review.mp4"):

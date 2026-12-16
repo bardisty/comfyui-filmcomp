@@ -133,6 +133,16 @@ def test_smaller_render_matches_the_film_at_its_own_scale():
         assert ours == pytest.approx(f, rel=0.15), name
 
 
+@pytest.mark.parametrize("film_size, render_size", [((96, 128), (80, 128)), ((128, 96), (96, 128)),
+                                                     ((108, 256), (96, 128))])
+def test_film_of_another_shape_is_only_measured(film_size, render_size):
+    """Letterboxed, portrait or wider film: the full-frame insert is all render, with grain."""
+    r = render(6, *render_size)
+    out, report = run(film(6, *film_size), r)
+    assert out.shape == r.shape
+    assert float((out - r).std()) * 255 > 1
+
+
 def test_region_still_needs_a_film_of_the_render_size():
     region = torch.zeros(1, 192, 256)
     region[:, 40:120, 60:200] = 1

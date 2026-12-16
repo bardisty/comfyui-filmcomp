@@ -282,6 +282,7 @@ class _Matcher:
             else:
                 self._film_taps = [tuple(v.to(dev) for v in _sinc_taps(a, max(16, round(a * r)))) for a in (fh, fw)]
         self.scaled = self.size != (H, W)
+        self.other_size = (fh, fw) != (H, W)
         reg = torch.ones((1, H, W)) if self.whole else region.float()
         if reg.shape[1:] != (H, W):
             reg = F.interpolate(reg[:, None], size=(H, W), mode="bilinear")[:, 0]
@@ -592,7 +593,7 @@ class _Matcher:
             kmap = torch.minimum(_piecewise_gain(lum, s.levels, s.gains) * s.strength, head)
             g2 = g + noise * kmap
             # a film of another size only measures: the full-frame insert is all render
-            comp = g2 if self.scaled else fc * (1 - alpha) + g2 * alpha
+            comp = g2 if self.other_size else fc * (1 - alpha) + g2 * alpha
             if wc2 is not None:
                 comp = comp + mix(wc2, amps) * kmap * (2 * alpha * (1 - alpha)).clamp(0, 1).sqrt()
             cm = comp   # ours, as measured: at the film's scale
@@ -879,7 +880,7 @@ class FilmGrainMatch(io.ComfyNode):
             lines.append("The film is %dx%d and the render %dx%d: the grain was matched at the smaller scale, so it "
                          "keeps its size in the picture." % (film.shape[2], film.shape[1], render.shape[2],
                                                              render.shape[1]))
-        if m.n > m.film_n:
+        if m.n > m.film_n > 1:
             lines.append("The film has %d frames and the render %d: past the film's end, its frames are measured "
                          "back and forth." % (m.film_n, m.n))
         lines.append("These numbers are a guide: check by eye, ideally on the encoded video.")

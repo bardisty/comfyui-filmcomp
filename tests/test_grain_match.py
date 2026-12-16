@@ -167,3 +167,27 @@ def test_one_film_frame_in_moving_mode_skips_auto_detect():
     out, report = run(film(1, 96, 128), render(8, 96, 128), auto_detect=True)
     assert out.shape[0] == 8
     assert "widen measure_ring" not in report
+
+
+@pytest.mark.parametrize("size, auto", [((64, 96), False), ((96, 128), False), ((160, 240), False),
+                                        ((96, 128), True)])
+def test_small_frames_get_the_films_moving_grain(size, auto):
+    """On small frames the picture's own detail fills the medium and coarse sizes, and measured on top of it the added
+    grain read as almost none, so it was scaled up: a 96x128 render got 7.9 for the film's 4.0 (#73)."""
+    r = render(12, *size)
+    out, _ = run(film(12, *size), r, auto_detect=auto)
+    a = out - r
+    moving = float((a[1:] - a[:-1]).std()) / math.sqrt(2) * 255
+    assert moving == pytest.approx(math.sqrt(4.0 ** 2 - 0.6 ** 2), rel=0.1)   # the film's, less the render's own
+
+
+def test_film_of_the_render_long_edge_is_not_resampled():
+    """Same long edge, another shape: the film is already at the render's scale and is measured as it is."""
+    f = film(3, 96, 128)
+    m = grain._Matcher(f, render(3, 72, 128), None, 10.0, 200, 0.0)
+    assert m._film_taps is None and not m.scaled
+    assert torch.equal(m.film_frame(1), f[1].permute(2, 0, 1) * 255)
+    # only the side that changes size is resampled
+    m = grain._Matcher(film(3, 16, 256), render(3, 16, 128), None, 10.0, 200, 0.0)
+    assert m._film_taps[0] is None and m._film_taps[1] is not None
+    assert m.film_frame(1).shape == (3, 16, 128)

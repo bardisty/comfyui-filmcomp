@@ -47,7 +47,11 @@ def _padded(n, length, label):
 
 
 def _canvas_for(w, h, short_edge=768):
-    """H3 canvas for a w x h box: short edge `short_edge`, area capped at short^2 * 1344/768, sides multiples of 32."""
+    """Canvas for a w x h box: short edge `short_edge`, area capped at short_edge^2 * 1.75 (1344/768), sides multiples
+    of 32. A box wider than 1.75:1, 16:9 included, can get a shorter short edge to stay under the cap: 16:9 keeps it
+    at 384, 480 and 768 but gets 1184x672 at 704. A 16:9 box gets H3's 1344x768 at 768, VOID's 672x384 at 384 and
+    Wan's 832x480 at 480. No setting gives Wan's 1280x720 (720 isn't a multiple of 32; 736 gives 1248x704). 32 px
+    sides also suit models on a 16 px grid (Wan) or a 32 px grid (LTX)."""
     ratio = w / h
     nw, nh = (short_edge * ratio, short_edge) if ratio >= 1 else (short_edge, short_edge / ratio)
     cap = short_edge * short_edge * 1344 / 768
@@ -199,7 +203,7 @@ class PersonCrop(io.ComfyNode):
             category=CATEGORY,
             **REPORTING,
             description="Finds the replaced person (where the composite differs from the original, or a given mask), takes "
-                        "a box of one size around them (following them, or fixed for the shot), and scales it to an H3 canvas, so a hi-res refine "
+                        "a box of one size around them (following them, or fixed for the shot), and scales it to a canvas for the video model (short_edge), so a hi-res refine "
                         "spends its pixels on the person instead of the whole frame. Pads the frame count to the video "
                         "model's rule (frame_grid).",
             inputs=[
@@ -213,7 +217,9 @@ class PersonCrop(io.ComfyNode):
                 io.Float.Input("margin", default=0.25, min=0.0, max=2.0, step=0.05,
                                tooltip="Extra box size around the person, as a fraction of the box."),
                 io.Int.Input("short_edge", default=768, min=256, max=1536, step=32,
-                             tooltip="Canvas short edge (768 is H3's native size)."),
+                             tooltip="Canvas short edge. Sides are multiples of 32 and the area is at most 1.75x "
+                                     "the short edge squared: a 16:9 box gets 1344x768 at 768 (H3's size) or "
+                                     "832x480 at 480 (Wan's)."),
                 io.Boolean.Input("follow", default=True,
                                  tooltip="Move the box with the person (fixed size, smoothed center) instead of one box "
                                          "covering everywhere they go: much tighter when they move around."),
@@ -449,7 +455,8 @@ class InpaintCrop(io.ComfyNode):
                 io.Float.Input("margin", default=0.3, min=0.0, max=2.0, step=0.05,
                                tooltip="Extra box size around the person, as a fraction of the box."),
                 io.Int.Input("short_edge", default=384, min=256, max=1024, step=32,
-                             tooltip="Canvas short edge (VOID's native size is 672x384)."),
+                             tooltip="Canvas short edge. Sides are multiples of 32 and the area is at most 1.75x "
+                                     "the short edge squared: a 16:9 box gets 672x384 at 384 (VOID's native size)."),
                 io.Boolean.Input("follow", default=True, tooltip="Box follows the person (else one box for the shot)."),
                 io.Boolean.Input("single_object", default=True, optional=True,
                                  tooltip="Box one object only: each frame keeps the mask piece that continues the "
@@ -532,9 +539,9 @@ class FixedBoxCrop(io.ComfyNode):
             search_aliases=["filmcomp", "crop", "region crop", "box crop"],
             category=CATEGORY,
             **REPORTING,
-            description="Crops a fixed box out of the footage (and a region mask) and scales it to the H3 canvas, padding "
-                        "the frame count to the video model's rule (frame_grid) by repeating the last frame. For regenerating a region of a shot with H3 "
-                        "(MiniMax H3 Pro's Frames to AV Latent, with the crop mask as strength). Paste the result back with Paste Crop.",
+            description="Crops a fixed box out of the footage (and a region mask) and scales it to the canvas size you set, padding "
+                        "the frame count to the video model's rule (frame_grid) by repeating the last frame. For regenerating a region of a shot "
+                        "with a video model (with H3, MiniMax H3 Pro's Frames to AV Latent, with the crop mask as strength). Paste the result back with Paste Crop.",
             inputs=[
                 io.Image.Input("frames", tooltip="The footage, or a stabilized canvas."),
                 io.Mask.Input("mask", optional=True, tooltip="Region mask at the footage's size (one frame or one per "

@@ -8,11 +8,22 @@ from unittest.mock import MagicMock
 from hypothesis import settings
 
 
+class _StubMock(MagicMock):
+    """A MagicMock that keeps the children it creates in its instance __dict__. pytest's monkeypatch restores an
+    attribute only if it finds it there, and deletes it otherwise; a plain MagicMock keeps its children elsewhere, so
+    patching one (such as ui.PreviewVideo) deleted it for every later test."""
+
+    def __getattr__(self, name):
+        value = super().__getattr__(name)
+        object.__setattr__(self, name, value)
+        return value
+
+
 class _Stub(types.ModuleType):
     def __getattr__(self, name):
         if name.startswith("__"):
             raise AttributeError(name)
-        value = MagicMock(name="%s.%s" % (self.__name__, name))
+        value = _StubMock(name="%s.%s" % (self.__name__, name))
         setattr(self, name, value)
         return value
 
@@ -25,7 +36,7 @@ def _stub(name, **attrs):
 
 
 class _ComfyNode:
-    pass
+    hidden = None
 
 
 class _ComfyExtension:

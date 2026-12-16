@@ -9,6 +9,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
+from .camera import _frame_list
 from .ops import BATCH, REPORTING, _blur, _dilate, _frames, _mask_resize, _resize, _track_one_object
 
 CATEGORY = "FilmComp/Crop"
@@ -129,6 +130,22 @@ def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the ma
             y = min(max(y, oy1 - bh), oy0)
         xy.append((int(round(min(max(x, 0), W - bw))), int(round(min(max(y, 0), H - bh)))))
     return bw, bh, cw, ch, xy, boxes
+
+
+def _focus_pieces(m, focus):
+    """[n, H, W] bool masks -> each connected piece cut to its own top `focus` share, so a box around the union holds
+    the focused part of every piece (focus on the union would cut off a piece that sits lower than the others)."""
+    import cv2
+    import numpy as np
+    out = torch.zeros_like(m)
+    for t in range(m.shape[0]):
+        k, lab, stats = cv2.connectedComponentsWithStats(m[t].numpy().astype(np.uint8), connectivity=8)[:3]
+        if k > 1:
+            top, h = stats[:, cv2.CC_STAT_TOP], stats[:, cv2.CC_STAT_HEIGHT]
+            cut = top + np.maximum(1, np.round(h * FOCUS[focus])).astype(np.int64)
+            keep = (lab > 0) & (np.arange(lab.shape[0])[:, None] < cut[lab])
+            out[t] = torch.from_numpy(keep)
+    return out
 
 
 def _void_length(n):
@@ -395,6 +412,10 @@ class InpaintCrop(io.ComfyNode):
                 io.Int.Input("short_edge", default=384, min=256, max=1024, step=32,
                              tooltip="Canvas short edge (VOID's native size is 672x384)."),
                 io.Boolean.Input("follow", default=True, tooltip="Box follows the person (else one box for the shot)."),
+                io.Boolean.Input("single_object", default=True, optional=True,
+                                 tooltip="Box one object only: each frame keeps the mask piece that continues the "
+                                         "previous frame's. Turn off to box every piece of the mask (e.g. two "
+                                         "people far apart): the box can get much larger, so the fill is softer."),
             ],
             outputs=[io.Image.Output(display_name="crop"),
                      io.Mask.Output(display_name="crop_mask", tooltip="The mask cut and scaled the same way as the crop."),
@@ -406,7 +427,8 @@ class InpaintCrop(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, frames, mask, grow, focus, margin, short_edge, follow, props_mask=None) -> io.NodeOutput:
+    def execute(cls, frames, mask, grow, focus, margin, short_edge, follow, props_mask=None,
+                single_object=True) -> io.NodeOutput:
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         mask = _frames(mask, n, "Inpaint Crop", "mask")
         props_mask = _frames(props_mask, n, "Inpaint Crop", "props_mask")
@@ -419,9 +441,19 @@ class InpaintCrop(io.ComfyNode):
                 pr = (_mask_resize(props_mask[s:e].float(), H, W).to(dev) > 0.5).float()
                 r = torch.maximum(r, pr * (_dilate(r, 160) > 0).float())
             m[s:e] = (_dilate(r, grow) > 0).to(torch.uint8).cpu()
-        bw, bh, cw, ch, xy, _ = _crop_boxes(_track_one_object(m.float()) > 0, focus, margin, short_edge, follow,
+        boxed = _track_one_object(m.float()) > 0 if single_object else _focus_pieces(m > 0, focus)
+        bw, bh, cw, ch, xy, _ = _crop_boxes(boxed, focus if single_object else "full person", margin, short_edge,
+                                            follow,
                                             empty="Inpaint Crop: the mask is empty in every frame, so there is "
                                                   "nobody to remove.")
+        # frames where a mask piece single_object dropped lies (partly) outside the box, so it isn't removed
+        dropped = []
+        if single_object:
+            for t, (bx, by) in enumerate(xy):
+                left = (m[t] > 0) & ~boxed[t]
+                left[by:by + bh, bx:bx + bw] = False
+                if bool(left.any()):
+                    dropped.append(t)
         length = _void_length(n)
         crop = torch.empty((length, ch, cw, 3), dtype=frames.dtype)
         cmask = torch.empty((length, ch, cw), dtype=torch.float32)
@@ -442,6 +474,10 @@ class InpaintCrop(io.ComfyNode):
         box = json.dumps({"w": bw, "h": bh, "xy": xy, "W": W, "H": H})
         info = "%s box %dx%d -> %dx%d (%.2fx), %d frames (%d padded for VOID)" % (
             "moving" if follow else "fixed", bw, bh, cw, ch, cw / bw, n, length - n)
+        if dropped:
+            info = ("WARNING: the mask has more than one object, and the box kept only one. In %d of %d frames (%s) "
+                    "the other pieces fall outside the box and are not removed. Turn off single_object to box them "
+                    "all.\n" % (len(dropped), n, _frame_list(dropped))) + info
         return io.NodeOutput(crop, cmask, box, valid, cw, ch, length, ui=ui.PreviewText(info))
 
 

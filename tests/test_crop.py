@@ -150,3 +150,63 @@ def test_crop_box_follows_the_canvas_aspect(m, focus, margin, short_edge, follow
 def test_empty_mask_is_a_readable_error():
     with pytest.raises(ValueError, match="empty"):
         _crop_boxes(torch.zeros(3, 32, 32), "full person", 0.1, 768, True)
+
+
+def _run_inpaint_crop(monkeypatch, frames, mask, **kwargs):
+    from filmcomp import crop
+    monkeypatch.setattr(crop.comfy.model_management, "get_torch_device", lambda: torch.device("cpu"))
+    monkeypatch.setattr(crop.comfy.utils, "common_upscale",
+                        lambda x, w, h, method, crop_mode: torch.nn.functional.interpolate(x, size=(h, w)))
+    monkeypatch.setattr(crop.io, "NodeOutput", lambda *outputs, ui=None: outputs)
+    args = dict(grow=0, focus="full person", margin=0.1, short_edge=256, follow=True)
+    args.update(kwargs)
+    outputs = crop.InpaintCrop.execute(frames, mask, **args)
+    return outputs, crop.ui.PreviewText.call_args.args[0]  # the report
+
+
+def _two_blobs(n=6):
+    """Two 20x20 blobs at opposite sides of a 160x480 frame."""
+    mask = torch.zeros(n, 160, 480)
+    mask[:, 70:90, 20:40] = 1
+    mask[:, 70:90, 440:460] = 1
+    return torch.rand(n, 160, 480, 3, generator=torch.Generator().manual_seed(0)), mask
+
+
+def _covers(box, x0, x1, y0, y1):
+    import json
+    b = json.loads(box)
+    return all(bx <= x0 and x1 <= bx + b["w"] and by <= y0 and y1 <= by + b["h"] for bx, by in b["xy"])
+
+
+def test_inpaint_crop_single_object_off_boxes_every_piece(monkeypatch):
+    frames, mask = _two_blobs()
+    (_, _, box, *_), info = _run_inpaint_crop(monkeypatch, frames, mask, single_object=False)
+    assert _covers(box, 20, 40, 70, 90) and _covers(box, 440, 460, 70, 90)
+    assert "WARNING" not in info
+
+
+def test_inpaint_crop_single_object_keeps_one_and_says_so(monkeypatch):
+    frames, mask = _two_blobs()
+    (_, _, box, *_), info = _run_inpaint_crop(monkeypatch, frames, mask)
+    assert _covers(box, 20, 40, 70, 90) != _covers(box, 440, 460, 70, 90)
+    assert info.startswith("WARNING:") and "6 of 6 frames (0-5)" in info
+
+
+def test_inpaint_crop_single_object_is_quiet_with_one_object(monkeypatch):
+    frames, mask = _two_blobs()
+    mask[:, :, 240:] = 0
+    (_, _, box, *_), info = _run_inpaint_crop(monkeypatch, frames, mask)
+    assert _covers(box, 20, 40, 70, 90)
+    assert "WARNING" not in info
+
+
+@pytest.mark.parametrize("focus", sorted(FOCUS))
+def test_inpaint_crop_single_object_off_focuses_each_piece(monkeypatch, focus):
+    # a piece lower than the other would fall below a focus cut taken on their union
+    frames, mask = _two_blobs()
+    mask.zero_()
+    mask[:, 10:90, 20:60] = 1
+    mask[:, 120:150, 400:460] = 1
+    (_, _, box, *_), _ = _run_inpaint_crop(monkeypatch, frames, mask, focus=focus, single_object=False)
+    assert _covers(box, 20, 60, 10, 10 + round(80 * FOCUS[focus]))
+    assert _covers(box, 400, 460, 120, 120 + round(30 * FOCUS[focus]))

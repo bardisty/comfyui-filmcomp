@@ -169,10 +169,13 @@ def _band_curve(v, size=256):
 
 
 def _spread(rgb, y, med):
-    """Median distance of each pixel's chroma from its band's median, mid-tones only (clipped ends carry none)."""
+    """Median distance of each pixel's chroma from its band's median, mid-tones only (clipped ends carry none), or None
+    when too few mid-tone pixels to measure, as in a clip that is all near black or near white."""
     mid = (y > 0.05) & (y < 0.95)
+    if int(mid.sum()) < max(200, y.numel() // 500):
+        return None
     d = (rgb - y[:, None] - med[_band_index(y)]).norm(dim=1)
-    return float(d[mid].median()) if mid.any() else 0.0
+    return float(d[mid].median())
 
 
 def _color_match(film, rend, strength):
@@ -193,15 +196,19 @@ def _color_match(film, rend, strength):
     cast = cast * (CAST_LIMIT / norm.clamp(min=CAST_LIMIT)) * strength
     fm, rm = _fill_bands(fm, fok), _fill_bands(rm, rok)
     f_sp, r_sp = _spread(f, fy, fm), _spread(r, ry, rm)
-    raw = f_sp / r_sp if r_sp > 1e-4 else 1.0
+    measured = f_sp is not None and r_sp is not None
+    raw = f_sp / r_sp if measured and r_sp > 1e-4 else 1.0
     full = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
     gain = 1 + strength * (full - 1)
     cast_curve = _band_curve(cast)
     at = [round(t * (len(cast_curve) - 1)) for t in (0.15, 0.5, 0.85)]
-    info = ("shadows %+.1f %+.1f %+.1f, mids %+.1f %+.1f %+.1f, highlights %+.1f %+.1f %+.1f (8-bit RGB)%s; "
-            "saturation x%.2f (film chroma %.1f, render %.1f)%s") % (
-        *(255 * cast_curve[at]).flatten().tolist(), ", cast limited" if limited else "",
-        gain, 255 * f_sp, 255 * r_sp, ", limited" if raw != full else "")
+    if measured:
+        saturation = "saturation x%.2f (film chroma %.1f, render %.1f)%s" % (
+            gain, 255 * f_sp, 255 * r_sp, ", limited" if raw != full else "")
+    else:
+        saturation = "saturation unchanged (too few mid-tones to measure)"
+    info = "shadows %+.1f %+.1f %+.1f, mids %+.1f %+.1f %+.1f, highlights %+.1f %+.1f %+.1f (8-bit RGB)%s; %s" % (
+        *(255 * cast_curve[at]).flatten().tolist(), ", cast limited" if limited else "", saturation)
     return (_band_curve(rm), cast_curve, gain), info
 
 
@@ -234,7 +241,8 @@ class MatchFilmLook(io.ComfyNode):
             description="Grades and softens a generated shot to the film it is cut into, using a reference shot from "
                         "the same film (usually the one it replaces). Maps the black point and the highlight ceiling "
                         "to the film's with a smooth roll-off (mid-tones stay). With soften at -1 it also blurs until the "
-                        "ratio of fine to coarse detail matches the film's. Run it before Film Grain Match.",
+                        "ratio of fine to coarse detail matches the film's. color_strength above 0 also moves the color cast "
+                        "in each tone and the saturation toward the film's. Run it before Film Grain Match.",
             inputs=[
                 io.Image.Input("images", tooltip="The generated shot."),
                 io.Image.Input("film", tooltip="A reference shot from the film (the shot it replaces)."),

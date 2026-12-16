@@ -117,9 +117,12 @@ def test_margins_refuse_a_corner_at_or_past_infinity(g):
         camera._margins(track, "Stabilize")
 
 
-def test_margins_refuse_a_broken_matrix_without_a_node_name():
+@pytest.mark.filterwarnings("error")      # the readable error comes without a numpy warning before it
+@pytest.mark.parametrize("broken", [np.full((3, 3), np.nan), [[1, 0, 0], [0, 1, 0], [np.inf, 0, 1]],
+                                    [[1e308, 0, 0], [0, 1e308, 0], [1e308, 1e308, 1]]])
+def test_margins_refuse_a_broken_matrix_without_a_node_name(broken):
     with pytest.raises(ValueError, match=r"^Camera track: the camera fit on frames 1 "):
-        camera._margins(_track_of(np.eye(3), np.full((3, 3), np.nan)))
+        camera._margins(_track_of(np.eye(3), broken))
 
 
 def test_margins_keep_strong_but_finite_perspective_and_ignore_the_matrix_sign():

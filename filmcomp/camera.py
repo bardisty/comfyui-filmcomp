@@ -336,7 +336,12 @@ def _margins(track, node="Camera track"):
     lo, hi = np.zeros(2), np.array([W, H], np.float64)
     bad = []
     for t, M in enumerate(track["matrices"]):
-        p = np.array(M) @ corners
+        M = np.asarray(M, np.float64)
+        if not np.isfinite(M).all():
+            bad.append(t)
+            continue
+        with np.errstate(over="ignore", invalid="ignore"):   # a huge matrix overflows to inf, refused below
+            p = M @ corners
         w = p[2] * np.sign(p[2].sum())  # a matrix and its negative are the same warp
         if not (np.isfinite(p).all() and w.min() * MAX_CORNER_STRETCH > w.max()):
             bad.append(t)

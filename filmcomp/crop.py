@@ -88,7 +88,7 @@ def _parse_box(box, node):
         if not (isinstance(b, dict) and whole(b.get("w"), 1) and whole(b.get("h"), 1) and b.get("xy")
                 and isinstance(b["xy"], list) and all(isinstance(p, list) and len(p) == 2 and all(map(whole, p))
                                                       for p in b["xy"])
-                and all(whole(b[k], 1) for k in ("W", "H") if k in b)):
+                and ("W" in b) == ("H" in b) and all(whole(b[k], 1) for k in ("W", "H") if k in b)):
             raise ValueError
         grid = b.get("grid", FRAME_GRIDS[H3_GRID])  # boxes saved before they stored a grid were padded for H3
         if not (isinstance(grid, list | tuple) and len(grid) == 2 and all(whole(v, 1) for v in grid)):

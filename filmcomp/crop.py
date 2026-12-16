@@ -18,9 +18,32 @@ CATEGORY = "FilmComp/Crop"
 FOCUS = {"upper body": 0.55, "head and shoulders": 0.32, "full person": 1.0}
 
 
+# Frame-count rules of video models, as (step, first): lengths first, first + step, ... These labels are stored in
+# saved workflows: never rename them.
+FRAME_GRIDS = {"MiniMax H3 (17k+5)": (17, 5), "VOID (8k-3)": (8, 5), "Wan / Hunyuan (4k+1)": (4, 1),
+               "LTX (8k+1)": (8, 1), "none": (1, 1)}
+H3_GRID, VOID_GRID = "MiniMax H3 (17k+5)", "VOID (8k-3)"
+
+
+def _pad_length(n, grid):
+    """Next frame count at or above n on a (step, first) grid."""
+    step, first = grid
+    return max(first, n + (first - n) % step)
+
+
 def _grid_length(n):
     """Next H3 frame count (17k+5) at or above n."""
-    return max(5, n + (5 - n) % 17)
+    return _pad_length(n, FRAME_GRIDS[H3_GRID])
+
+
+def _grid_input(default):
+    return io.Combo.Input("frame_grid", options=list(FRAME_GRIDS), default=default, optional=True,
+                          tooltip="The video model's frame-count rule: the clip is padded to the next valid length "
+                                  "by repeating the last frame. Paste Crop drops the padding again.")
+
+
+def _padded(n, length, label):
+    return "%d frames, %d padded for %s" % (n, length - n, label) if label != "none" else "%d frames" % n
 
 
 def _canvas_for(w, h, short_edge=768):
@@ -57,6 +80,10 @@ def _parse_box(box, node):
         b = json.loads(box)
         if not (isinstance(b, dict) and "w" in b and "h" in b and b.get("xy")):
             raise ValueError
+        grid = b.get("grid", FRAME_GRIDS[H3_GRID])  # boxes saved before they stored a grid were padded for H3
+        if not (isinstance(grid, list | tuple) and len(grid) == 2 and all(isinstance(v, int) and v > 0 for v in grid)):
+            raise ValueError
+        b["grid"] = tuple(grid)
     except (ValueError, TypeError):
         raise ValueError("%s: the box input must come from Person Crop, Inpaint Crop or Crop a Fixed Box, "
                          "got %r" % (node, str(box)[:80])) from None
@@ -150,7 +177,7 @@ def _focus_pieces(m, focus):
 
 def _void_length(n):
     """VOID (CogVideoX-Fun V1.5) needs an even number of latent frames: n padded up to 8j-3 (5, 13, 21, ...)."""
-    return max(5, n + (-(n + 3)) % 8)
+    return _pad_length(n, FRAME_GRIDS[VOID_GRID])
 
 
 class PersonCrop(io.ComfyNode):
@@ -164,7 +191,8 @@ class PersonCrop(io.ComfyNode):
             **REPORTING,
             description="Finds the replaced person (where the composite differs from the original, or a given mask), takes "
                         "a box of one size around them (following them, or fixed for the shot), and scales it to an H3 canvas, so a hi-res refine "
-                        "spends its pixels on the person instead of the whole frame. Pads to the 17k+5 frame grid.",
+                        "spends its pixels on the person instead of the whole frame. Pads the frame count to the video "
+                        "model's rule (frame_grid).",
             inputs=[
                 io.Image.Input("frames", tooltip="The composite (person already replaced)."),
                 io.Image.Input("original", optional=True, tooltip="The untouched footage; the difference finds the person."),
@@ -186,6 +214,7 @@ class PersonCrop(io.ComfyNode):
                                          "face, which would drag the box off the head)."),
                 io.Float.Input("threshold", default=0.06, min=0.01, max=0.5, step=0.01, advanced=True,
                                tooltip="Difference (0-1) that counts as changed, after a light blur."),
+                _grid_input(H3_GRID),
             ],
             outputs=[io.Image.Output(display_name="crop"),
                      io.Mask.Output(display_name="mask", tooltip="The person in the frames (not in the crop), "
@@ -198,7 +227,7 @@ class PersonCrop(io.ComfyNode):
 
     @classmethod
     def execute(cls, frames, focus, margin, short_edge, follow=True, single_object=True, threshold=0.06, original=None,
-                mask=None) -> io.NodeOutput:
+                mask=None, frame_grid=H3_GRID) -> io.NodeOutput:
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         dev = comfy.model_management.get_torch_device()
         mask = _frames(mask, n, "Person Crop", "mask")
@@ -241,7 +270,7 @@ class PersonCrop(io.ComfyNode):
             empty = ("Person Crop: the composite doesn't differ from the original anywhere. Connect the composite "
                      "to frames and the untouched footage to original, or lower threshold.")
         bw, bh, cw, ch, xy, boxes = _crop_boxes(m, focus, margin, short_edge, follow, empty=empty)
-        length = _grid_length(n)
+        length = _pad_length(n, FRAME_GRIDS[frame_grid])
         crop = torch.empty((n, ch, cw, 3), dtype=frames.dtype)
         inset = max(4, min(bw, bh) // 16)
         for s in range(0, n, BATCH):
@@ -263,9 +292,9 @@ class PersonCrop(io.ComfyNode):
                     m[t, ry0:ry1, rx1:] = 0
         if length > n:
             crop = torch.cat([crop, crop[-1:].repeat(length - n, 1, 1, 1)], dim=0)
-        box = json.dumps({"w": bw, "h": bh, "xy": xy, "W": W, "H": H})
-        info = "%s box %dx%d -> canvas %dx%d (%.2fx), %d frames (%d padded)" % (
-            "moving" if follow else "fixed", bw, bh, cw, ch, cw / bw, n, length - n)
+        box = json.dumps({"w": bw, "h": bh, "xy": xy, "W": W, "H": H, "grid": FRAME_GRIDS[frame_grid]})
+        info = "%s box %dx%d -> canvas %dx%d (%.2fx), %s" % (
+            "moving" if follow else "fixed", bw, bh, cw, ch, cw / bw, _padded(n, length, frame_grid))
         if cw / bw > 6 or min(bw, bh) < 64:
             info = ("WARNING: the box is only %dx%d, so the crop is a %.0fx blow-up with little real detail. Check that "
                     "the mask covers the person%s.\n" % (bw, bh, cw / bw, ", and lower threshold if it is set too "
@@ -349,7 +378,8 @@ class CropWithBox(io.ComfyNode):
             description="Crops images with a box from Person Crop, Inpaint Crop or Crop a Fixed Box, scaled to width x height. A single image is cropped "
                         "with the box at frame `index` (e.g. the repainted reference); a clip is cropped frame by frame, "
                         "following the box (e.g. the footage as the driving video for a head render). Works at any image "
-                        "size (the box is scaled to it).",
+                        "size (the box is scaled to it). A clip is padded to the frame-count rule of the node the box "
+                        "came from.",
             inputs=[
                 io.Image.Input("images", tooltip="A single image or a clip of the same shot, at any size."),
                 io.String.Input("box", force_input=True, tooltip="The box output of a crop node."),
@@ -377,9 +407,9 @@ class CropWithBox(io.ComfyNode):
 
         if images.shape[0] == 1:  # a still from frame `index` (e.g. the repainted reference)
             return io.NodeOutput(crop(images, index))
-        # a clip: each frame with its own box position (a box that follows the person), padded like Person Crop's
+        # a clip: each frame with its own box position (a box that follows the person), padded like the crop node's
         n = min(images.shape[0], len(xy))
-        out = torch.empty((_grid_length(n), height, width, 3), dtype=images.dtype)
+        out = torch.empty((_pad_length(n, b["grid"]), height, width, 3), dtype=images.dtype)
         for t in range(n):
             out[t] = crop(images[t:t + 1], t)[0]
         out[n:] = out[n - 1]
@@ -416,6 +446,7 @@ class InpaintCrop(io.ComfyNode):
                                  tooltip="Box one object only: each frame keeps the mask piece that continues the "
                                          "previous frame's. Turn off to box every piece of the mask (e.g. two "
                                          "people far apart): the box can get much larger, so the fill is softer."),
+                _grid_input(VOID_GRID),
             ],
             outputs=[io.Image.Output(display_name="crop"),
                      io.Mask.Output(display_name="crop_mask", tooltip="The mask cut and scaled the same way as the crop."),
@@ -428,7 +459,7 @@ class InpaintCrop(io.ComfyNode):
 
     @classmethod
     def execute(cls, frames, mask, grow, focus, margin, short_edge, follow, props_mask=None,
-                single_object=True) -> io.NodeOutput:
+                single_object=True, frame_grid=VOID_GRID) -> io.NodeOutput:
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         mask = _frames(mask, n, "Inpaint Crop", "mask")
         props_mask = _frames(props_mask, n, "Inpaint Crop", "props_mask")
@@ -454,7 +485,7 @@ class InpaintCrop(io.ComfyNode):
                 left[by:by + bh, bx:bx + bw] = False
                 if bool(left.any()):
                     dropped.append(t)
-        length = _void_length(n)
+        length = _pad_length(n, FRAME_GRIDS[frame_grid])
         crop = torch.empty((length, ch, cw, 3), dtype=frames.dtype)
         cmask = torch.empty((length, ch, cw), dtype=torch.float32)
         valid = torch.zeros((n, H, W), dtype=torch.float32)
@@ -471,9 +502,9 @@ class InpaintCrop(io.ComfyNode):
         if length > n:
             crop[n:] = crop[n - 1]
             cmask[n:] = cmask[n - 1]
-        box = json.dumps({"w": bw, "h": bh, "xy": xy, "W": W, "H": H})
-        info = "%s box %dx%d -> %dx%d (%.2fx), %d frames (%d padded for VOID)" % (
-            "moving" if follow else "fixed", bw, bh, cw, ch, cw / bw, n, length - n)
+        box = json.dumps({"w": bw, "h": bh, "xy": xy, "W": W, "H": H, "grid": FRAME_GRIDS[frame_grid]})
+        info = "%s box %dx%d -> %dx%d (%.2fx), %s" % (
+            "moving" if follow else "fixed", bw, bh, cw, ch, cw / bw, _padded(n, length, frame_grid))
         if dropped:
             info = ("WARNING: the mask has more than one object, and the box kept only one. In %d of %d frames (%s) "
                     "the other pieces fall outside the box and are not removed. Turn off single_object to box them "
@@ -491,7 +522,7 @@ class FixedBoxCrop(io.ComfyNode):
             category=CATEGORY,
             **REPORTING,
             description="Crops a fixed box out of the footage (and a region mask) and scales it to the H3 canvas, padding "
-                        "the frame count to 17k+5 by repeating the last frame. For regenerating a region of a shot with H3 "
+                        "the frame count to the video model's rule (frame_grid) by repeating the last frame. For regenerating a region of a shot with H3 "
                         "(MiniMax H3 Pro's Frames to AV Latent, with the crop mask as strength). Paste the result back with Paste Crop.",
             inputs=[
                 io.Image.Input("frames", tooltip="The footage, or a stabilized canvas."),
@@ -503,6 +534,7 @@ class FixedBoxCrop(io.ComfyNode):
                 io.Int.Input("h", default=768, min=32, max=16384, tooltip="Box height in the footage, px."),
                 io.Int.Input("width", default=768, min=32, max=4096, step=32, tooltip="Canvas width (multiple of 32)."),
                 io.Int.Input("height", default=768, min=32, max=4096, step=32, tooltip="Canvas height (multiple of 32)."),
+                _grid_input(H3_GRID),
             ],
             outputs=[io.Image.Output(display_name="crop"),
                      io.Mask.Output(display_name="crop_mask", tooltip="The mask cut and scaled the same way as the crop."),
@@ -513,7 +545,7 @@ class FixedBoxCrop(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, frames, x, y, w, h, width, height, mask=None) -> io.NodeOutput:
+    def execute(cls, frames, x, y, w, h, width, height, mask=None, frame_grid=H3_GRID) -> io.NodeOutput:
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         mask = _frames(mask, n, "Crop a Fixed Box", "mask")
         if x >= W or y >= H:
@@ -524,7 +556,7 @@ class FixedBoxCrop(io.ComfyNode):
         asked = (w, h)
         w, h = min(w, W - x), min(h, H - y)
         crop = torch.cat([_resize(frames[i:i + 16, y:y + h, x:x + w, :3], height, width) for i in range(0, n, 16)])
-        length = n if n % 17 == 5 else n + (5 - n % 17) % 17
+        length = _pad_length(n, FRAME_GRIDS[frame_grid])
         if length > n:
             crop = torch.cat([crop, crop[-1:].repeat(length - n, 1, 1, 1)])
         if mask is None:
@@ -534,9 +566,9 @@ class FixedBoxCrop(io.ComfyNode):
             cm = F.interpolate(m[:, None], size=(height, width), mode="nearest")[:, 0]
             if cm.shape[0] < length:
                 cm = torch.cat([cm, cm[-1:].repeat(length - cm.shape[0], 1, 1)])
-        box = json.dumps({"w": w, "h": h, "xy": [[x, y]] * n, "W": W, "H": H})
-        info = "box %dx%d at (%d, %d) -> canvas %dx%d (%.2fx by %.2fx), %d frames (%d padded)" % (
-            w, h, x, y, width, height, width / w, height / h, n, length - n)
+        box = json.dumps({"w": w, "h": h, "xy": [[x, y]] * n, "W": W, "H": H, "grid": FRAME_GRIDS[frame_grid]})
+        info = "box %dx%d at (%d, %d) -> canvas %dx%d (%.2fx by %.2fx), %s" % (
+            w, h, x, y, width, height, width / w, height / h, _padded(n, length, frame_grid))
         if (w, h) != asked:
             info = ("WARNING: the %dx%d box runs past the %dx%d frames, so it was cut to %dx%d and is stretched to "
                     "the canvas. Move it inside the frames or make it smaller.\n" % (*asked, W, H, w, h)) + info

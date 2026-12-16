@@ -478,7 +478,7 @@ Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are mu
 **Motion blur**
 
 - Always add grain last. Running **Match Motion Blur** after grain smears the grain out.
-- **Match Motion Blur** defaults to a `0.5` shutter, the blur of a 180-degree film shutter. On a test shot with a fast hand move near a face, `0.5` gave the hand a smear like the film's, and the face kept 99% of its fine detail. The optical flow measured the face's own movement to within half a pixel of a check that doesn't use flow, so it doesn't overstate motion there. At `0.2` the hand stayed nearly as crisp as the render. The default used to be `0.2` because `0.5` looked too soft, but that came from a bug fixed in #62: the blur used each pixel's motion from one frame earlier, so it smeared still areas a fast move had just left. If a fast move smears more than the film's, lower `shutter`.
+- **Match Motion Blur** defaults to a `0.5` shutter, the blur of a 180-degree film shutter. On a test shot with a fast hand move near a face, `0.5` gave the hand a smear like the film's, and the face kept 99% of its fine detail. The optical flow measured the face's own movement to within half a pixel of a check that doesn't use flow, so it doesn't overstate motion there. At `0.2` the hand stayed nearly as crisp as the render. The default used to be `0.2` because `0.5` looked too soft, but that came from a bug fixed in [#62](https://github.com/bardisty/comfyui-filmcomp/pull/62): the blur used each pixel's motion from one frame earlier, so it smeared still areas a fast move had just left. If a fast move smears more than the film's, lower `shutter`.
 
 **Measure the surrounding grain**
 

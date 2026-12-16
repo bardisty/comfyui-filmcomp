@@ -12,16 +12,26 @@ from comfy_api.latest import io, ui
 from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _sample_batch, _stage_moving
 
 CATEGORY = "FilmComp/Plate"
+# a pixel counts as fully recovered from this weight on: what is left of the original (at most 1%) is under 3 of 255
+# levels even against a white subject, and float sums that should reach 1 land a hair below it
+FULL = 0.99
+
+
+def _recovered(valid, need):
+    """Shares of the removed area (%): fully recovered, partly recovered (blended with the original), not recovered."""
+    v = valid[need]
+    total = max(v.numel(), 1)
+    full, part = int((v >= FULL).sum()), int(((v > 0) & (v < FULL)).sum())
+    return 100.0 * full / total, 100.0 * part / total, 100.0 * (v.numel() - full - part) / total
 
 
 def _moving_clean_plate(original, need, busy, n, h, w, search_frames, k, gen_g, dev):
-    """Clean plate for a moving camera (see _moving_fill). -> (plate, valid, filled px, needed px)."""
+    """Clean plate for a moving camera (see _moving_fill). -> (plate, valid)."""
     out = original[:n, ..., :3].clone()
     valid = torch.ones((n, h, w), dtype=torch.float32)
     pbar = comfy.utils.ProgressBar(2 * n)
     flows = _background_flows(original, busy, n, h, w, dev, pbar)
     orig_dev, busy_dev = _stage_moving(original, busy, n, dev)
-    filled = total = 0
     for t in range(n):
         pbar.update(1)
         nd = need[t].to(dev)
@@ -33,9 +43,7 @@ def _moving_clean_plate(original, need, busy, n, h, w, search_frames, k, gen_g, 
         crop = orig_dev[t, :, y0:y1, x0:x1].movedim(0, -1).to(out.dtype) if orig_dev is not None else out[t, y0:y1, x0:x1].to(dev)
         out[t, y0:y1, x0:x1] = (crop * (1 - wgt[..., None]) + fill.movedim(0, -1).to(crop.dtype) * wgt[..., None]).cpu()
         valid[t, y0:y1, x0:x1] = torch.where(nd[y0:y1, x0:x1], wgt, torch.ones_like(wgt)).cpu()
-        filled += int((wgt > 0).sum())
-        total += int(nd.sum())
-    return out, valid, filled, total
+    return out, valid
 
 
 def _residual_shifts(gray, busy):
@@ -136,7 +144,9 @@ class TemporalCleanPlate(io.ComfyNode):
                                        "and tracking shots. Each covered pixel is followed along the background's "
                                        "motion (optical flow) into the frames before and after until the person no "
                                        "longer covers it there. Background the person never uncovers within "
-                                       "search_frames keeps the original (valid = 0 there)."),
+                                       "search_frames keeps the original (valid = 0 there); background other frames "
+                                       "show only at the edge of their view, or through an unsure motion match, is "
+                                       "blended with it (valid between 0 and 1)."),
                 io.Int.Input("search_frames", default=24, min=1, max=96, optional=True, advanced=True,
                              tooltip="camera: moving. How many frames before and after are searched for each "
                                      "covered pixel. Further is less exact (the background's motion is followed "
@@ -149,9 +159,15 @@ class TemporalCleanPlate(io.ComfyNode):
                                  tooltip="Locked off: correct small residual translations on stabilized film."),
             ],
             outputs=[io.Image.Output(display_name="clean_plate", tooltip="The footage with the person replaced by background from other frames."),
-                     io.Mask.Output(display_name="valid", tooltip="1 where the plate is background from other frames, "
-                                                                  "0 where it kept the original."),
-                     io.Mask.Output(display_name="cleanup", tooltip="Actual contribution from other frames, including the feather.")],
+                     io.Mask.Output(display_name="valid",
+                                    tooltip="Inside the removal area: 1 where the plate is background from other "
+                                            "frames, 0 where it kept the original (the person is still there), and "
+                                            "in between where camera: moving blended the two. Outside it: 1, where "
+                                            "the original is kept and has no one to remove."),
+                     io.Mask.Output(display_name="cleanup",
+                                    tooltip="How much of each pixel comes from other frames (0 to 1): valid inside "
+                                            "the removal area, 0 outside it except for the edge_feather ring "
+                                            "(camera: locked off).")],
         )
 
     @classmethod
@@ -186,12 +202,12 @@ class TemporalCleanPlate(io.ComfyNode):
             return io.NodeOutput(original[..., :3].clone(), torch.ones_like(need, dtype=torch.float32),
                                  need.float(), ui=ui.PreviewText("nothing to remove"))
         if camera == "moving":
-            out, valid, filled, total = _moving_clean_plate(original, need, busy, n, h, w, int(search_frames),
-                                                            int(frames_averaged),
-                                                            torch.Generator(device=dev).manual_seed(seed), dev)
-            info = ("filled %.1f%% of the removed area from other frames along the background's motion; the rest is "
+            out, valid = _moving_clean_plate(original, need, busy, n, h, w, int(search_frames), int(frames_averaged),
+                                             torch.Generator(device=dev).manual_seed(seed), dev)
+            info = ("fully recovered %.1f%% of the removed area from other frames along the background's motion; "
+                    "%.1f%% is partly recovered and blended with the original (0 < valid < 1); the other %.1f%% is "
                     "uncovered nowhere within search_frames and keeps the original (valid = 0 there)"
-                    % (100.0 * filled / max(total, 1)))
+                    % _recovered(valid, need))
             return io.NodeOutput(out, valid, valid * need, ui=ui.PreviewText(info))
         out = original[:n, ..., :3].clone()
         valid = torch.ones((n, h, w), dtype=torch.float32)
@@ -303,9 +319,10 @@ class TemporalCleanPlate(io.ComfyNode):
             total_t += nd.sum()
             pbar.update(1)
         filled, total = int(filled_t), int(total_t)
-        info = ("filled %.1f%% of the removed area from other frames; the rest is never uncovered and keeps the "
-                "original (valid = 0 there). Background change between frames: %.1f levels"
-                % (100.0 * filled / max(total, 1), worst))
+        share = 100.0 * filled / max(total, 1)
+        info = ("fully recovered %.1f%% of the removed area from other frames; the other %.1f%% is never uncovered "
+                "and keeps the original (valid = 0 there). Background change between frames: %.1f levels"
+                % (share, 100.0 - share, worst))
         if subpixel_align:
             peak = np.linalg.norm(shifts, axis=1).max()
             info += f"\nBackground registration: maximum correction relative to midpoint {peak:.2f} px."

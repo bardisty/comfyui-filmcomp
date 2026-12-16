@@ -84,6 +84,7 @@ def _flow_pairs(a, b, mask, max_pts=3000, pts_a=None):
 
 
 MIN_FEATURES = 20
+MIN_INLIER_RATIO = 0.7   # under 70% of the matches agree with the fit: much of what was tracked moved on its own
 
 
 def _frame_list(frames, most=12):
@@ -170,9 +171,11 @@ class TrackCamera(io.ComfyNode):
         def _step_pair(t):
             a, b = _flow_pairs(gray[t - 1], gray[t], keeps[t - 1])
             H, _ = _fit(b, a, model)                    # frame t -> frame t-1
-            return H if H is not None else np.eye(3)
+            return H                                    # None: no fit, assume no movement
 
         step_mats = _map_pool(_step_pair, range(1, n)) if n > 1 else []
+        step_failed = [t + 1 for t, H in enumerate(step_mats) if H is None]
+        step_mats = [np.eye(3) if H is None else H for H in step_mats]
         to_first = [np.eye(3)]
         for H in step_mats:
             to_first.append(to_first[-1] @ H)
@@ -197,11 +200,13 @@ class TrackCamera(io.ComfyNode):
         size = (Ww, Hh)
 
         def _refine_one(t):
+            """(matrix, median residual px, robust inliers of the last fit, matches it was fitted on, fit failed)."""
             if t == ref:
-                return np.eye(3), 0.0, -1
+                return np.eye(3), 0.0, -1, -1, False
             M = mats[t]
             last_a = last_b = None
             converged = False
+            fit_inl, fit_n = 0, 0
             for it in range(2):
                 wt = _warp(gray[t], M, size, interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
                 pts_in = None
@@ -223,10 +228,11 @@ class TrackCamera(io.ComfyNode):
                                   border=cv2.BORDER_CONSTANT)
                     valid = cv2.erode(valid, np.ones((15, 15), np.uint8))
                     a, b = _flow_pairs(ref_gray, wt, cv2.bitwise_and(ref_keep, valid))
-                C, _ = _fit(b, a, model)                # warped frame t -> reference
+                C, inl = _fit(b, a, model)              # warped frame t -> reference
                 if C is None:
                     break
                 M = C @ M
+                fit_inl, fit_n = inl, len(b)
                 if it == 1 and len(b):
                     # Check if the 2nd refinement moved tracked points by < 0.05 px; if so, skip redundant 3rd pass.
                     bh = np.concatenate([b, np.ones((len(b), 1), np.float64)], axis=1).T
@@ -236,16 +242,22 @@ class TrackCamera(io.ComfyNode):
                         last_a, last_b, converged = a, cb, True
             if converged:
                 d = np.linalg.norm(last_a - last_b, axis=1) if len(last_a) else np.zeros(1)
-                return M, float(np.median(d)), len(last_a)
+                return M, float(np.median(d)), fit_inl, fit_n, False
             wt = _warp(gray[t], M, size, interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
-            a, b = _flow_pairs(ref_gray, wt, ref_keep, pts_a=ref_pts)
+            # Measure only where the warped frame has picture: the black border outside it would pull points off.
+            valid = _warp(np.full((Hh, Ww), 255, np.uint8), M, size, interp=cv2.INTER_NEAREST,
+                          border=cv2.BORDER_CONSTANT)
+            valid = cv2.erode(valid, np.ones((15, 15), np.uint8))
+            a, b = _flow_pairs(ref_gray, wt, cv2.bitwise_and(ref_keep, valid), pts_a=ref_pts)
             d = np.linalg.norm(a - b, axis=1) if len(a) else np.zeros(1)
-            return M, float(np.median(d)), len(a)
+            return M, float(np.median(d)), fit_inl, fit_n, fit_n == 0
 
         refined = _map_pool(_refine_one, range(n))
         mats = [r[0] for r in refined]
         resid = [r[1] for r in refined]
         inliers = [r[2] for r in refined]
+        matched = [r[3] for r in refined]
+        ref_failed = [t for t in range(n) if refined[t][4]]
         pbar.update(n)
         mats = [M / M[2, 2] for M in mats]
         shift = np.array([(M @ c)[:2] / (M @ c)[2] - c[:2] for M in mats])
@@ -257,21 +269,46 @@ class TrackCamera(io.ComfyNode):
             unseen = max(unseen, 1 - float(v.mean()))
         track = {"model": model, "reference": ref, "width": Ww, "height": Hh, "matrices": [M.tolist() for M in mats]}
         ox, oy, cw, ch = _margins(track)
+        # Weak: too few matches agree with the fit, in number or as a share of the matches (something else moved).
+        weak = [t for t in range(n) if t != ref and t not in ref_failed
+                and (inliers[t] < MIN_FEATURES or inliers[t] < MIN_INLIER_RATIO * matched[t])]
+        good = [t for t in range(n) if t != ref and t not in weak and t not in ref_failed]
+        if good:
+            ratio = [inliers[t] / matched[t] for t in good]
+            worst = good[int(np.argmax([resid[t] for t in good]))]
+            fit_line = ("Fit to the reference: median residual %.2f px (worst frame %.2f px, frame %d); %d%% of the "
+                        "tracked features agree with the fit (median, lowest %d%%, frame %d)"
+                        % (float(np.median([resid[t] for t in good])), resid[worst], worst,
+                           100 * float(np.median(ratio)), 100 * min(ratio), good[int(np.argmin(ratio))]))
+        elif n > 1:
+            fit_line = "Fit to the reference: no frame other than the reference has a reliable fit."
+        else:
+            fit_line = "Fit to the reference: one frame, nothing to fit."
         rep = ["Track Camera: %d frames, %s, reference frame %d" % (n, model.split(" (")[0], ref),
                "Camera path (picture center relative to the reference, px): x %+.1f to %+.1f, y %+.1f to %+.1f"
                % (shift[:, 0].min(), shift[:, 0].max(), shift[:, 1].min(), shift[:, 1].max()),
-               "Fit to the reference: median residual %.2f px (worst frame %.2f px, frame %d)"
-               % (float(np.median(resid)), max(resid), int(np.argmax(resid))),
+               fit_line,
                "Up to %.1f%% of the picture is unseen in the frames furthest from the reference." % (100 * unseen),
                "Every frame fits on a %dx%d stabilized canvas: margins %d px left, %d top, %d right, %d bottom. "
                "A point (x, y) of the reference frame is at (x + %d, y + %d) on it."
                % (cw, ch, ox, oy, cw - Ww - ox, ch - Hh - oy, ox, oy)]
-        weak = [t for t in range(n) if 0 <= inliers[t] < MIN_FEATURES]
         if weak:
-            rep.insert(0, "WARNING: %d of %d frames have fewer than %d tracked features (frames %s), so their fit is "
-                       "unreliable and the residual above doesn't cover them. Shrink the exclude mask or "
+            rep.insert(0, "WARNING: %d of %d frames have fewer than %d features that agree with the fit, or fewer than "
+                       "%d%% of their tracked features (frames %s), so their fit is unreliable and the residual "
+                       "below doesn't cover them. Exclude anything that moves on its own, shrink the exclude mask or "
                        "exclude_grow, or use a simpler model."
-                       % (len(weak), n, MIN_FEATURES, _frame_list(weak)))
+                       % (len(weak), n, MIN_FEATURES, 100 * MIN_INLIER_RATIO, _frame_list(weak)))
+        failed = sorted(set(step_failed) | set(ref_failed))
+        if failed:
+            why = []
+            if step_failed:
+                why.append("frame to frame on frames %s (no movement assumed)" % _frame_list(step_failed))
+            if ref_failed:
+                why.append("against the reference on frames %s (only the frame-to-frame estimate is used)"
+                           % _frame_list(ref_failed))
+            rep.insert(0, "WARNING: The fit failed on %d of %d frames: %s. Too few features matched: a blank, flash "
+                       "or very blurred frame, or an exclude mask that covers too much."
+                       % (len(failed), n, "; ".join(why)))
         text = "\n".join(rep)
         return io.NodeOutput(track, text, ui={"text": (text,)})
 

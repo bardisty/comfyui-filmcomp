@@ -1,8 +1,8 @@
 """Match Motion Blur: give generated frames the shutter blur that film has on fast movement.
 
 Video models render fast hands and props crisp, while the film smears them (a 180-degree shutter exposes for half of
-each frame's time). This measures each frame's motion with optical flow (between its neighbors) and averages every
-pixel along its own motion path, over the shutter's share of a frame. Still areas stay sharp.
+each frame's time). This measures each frame's motion with optical flow to both neighbors, at that frame's own
+pixels, and averages every pixel along its own motion path, over the shutter's share of a frame. Still areas stay sharp.
 """
 
 import threading
@@ -19,6 +19,37 @@ from comfy_api.latest import io, ui
 from .ops import REPORTING, _frames, _map_pool, _mask_resize
 
 CATEGORY = "FilmComp/Motion"
+
+
+_CHUNK = 16       # frames whose flows are held at once
+
+
+def _sq(f):
+    return (f * f).sum(0)
+
+
+def _round_trip(fwd, back, grid):
+    """Where fwd (this frame to a neighbor) is confirmed by back (that neighbor to this frame): following fwd and then
+    back should return to the start. The usual test (Sundaram et al. 2010): the round trip misses by less than 1% of
+    the squared motion plus 0.5 px squared. Flows are (2, h, w) in px; grid(f) gives the sampling grid for f."""
+    ret = F.grid_sample(back[None], grid(fwd), mode="bilinear", padding_mode="border", align_corners=True)[0]
+    return _sq(fwd + ret) < 0.01 * (_sq(fwd) + _sq(ret)) + 0.5
+
+
+def _velocity(flows, t, n, grid):
+    """Frame t's motion in px per frame, measured at frame t's pixels: the mean of the flow to the next frame and the
+    reversed flow to the previous one. Where something covers or uncovers the background one of the two has no match,
+    so it fails the round trip and the other is used; where both fail, the slower one, so still areas stay sharp. The
+    first and last frames have one neighbor: its flow, and none where it fails the round trip."""
+    if t == 0 or t == n - 1:
+        u = 1 if t == 0 else n - 2
+        return flows[(t, u)] * _round_trip(flows[(t, u)], flows[(u, t)], grid) * (u - t)
+    fwd, bwd = flows[(t, t + 1)], -flows[(t, t - 1)]
+    ok_f = _round_trip(fwd, flows[(t + 1, t)], grid)
+    ok_b = _round_trip(flows[(t, t - 1)], flows[(t - 1, t)], grid)
+    neither, f_slower = ~(ok_f | ok_b), _sq(fwd) <= _sq(bwd)
+    w_f, w_b = (ok_f | (neither & f_slower)).float(), (ok_b | (neither & ~f_slower)).float()
+    return (fwd * w_f + bwd * w_b) / (w_f + w_b)
 
 
 def _gray_small(x, scale):
@@ -67,22 +98,25 @@ class MatchMotionBlur(io.ComfyNode):
             return io.NodeOutput(images, "nothing to do: " + why, ui=ui.PreviewText("Nothing to do: %s." % why))
         scale = min(1.0, 960.0 / W)
         small = _map_pool(lambda t: _gray_small(images[t], scale), range(n))
-
         tls = threading.local()
 
-        def _calc_flow(t):
+        def _pair(job):                                                      # flow between neighbors, small px
+            a, b = job
             dis = getattr(tls, "dis", None)
             if dis is None:
-                dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
-                tls.dis = dis
-            a, b = small[max(t - 1, 0)], small[min(t + 1, n - 1)]
-            span = min(t + 1, n - 1) - max(t - 1, 0)
-            return dis.calc(a, b, None) / (max(span, 1) * scale)
-
-        raw_flows = _map_pool(_calc_flow, range(n))
+                dis = tls.dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+            return dis.calc(small[a], small[b], None)
 
         ys, xs = torch.meshgrid(torch.linspace(-1, 1, H, device=dev), torch.linspace(-1, 1, W, device=dev), indexing="ij")
         base = torch.stack([xs, ys], -1)[None]
+        sh, sw = small[0].shape
+        sbase = torch.stack(torch.meshgrid(torch.linspace(-1, 1, sw, device=dev), torch.linspace(-1, 1, sh, device=dev),
+                                           indexing="xy"), -1)[None]
+        s_half = torch.tensor([2.0 / max(sw - 1, 1), 2.0 / max(sh - 1, 1)], device=dev)
+
+        def grid(f):                                                         # sampling grid that follows flow f
+            return sbase + f.permute(1, 2, 0)[None] * s_half
+
         offs = torch.linspace(-0.5, 0.5, samples, device=dev) * shutter          # share of the per-frame motion
         inv_half = torch.tensor([2.0 / max(W - 1, 1), 2.0 / max(H - 1, 1)], device=dev)
         sample_chunk = max(1, min(samples, (256 << 20) // max(1, H * W * 3 * 4)))
@@ -91,8 +125,16 @@ class MatchMotionBlur(io.ComfyNode):
         out = images.clone()
         moved, peak = [], 0.0
         pbar = comfy.utils.ProgressBar(n)
+        flows = {}
         for t in range(n):
-            fl = torch.from_numpy(raw_flows[t]).to(dev).permute(2, 0, 1)[None]
+            if t % _CHUNK == 0:                    # flows both ways between the next frames and their neighbors
+                lo, hi = max(t - 1, 0), min(t + _CHUNK, n - 1)
+                flows = {j: f for j, f in flows.items() if min(j) >= lo}
+                jobs = [(a, a + d) for a in range(lo, hi + 1) for d in (-1, 1)
+                        if lo <= a + d <= hi and (a, a + d) not in flows]
+                flows.update((j, torch.from_numpy(f).to(dev).permute(2, 0, 1))
+                             for j, f in zip(jobs, _map_pool(_pair, jobs)))
+            fl = _velocity(flows, t, n, grid)[None] / scale
             if fl.shape[2:] != (H, W):
                 fl = F.interpolate(fl, size=(H, W), mode="bilinear", align_corners=False)
             v = fl[0].permute(1, 2, 0)                                          # px per frame, full resolution

@@ -30,6 +30,14 @@ MAD = 1.4826
 CLIP_LO, CLIP_HI = 12.0, 243.0                  # brightness (0-255) outside which the film is clipped
 MEAN_ABS = 1.2533                               # mean |x| * this = std, for gaussian x
 MATCH = ["moving grain (frame to frame)", "grain per frame"]
+# grain per frame measures each frame on its own. Below this short side (at the scale the grain is measured at) the
+# picture's shading fills the medium and coarse sizes in the flat areas, and one frame can't tell it from grain: on a
+# smooth synthetic picture with a film of grain 4.0, a render of another tone range got 7.1 at 96x128, 5.2 at 128x160,
+# 4.5 at 144x192 and 4.0 at 160x240. A film resized down to the render's scale keeps its shading but averages its grain
+# away, so its shading weighs more, and the film's line grows with the cube root of how far it is resized down: 1.26
+# times the right grain at 160 px for 1.5 times (line 183), 2.3 times at 160 px for 4 times (254), 1.9 times at 256 px
+# for 8 times (320); within 3% at 480x270 for 4 times, still 14 to 21% over just past the line on square frames
+PER_FRAME_MIN = 160
 
 
 class _Filters:
@@ -262,6 +270,8 @@ class _Matcher:
         # scale). Both are measured at the smaller scale, where both hold the grain: a larger film is resized to the
         # render's scale; a larger render is measured at the film's, and the grain made there is resized to it
         self.size, self._film_taps = (H, W), None   # the size the render's grain is measured and made at
+        self.film_size = None                       # the size the film is measured at, when another than the render's
+        self.film_shrink = 1.0                      # how many times the film is resized down to be measured
         if (fh, fw) != (H, W):
             if not self.whole:
                 raise ValueError("Film Grain Match: film is %dx%d but render is %dx%d. Connect the frames the render "
@@ -270,13 +280,13 @@ class _Matcher:
             r = max(H, W) / max(fh, fw)
             if r > 1:
                 self.size = (max(16, round(H / r)), max(16, round(W / r)))
+                self.film_size = (fh, fw)
                 self._down = [tuple(v.to(dev) for v in _sinc_taps(a, b)) for a, b in zip((H, W), self.size)]
                 self._up = [tuple(v.to(dev) for v in _sinc_taps(b, a)) for a, b in zip((H, W), self.size)]
             else:
                 # a side that keeps its size needs no taps (a film of the render's long edge and another shape)
-                taps = []
-                for a in (fh, fw):
-                    b = max(16, round(a * r))
+                taps, self.film_size, self.film_shrink = [], tuple(max(16, round(a * r)) for a in (fh, fw)), 1 / r
+                for a, b in zip((fh, fw), self.film_size):
                     taps.append(None if b == a else tuple(v.to(dev) for v in _sinc_taps(a, b)))
                 self._film_taps = None if taps == [None, None] else taps
         self.scaled = self.size != (H, W)
@@ -491,7 +501,6 @@ class _Matcher:
         e1, e2 = float(edges[0][1]), float(edges[1][1])
         sums_t = torch.zeros((3, 4, 3), dtype=torch.float32, device=dev)
         cnt_t = torch.zeros((3, 3), dtype=torch.float32, device=dev)
-        self.swamped = torch.zeros((2, 3), device=dev)   # per size: the grain to add that shading swamps, and all of it
         hh, ww = self.size if self.scaled else (self.y1 - self.y0, self.x1 - self.x0)
         ema_f = ema_g = None
         prev = None
@@ -552,16 +561,7 @@ class _Matcher:
                     self._frame_cache[key] = (tf, tg, sg, self._store_mask(fo), self._store_mask(fi))
             ema_f = tf if ema_f is None else (1 - k_ema) * ema_f + k_ema * tf
             ema_g = tg if ema_g is None else (1 - k_ema) * ema_g + k_ema * tg
-            d = (ema_f - ema_g).clamp(min=0)
-            want = d * (size_gain ** 2)[:, None]                                    # [band, C]
-            if sg is not None:
-                # grain per frame: where the render's own detail in its flat pixels outweighs the grain to add in the
-                # medium or coarse size, and at least doubles from each size to the next, it is smooth shading (about
-                # x4 a size; even coarse grain stays near x1), and the film's figure there is mostly shading too.
-                # Small frames fill those sizes with it
-                swamped = (ema_g > d) & (ema_g[1:] > 2 * ema_g[:-1]).all(0)
-                swamped[0] = False
-                self.swamped += torch.stack(((d * swamped).sum(1), d.sum(1)))
+            want = (ema_f - ema_g).clamp(min=0) * (size_gain ** 2)[:, None]        # [band, C]
             w = self.white(hh, ww, gen)
             w2 = self.white(hh, ww, gen) if s.edge_grain else None
             if w2 is not None and not self.whole:
@@ -750,7 +750,7 @@ def _detect(m, base, seed, rounds=DETECT_ROUNDS, min_px=500, pbar=None):
 def _tone_line(name, fv, ov):
     """A report line for one tone. The percentage comes from the numbers as shown, so equal numbers read the same."""
     fv, ov = round(fv, 2), round(ov, 2)
-    if not (fv > 0 and math.isfinite(ov)):   # film 0.00 in this tone (or a NaN): no percentage to give
+    if not (fv > 0 and math.isfinite(fv) and math.isfinite(ov)):   # film 0.00 in this tone (or not a number)
         return "  %-10s film %.2f  ours %.2f" % (name, fv, ov)
     return "  %-10s film %.2f  ours %.2f  (%+d%%)" % (name, fv, ov, round((ov / fv - 1) * 100))
 
@@ -880,14 +880,26 @@ class FilmGrainMatch(io.ComfyNode):
                      % (match, [round(float(v), 2) for v in m.corr[[0, 0, 1], [1, 2, 2]]])]
         if failed:
             lines.insert(0, notes[0])
-        sw, total = m.swamped.cpu().tolist()
-        if not s.moving and sum(sw) > 0.25 * sum(total):
-            sizes = ([k for k, a, b in zip(("medium", "coarse"), sw[1:], total[1:]) if a > 0.5 * b]
-                     or ["medium", "coarse"])
-            lines.insert(0, "WARNING: grain per frame could not be measured well: in the flat areas the picture's "
-                            "shading is as strong as the %s grain (as on very small frames), so the added grain may be "
-                            "too strong or too weak.%s" % (" and ".join(sizes), " Set match to moving grain, which is "
-                            "measured between frames." if min(m.n, m.film_n) > 1 else ""))
+        # the sizes the grain is measured at, each with its line: the render (at the film's scale when it is larger) or
+        # the box around the region, and a film of another size at the render's scale
+        shrink = round(m.film_shrink, 1)
+        sizes = [("the render" if m.whole else "the area around the region",
+                  m.size if m.scaled else (m.y1 - m.y0, m.x1 - m.x0), PER_FRAME_MIN,
+                  " (at the film's scale)" if m.scaled else "")]
+        if m.film_size is not None:   # listed first, so it is named when it is as far under its line as the render
+            if shrink > 1:
+                sizes.insert(0, ("the film", m.film_size, round(PER_FRAME_MIN * m.film_shrink ** (1 / 3)),
+                                 ", resized down %g times" % shrink))
+            else:   # a film the render's size or within a few percent of it: named at its own size
+                sizes.insert(0, ("the film", tuple(film.shape[1:3]), PER_FRAME_MIN, ""))
+        under = [v for v in sizes if min(v[1]) < v[2]]
+        if not s.moving and under:
+            what, (mh, mw), limit, resized = min(under, key=lambda v: min(v[1]) / v[2])
+            lines.insert(0, "WARNING: grain per frame can't be measured well here: %s is measured at %dx%d%s, under %d "
+                            "pixels on its short side. At that size the picture's shading can look like grain, so the "
+                            "grain added may be too strong, too weak or none.%s"
+                            % (what, mw, mh, resized, limit, " Set match to moving grain, which is measured between "
+                               "frames." if min(m.n, m.film_n) > 1 else ""))
         if detected:
             lines.append("Auto-detected: levels %d/%d/%d, gains %.2f/%.2f/%.2f, sizes %.2f/%.2f/%.2f "
                          "(written into the node; auto_detect is now off)"

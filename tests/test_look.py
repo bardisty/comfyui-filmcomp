@@ -286,15 +286,18 @@ def _chroma_of(x, where):
 
 
 def test_each_hue_gets_its_own_saturation_gain(run):
-    # The film's reds are 0.6 times as saturated as the render's, its cyans as saturated: one gain would move both.
+    # The film's reds are about 0.6 times as saturated as the render's, its cyans about as saturated: one gain would
+    # move both. Each hue goes to the film's own ratio for that hue (its blocks differ in size and saturation, and grain
+    # adds a little to the weaker chroma, hence the tolerance).
     render, kind = _hued(1, 1.0, 1.0)
-    film, _ = _hued(2, 0.6, 1.0)
+    film, film_kind = _hued(2, 0.6, 1.0)
     out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
-    red, cyan = kind == 1, kind == 2
-    assert _chroma_of(out, red) / _chroma_of(render, red) == pytest.approx(0.6, abs=0.06)
-    assert _chroma_of(out, cyan) / _chroma_of(render, cyan) == pytest.approx(1.0, abs=0.1)   # its blocks differ
+    for k in (1, 2):
+        want = _chroma_of(film, film_kind == k) / _chroma_of(render, kind == k)
+        assert _chroma_of(out, kind == k) / _chroma_of(render, kind == k) == pytest.approx(want, abs=0.08)
+    assert _chroma_of(out, kind == 1) / _chroma_of(render, kind == 1) < 0.7
     color = next(line for line in text.splitlines() if line.startswith("Color: "))
-    assert re.search(r"saturation x\d\.\d\d \(film chroma [\d.]+, render [\d.]+\); red x0\.[56]\d, cyan x", color)
+    assert re.search(r"saturation x\d\.\d\d \(film chroma [\d.]+, render [\d.]+\); by hue: red x0\.6\d, cyan x1\.\d\d", color)
     assert float((look._luma(out) - look._luma(render)).abs().max()) < 1e-3
 
 
@@ -303,9 +306,11 @@ def test_a_hue_only_the_render_shows_gets_the_overall_gain(run, monkeypatch):
     film, _ = _hued(2, 1.0, None)                 # no cyan in the film at all, only its grain
     out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
     color = next(line for line in text.splitlines() if line.startswith("Color: "))
-    assert re.search(r"; red x\d\.\d\d$", color)                    # red has its own gain, cyan doesn't
+    assert re.search(r"; by hue: red x\d\.\d\d$", color)                    # red has its own gain, cyan doesn't
     real = look._hue_gains
-    monkeypatch.setattr(look, "_hue_gains", lambda *args: [args[-1]] * len(look.HUE_NAMES))
+    monkeypatch.setattr(look, "_hue_gains", lambda *args: ([args[6]] * len(look.HUE_NAMES),
+                                                            [False] * len(look.HUE_NAMES),
+                                                            [0.0] * len(look.HUE_NAMES)))
     overall = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
     monkeypatch.setattr(look, "_hue_gains", real)
     cyan = kind == 2
@@ -327,3 +332,287 @@ def test_saturation_changes_smoothly_across_hue_bands():
     step = (chroma - chroma.roll(1)).abs()
     assert float(chroma.max() / chroma.min()) > 1.3          # the gains differ by hue
     assert float(step.max()) < 0.001                          # a hard step between bands would be about 0.02
+
+
+def _red_patches(seed, share, n=4, h=96, w=128, chroma=(0.12, 0.12)):
+    """Mid-tone luma with a little grain, and red patches over `share` of the frame, each of a chroma drawn from the
+    `chroma` range."""
+    import torch
+    g = torch.Generator().manual_seed(seed)
+    lum = 0.3 + 0.4 * torch.nn.functional.interpolate(torch.rand(n, 1, 4, 6, generator=g), (h, w), mode="bilinear")
+    red = (torch.rand(n, 1, h // 4, w // 4, generator=g) < share).float()
+    red = red * (chroma[0] + (chroma[1] - chroma[0]) * torch.rand(n, 1, h // 4, w // 4, generator=g))
+    red = torch.nn.functional.interpolate(red, (h, w), mode="nearest")[:, 0, ..., None]
+    d = torch.tensor([1.0, 0.0, 0.0])
+    d = d - look._luma(d)
+    grain = 0.004 * torch.randn(n, h, w, 3, generator=g)
+    return (lum[:, 0, ..., None] + red * d / d.norm() + grain - look._luma(grain)[..., None]).clamp(0, 1)
+
+
+def _own_hue_gains(film, render, measured=False):
+    """Each hue band's gain at strength 1 with an overall gain of 1, so only the band's own measurement shows (and,
+    with `measured`, which bands were measured)."""
+    f, r = film.reshape(-1, 3)[::7], render.reshape(-1, 3)[::7]
+    fy, ry = look._luma(f).clamp(0, 1), look._luma(r).clamp(0, 1)
+    fm, rm = look._fill_bands(*look._chroma_bands(f, fy)), look._fill_bands(*look._chroma_bands(r, ry))
+    gains, _, done = look._hue_gains(f, fy, fm, r, ry, rm, 1.0, (look._hue_floor(film), look._hue_floor(render)))
+    return (gains, done) if measured else gains
+
+
+@pytest.mark.parametrize("film_share, render_share", [(0.01, 0.10), (0.02, 0.06), (0.15, 0.02), (0.05, 0.15)])
+@pytest.mark.parametrize("chroma", [(0.12, 0.12), (0.04, 0.16)])
+def test_a_hue_over_more_of_one_clip_keeps_its_gain(film_share, render_share, chroma, monkeypatch):
+    # The same reds in both clips over different areas. Measured over every pixel in the band, which is mostly nearly
+    # gray, the figure followed the area (film 1% red against render 10% gave red x0.72); compared as the same share
+    # of each clip's most colored pixels, reds of a range of chroma did (film 5% against 15% gave x0.75).
+    monkeypatch.setattr(look, "HUE_SHARE", 0.0)   # no lean toward the overall gain: the band's own measurement
+    red = _own_hue_gains(_red_patches(1, film_share, chroma=chroma), _red_patches(2, render_share, chroma=chroma))[0]
+    assert red == pytest.approx(1.0, abs=0.08)
+
+
+@pytest.mark.parametrize("k", [0.85, 1.8])   # within SATURATION_RANGE once inverted
+def test_one_hue_scaled_alone_gets_that_hues_gain(k, monkeypatch):
+    # The render's reds alone k times as saturated as the film's. Measured on the pixels past a fixed floor, scaling
+    # the reds up pushed more mildly red pixels past it, and their median barely moved: x1.8 read as x1.1.
+    import torch
+    monkeypatch.setattr(look, "HUE_SHARE", 0.0)   # no lean toward the overall gain: the band's own measurement
+    film = _red_patches(1, 0.06)
+    y = look._luma(film)[..., None]
+    reds = (film - y).norm(dim=-1, keepdim=True) > 0.05
+    render = torch.where(reds, y + k * (film - y), film).clamp(0, 1)
+    gains = _own_hue_gains(film, render)
+    assert gains[0] == pytest.approx(1 / k, rel=0.06)
+    assert all(g == pytest.approx(1.0, abs=0.02) for g in gains[1:])
+
+
+@pytest.mark.parametrize("in_film", [False, True])
+def test_a_large_red_object_in_one_clip_barely_moves_the_hue(in_film, monkeypatch):
+    # Muted reds over 15% of both clips, and in one clip a strongly red object over 2% of the frame, a tenth of its
+    # colored reds (a passing truck). Taken from the top of the band, the measurement followed the object: x0.64 on a
+    # shipped clip whose two halves differ by a red truck.
+    import torch
+    monkeypatch.setattr(look, "HUE_SHARE", 0.0)
+    film, render = _red_patches(1, 0.15, chroma=(0.03, 0.07)), _red_patches(2, 0.15, chroma=(0.03, 0.07))
+    d = torch.tensor([1.0, 0.0, 0.0])
+    d = (d - look._luma(d)) / (d - look._luma(d)).norm()
+    target = film if in_film else render
+    target[:, 30:46, 40:56] = (look._luma(target[:, 30:46, 40:56])[..., None] + 0.3 * d).clamp(0, 1)
+    assert _own_hue_gains(film, render)[0] == pytest.approx(1.0, abs=0.08)
+
+
+@pytest.mark.parametrize("in_film", [False, True])
+def test_a_small_saturated_object_in_one_clip_leaves_the_hue_alone(in_film, monkeypatch):
+    # Muted reds over 15% of both clips, and in one clip a strongly red object over 0.35% of the frame (a sign, a
+    # taillight). Taking the band's high point from 0.2% of the clip let the object set it, and the muted reds that
+    # already matched went from x1.0 to x0.57.
+    import torch
+    monkeypatch.setattr(look, "HUE_SHARE", 0.0)
+    film, render = _red_patches(1, 0.15, chroma=(0.03, 0.07)), _red_patches(2, 0.15, chroma=(0.03, 0.07))
+    d = torch.tensor([1.0, 0.0, 0.0])
+    d = (d - look._luma(d)) / (d - look._luma(d)).norm()
+    target = film if in_film else render
+    target[:, 40:46, 60:66] = (look._luma(target[:, 40:46, 60:66])[..., None] + 0.3 * d).clamp(0, 1)
+    assert _own_hue_gains(film, render)[0] == pytest.approx(1.0, abs=0.08)
+
+
+def test_a_colorful_clip_with_little_gray_still_gets_gains_per_hue():
+    # 20% gray, 40% red, 40% cyan; only the render's reds are too saturated. The floor taken from the 25th percentile
+    # landed in the colors themselves, every band fell back, and the cyans were desaturated with the reds.
+    import torch
+
+    def scene(seed, red, cyan, n=4, h=96, w=128):
+        g = torch.Generator().manual_seed(seed)
+        lum = 0.35 + 0.3 * torch.rand(n, 1, h // 8, w // 8, generator=g)
+        lum = torch.nn.functional.interpolate(lum, (h, w), mode="bilinear")[:, 0, ..., None]
+        kind = torch.multinomial(torch.tensor([0.2, 0.4, 0.4]), n * (h // 8) * (w // 8), replacement=True,
+                                 generator=g).view(n, 1, h // 8, w // 8).float()
+        kind = torch.nn.functional.interpolate(kind, (h, w), mode="nearest")[:, 0].long()
+        dirs = torch.tensor([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 1.0]])
+        dirs = dirs - look._luma(dirs)[:, None]
+        dirs = dirs / dirs.norm(dim=1, keepdim=True).clamp(min=1e-6)
+        grain = 0.004 * torch.randn(n, h, w, 3, generator=g)
+        amount = torch.tensor([0.0, red, cyan])[kind][..., None]
+        return (lum + amount * dirs[kind] + grain - look._luma(grain)[..., None]).clamp(0, 1)
+
+    color, info = look._color_match(scene(1, 0.06, 0.09), scene(2, 0.10, 0.09), 1.0)
+    gains = dict(zip(look.HUE_NAMES, color[2].tolist()))
+    assert gains["red"] == pytest.approx(0.6, abs=0.06)
+    assert gains["cyan"] == pytest.approx(1.0, abs=0.06)
+
+
+def _palette(seed, shares, chroma, n=4, h=96, w=128, grain=0.004):
+    """Blocks of gray and colored surfaces in the given shares, each color at its chroma (or, for a (low, high) pair, a
+    chroma drawn per block from that range), on a smooth mid-tone luma, with chroma grain of the given standard
+    deviation (blurred a little, as film grain is)."""
+    import torch
+    g = torch.Generator().manual_seed(seed)
+    dirs = {"gray": [0.0, 0.0, 0.0], "red": [1.0, 0.0, 0.0], "green": [0.0, 1.0, 0.0], "cyan": [0.0, 1.0, 1.0]}
+    names = list(shares)
+    lum = 0.35 + 0.3 * torch.rand(n, 1, h // 8, w // 8, generator=g)
+    lum = torch.nn.functional.interpolate(lum, (h, w), mode="bilinear")[:, 0, ..., None]
+    kind = torch.multinomial(torch.tensor([shares[k] for k in names]), n * (h // 8) * (w // 8), replacement=True,
+                             generator=g).view(n, 1, h // 8, w // 8).float()
+    kind = torch.nn.functional.interpolate(kind, (h, w), mode="nearest")[:, 0].long()
+    d = torch.tensor([dirs[k] for k in names])
+    d = d - look._luma(d)[:, None]
+    d = d / d.norm(dim=1, keepdim=True).clamp(min=1e-6)
+    z = torch.nn.functional.avg_pool2d(torch.randn(n, 3, h, w, generator=g), 3, 1, 1).permute(0, 2, 3, 1) * 3 * grain
+    lo = torch.tensor([float(chroma.get(k, 0.0)[0] if isinstance(chroma.get(k), tuple) else chroma.get(k, 0.0))
+                       for k in names])
+    hi = torch.tensor([float(chroma.get(k, 0.0)[1] if isinstance(chroma.get(k), tuple) else chroma.get(k, 0.0))
+                       for k in names])
+    pick = torch.nn.functional.interpolate(torch.rand(n, 1, h // 8, w // 8, generator=g), (h, w), mode="nearest")[:, 0]
+    amount = (lo[kind] + (hi - lo)[kind] * pick)[..., None]
+    return (lum + amount * d[kind] + z - look._luma(z)[..., None]).clamp(0, 1)
+
+
+def test_a_palette_whose_band_median_sits_off_neutral_gets_gains_per_hue():
+    # Gray, red and green: both colors lie on one side of neutral in blue, so each luma band's median sits off neutral
+    # and gray pixels measure as colored by that much. A floor taken from the clip's own deviations rose past every
+    # color and all hues fell back to one gain; the chroma noise between neighboring pixels doesn't see the median.
+    shares = {"gray": 0.4, "red": 0.35, "green": 0.25}
+    film = _palette(1, shares, {"red": 0.06, "green": 0.085})
+    render = _palette(2, shares, {"red": 0.10, "green": 0.085})
+    rgb = render.reshape(-1, 3)
+    y = look._luma(rgb).clamp(0, 1)
+    med = look._fill_bands(*look._chroma_bands(rgb, y))
+    assert float(med.norm(dim=1).max()) > look._hue_floor(render)    # gray sits further from the median than the floor
+    color, _ = look._color_match(film, render, 1.0)
+    gains = dict(zip(look.HUE_NAMES, color[2].tolist()))
+    assert gains["red"] == pytest.approx(0.6, abs=0.06)
+    assert gains["green"] == pytest.approx(1.0, abs=0.06)
+
+
+@pytest.mark.parametrize("film_grain, render_grain", [(0.008, 0.002), (0.002, 0.008)])
+def test_grain_in_one_clip_leaves_matching_hues_alone(film_grain, render_grain, monkeypatch):
+    # The same picture, one clip with chroma grain (a film reference) and one nearly clean (a render). Cut at each
+    # clip's own noise floor, the grainy clip dropped its mildly colored pixels and read the hues as more saturated:
+    # x1.07 to x1.22 where 1.00 is right. Each hue here is measured, not left at the overall gain.
+    monkeypatch.setattr(look, "HUE_SHARE", 0.0)
+    shares = {"gray": 0.4, "red": 0.2, "green": 0.2, "cyan": 0.2}
+    chroma = {"red": (0.015, 0.08), "green": (0.015, 0.08), "cyan": (0.015, 0.08)}
+    gains, measured = _own_hue_gains(_palette(1, shares, chroma, grain=film_grain),
+                                     _palette(1, shares, chroma, grain=render_grain), measured=True)
+    for name in ("red", "green", "cyan"):
+        b = look.HUE_NAMES.index(name)
+        assert measured[b] and gains[b] == pytest.approx(1.0, abs=0.08), name   # measured, not left at the overall gain
+
+
+def test_a_matching_hue_survives_oversaturated_reds_and_a_grainy_film(run):
+    # The render's reds twice as saturated as the film's, its cyans the same, and grain in the film. Starting the
+    # matched floors from the overall gain (about 0.7) cut the render's cyans below the band's minimum, and the cyans
+    # went gray with the reds: 20.4 to 14.9 against the film's 20.5. Grain this strong still reads the film's cyans
+    # about a tenth more saturated, hence the tolerance.
+    shares = {"gray": 0.5, "red": 0.25, "cyan": 0.25}
+    film = _palette(1, shares, {"red": 0.08, "cyan": 0.08}, grain=0.016)
+    render = _palette(1, shares, {"red": 0.16, "cyan": 0.08}, grain=0.002)
+    out = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
+    c = render - look._luma(render)[..., None]
+    cyan = (look._hue(c) - 3).abs() < 0.5
+    cyan &= c.norm(dim=-1) > 0.05
+    assert _chroma_of(out, cyan) / _chroma_of(render, cyan) == pytest.approx(1.0, abs=0.12)
+
+
+def test_a_clean_low_color_clip_scaled_by_one_factor_reads_that_factor_in_every_hue(monkeypatch):
+    # A clean 8-bit clip with little color, against itself with its chroma at 0.7. Both clips' noise floors sit at the
+    # 3-code minimum, so they don't scale with the gain; settled from 1 alone, two hues stopped at x0.83 and x0.84 (on
+    # the shipped convertible pair a 1.2 change read x0.64).
+    import torch
+    monkeypatch.setattr(look, "HUE_SHARE", 0.0)
+    g = torch.Generator().manual_seed(1)
+    n, h, w = 6, 96, 128
+    lum = 0.3 + 0.4 * torch.nn.functional.interpolate(torch.rand(n, 1, 6, 8, generator=g), (h, w), mode="bilinear")
+    hue = torch.nn.functional.interpolate(torch.rand(n, 1, 12, 16, generator=g), (h, w), mode="bilinear")[:, 0] * 6.283
+    size = 0.004 * -torch.log(torch.rand(n, h, w, generator=g).clamp(min=1e-6))
+    c = torch.stack([torch.cos(hue), torch.cos(hue - 2.094), torch.cos(hue + 2.094)], -1) * size[..., None]
+    picture = (lum[:, 0, ..., None] + c - look._luma(c)[..., None]).clamp(0, 1)
+    y = look._luma(picture)[..., None]
+    render = (picture * 255).round() / 255
+    film = ((y + 0.7 * (picture - y)).clamp(0, 1) * 255).round() / 255
+    f, r = film.reshape(-1, 3)[::7], render.reshape(-1, 3)[::7]
+    fy, ry = look._luma(f).clamp(0, 1), look._luma(r).clamp(0, 1)
+    fm, rm = look._fill_bands(*look._chroma_bands(f, fy)), look._fill_bands(*look._chroma_bands(r, ry))
+    gains = look._hue_gains(f, fy, fm, r, ry, rm, 0.7, (look._hue_floor(film), look._hue_floor(render)))[0]
+    assert all(gain == pytest.approx(0.7, abs=0.08) for gain in gains)
+
+
+def _hue_scene(seed, parts, n=4, h=96, w=128, grain=0.003):
+    """8-bit blocks on a smooth mid-tone luma: parts maps a name to (share, hue in degrees or None for gray, chroma
+    low, chroma high), the chroma drawn per block, with a little chroma grain."""
+    import math
+    import torch
+    g = torch.Generator().manual_seed(seed)
+    lum = 0.35 + 0.3 * torch.nn.functional.interpolate(torch.rand(n, 1, h // 8, w // 8, generator=g), (h, w),
+                                                       mode="bilinear")[:, 0, ..., None]
+    names = list(parts)
+    kind = torch.multinomial(torch.tensor([parts[k][0] for k in names]), n * (h // 8) * (w // 8), replacement=True,
+                             generator=g).view(n, 1, h // 8, w // 8).float()
+    kind = torch.nn.functional.interpolate(kind, (h, w), mode="nearest")[:, 0].long()
+    lo, hi = torch.tensor([parts[k][2] for k in names]), torch.tensor([parts[k][3] for k in names])
+    pick = torch.nn.functional.interpolate(torch.rand(n, 1, h // 8, w // 8, generator=g), (h, w), mode="nearest")[:, 0]
+    dirs = []
+    for k in names:
+        if parts[k][1] is None:
+            dirs.append(torch.zeros(3))
+            continue
+        a = math.radians(parts[k][1])
+        v = torch.tensor([math.cos(a), math.cos(a - 2.094), math.cos(a + 2.094)])
+        dirs.append((v - look._luma(v)) / (v - look._luma(v)).norm())
+    z = grain * torch.randn(n, h, w, 3, generator=g)
+    picture = lum + (lo[kind] + (hi - lo)[kind] * pick)[..., None] * torch.stack(dirs)[kind] + z - look._luma(z)[..., None]
+    return (picture.clamp(0, 1) * 255).round() / 255
+
+
+def test_an_off_center_hue_keeps_its_gain_beside_an_empty_band(run):
+    # Cyan at 204 degrees, part way to blue, as saturated in both clips, beside reds twice too saturated in the render.
+    # Blending cyan's gain toward blue's (no blue to measure, so the overall gain, about 0.5) by hue distance alone took
+    # it from 24.0 to 18.4.
+    film = _hue_scene(1, {"gray": (0.40, None, 0, 0), "red": (0.42, 0, 0.05, 0.05), "cyan": (0.18, 204, 0.094, 0.094)})
+    render = _hue_scene(1, {"gray": (0.40, None, 0, 0), "red": (0.42, 0, 0.10, 0.10), "cyan": (0.18, 204, 0.094, 0.094)})
+    out = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
+    c = render - look._luma(render)[..., None]
+    cyan = ((look._hue(c) - 3.4).abs() < 0.3) & (c.norm(dim=-1) > 0.05)
+    assert _chroma_of(out, cyan) / _chroma_of(render, cyan) == pytest.approx(1.0, abs=0.08)
+
+
+@pytest.mark.parametrize("start", [0, 2])
+def test_the_shipped_convertible_car_keeps_about_the_overall_gain(run, start):
+    # The red car matches the film in the shipped convertible pair, over a faint warm wash on the road that doesn't.
+    # Settling the band's gain by the median of its level ratios followed the wash to the top of the range: red x1.21,
+    # the car 38% over the film, and x1.06 or x1.22 with the frames sampled.
+    import os
+    import av
+    import torch
+
+    def frames(name):
+        path = os.path.join(os.path.dirname(__file__), "..", "examples", "media", name)
+        with av.open(path) as clip:
+            x = torch.stack([torch.from_numpy(f.to_ndarray(format="rgb24")).float() / 255
+                             for i, f in enumerate(clip.decode(video=0)) if i % 8 == start])
+        return torch.nn.functional.interpolate(x.movedim(-1, 1), scale_factor=0.5, mode="area").movedim(1, -1)
+
+    text = run(frames("convertible_h3_render.mp4"), frames("convertible.mp4"), True, 1.0, 0.0, False, 1.0)[1]
+    color = next(line for line in text.splitlines() if line.startswith("Color: "))
+    overall = float(re.search(r"saturation x(\d\.\d+)", color).group(1))
+    red = re.search(r"red x(\d\.\d+)", color)
+    assert red is None or float(red.group(1)) == pytest.approx(overall, abs=0.1)
+
+
+@pytest.mark.parametrize("k", [0.5, 0.7])
+def test_a_muted_render_gets_the_limit_in_every_hue(k):
+    # The shipped traffic clip against itself with its chroma at k: every hue should get the limit, x1.25, as the
+    # overall gain does. Searched only inside the limits, a hue whose right gain lay past them found a chance fit
+    # there, as low as x0.72, and went grayer while the rest got more saturated.
+    import os
+    import av
+    import torch
+    path = os.path.join(os.path.dirname(__file__), "..", "examples", "media", "traffic.mp4")
+    with av.open(path) as clip:
+        frames = [torch.from_numpy(f.to_ndarray(format="rgb24")).float() / 255 for f in clip.decode(video=0)]
+    film = torch.stack([frames[i] for i in torch.linspace(0, len(frames) - 1, 12).round().long().tolist()])
+    film = torch.nn.functional.interpolate(film.movedim(-1, 1), scale_factor=0.5, mode="area").movedim(1, -1)
+    y = look._luma(film)[..., None]
+    render = ((y + k * (film - y)).clamp(0, 1) * 255).round() / 255
+    color, info = look._color_match(film, render, 1.0)
+    assert "saturation x1.25" in info
+    assert all(float(g) > 1.15 for g in color[2])

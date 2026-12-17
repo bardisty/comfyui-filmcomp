@@ -259,10 +259,11 @@ class WriteVideo(io.ComfyNode):
             (", review copy " + os.path.basename(review)) if review else "", base + ".json")
         cut = [v for v in getattr(chunks, "cut", {}).values() if v > 0]
         if cut:
-            share = "%.0f%%" % (100 * max(cut)) if max(cut) >= 0.01 else "under 1%"
-            wrote += ("\nWARNING: the matte reaches past the coverage in %d of %d frames, and up to %s of it is cut "
+            share = "up to %.0f%%" % (100 * max(cut)) if max(cut) >= 0.01 else "under 1%"
+            wrote += ("\nWARNING: the matte reaches past the coverage in %d of %d frames, and %s of it is cut "
                       "from the alpha. At source resolution alpha is zero beyond the coverage, and the edge there shows "
-                      "the plate. Keep the matte inside the coverage: use a smaller matte or a larger coverage."
+                      "the plate. Keep the matte inside the coverage: use a smaller matte or a larger coverage. With a "
+                      "moving camera, set Stabilize's canvas to add margins so every frame fits."
                       % (len(cut), images.shape[0], share))
         if unused:
             wrote += ("\nWARNING: the matte is connected, but %s has no alpha, so it isn't written. Choose "

@@ -1,6 +1,7 @@
 """Write Video's encoding: every format keeps the frame count, the exact rate, the BT.709 tags and all of the audio,
 and the conversion keeps 16-bit precision."""
 import json
+import re
 from fractions import Fraction
 from types import SimpleNamespace
 
@@ -230,3 +231,109 @@ def test_source_size_element_does_not_warn_about_a_soft_matte_edge_at_the_covera
     report = write.WriteVideo.execute(images, 24.0, "test", ELEMENT, False, source=source, track=track,
                                       coverage=coverage, matte=matte)
     assert "straight alpha" in report and "WARNING" not in report
+
+
+def _source_size_report(tmp_path, plate_hw, coverage, matte):
+    """Write Video's report for a ProRes 4444 element delivered at source size, identity camera, 48 px working."""
+    from filmcomp.proxy import _decode
+    shot = str(tmp_path / "plate.mov")
+    _write(shot, torch.full((3, *plate_hw, 3), 0.5), RATE, next(iter(FORMATS)))
+    images, _, _, source = _decode(shot, 48, True, True)
+    track = dict(width=images.shape[2], height=48, matrices=[np.eye(3)] * 3)
+    return write.WriteVideo.execute(images, 24.0, "test", ELEMENT, False, source=source, track=track,
+                                    coverage=coverage, matte=matte)
+
+
+def test_source_size_element_warns_about_a_faint_matte_past_the_coverage(node, tmp_path):
+    """A translucent element (smoke, a fade) is cut by the coverage like an opaque one: a matte of 0.4 over the right
+    half lost 68% of its alpha with no warning, because no pixel of it was mostly opaque."""
+    coverage = torch.zeros(3, 48, 80)
+    coverage[:, 12:36, 20:60] = 1
+    matte = torch.zeros(3, 48, 80)
+    matte[:, :, 40:] = 0.4
+    report = _source_size_report(tmp_path, (96, 160), coverage, matte)
+    assert "\nWARNING: the matte reaches past the coverage in 3 of 3 frames, and up to 68% of it is cut" in report
+
+
+def test_source_size_element_does_not_warn_at_the_frame_edge(node, tmp_path):
+    """Full coverage and a matte reaching the frame's edge: the warp pulls the blend down at the outermost pixels at 4x,
+    which isn't the matte reaching past the coverage."""
+    full = torch.ones(3, 48, 80)
+    report = _source_size_report(tmp_path, (192, 320), full, full.clone())
+    assert "straight alpha" in report and "WARNING" not in report
+    matte = torch.zeros(3, 48, 80)
+    matte[:, 10:30, 50:] = 1
+    report = _source_size_report(tmp_path, (192, 320), full, matte)
+    assert "WARNING" not in report
+
+
+def test_source_size_element_reports_a_small_cut_as_under_1_percent(node, tmp_path):
+    coverage = torch.zeros(3, 48, 80)
+    coverage[:, 12:36, 20:60] = 1
+    matte = torch.zeros(3, 48, 80)
+    matte[:, 14:34, 22:58] = 1
+    matte[:, 20:24, 58:63] = 1                 # a small opaque piece 3 working pixels past the coverage
+    report = _source_size_report(tmp_path, (192, 320), coverage, matte)
+    assert "in 3 of 3 frames, and under 1% of it is cut from the alpha." in report
+
+
+@pytest.mark.parametrize("pans, columns, plate_hw", [((0, 4, 8), 16, (96, 160)), ((0, 0.5, 1), 8, (96, 160)),
+                                                    ((0, 1, 2), 8, (96, 160)), ((0, 0.25, 0.3), 8, (192, 320))])
+def test_source_size_element_warns_when_a_pan_moves_the_frame_past_the_canvas(node, tmp_path, pans, columns,
+                                                                               plate_hw):
+    """Stabilize's canvas the size of the frames, full coverage, and a camera that pans: the frames that reach past the
+    canvas get no alpha there, so a matte at that edge is cut, even by half a working pixel. Repeating the coverage's
+    border read it as covered there; the report now gives the share of the matte's alpha the written file loses."""
+    from filmcomp.proxy import _decode
+    shot = str(tmp_path / "plate.mov")
+    _write(shot, torch.full((3, *plate_hw, 3), 0.5), RATE, next(iter(FORMATS)))
+    images, _, _, source = _decode(shot, 48, True, True)
+    track = dict(width=80, height=48, matrices=[np.array([[1, 0, x], [0, 1, 0], [0, 0, 1]], float) for x in pans])
+    matte = torch.zeros(3, 48, 80)
+    matte[:, 12:36, 80 - columns:] = 1
+    report = write.WriteVideo.execute(images, 24.0, "test", ELEMENT, False, source=source, track=track,
+                                      coverage=torch.ones(3, 48, 80), matte=matte)
+    cut = re.search(r"\nWARNING: the matte reaches past the coverage in 2 of 3 frames, and up to (\d+)% of it is cut",
+                    report)
+    assert cut
+    _, planes = _planes(str(tmp_path / "test_00001_.mov"))
+    area = (plate_hw[0] // 48) ** 2 * float(matte[0].sum())
+    lost = max(1 - float(frame[3].sum()) / 4095 / area for frame in planes)
+    assert abs(int(cut.group(1)) - 100 * lost) <= 2
+
+
+@pytest.mark.parametrize("opacity", [(0.4, 0.4, 0.4), (1.0, 0.45, 0.2)])
+def test_source_size_element_warns_about_a_translucent_matte_just_past_the_coverage(node, tmp_path, opacity):
+    """A wide translucent element, or one fading out, that reaches 4 working pixels past the coverage loses that strip
+    of its alpha (3% of it) like an opaque one. Judged by a fixed opacity of 0.5, the 0.4 matte gave no warning and the
+    fade counted one frame of three."""
+    coverage = torch.zeros(3, 48, 80)
+    coverage[:, 12:36, 4:74] = 1
+    matte = torch.zeros(3, 48, 80)
+    matte[:, 14:34, 6:78] = torch.tensor(opacity)[:, None, None]
+    report = _source_size_report(tmp_path, (96, 160), coverage, matte)
+    assert "\nWARNING: the matte reaches past the coverage in 3 of 3 frames" in report
+
+
+@pytest.mark.parametrize("opacity", [(0.04, 0.04, 0.04), (0.10, 0.06, 0.04)])
+def test_source_size_element_warns_about_a_nearly_invisible_matte_past_the_coverage(node, tmp_path, opacity):
+    """A matte of 0.04 over the right half lost 68% of its alpha with no warning: below 0.05 the check was skipped,
+    and a fade through 0.10, 0.06 and 0.04 counted 2 frames of 3."""
+    coverage = torch.zeros(3, 48, 80)
+    coverage[:, 12:36, 20:60] = 1
+    matte = torch.zeros(3, 48, 80)
+    matte[:, :, 40:] = torch.tensor(opacity)[:, None, None]
+    report = _source_size_report(tmp_path, (96, 160), coverage, matte)
+    assert "\nWARNING: the matte reaches past the coverage in 3 of 3 frames, and up to 68% of it is cut" in report
+
+
+def test_source_size_element_warns_about_a_translucent_shadow_past_the_coverage(node, tmp_path):
+    """An opaque body with a 40% shadow reaching past the coverage: the body sets the matte's peak, so the shadow was
+    under half of it, and under 3% of the matte's weight, and the cut went unreported."""
+    coverage = torch.zeros(3, 48, 80)
+    coverage[:, 4:44, 5:55] = 1
+    matte = torch.zeros(3, 48, 80)
+    matte[:, 8:38, 10:50] = 1                  # the body, inside the coverage
+    matte[:, 38:40, 30:70] = 0.4               # its shadow, reaching 15 working pixels past the coverage
+    report = _source_size_report(tmp_path, (96, 160), coverage, matte)
+    assert "\nWARNING: the matte reaches past the coverage in 3 of 3 frames, and under 1% of it is cut" in report

@@ -737,6 +737,14 @@ def _detect(m, base, seed, rounds=DETECT_ROUNDS, min_px=500, pbar=None):
     return s, notes
 
 
+def _tone_line(name, fv, ov):
+    """A report line for one tone. The percentage comes from the numbers as shown, so equal numbers read the same."""
+    fv, ov = round(fv, 2), round(ov, 2)
+    if fv == 0:   # the film shows no grain in this tone at 2 decimals: no percentage to give
+        return "  %-10s film %.2f  ours %.2f" % (name, fv, ov)
+    return "  %-10s film %.2f  ours %.2f  (%+d%%)" % (name, fv, ov, round((ov / fv - 1) * 100))
+
+
 class FilmGrainMatch(io.ComfyNode):
     MATCH = MATCH
 
@@ -872,7 +880,7 @@ class FilmGrainMatch(io.ComfyNode):
         for k, name in enumerate(("darks", "mid-tones", "highlights")):
             if cnt[0, k] > 1000 and cnt[1, k] > 1000:
                 fv, ov = sums[0, 3, k] / cnt[0, k] * MEAN_ABS, sums[1, 3, k] / cnt[1, k] * MEAN_ABS
-                lines.append("  %-10s film %.2f  ours %.2f  (%+.0f%%)" % (name, fv, ov, (ov / fv - 1) * 100))
+                lines.append(_tone_line(name, fv, ov))
             else:
                 lines.append("  %-10s too few flat pixels in this tone to compare" % name)
         if film.shape[1:3] != render.shape[1:3]:

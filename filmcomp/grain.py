@@ -740,7 +740,7 @@ def _detect(m, base, seed, rounds=DETECT_ROUNDS, min_px=500, pbar=None):
 def _tone_line(name, fv, ov):
     """A report line for one tone. The percentage comes from the numbers as shown, so equal numbers read the same."""
     fv, ov = round(fv, 2), round(ov, 2)
-    if fv == 0:   # the film shows no grain in this tone at 2 decimals: no percentage to give
+    if not (fv > 0 and math.isfinite(ov)):   # film 0.00 in this tone (or a NaN): no percentage to give
         return "  %-10s film %.2f  ours %.2f" % (name, fv, ov)
     return "  %-10s film %.2f  ours %.2f  (%+d%%)" % (name, fv, ov, round((ov / fv - 1) * 100))
 

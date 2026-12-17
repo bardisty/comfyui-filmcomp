@@ -191,6 +191,7 @@ def test_report_percentage_follows_the_numbers_shown():
     assert tones(a) == {"darks": (2.38, 2.39)}
     # a film with no grain in this tone at 2 decimals: the numbers, with no percentage (and no division by zero)
     assert grain._tone_line("highlights", 0.004, 0.31) == "  highlights film 0.00  ours 0.31"
+    assert grain._tone_line("darks", 2.0, float("nan")) == "  darks      film 2.00  ours nan"
 
 
 def test_film_of_the_render_long_edge_is_not_resampled():

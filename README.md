@@ -530,7 +530,7 @@ The three nodes in `FilmComp/Write` handle different stages of a shot.
 | Lossless archive | FFV1 | 10-bit | MKV |
 | Element with matte | ProRes 4444 | 10-bit with alpha | MOV |
 
-For **ProRes 4444**, connect the matte from **Restore Camera Move** or another mask source. The writer records straight, full-range alpha in the file and describes it in the sidecar. At source resolution, alpha is zero beyond the feathered coverage, where the image comes from the original plate. See [Video I/O](#video-io) for conversion details.
+For **ProRes 4444**, connect the matte from **Restore Camera Move** or another mask source. The writer records straight, full-range alpha in the file and describes it in the sidecar. The color at the element's soft edge is the finished composite, so it carries the plate behind the element. At source resolution, alpha is zero beyond the feathered coverage, where the image comes from the original plate, so keep the matte inside the coverage; Write Video warns when it isn't. See [Video I/O](#video-io) for conversion details.
 
 <details>
 <summary>View output nodes in ComfyUI</summary>

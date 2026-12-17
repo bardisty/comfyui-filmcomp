@@ -198,7 +198,10 @@ class WriteVideo(io.ComfyNode):
                                  tooltip="Convert the source background to monochrome too."),
                 io.Mask.Input("matte", optional=True,
                               tooltip="The element's matte, matching the images (Restore Camera Move's mask). Written "
-                                      "as straight alpha by ProRes 4444; other formats have no alpha."),
+                                      "as straight alpha by ProRes 4444; other formats have no alpha. The color at "
+                                      "the element's soft edge is the finished composite, so it carries the plate "
+                                      "behind the element. At source resolution, keep the matte inside the coverage: "
+                                      "alpha is zero beyond it."),
             ],
             outputs=[io.String.Output(display_name="path", tooltip="The written file, relative to the output folder.")],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
@@ -254,6 +257,13 @@ class WriteVideo(io.ComfyNode):
         wrote = "wrote %s (output folder)%s%s, and its settings in %s" % (
             rel, " with the matte as straight alpha" if alpha else "",
             (", review copy " + os.path.basename(review)) if review else "", base + ".json")
+        cut = [v for v in getattr(chunks, "cut", {}).values() if v > 0]
+        if cut:
+            share = "%.0f%%" % (100 * max(cut)) if max(cut) >= 0.01 else "under 1%"
+            wrote += ("\nWARNING: the matte reaches past the coverage in %d of %d frames, and up to %s of it is cut "
+                      "from the alpha. At source resolution alpha is zero beyond the coverage, and the edge there shows "
+                      "the plate. Keep the matte inside the coverage: use a smaller matte or a larger coverage."
+                      % (len(cut), images.shape[0], share))
         if unused:
             wrote += ("\nWARNING: the matte is connected, but %s has no alpha, so it isn't written. Choose "
                       "ProRes 4444 to deliver the element with its matte." % format.split(",")[0])

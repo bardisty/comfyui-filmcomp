@@ -208,6 +208,19 @@ def test_very_small_frames_warn_that_grain_per_frame_cant_be_measured():
     assert "WARNING" not in report
 
 
+def test_report_percentage_follows_the_numbers_shown():
+    """The percentage used to come from the unrounded values: film 2.38, ours 2.39 read (+0%) in one run and (+1%)
+    in another (#86)."""
+    a = grain._tone_line("darks", 2.3834, 2.3866)   # +0.13% unrounded
+    b = grain._tone_line("darks", 2.3751, 2.3949)   # +0.83% unrounded
+    assert a == b == "  darks      film 2.38  ours 2.39  (+0%)"
+    assert grain._tone_line("mid-tones", 2.37, 2.36) == "  mid-tones  film 2.37  ours 2.36  (+0%)"   # not (-0%)
+    assert tones(a) == {"darks": (2.38, 2.39)}
+    # a film with no grain in this tone at 2 decimals: the numbers, with no percentage (and no division by zero)
+    assert grain._tone_line("highlights", 0.004, 0.31) == "  highlights film 0.00  ours 0.31"
+    assert grain._tone_line("darks", 2.0, float("nan")) == "  darks      film 2.00  ours nan"
+
+
 def test_film_of_the_render_long_edge_is_not_resampled():
     """Same long edge, another shape: the film is already at the render's scale and is measured as it is."""
     f = film(3, 96, 128)

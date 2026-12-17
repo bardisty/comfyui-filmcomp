@@ -7,6 +7,8 @@ histogram match would move its exposure). Sharpness: the render is blurred until
 matches the film's, measured on bands coarser than the grain so the film's grain doesn't count as detail.
 """
 
+import math
+
 import torch
 import torch.nn.functional as F
 
@@ -124,6 +126,16 @@ def _print_tint(film):
 COLOR_BANDS = 8            # luma bands the color cast is measured in
 CAST_LIMIT = 0.06          # longest cast correction per band, as an RGB offset (about 15 8-bit codes)
 SATURATION_RANGE = (0.5, 1.25)
+# Saturation is also measured per hue band of each pixel's chroma deviation, centered on these hues. Six bands, one per
+# primary and secondary color, keep thousands of pixels in each band of a busy shot.
+HUE_NAMES = ("red", "yellow", "green", "cyan", "blue", "magenta")
+# A clip shows a hue when that band holds pixels deviating more than HUE_COLORED times the clip's 25th percentile
+# deviation, which nearly gray pixels set. On a gray surface that is about 3 standard deviations of the grain's chroma,
+# and grain alone puts about 1% of pixels past it, under 0.2% per band. A band where either clip has under HUE_MIN of
+# its mid-tone pixels so colored takes the overall gain, and its own gain counts for half at HUE_SHARE.
+HUE_COLORED = 4.0
+HUE_MIN = 0.005
+HUE_SHARE = 0.02
 
 
 def _band_index(y):
@@ -178,8 +190,46 @@ def _spread(rgb, y, med):
     return float(d[mid].median())
 
 
+def _hue(c):
+    """Hue of chroma vectors [..., 3] in band units: 0 red, 1 yellow ... 5 magenta, fractional in between."""
+    a = torch.atan2(math.sqrt(0.75) * (c[..., 1] - c[..., 2]), c[..., 0] - 0.5 * (c[..., 1] + c[..., 2]))
+    return (a * (len(HUE_NAMES) / (2 * math.pi))) % len(HUE_NAMES)
+
+
+def _hue_spreads(rgb, y, med):
+    """How far mid-tone chroma spreads from its luma band's median, per hue band of that deviation: [(spread or None,
+    share of mid-tone pixels colored past HUE_COLORED)]. The spread is the 90th percentile, not _spread's median: most
+    pixels in a hue band are nearly gray, with a hue set by grain, and the band's colored surfaces only reach its top."""
+    mid = (y > 0.05) & (y < 0.95)
+    d = (rgb - y[:, None] - med[_band_index(y)])[mid]
+    norm = d.norm(dim=1)
+    floor = HUE_COLORED * _quantiles_1d(norm, (0.25,))[0]
+    band = (_hue(d) + 0.5).long() % len(HUE_NAMES)
+    out = []
+    for b in range(len(HUE_NAMES)):
+        m = norm[band == b]
+        colored = int((m > floor).sum()) / len(d)
+        out.append((_quantiles_1d(m, (0.9,))[0] if colored >= HUE_MIN else None, colored))
+    return out
+
+
+def _hue_gains(f, fy, fm, r, ry, rm, full):
+    """Saturation gain per hue band, before strength. A band either clip shows too little of takes the overall gain,
+    and a thinly shown one leans toward it: the clips needn't show the same things in every hue."""
+    gains = []
+    for (fs, fn), (rs, rn) in zip(_hue_spreads(f, fy, fm), _hue_spreads(r, ry, rm)):
+        if fs is None or rs is None or rs < 1e-4:
+            gains.append(full)
+            continue
+        own = min(max(fs / rs, SATURATION_RANGE[0]), SATURATION_RANGE[1])
+        share = min(fn, rn)
+        gains.append(full * (own / full) ** (share / (share + HUE_SHARE)))
+    return gains
+
+
 def _color_match(film, rend, strength):
-    """Per-tone color cast and saturation to move the render toward the film: (base, cast, gain) or None, and info.
+    """Per-tone color cast and saturation to move the render toward the film: (base, cast, gain per hue band) or None,
+    and info.
 
     Both are measured on display-referred RGB, as the tone curve is: chroma is RGB minus luma, so moving it keeps luma.
     """
@@ -200,20 +250,25 @@ def _color_match(film, rend, strength):
     raw = f_sp / r_sp if measured and r_sp > 1e-4 else 1.0
     full = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
     gain = 1 + strength * (full - 1)
+    hues = _hue_gains(f, fy, fm, r, ry, rm, full) if measured else [full] * len(HUE_NAMES)
+    hues = [1 + strength * (g - 1) for g in hues]
     cast_curve = _band_curve(cast)
     at = [round(t * (len(cast_curve) - 1)) for t in (0.15, 0.5, 0.85)]
     if measured:
         saturation = "saturation x%.2f (film chroma %.1f, render %.1f)%s" % (
             gain, 255 * f_sp, 255 * r_sp, ", limited" if raw != full else "")
+        differ = ["%s x%.2f" % (n, g) for n, g in zip(HUE_NAMES, hues) if abs(g - gain) >= 0.05]
+        saturation += ("; " + ", ".join(differ)) if differ else ""
     else:
         saturation = "saturation unchanged (too few mid-tones to measure)"
     info = "shadows %+.1f %+.1f %+.1f, mids %+.1f %+.1f %+.1f, highlights %+.1f %+.1f %+.1f (8-bit RGB)%s; %s" % (
         *(255 * cast_curve[at]).flatten().tolist(), ", cast limited" if limited else "", saturation)
-    return (_band_curve(rm), cast_curve, gain), info
+    return (_band_curve(rm), cast_curve, torch.tensor(hues, device=cast_curve.device)), info
 
 
 def _apply_color(x, base, cast, gain, source):
-    """Chroma -> base + cast + gain * (chroma - base), per luma. Kept in 0-1 by pulling chroma toward neutral, so
+    """Chroma -> base + cast + gain * (chroma - base), per luma, with the gain per hue band of chroma - base, blended
+    linearly between neighboring bands' centers so no hue steps. Kept in 0-1 by pulling chroma toward neutral, so
     luma is unchanged. Fades out where `source` (the frame before the tone curve) is near white, so clipped whites,
     which the tone curve may have brought down, stay neutral."""
     y = _luma(x).clamp(0, 1)
@@ -221,7 +276,11 @@ def _apply_color(x, base, cast, gain, source):
     i = pos.long().clamp(max=len(base) - 2)
     t = (pos - i)[..., None]
     b, o = base[i].lerp(base[i + 1], t), cast[i].lerp(cast[i + 1], t)
-    c = b + o + gain * (x - y[..., None] - b)
+    d = x - y[..., None] - b
+    h = _hue(d)
+    i = h.long().clamp(max=len(gain) - 1)
+    g = gain[i].lerp(gain[(i + 1) % len(gain)], h - i)
+    c = b + o + g[..., None] * d
     yy = y[..., None]
     room = torch.where(c < 0, yy / (-c).clamp(min=1e-7), (1 - yy) / c.clamp(min=1e-7))
     keep = room.amin(dim=-1, keepdim=True).clamp(max=1)

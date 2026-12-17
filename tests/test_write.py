@@ -200,8 +200,9 @@ def test_source_size_element_keeps_the_matte_inside_the_coverage(node, tmp_path)
     matte = torch.zeros(3, 48, 80)
     matte[:, :, 40:] = 1                     # the right half, which reaches past the coverage
     track = dict(width=80, height=48, matrices=[np.eye(3)] * 3)
-    write.WriteVideo.execute(images.fill_(1), 24.0, "test", ELEMENT, False, source=source, track=track,
-                             coverage=coverage, matte=matte)
+    report = write.WriteVideo.execute(images.fill_(1), 24.0, "test", ELEMENT, False, source=source, track=track,
+                                      coverage=coverage, matte=matte)
+    assert "\nWARNING: the matte reaches past the coverage in 3 of 3 frames, and up to 68% of it is cut" in report
     fmt, planes = _planes(str(tmp_path / "test_00001_.mov"))
     assert fmt == "yuva444p12le" and len(planes) == 3
     for frame in planes:
@@ -211,3 +212,21 @@ def test_source_size_element_keeps_the_matte_inside_the_coverage(node, tmp_path)
         assert a[30:66, 4:76].max() == 0                 # matte 0, inside the coverage
         # outside the coverage and its feathered edge (about 4 working pixels)
         assert a[:12].max() == 0 and a[84:].max() == 0 and a[:, 136:].max() == 0
+
+
+def test_source_size_element_does_not_warn_about_a_soft_matte_edge_at_the_coverage_edge(node, tmp_path):
+    """A matte that ends at the coverage's edge, with a soft edge half outside it, stays inside the coverage's own
+    feathered edge, so nothing is reported as cut."""
+    import cv2
+    from filmcomp.proxy import _decode
+    shot = str(tmp_path / "plate.mov")
+    _write(shot, torch.full((3, 96, 160, 3), 0.5), RATE, next(iter(FORMATS)))
+    images, _, _, source = _decode(shot, 48, True, True)
+    coverage = torch.zeros(3, 48, 80)
+    coverage[:, 12:36, 20:60] = 1
+    matte = torch.from_numpy(cv2.GaussianBlur(coverage[0].numpy(), (0, 0), 2))[None].repeat(3, 1, 1)
+    assert matte[0, 24, 17] > 0.05                      # the soft edge reaches 3 working pixels past the coverage
+    track = dict(width=80, height=48, matrices=[np.eye(3)] * 3)
+    report = write.WriteVideo.execute(images, 24.0, "test", ELEMENT, False, source=source, track=track,
+                                      coverage=coverage, matte=matte)
+    assert "straight alpha" in report and "WARNING" not in report

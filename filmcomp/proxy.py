@@ -146,15 +146,22 @@ class WorkingResolution(io.ComfyNode):
 def _native_matte(matte, mask, transform, size):
     """The matte at source size, as alpha for the native frame. The matte follows the finished frames (camera space,
     working size) and is scaled the same way. Outside the coverage the frame is the untouched plate, so alpha falls to
-    0 there along the same feathered edge _native_frame blends with."""
+    0 there along the same feathered edge _native_frame blends with. Also returns the share of the matte that edge cuts,
+    or 0 when the matte stays inside the coverage. Inside means no pixel where the matte is mostly opaque and the frame
+    mostly plate: the feathered edge reaches about 2 working pixels past the coverage, so a matte that ends at the
+    coverage's edge, even a soft one, doesn't count."""
     support = cv2.dilate((mask > 0.002).astype(np.float32), np.ones((5, 5), np.uint8))
     mix = _warp(cv2.GaussianBlur(support, (5, 5), 1), transform, size, cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)
-    return np.clip(cv2.resize(matte, size, interpolation=cv2.INTER_LINEAR), 0, 1) * mix
+    scaled = np.clip(cv2.resize(matte, size, interpolation=cv2.INTER_LINEAR), 0, 1)
+    alpha = scaled * mix
+    past = np.any((scaled > 0.5) & (mix < 0.5))
+    return alpha, float(1 - alpha.sum() / scaled.sum()) if past else 0.0
 
 
 def _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte=None):
     """Return a fresh iterator for each encode. Only the current plate frame is composited at full size. With
-    alpha=True each frame also carries the matte as a fourth channel."""
+    alpha=True each frame also carries the matte as a fourth channel, and chunks.cut records, frame by frame, the share
+    of the matte cut where it reaches past the coverage."""
     w, h = source.size
     pw, ph = source.working
     if track is None or coverage is None:
@@ -173,6 +180,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                            or len(ground_mask) not in (1, source.count)):
         raise ValueError("Write Video: supply a matching ground mask when replacing the ground.")
     scale = _pixel_scale(w / pw, h / ph)
+    cut = {}
 
     def chunks(alpha=False):
         if _stamp(source.path) != source.stamp:
@@ -194,11 +202,12 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                 transform = scale @ np.linalg.inv(_shifted(track, t, ox, oy))
                 rgb = _native_frame(plate, images[t, ..., :3].float().cpu().numpy(), mask, transform)
                 if alpha:
-                    a = _native_matte(matte[t].float().cpu().numpy(), mask, transform, (w, h))
+                    a, cut[t] = _native_matte(matte[t].float().cpu().numpy(), mask, transform, (w, h))
                     rgb = np.concatenate([rgb, a[..., None].astype(np.float32)], axis=2)
                 np.rint(rgb * 65535, out=rgb)
                 yield rgb.astype("<u2")[None]
                 del plate, raw, rgb
             if count != source.count:
                 raise ValueError("Write Video: source ended early.")
+    chunks.cut = cut
     return chunks

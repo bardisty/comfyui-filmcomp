@@ -5960,7 +5960,7 @@
       ],
       "title": "Change: four-step Turbo refine",
       "widgets_values": [
-        "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
+        "Hi-res pass: Turbo LoRA, 4 steps",
         "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
         1,
         0,
@@ -5968,7 +5968,7 @@
         "simple"
       ],
       "widgets_values_named": {
-        "preset": "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
+        "preset": "Hi-res pass: Turbo LoRA, 4 steps",
         "turbo_lora": "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
         "lora_strength": 1,
         "steps": 0,
@@ -8273,10 +8273,10 @@
       "outputs": [],
       "title": "Start here",
       "widgets_values": [
-        "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
+        "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Opening the example copies [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) into `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       ],
       "widgets_values_named": {
-        "text": "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Save [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) to `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
+        "text": "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Opening the example copies [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/examples/media/dancer_1949.mp4) into `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -20896,12 +20896,63 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.45,
+      "scale": 1.1,
       "offset": [
-        50,
-        50
+        60,
+        85
       ]
-    }
+    },
+    "favoritedWidgets": {
+      "favorites": [
+        {
+          "nodeId": "3",
+          "widgetName": "file"
+        },
+        {
+          "nodeId": "600",
+          "widgetName": "value"
+        },
+        {
+          "nodeId": "99",
+          "widgetName": "value"
+        },
+        {
+          "nodeId": "4",
+          "widgetName": "working_resolution"
+        },
+        {
+          "nodeId": "43",
+          "widgetName": "value"
+        },
+        {
+          "nodeId": "601",
+          "widgetName": "value"
+        },
+        {
+          "nodeId": "873",
+          "widgetName": "value"
+        },
+        {
+          "nodeId": "875",
+          "widgetName": "value"
+        },
+        {
+          "nodeId": "611",
+          "widgetName": "provider"
+        },
+        {
+          "nodeId": "613",
+          "widgetName": "provider"
+        }
+      ]
+    },
+    "minimax_h3_pro_samples": [
+      {
+        "nodeId": 3,
+        "widget": "file",
+        "file": "media/dancer_1949.mp4"
+      }
+    ]
   },
   "version": 0.4
 }

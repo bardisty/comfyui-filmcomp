@@ -77,7 +77,7 @@ Choose a workflow by the shot you want to work on. All nine use public-domain fo
 | 08 | [Composite a saved replacement](#08-composite-a-replacement-render) | SAM 3 | 160 s |
 | 09 | [Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | MiniMax H3, SAM 3.1, MiniMax H3 Pro, KJNodes, Claude or Qwen3-VL 8B | Varies with face pass |
 
-Open a template or drag its downloaded JSON onto the canvas, and read the **Start here** note on the left. Opening an example copies its footage into `ComfyUI/input/`, except for Example 09: save its linked clip there yourself. ComfyUI prompts for missing models, or you can [download the weights manually](#models). Install any extra node packs listed in the example before running it.
+Open a template or drag its downloaded JSON onto the canvas, and read the **Start here** note on the left. Opening an example copies its footage into `ComfyUI/input/` (MiniMax H3 Pro copies Example 09's clip). ComfyUI prompts for missing models, or you can [download the weights manually](#models). Install any extra node packs listed in the example before running it.
 
 <details>
 <summary>Workflow colors and preview shortcuts</summary>
@@ -211,7 +211,7 @@ To use your own clip from Wan Animate, VACE, or another model, load it in place 
 
 Replace a dancer with Santa while keeping the original camera movement. This builds on [Example 05](#05-replace-a-person) and [Example 08](#08-composite-a-replacement-render). [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film) covers the same workflow's swap and high-resolution settings.
 
-**Requires** FilmComp 0.4.0 or later, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.8.0 or later, [KJNodes](https://github.com/kijai/ComfyUI-KJNodes), and the [models for Example 09](#models). Restart ComfyUI after updating. Check for the `cleanup` output on **Temporal Clean Plate** in group 08 and the `face_mask` input on **Detail Composite** in group 13.
+**Requires** FilmComp 0.4.0 or later, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) newer than 0.8.3, [KJNodes](https://github.com/kijai/ComfyUI-KJNodes), and the [models for Example 09](#models). Restart ComfyUI after updating. Check for the `cleanup` output on **Temporal Clean Plate** in group 08 and the `face_mask` input on **Detail Composite** in group 13.
 
 > [!IMPORTANT]
 > By default, the prompt writers send sample frames and reference images to **Claude** at Anthropic. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) before running. API charges may apply. To keep the images local, switch both writers to Qwen3-VL before pressing **Run**.

@@ -556,9 +556,10 @@ class _Matcher:
             want = d * (size_gain ** 2)[:, None]                                    # [band, C]
             if sg is not None:
                 # grain per frame: where the render's own detail in its flat pixels outweighs the grain to add in the
-                # medium or coarse size, and grows from fine to medium to coarse, it is smooth shading (grain doesn't
-                # grow like that), and the film's figure there is mostly shading too. Small frames fill them with it
-                swamped = (ema_g > d) & (ema_g[1:] > ema_g[:-1]).all(0)
+                # medium or coarse size, and at least doubles from each size to the next, it is smooth shading (about
+                # x4 a size; even coarse grain stays near x1), and the film's figure there is mostly shading too.
+                # Small frames fill those sizes with it
+                swamped = (ema_g > d) & (ema_g[1:] > 2 * ema_g[:-1]).all(0)
                 swamped[0] = False
                 self.swamped += torch.stack(((d * swamped).sum(1), d.sum(1)))
             w = self.white(hh, ww, gen)

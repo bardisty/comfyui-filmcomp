@@ -212,7 +212,7 @@ def test_very_small_frames_warn_that_grain_per_frame_cant_be_measured():
     assert "moving grain, which" not in report
 
 
-@pytest.mark.parametrize("sigma", [0.6, 1.2])
+@pytest.mark.parametrize("sigma", [0.6, 1.2, 2.0, 2.5])
 def test_a_render_with_grain_of_its_own_gets_no_small_frame_warning(sigma):
     """A render that already has most of the film's grain (fine or coarse) is matched as usual: its own grain shrinks
     with size, where the picture's shading grows."""

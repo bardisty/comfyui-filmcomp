@@ -55,10 +55,9 @@ The Comfy Registry's automated scanner occasionally flags FilmComp. Manager allo
 
 **Finish a shot without downloading any models.** Example 03 pairs a 1959 film scan with a pre-rendered MiniMax H3 continuation.
 
-1. Save [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) and [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) in `ComfyUI/input/`. If you cloned the repo, copy both files from [examples/media](examples/media/).
-2. In ComfyUI's template browser, open **03 Finish a generated shot** under **filmcomp** (**comfyui-filmcomp** for Git installs). You can also download the [workflow JSON](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/03_finish_a_generated_shot.json) and drag it onto the canvas.
-3. Press **Run**. Compare the green previews after each pass to see how the black level, edge softness, and motion blur change.
-4. Open `ComfyUI/output/filmcomp_examples/` for the **ProRes 422 HQ master** and **H.264 review copy**. Check the moving grain on the master at full size. The previews lose fine grain.
+1. In ComfyUI's template browser, open **03 Finish a generated shot** under **filmcomp** (**comfyui-filmcomp** for Git installs). Opening it copies the film scan and the render into `ComfyUI/input/`. You can also download the [workflow JSON](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/03_finish_a_generated_shot.json) and drag it onto the canvas.
+2. Press **Run**. Compare the green previews after each pass to see how the black level, edge softness, and motion blur change.
+3. Open `ComfyUI/output/filmcomp_examples/` for the **ProRes 422 HQ master** and **H.264 review copy**. Check the moving grain on the master at full size. The previews lose fine grain.
 
 To try your own footage, change the two blue video loaders and turn `auto_detect` back on in **Match Film Optics** and **Film Grain Match**. If you have a render but no film reference, start with [Example 07](#07-add-film-grain-to-a-generated-shot).
 
@@ -78,7 +77,7 @@ Choose a workflow by the shot you want to work on. All nine use public-domain fo
 | 08 | [Composite a saved replacement](#08-composite-a-replacement-render) | SAM 3 | 160 s |
 | 09 | [Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | MiniMax H3, SAM 3.1, MiniMax H3 Pro, KJNodes, Claude or Qwen3-VL 8B | Varies with face pass |
 
-Open a template or drag its downloaded JSON onto the canvas. Save the linked media in `ComfyUI/input/` and read the **Start here** note on the left. ComfyUI prompts for missing models, or you can [download the weights manually](#models). Install any extra node packs listed in the example before running it.
+Open a template or drag its downloaded JSON onto the canvas, and read the **Start here** note on the left. Opening an example copies its footage into `ComfyUI/input/`, except for Example 09: save its linked clip there yourself. ComfyUI prompts for missing models, or you can [download the weights manually](#models). Install any extra node packs listed in the example before running it.
 
 <details>
 <summary>Workflow colors and preview shortcuts</summary>

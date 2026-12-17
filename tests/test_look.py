@@ -260,3 +260,70 @@ def test_band_fill_interpolates_gaps_and_leaves_ends_neutral():
     ok = torch.tensor([False, True, False, True, False, False, False, False])
     out = look._fill_bands(v, ok)[:, 0].tolist()
     assert out == [0.0, 2.0, 4.0, 6.0, 0.0, 0.0, 0.0, 0.0]
+
+
+def _hued(seed, red, cyan, n=4, h=64, w=96):
+    """Half gray blocks, a quarter red, a quarter cyan, each colored block's chroma scaled by red or cyan (None leaves
+    that hue out), on a smooth mid-tone luma with a little grain. Returns the clip and each pixel's block kind."""
+    import torch
+    g = torch.Generator().manual_seed(seed)
+    lum = 0.3 + 0.4 * torch.nn.functional.interpolate(torch.rand(n, 1, 4, 6, generator=g), (h, w), mode="bilinear")
+    kind = torch.randint(0, 4, (n, 1, h // 8, w // 8), generator=g).float()
+    kind = (torch.nn.functional.interpolate(kind, (h, w), mode="nearest")[:, 0].long() - 1).clamp(min=0)   # 0 gray
+    size = torch.nn.functional.interpolate(0.03 + 0.05 * torch.rand(n, 1, h // 8, w // 8, generator=g), (h, w),
+                                           mode="nearest")[:, 0, ..., None]
+    dirs = torch.tensor([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 1.0]])
+    dirs = dirs - look._luma(dirs)[:, None]
+    dirs = dirs / dirs.norm(dim=1, keepdim=True).clamp(min=1e-6)
+    scale = torch.tensor([0.0, red or 0.0, cyan or 0.0])
+    grain = 0.004 * torch.randn(n, h, w, 3, generator=g)
+    rgb = lum[:, 0, ..., None] + size * scale[kind][..., None] * dirs[kind] + grain - look._luma(grain)[..., None]
+    return rgb.clamp(0, 1), kind
+
+
+def _chroma_of(x, where):
+    return float((x - look._luma(x)[..., None]).norm(dim=-1)[where].mean())
+
+
+def test_each_hue_gets_its_own_saturation_gain(run):
+    # The film's reds are 0.6 times as saturated as the render's, its cyans as saturated: one gain would move both.
+    render, kind = _hued(1, 1.0, 1.0)
+    film, _ = _hued(2, 0.6, 1.0)
+    out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
+    red, cyan = kind == 1, kind == 2
+    assert _chroma_of(out, red) / _chroma_of(render, red) == pytest.approx(0.6, abs=0.06)
+    assert _chroma_of(out, cyan) / _chroma_of(render, cyan) == pytest.approx(1.0, abs=0.1)   # its blocks differ
+    color = next(line for line in text.splitlines() if line.startswith("Color: "))
+    assert re.search(r"saturation x\d\.\d\d \(film chroma [\d.]+, render [\d.]+\); red x0\.[56]\d, cyan x", color)
+    assert float((look._luma(out) - look._luma(render)).abs().max()) < 1e-3
+
+
+def test_a_hue_only_the_render_shows_gets_the_overall_gain(run, monkeypatch):
+    render, kind = _hued(1, 1.0, 1.0)
+    film, _ = _hued(2, 1.0, None)                 # no cyan in the film at all, only its grain
+    out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
+    color = next(line for line in text.splitlines() if line.startswith("Color: "))
+    assert re.search(r"; red x\d\.\d\d$", color)                    # red has its own gain, cyan doesn't
+    real = look._hue_gains
+    monkeypatch.setattr(look, "_hue_gains", lambda *args: [args[-1]] * len(look.HUE_NAMES))
+    overall = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
+    monkeypatch.setattr(look, "_hue_gains", real)
+    cyan = kind == 2
+    assert _chroma_of(out, cyan) == pytest.approx(_chroma_of(overall, cyan), rel=0.01)
+    assert _chroma_of(out, kind == 1) > 1.5 * _chroma_of(overall, kind == 1)   # reds keep their own gain
+
+
+def test_saturation_changes_smoothly_across_hue_bands():
+    import torch
+    # The gains from the red-and-cyan pair above, applied to every hue at one chroma: no step at a band's edge.
+    render, _ = _hued(1, 1.0, 1.0)
+    film, _ = _hued(2, 0.6, 1.0)
+    color, _ = look._color_match(film, render, 1.0)
+    a = torch.linspace(0, 2 * torch.pi, 721)[:-1]
+    c = torch.stack([torch.cos(a), torch.cos(a - 2 * torch.pi / 3), torch.cos(a + 2 * torch.pi / 3)], dim=-1)
+    ramp = (0.5 + 0.06 * (c - look._luma(c)[:, None]))[None, None]
+    out = look._apply_color(ramp, *color, ramp)
+    chroma = (out - look._luma(out)[..., None]).norm(dim=-1).flatten()
+    step = (chroma - chroma.roll(1)).abs()
+    assert float(chroma.max() / chroma.min()) > 1.3          # the gains differ by hue
+    assert float(step.max()) < 0.001                          # a hard step between bands would be about 0.02

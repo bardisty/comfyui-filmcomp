@@ -489,9 +489,9 @@ Increase `inset` to protect a wider rim. Reduce `radius` to transfer finer textu
 <details>
 <summary>Match color or use a monochrome print tint</summary>
 
-**Match Film Look** applies `color_strength` after the tone curve. The default `0` leaves color alone. Raise it toward `1` to match the reference's color cast and saturation across eight brightness bands. The report's `Color:` line shows the correction.
+**Match Film Look** applies `color_strength` after the tone curve. The default `0` leaves color alone. Raise it toward `1` to match the reference's color cast across eight brightness bands, and its saturation in each of six hues, from reds to magentas. A hue only one of the clips shows takes the overall saturation change. The report's `Color:` line shows the correction.
 
-On the Paris shot, the render's highlights were about 25 code values warmer than the film's on an 8-bit scale, and the colors spread 1.8 times as far. At `1`, mean chroma (CbCr) fell from 12.9 to 7.3, close to the film's 7.1. Every band's cast moved toward the film's.
+On the Paris shot, the render's highlights were about 25 code values warmer than the film's on an 8-bit scale, and the colors spread 1.8 times as far. At `1`, mean chroma (CbCr) fell from 12.9 to 7.5, close to the film's 7.1. Every band's cast moved toward the film's. The woman's teal dress, about as saturated in the render as in the film, keeps its color: 14.1 against the film's 15.4, where one saturation change for every hue left 11.3.
 
 The node limits cast changes to about 15 codes per band and saturation scaling to 0.5–1.25×. It blends between shared tones and fades the correction outside the range both clips contain. Clipped whites stay neutral and luma stays fixed.
 

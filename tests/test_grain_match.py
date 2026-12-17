@@ -181,10 +181,10 @@ def test_small_frames_get_the_films_moving_grain(size, auto):
     assert moving == pytest.approx(math.sqrt(4.0 ** 2 - 0.6 ** 2), rel=0.1)   # the film's, less the render's own
 
 
-@pytest.mark.parametrize("size, auto, region", [((96, 128), False, False), ((160, 240), False, False),
-                                                ((96, 128), True, False), ((240, 320), False, True)])
-def test_frames_from_96_px_get_the_films_grain_per_frame(size, auto, region):
-    """Grain per frame from 96x128 up, and in a 64x96 region of a larger frame: the film's grain, no warning."""
+@pytest.mark.parametrize("size, auto, region", [((160, 240), False, False), ((240, 320), False, False),
+                                                ((240, 320), True, False), ((240, 320), False, True)])
+def test_frames_from_160_px_get_the_films_grain_per_frame(size, auto, region):
+    """Grain per frame from 160x240 up, and in a 64x96 region of a larger frame: the film's grain, no warning."""
     reg = None
     if region:
         reg = torch.zeros(1, *size)
@@ -196,29 +196,49 @@ def test_frames_from_96_px_get_the_films_grain_per_frame(size, auto, region):
     assert "WARNING" not in report
 
 
-def test_very_small_frames_warn_that_grain_per_frame_cant_be_measured():
-    """At 64x96 the picture's smooth shading fills the medium and coarse sizes in the flat pixels (5.5 in the coarse
-    size against the film's 0.8 of grain there), so a single frame can't tell grain from picture: grain per frame
-    added 9.1 for the film's 4.0 (#86). Moving grain is measured between frames, where the picture cancels."""
-    r = render(12, 64, 96)
-    _, report = run(film(12, 64, 96), r, match=grain.MATCH[1])
-    assert report.startswith("WARNING: grain per frame could not be measured well: in the flat areas the picture's "
-                             "shading is as strong as the medium and coarse grain")
-    _, report = run(film(12, 64, 96), r)
+@pytest.mark.parametrize("film_size, render_size, lo, hi, measured", [
+    ((96, 128), (96, 128), 0.3, 0.6, "the render is measured at 128x96, under 160 pixels"),   # another tone range
+    ((480, 640), (96, 128), 0.25, 0.75,                                   # a larger film, resized to the render
+     "the film is measured at 128x96, resized down 5 times, under 274 pixels"),
+    ((480, 640), (128, 160), 0.25, 0.75, "the film is measured at 160x120, resized down 4 times, under 254 pixels"),
+    ((640, 640), (160, 160), 0.3, 0.6, "the film is measured at 160x160, resized down 4 times, under 254 pixels"),
+    ((640, 640), (192, 192), 0.3, 0.6, "the film is measured at 192x192, resized down 3.3 times, under 239 pixels"),
+    ((240, 240), (160, 160), 0.3, 0.6, "the film is measured at 160x160, resized down 1.5 times, under 183 pixels"),
+    ((64, 96), (64, 96), 0.2, 0.8, "the render is measured at 96x64, under 160 pixels"),
+    ((56, 80), (56, 80), 0.2, 0.8, "the render is measured at 80x56, under 160 pixels"),
+    ((72, 108), (72, 108), 0.2, 0.8, "the render is measured at 108x72, under 160 pixels"),
+    ((80, 112), (80, 112), 0.2, 0.8, "the render is measured at 112x80, under 160 pixels"),
+    ((64, 96), (64, 96), 0.25, 0.75, "the render is measured at 96x64, under 160 pixels"),
+    ((64, 96), (192, 256), 0.2, 0.8, "the film is measured at 96x64, under 160 pixels"),     # the render at 96x72
+    ((64, 96), (96, 96), 0.2, 0.8, "the film is measured at 96x64, under 160 pixels"),       # a square render
+    ((64, 128), (192, 256), 0.2, 0.8, "the film is measured at 128x64, under 160 pixels"),
+    ((80, 160), (240, 320), 0.2, 0.8, "the film is measured at 160x80, under 160 pixels")])
+def test_very_small_frames_warn_that_grain_per_frame_cant_be_measured(film_size, render_size, lo, hi, measured):
+    """Under 160 pixels on the short side the picture's smooth shading fills the medium and coarse sizes in the flat
+    pixels, so a single frame can't tell grain from picture: grain per frame added 6.8 to 14.5 for the film's 4.0 in
+    these cases (#86), the film's size counting as much as the render's. Moving grain is measured between frames, where
+    the picture cancels."""
+    r = render(6, *render_size, lo, hi)
+    _, report = run(film(6, *film_size), r, match=grain.MATCH[1])
+    first = report.splitlines()[0]
+    assert first.startswith("WARNING: grain per frame can't be measured well here: %s" % measured)
+    assert first.endswith("Set match to moving grain, which is measured between frames.")
+    _, report = run(film(6, *film_size), r)
     assert "WARNING" not in report
-    # one frame: no moving grain to measure, so no advice to switch to it
+
+
+def test_a_region_in_a_very_small_frame_warns_about_the_area_measured():
+    region = torch.zeros(1, 64, 96)
+    region[:, 20:44, 30:66] = 1
+    _, report = run(film(12, 64, 96), render(12, 64, 96), region=region, match=grain.MATCH[1])
+    assert report.startswith("WARNING: grain per frame can't be measured well here: the area around the region is "
+                             "measured at 96x64")
+
+
+def test_one_very_small_frame_warns_without_suggesting_moving_grain():
     _, report = run(film(1, 64, 96), render(1, 64, 96), match=grain.MATCH[1])
-    assert report.startswith("WARNING: grain per frame could not be measured well")
+    assert report.startswith("WARNING: grain per frame can't be measured well here: the render is measured at 96x64")
     assert "moving grain, which" not in report
-
-
-@pytest.mark.parametrize("sigma", [0.6, 1.2, 2.0, 2.5])
-def test_a_render_with_grain_of_its_own_gets_no_small_frame_warning(sigma):
-    """A render that already has most of the film's grain (fine or coarse) is matched as usual: its own grain shrinks
-    with size, where the picture's shading grows."""
-    r = (picture(12, 240, 320) + noise(12, 240, 320, 3.0 / 255, 99, sigma)).clamp(0, 1)
-    _, report = run(film(12, 240, 320, sigma), r, match=grain.MATCH[1])
-    assert "WARNING" not in report
 
 
 def test_report_percentage_follows_the_numbers_shown():

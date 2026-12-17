@@ -143,19 +143,50 @@ class WorkingResolution(io.ComfyNode):
         return io.NodeOutput(*result, ui=ui.PreviewText(report))
 
 
-def _native_matte(matte, mask, transform, size):
+# A matte reaches past the coverage when a solid pixel of it (at least half its peak opacity in that frame, however
+# translucent the element, or 0.25, so a shadow cast by an opaque body counts) lies where the frame is mostly plate, or
+# when this share of its weight does, as with a wide soft edge. A soft edge of sigma 2 working pixels on a matte the
+# size of the coverage puts about 2% there; sigma 3 puts about 5%
+MATTE_PAST = 0.03
+
+
+def _native_matte(matte, mask, transform, size, edge=None):
     """The matte at source size, as alpha for the native frame. The matte follows the finished frames (camera space,
     working size) and is scaled the same way. Outside the coverage the frame is the untouched plate, so alpha falls to
-    0 there along the same feathered edge _native_frame blends with. Also returns the share of the matte that edge cuts,
-    or 0 when the matte stays inside the coverage. Inside means no pixel where the matte is mostly opaque and the frame
-    mostly plate: the feathered edge reaches about 2 working pixels past the coverage, so a matte that ends at the
-    coverage's edge, even a soft one, doesn't count."""
+    0 there along the same feathered edge _native_frame blends with. Also returns the share of the matte's alpha that
+    edge cuts, or 0 when the matte stays inside the coverage (see MATTE_PAST). The feathered edge reaches about 2
+    working pixels past the coverage, so a matte that ends at the coverage's edge with a narrow soft edge doesn't count.
+    `edge` is the blend a frame that fills the canvas exactly gets at its own border (_frame_edge)."""
     support = cv2.dilate((mask > 0.002).astype(np.float32), np.ones((5, 5), np.uint8))
-    mix = _warp(cv2.GaussianBlur(support, (5, 5), 1), transform, size, cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)
+    blurred = cv2.GaussianBlur(support, (5, 5), 1)
+    mix = _warp(blurred, transform, size, cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)
     scaled = np.clip(cv2.resize(matte, size, interpolation=cv2.INTER_LINEAR), 0, 1)
     alpha = scaled * mix
-    past = np.any((scaled > 0.5) & (mix < 0.5))
-    return alpha, float(1 - alpha.sum() / scaled.sum()) if past else 0.0
+    total = scaled.sum(dtype=np.float64)
+    peak = float(scaled.max())
+    if total <= 0:
+        return alpha, 0.0
+    # at the frame's own border the warp pulls the blend down even where the coverage is full, as much as it would for
+    # a frame that fills the canvas exactly: that isn't the matte reaching past the coverage. A frame a camera move takes
+    # past the canvas loses more than that, and counts, as does a pixel a small move takes from mostly covered to mostly
+    # plate
+    if edge is None:
+        plate = mix < 0.5
+    else:
+        plate = (mix < 0.5 * np.maximum(edge, 1e-6)) | ((mix < 0.5) & (edge >= 0.5))
+    # solid: at least half the matte's own peak in this frame, so a translucent element or a fade counts as an opaque
+    # one would, or 0.25, so a shadow beside an opaque body does. A matte fainter than 0.05 everywhere is judged by its
+    # weight alone
+    solid = np.any((scaled > min(0.5 * peak, 0.25)) & plate) if peak >= 0.05 else False
+    if not (solid or (scaled * plate).sum(dtype=np.float64) >= MATTE_PAST * total):
+        return alpha, 0.0
+    return alpha, float(1 - alpha.sum(dtype=np.float64) / total)
+
+
+def _frame_edge(working, scale, size):
+    """The blend at source size of a working-size frame that fills the canvas exactly: 1 inside, less at the border
+    pixels the warp pulls toward the zero outside."""
+    return _warp(np.ones(working[::-1], np.float32), scale, size, cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)
 
 
 def _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte=None):
@@ -185,6 +216,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
     def chunks(alpha=False):
         if _stamp(source.path) != source.stamp:
             raise ValueError("Write Video: source file changed. Reload the clip.")
+        edge = _frame_edge((pw, ph), scale, (w, h)) if alpha else None
         with av.open(source.path) as container:
             count = 0
             for t, frame in enumerate(container.decode(video=0)):
@@ -202,7 +234,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                 transform = scale @ np.linalg.inv(_shifted(track, t, ox, oy))
                 rgb = _native_frame(plate, images[t, ..., :3].float().cpu().numpy(), mask, transform)
                 if alpha:
-                    a, cut[t] = _native_matte(matte[t].float().cpu().numpy(), mask, transform, (w, h))
+                    a, cut[t] = _native_matte(matte[t].float().cpu().numpy(), mask, transform, (w, h), edge)
                     rgb = np.concatenate([rgb, a[..., None].astype(np.float32)], axis=2)
                 np.rint(rgb * 65535, out=rgb)
                 yield rgb.astype("<u2")[None]

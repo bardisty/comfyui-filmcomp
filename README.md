@@ -489,9 +489,9 @@ Increase `inset` to protect a wider rim. Reduce `radius` to transfer finer textu
 <details>
 <summary>Match color or use a monochrome print tint</summary>
 
-**Match Film Look** applies `color_strength` after the tone curve. The default `0` leaves color alone. Raise it toward `1` to match the reference's color cast across eight brightness bands, and its saturation in each of six hues, from reds to magentas. A hue only one of the clips shows takes the overall saturation change. The report's `Color:` line shows the correction.
+**Match Film Look** applies `color_strength` after the tone curve. The default `0` leaves color alone. Raise it toward `1` to match the reference's color cast across eight brightness bands, and its saturation in each of six hues, from reds to magentas. A hue only one of the clips shows takes the overall saturation change at its center, blending toward the hues on either side. The report's `Color:` line shows the correction.
 
-On the Paris shot, the render's highlights were about 25 code values warmer than the film's on an 8-bit scale, and the colors spread 1.8 times as far. At `1`, mean chroma (CbCr) fell from 12.9 to 7.5, close to the film's 7.1. Every band's cast moved toward the film's. The woman's teal dress, about as saturated in the render as in the film, keeps its color: 14.1 against the film's 15.4, where one saturation change for every hue left 11.3.
+On the Paris shot, the render's highlights were about 25 code values warmer than the film's on an 8-bit scale, and the colors spread 1.8 times as far. At `1`, mean chroma (CbCr) fell from 12.9 to 7.8, close to the film's 7.1. Every band's cast moved toward the film's. The woman's teal dress, about as saturated in the render as in the film, keeps its color: 15.0 against the film's 15.6, where one saturation change for every hue left 11.3.
 
 The node limits cast changes to about 15 codes per band and saturation scaling to 0.5–1.25×. It blends between shared tones and fades the correction outside the range both clips contain. Clipped whites stay neutral and luma stays fixed.
 
@@ -507,6 +507,8 @@ For black-and-white scans, `monochrome_print` applies a single tint sampled from
 | A render alone | **Film Grain** | Choose a `stock` and `gauge`. The GPU generates fresh grain for each frame, strongest in the midtones, without raising blacks or dulling whites. See [07](#07-add-film-grain-to-a-generated-shot). |
 
 Both nodes live under `FilmComp/Grain` and report grain in the same units. On the H3 render, the `16 mm color, 1950s (measured)` preset produced 97–124% of the original film's moving grain across darks, midtones, and highlights without a connected reference.
+
+**Film Grain Match** matches moving grain by default. Set `match` to `grain per frame` to count frozen texture too. That mode measures each frame on its own, so it needs about 160 pixels on the short side, and more when the film is resized down to the render's size (about 250 for 4 times). Below that the report warns that the picture's shading can look like grain.
 
 <details>
 <summary>View compositing and finishing nodes in ComfyUI</summary>

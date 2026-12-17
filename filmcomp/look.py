@@ -129,11 +129,19 @@ SATURATION_RANGE = (0.5, 1.25)
 # Saturation is also measured per hue band of each pixel's chroma deviation, centered on these hues. Six bands, one per
 # primary and secondary color, keep thousands of pixels in each band of a busy shot.
 HUE_NAMES = ("red", "yellow", "green", "cyan", "blue", "magenta")
-# A clip shows a hue when that band holds pixels deviating more than HUE_COLORED times the clip's 25th percentile
-# deviation, which nearly gray pixels set. On a gray surface that is about 3 standard deviations of the grain's chroma,
-# and grain alone puts about 1% of pixels past it, under 0.2% per band. A band where either clip has under HUE_MIN of
-# its mid-tone pixels so colored takes the overall gain, and its own gain counts for half at HUE_SHARE.
+# A clip shows a hue when that band holds pixels deviating more than HUE_COLORED times the chroma noise (_chroma_noise):
+# about 3 standard deviations of the grain's chroma, which grain alone passes on about 1% of gray pixels, under 0.2% per
+# band. The floor is at least HUE_FLOOR (3 8-bit codes), so codec noise doesn't count as color in a clip with many
+# exactly neutral pixels. A band where either clip has under HUE_MIN of its mid-tone pixels so colored takes the overall
+# gain, and its own gain counts for half at HUE_SHARE.
 HUE_COLORED = 4.0
+HUE_FLOOR = 3 / 255
+# A band's own gain compares the film's colored pixels with the render's at these levels of each (the 50th to 90th
+# percentile), and is chosen from HUE_GRID gains across HUE_SEARCH (see _hue_gains), wider than SATURATION_RANGE so a
+# hue whose right gain lies past the limits finds it there, and is then limited as the overall gain is
+HUE_LEVELS = (0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9)
+HUE_SEARCH = (0.25, 2.5)
+HUE_GRID = 91
 HUE_MIN = 0.005
 HUE_SHARE = 0.02
 
@@ -196,35 +204,87 @@ def _hue(c):
     return (a * (len(HUE_NAMES) / (2 * math.pi))) % len(HUE_NAMES)
 
 
-def _hue_spreads(rgb, y, med):
-    """How far mid-tone chroma spreads from its luma band's median, per hue band of that deviation: [(spread or None,
-    share of mid-tone pixels colored past HUE_COLORED)]. The spread is the 90th percentile, not _spread's median: most
-    pixels in a hue band are nearly gray, with a hue set by grain, and the band's colored surfaces only reach its top."""
+def _chroma_noise(x):
+    """The chroma noise of a clip [N, H, W, 3]: the 25th percentile length of the chroma difference between mid-tone
+    pixels 4 apart, over sqrt 2 (on gray grain, 0.76 standard deviations). A difference cancels a surface's own color and
+    its luma band's median, so a colorful clip or one whose median sits off neutral measures its grain, not its colors;
+    4 pixels apart clears 4:2:0 chroma and fine grain."""
+    if x.shape[1] < 5 or x.shape[2] < 5:
+        return 0.0
+    c, y = x - _luma(x)[..., None], _luma(x)
+    diffs = []
+    for a, b, ya in ((c[:, :, 4:], c[:, :, :-4], y[:, :, :-4]), (c[:, 4:], c[:, :-4], y[:, :-4])):
+        mid = (ya > 0.05) & (ya < 0.95)
+        diffs.append((a - b)[mid][::7])
+    n = torch.cat(diffs).norm(dim=1) / math.sqrt(2)
+    return _quantiles_1d(n, (0.25,))[0] if n.numel() else 0.0
+
+
+def _hue_floor(x):
+    """The deviation past which a pixel counts as colored in clip x [N, H, W, 3]."""
+    return max(HUE_COLORED * _chroma_noise(x), HUE_FLOOR)
+
+
+def _hue_bands(rgb, y, med):
+    """Mid-tone chroma deviations from their luma band's median, per hue band of the deviation: [the band's deviation
+    lengths, largest first], and the number of mid-tone pixels."""
     mid = (y > 0.05) & (y < 0.95)
     d = (rgb - y[:, None] - med[_band_index(y)])[mid]
     norm = d.norm(dim=1)
-    floor = HUE_COLORED * _quantiles_1d(norm, (0.25,))[0]
     band = (_hue(d) + 0.5).long() % len(HUE_NAMES)
-    out = []
-    for b in range(len(HUE_NAMES)):
-        m = norm[band == b]
-        colored = int((m > floor).sum()) / len(d)
-        out.append((_quantiles_1d(m, (0.9,))[0] if colored >= HUE_MIN else None, colored))
-    return out
+    return [norm[band == b].sort(descending=True).values for b in range(len(HUE_NAMES))], len(d)
 
 
-def _hue_gains(f, fy, fm, r, ry, rm, full):
-    """Saturation gain per hue band, before strength. A band either clip shows too little of takes the overall gain,
-    and a thinly shown one leans toward it: the clips needn't show the same things in every hue."""
-    gains = []
-    for (fs, fn), (rs, rn) in zip(_hue_spreads(f, fy, fm), _hue_spreads(r, ry, rm)):
-        if fs is None or rs is None or rs < 1e-4:
+def _hue_levels(v, count):
+    """The HUE_LEVELS percentiles of a band's colored pixels, from its deviations, largest first, of which the first
+    `count` are colored."""
+    levels = torch.tensor(HUE_LEVELS, device=v.device)
+    return v[:count][((1 - levels) * (count - 1)).round().long()]
+
+
+def _hue_gains(f, fy, fm, r, ry, rm, full, floors):
+    """Saturation gain per hue band, before strength; whether the gain applied sits at the end of SATURATION_RANGE; and
+    the share of the clips' mid-tone pixels the band was measured on (0 when it takes the overall gain). `floors` are
+    the film's and the render's _hue_floor.
+
+    A band's own gain k is the one its colored pixels agree on: at each HUE_LEVELS percentile, the film's pixel over
+    the render's should read k. Percentiles of the colored pixels don't depend on how much of the frame the hue covers,
+    and a hue k times as saturated is k times as far out at every level. For each gain tried (HUE_GRID across
+    SATURATION_RANGE), the two clips are cut at floors that match it, the render's at least its own and the film's
+    divided by the gain, the film's that times the gain, so a grainy film and a clean render compare the same range of
+    colors, and a clip k times as saturated, grain and all, compares the same pixels. The gain whose level ratios sit
+    closest to it, leaving out the two furthest levels (an object of that hue only one clip shows, or a faint wash
+    under the subject), wins; near-ties go to the one nearest the overall gain. A band either clip shows too little of
+    takes the overall gain, and a thinly shown one leans toward it: the clips needn't show the same things in every
+    hue."""
+    (f_bands, f_n), (r_bands, r_n) = _hue_bands(f, fy, fm), _hue_bands(r, ry, rm)
+    f_floor, r_floor = floors
+    grid = torch.linspace(HUE_SEARCH[0], HUE_SEARCH[1], HUE_GRID).tolist()
+    keep = len(HUE_LEVELS) - 2
+    gains, limited, shares = [], [], []
+    for fv, rv in zip(f_bands, r_bands):
+        tried = []
+        for k in grid:
+            cut = max(r_floor, f_floor / k)
+            f_count, r_count = int((fv > k * cut).sum()), int((rv > cut).sum())
+            share = min(f_count / f_n, r_count / r_n)
+            if share < HUE_MIN:
+                continue
+            ratios = _hue_levels(fv, f_count) / _hue_levels(rv, r_count).clamp(min=1e-6)
+            miss = float((ratios.clamp(min=1e-6).log() - math.log(k)).abs().sort().values[:keep].mean())
+            tried.append((miss, k, share))
+        if not tried:
             gains.append(full)
+            limited.append(False)
+            shares.append(0.0)
             continue
-        own = min(max(fs / rs, SATURATION_RANGE[0]), SATURATION_RANGE[1])
-        share = min(fn, rn)
+        best = min(v[0] for v in tried)
+        _, raw, share = min((v for v in tried if v[0] <= best + 0.015), key=lambda v: abs(v[1] - full))
+        own = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
         gains.append(full * (own / full) ** (share / (share + HUE_SHARE)))
-    return gains
+        limited.append(own != raw and abs(gains[-1] - own) < 0.005)   # the gain applied is at the range's end
+        shares.append(share)
+    return gains, limited, shares
 
 
 def _color_match(film, rend, strength):
@@ -250,27 +310,34 @@ def _color_match(film, rend, strength):
     raw = f_sp / r_sp if measured and r_sp > 1e-4 else 1.0
     full = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
     gain = 1 + strength * (full - 1)
-    hues = _hue_gains(f, fy, fm, r, ry, rm, full) if measured else [full] * len(HUE_NAMES)
+    floors = (_hue_floor(film), _hue_floor(rend))
+    hues, hue_limited, hue_shares = (_hue_gains(f, fy, fm, r, ry, rm, full, floors) if measured else
+                                     ([full] * len(HUE_NAMES), [False] * len(HUE_NAMES), [0.0] * len(HUE_NAMES)))
     hues = [1 + strength * (g - 1) for g in hues]
     cast_curve = _band_curve(cast)
     at = [round(t * (len(cast_curve) - 1)) for t in (0.15, 0.5, 0.85)]
     if measured:
         saturation = "saturation x%.2f (film chroma %.1f, render %.1f)%s" % (
             gain, 255 * f_sp, 255 * r_sp, ", limited" if raw != full else "")
-        differ = ["%s x%.2f" % (n, g) for n, g in zip(HUE_NAMES, hues) if abs(g - gain) >= 0.05]
-        saturation += ("; " + ", ".join(differ)) if differ else ""
+        differ = ["%s x%.2f%s" % (n, g, " (limited)" if lim else "")
+                  for n, g, lim in zip(HUE_NAMES, hues, hue_limited) if abs(g - gain) >= 0.05]
+        saturation += ("; by hue: " + ", ".join(differ)) if differ else ""
     else:
         saturation = "saturation unchanged (too few mid-tones to measure)"
     info = "shadows %+.1f %+.1f %+.1f, mids %+.1f %+.1f %+.1f, highlights %+.1f %+.1f %+.1f (8-bit RGB)%s; %s" % (
         *(255 * cast_curve[at]).flatten().tolist(), ", cast limited" if limited else "", saturation)
-    return (_band_curve(rm), cast_curve, torch.tensor(hues, device=cast_curve.device)), info
+    return (_band_curve(rm), cast_curve, torch.tensor(hues, device=cast_curve.device),
+            torch.tensor(hue_shares, device=cast_curve.device)), info
 
 
-def _apply_color(x, base, cast, gain, source):
+def _apply_color(x, base, cast, gain, shares, source):
     """Chroma -> base + cast + gain * (chroma - base), per luma, with the gain per hue band of chroma - base, blended
-    linearly between neighboring bands' centers so no hue steps. Kept in 0-1 by pulling chroma toward neutral, so
-    luma is unchanged. Fades out where `source` (the frame before the tone curve) is near white, so clipped whites,
-    which the tone curve may have brought down, stay neutral."""
+    linearly between neighboring bands' centers, so no hue steps. Next to a thin band, measured on under HUE_SHARE of
+    the pixels and under a quarter as many as it (`shares`; an unmeasured band, at 0, takes the overall gain), a band
+    keeps its own gain to the edge of its band, where its pixels were measured, and the blend happens over the thin
+    band's half. Kept in 0-1 by pulling chroma toward neutral, so luma is unchanged. Fades out where `source` (the
+    frame before the tone curve) is near white, so clipped whites, which the tone curve may have brought down, stay
+    neutral."""
     y = _luma(x).clamp(0, 1)
     pos = y * (len(base) - 1)
     i = pos.long().clamp(max=len(base) - 2)
@@ -279,7 +346,12 @@ def _apply_color(x, base, cast, gain, source):
     d = x - y[..., None] - b
     h = _hue(d)
     i = h.long().clamp(max=len(gain) - 1)
-    g = gain[i].lerp(gain[(i + 1) % len(gain)], h - i)
+    j = (i + 1) % len(gain)
+    t = h - i
+    weak_i = (shares[i] < 0.25 * shares[j]) & (shares[i] < HUE_SHARE)
+    weak_j = (shares[j] < 0.25 * shares[i]) & (shares[j] < HUE_SHARE)
+    t = torch.where(weak_j, (2 * t - 1).clamp(0, 1), torch.where(weak_i, (2 * t).clamp(0, 1), t))
+    g = gain[i].lerp(gain[j], t)
     c = b + o + g[..., None] * d
     yy = y[..., None]
     room = torch.where(c < 0, yy / (-c).clamp(min=1e-7), (1 - yy) / c.clamp(min=1e-7))
@@ -317,8 +389,8 @@ class MatchFilmLook(io.ComfyNode):
                                  tooltip="For black-and-white scans only. Replace color with a single tint "
                                          "sampled from the reference midtones across the shot."),
                 io.Float.Input("color_strength", default=0.0, min=0.0, max=1.0, step=0.05, optional=True,
-                               tooltip="How far the color cast in each tone and the saturation go toward the film's "
-                                       "(1 = all the way, limited). 0 = off. Ignored with monochrome_print."),
+                               tooltip="How far the color cast in each tone and the saturation in each hue go toward "
+                                       "the film's (1 = all the way, limited). 0 = off. Ignored with monochrome_print."),
             ],
             outputs=[io.Image.Output(display_name="images"),
                      io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],

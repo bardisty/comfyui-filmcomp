@@ -181,6 +181,46 @@ def test_small_frames_get_the_films_moving_grain(size, auto):
     assert moving == pytest.approx(math.sqrt(4.0 ** 2 - 0.6 ** 2), rel=0.1)   # the film's, less the render's own
 
 
+@pytest.mark.parametrize("size, auto, region", [((96, 128), False, False), ((160, 240), False, False),
+                                                ((96, 128), True, False), ((240, 320), False, True)])
+def test_frames_from_96_px_get_the_films_grain_per_frame(size, auto, region):
+    """Grain per frame from 96x128 up, and in a 64x96 region of a larger frame: the film's grain, no warning."""
+    reg = None
+    if region:
+        reg = torch.zeros(1, *size)
+        reg[:, 88:152, 112:208] = 1
+    r = render(12, *size)
+    out, report = run(film(12, *size), r, region=reg, match=grain.MATCH[1], auto_detect=auto)
+    a = (out - r)[:, 98:142, 122:198] if region else out - r   # inside the region's feathered edge
+    assert float(a.std()) * 255 == pytest.approx(math.sqrt(4.0 ** 2 - 0.6 ** 2), rel=0.1)
+    assert "WARNING" not in report
+
+
+def test_very_small_frames_warn_that_grain_per_frame_cant_be_measured():
+    """At 64x96 the picture's smooth shading fills the medium and coarse sizes in the flat pixels (5.5 in the coarse
+    size against the film's 0.8 of grain there), so a single frame can't tell grain from picture: grain per frame
+    added 9.1 for the film's 4.0 (#86). Moving grain is measured between frames, where the picture cancels."""
+    r = render(12, 64, 96)
+    _, report = run(film(12, 64, 96), r, match=grain.MATCH[1])
+    assert report.startswith("WARNING: grain per frame could not be measured well: in the flat areas the picture's "
+                             "shading is as strong as the medium and coarse grain")
+    _, report = run(film(12, 64, 96), r)
+    assert "WARNING" not in report
+    # one frame: no moving grain to measure, so no advice to switch to it
+    _, report = run(film(1, 64, 96), render(1, 64, 96), match=grain.MATCH[1])
+    assert report.startswith("WARNING: grain per frame could not be measured well")
+    assert "moving grain, which" not in report
+
+
+@pytest.mark.parametrize("sigma", [0.6, 1.2, 2.0, 2.5])
+def test_a_render_with_grain_of_its_own_gets_no_small_frame_warning(sigma):
+    """A render that already has most of the film's grain (fine or coarse) is matched as usual: its own grain shrinks
+    with size, where the picture's shading grows."""
+    r = (picture(12, 240, 320) + noise(12, 240, 320, 3.0 / 255, 99, sigma)).clamp(0, 1)
+    _, report = run(film(12, 240, 320, sigma), r, match=grain.MATCH[1])
+    assert "WARNING" not in report
+
+
 def test_report_percentage_follows_the_numbers_shown():
     """The percentage used to come from the unrounded values: film 2.38, ours 2.39 read (+0%) in one run and (+1%)
     in another (#86)."""

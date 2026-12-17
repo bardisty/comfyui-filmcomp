@@ -491,6 +491,7 @@ class _Matcher:
         e1, e2 = float(edges[0][1]), float(edges[1][1])
         sums_t = torch.zeros((3, 4, 3), dtype=torch.float32, device=dev)
         cnt_t = torch.zeros((3, 3), dtype=torch.float32, device=dev)
+        self.swamped = torch.zeros((2, 3), device=dev)   # per size: the grain to add that shading swamps, and all of it
         hh, ww = self.size if self.scaled else (self.y1 - self.y0, self.x1 - self.x0)
         ema_f = ema_g = None
         prev = None
@@ -551,7 +552,16 @@ class _Matcher:
                     self._frame_cache[key] = (tf, tg, sg, self._store_mask(fo), self._store_mask(fi))
             ema_f = tf if ema_f is None else (1 - k_ema) * ema_f + k_ema * tf
             ema_g = tg if ema_g is None else (1 - k_ema) * ema_g + k_ema * tg
-            want = (ema_f - ema_g).clamp(min=0) * (size_gain ** 2)[:, None]        # [band, C]
+            d = (ema_f - ema_g).clamp(min=0)
+            want = d * (size_gain ** 2)[:, None]                                    # [band, C]
+            if sg is not None:
+                # grain per frame: where the render's own detail in its flat pixels outweighs the grain to add in the
+                # medium or coarse size, and at least doubles from each size to the next, it is smooth shading (about
+                # x4 a size; even coarse grain stays near x1), and the film's figure there is mostly shading too.
+                # Small frames fill those sizes with it
+                swamped = (ema_g > d) & (ema_g[1:] > 2 * ema_g[:-1]).all(0)
+                swamped[0] = False
+                self.swamped += torch.stack(((d * swamped).sum(1), d.sum(1)))
             w = self.white(hh, ww, gen)
             w2 = self.white(hh, ww, gen) if s.edge_grain else None
             if w2 is not None and not self.whole:
@@ -870,6 +880,14 @@ class FilmGrainMatch(io.ComfyNode):
                      % (match, [round(float(v), 2) for v in m.corr[[0, 0, 1], [1, 2, 2]]])]
         if failed:
             lines.insert(0, notes[0])
+        sw, total = m.swamped.cpu().tolist()
+        if not s.moving and sum(sw) > 0.25 * sum(total):
+            sizes = ([k for k, a, b in zip(("medium", "coarse"), sw[1:], total[1:]) if a > 0.5 * b]
+                     or ["medium", "coarse"])
+            lines.insert(0, "WARNING: grain per frame could not be measured well: in the flat areas the picture's "
+                            "shading is as strong as the %s grain (as on very small frames), so the added grain may be "
+                            "too strong or too weak.%s" % (" and ".join(sizes), " Set match to moving grain, which is "
+                            "measured between frames." if min(m.n, m.film_n) > 1 else ""))
         if detected:
             lines.append("Auto-detected: levels %d/%d/%d, gains %.2f/%.2f/%.2f, sizes %.2f/%.2f/%.2f "
                          "(written into the node; auto_detect is now off)"

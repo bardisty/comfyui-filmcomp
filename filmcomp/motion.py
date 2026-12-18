@@ -113,7 +113,7 @@ class MatchMotionBlur(io.ComfyNode):
                                            indexing="xy"), -1)[None]
         s_half = torch.tensor([2.0 / max(sw - 1, 1), 2.0 / max(sh - 1, 1)], device=dev)
 
-        def grid(f):                                                         # sampling grid that follows flow f
+        def grid(f):
             return sbase + f.permute(1, 2, 0)[None] * s_half
 
         offs = torch.linspace(-0.5, 0.5, samples, device=dev) * shutter          # share of the per-frame motion

@@ -301,7 +301,7 @@ class _Matcher:
         self.empty = not bool(any_reg.any())
         if self.empty:
             return
-        ys = torch.nonzero(any_reg.any(1), as_tuple=False)   # work on the region's box plus the measuring ring
+        ys = torch.nonzero(any_reg.any(1), as_tuple=False)
         xs = torch.nonzero(any_reg.any(0), as_tuple=False)
         pad = measure_ring + int(3 * feather) + 8
         self.y0, self.y1 = max(int(ys[0]) - pad, 0), min(int(ys[-1]) + pad + 1, H)
@@ -543,7 +543,7 @@ class _Matcher:
                 fi = f.measurable(gm) if self.scaled else core & f.measurable(gm)
                 if s.moving:
                     fi = fi & f.still(gm, gp)
-                if s.moving:   # the film may be another size than the render: filter them apart
+                if s.moving:
                     tf = _robust_bands(f.bands((fc - fp) * inv_sqrt2), fo) ** 2
                     tg = _robust_bands(f.bands((gm - gp) * inv_sqrt2), fi) ** 2
                     sg = g_bands_fi = None   # the still picture's grain isn't matched here

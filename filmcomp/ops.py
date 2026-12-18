@@ -385,7 +385,6 @@ def _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev, 
     sigma = None
     staged = orig_dev is not None and busy_dev is not None
     for j in range(1, search_frames + 1):
-        # Gather valid directions for this distance step; batch both directions together when staged on GPU.
         dirs = [d for d in (1, -1) if 0 <= t + d * j < n]
         if not dirs:
             break

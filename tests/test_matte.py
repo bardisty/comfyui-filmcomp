@@ -135,7 +135,6 @@ def test_detail_strength_mask_temporal_smooth_kills_flicker_and_softens_entry():
     assert float(raw[9, 15, 15]) == 0.0
 
     sm = _detail_strength_mask(m, 1.0, 1.0, grow=0.0, mouth_grow=0.0, temporal_smooth=5)
-    # 1-frame dropout at t=9 is completely gone
     assert float(sm[9, 15, 15]) > 0.99
     # Entry around t=4..5 transitions smoothly rather than snapping 0 -> 1 in one step
     assert 0.0 < float(sm[4, 15, 15]) < float(sm[5, 15, 15]) < 1.0

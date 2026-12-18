@@ -68,7 +68,7 @@ Choose a workflow by the shot you want to work on. All nine use public-domain fo
 | # | Workflow | What you need beyond FilmComp | Time |
 | --- | --- | --- | ---: |
 | 01 | [Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3 | 190 s |
-| 02 | [Continue a film shot](#02-continue-a-film-shot-with-minimax-h3) | MiniMax H3 | 170 s |
+| 02 | [Continue a film shot](#02-continue-a-film-shot-with-minimax-h3) | MiniMax H3, MiniMax H3 Pro, Claude or Qwen3-VL 8B | 130 s |
 | 03 | [Finish a generated shot](#03-finish-a-generated-shot) | **Nothing extra** | 70 s |
 | 04 | [Remove cyclists during a pan](#04-remove-two-cyclists-from-a-moving-shot) | SAM 3 | 85 s |
 | 05 | [Replace a person](#05-replace-a-person) | MiniMax H3, SAM 3.1, MiniMax H3 Pro, Photo Finish, KJNodes | 436 s with face pass |
@@ -78,6 +78,8 @@ Choose a workflow by the shot you want to work on. All nine use public-domain fo
 | 09 | [Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | MiniMax H3, SAM 3.1, MiniMax H3 Pro, KJNodes, Claude or Qwen3-VL 8B | Varies with face pass |
 
 Open a template or drag its downloaded JSON onto the canvas, and read the **Start here** note on the left. Opening an example copies its footage into `ComfyUI/input/` (MiniMax H3 Pro copies Example 09's clip). ComfyUI prompts for missing models, or you can [download the weights manually](#models). Install any extra node packs listed in the example before running it.
+
+You can load your own 1080p or 4K footage. Examples 01 to 06 and 08 scale clips over 1080p down with [**Working Resolution**](#output), because full-size 4K frames can fill your memory. Their masters come out at the smaller size. Examples 03 and 07 keep a generated shot at its own size, because that shot is what you deliver. To work at a smaller size and still deliver in 4K, follow the source-size export in [Example 09](#09-advanced-character-replacement-with-minimax-h3).
 
 <details>
 <summary>Workflow colors and preview shortcuts</summary>
@@ -119,13 +121,17 @@ This view shows the path from the car masks to **Film Grain Match**. The full wo
 
 ![The end of the 1959 shot cutting into its continuation: the raw H3 render vs. the same frames finished with FilmComp](docs/images/example_continue.webp)
 
-MiniMax H3 generates the next few seconds from the last frame of the 1959 convertible shot. **Match Film Look**, **Match Motion Blur**, and **Film Grain Match** smooth the cut from film into the continuation. This workflow uses the models from ComfyUI's H3 image-to-video template.
+MiniMax H3 generates the next few seconds from the last frame of the 1959 convertible shot. **Match Film Look**, **Match Motion Blur**, and **Film Grain Match** smooth the cut from film into the continuation.
+
+For your own clip, describe what happens next in a sentence or two. MiniMax H3 Pro's **Context-IR Prompt** looks at the clip's last frame and writes the full H3 prompt from your idea, and **Canvas & Timing** sets the render's size from the clip's shape. The writer can't see the rest of the clip, so say which way people, cars, and the camera are moving.
+
+**Requires** the models from ComfyUI's H3 image-to-video template, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, and an Anthropic API key in `ComfyUI/user/anthropic_api_key.txt`. A prompt costs a few cents, and the request includes the clip's last frame. To write it locally instead, switch **provider** to the local LLM and enable **Local prompt LLM** with `Ctrl+B`.
 
 ### 03 Finish a generated shot
 
 [**Workflow JSON**](examples/03_finish_a_generated_shot.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
 
-Use the saved render from [Example 02](#02-continue-a-film-shot-with-minimax-h3) to [try the finishing passes](#quick-start) without running H3. Watch the reflections on the car and the edges of the road as you compare the previews. **Match Film Look** sets the blacks and highlights, **Match Film Optics** matches edge softness, and **Match Motion Blur** adds shutter blur. Grain goes on last.
+Use a saved H3 render of the shot in [Example 02](#02-continue-a-film-shot-with-minimax-h3) to [try the finishing passes](#quick-start) without running H3. Watch the reflections on the car and the edges of the road as you compare the previews. **Match Film Look** sets the blacks and highlights, **Match Film Optics** matches edge softness, and **Match Motion Blur** adds shutter blur. Grain goes on last.
 
 <details>
 <summary>How closely did the continuation match the film?</summary>
@@ -154,7 +160,7 @@ As the camera pans along Copenhagen's Nyhavn quay, **Temporal Clean Plate** foll
 
 Replace the young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street intact. To try the [same compositing recipe](#replace-a-person) with a saved render, skip to [Example 08](#08-composite-a-replacement-render).
 
-**Requires** [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.8.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish), and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get.
+**Requires** [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish), and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get.
 
 1. H3-Image repaints a single reference frame.
 2. MiniMax H3 Pro's **Remake Chunked Sampler** uses Viggle Remake's swap LoRA to carry the repaint through the shot. The frame selected in group 02 sets the keyframe pin in group 03.
@@ -180,7 +186,7 @@ To inspect the tracked head, moving crop, or raw face render, select the corresp
 
 Change “Pasadena / Harbor Freeway” to “Hollywood / Ventura Freeway” while keeping the sign fixed to its supports. The [moving-camera recipe](#regenerate-a-region-on-a-moving-camera) stabilizes the sign for editing. MiniMax H3 Pro's **Region Hi-Res Latent** handles the high-resolution pass.
 
-**Requires** [MiniMax H3 models and SAM 3](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later, and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes).
+**Requires** [MiniMax H3 models and SAM 3](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes).
 
 ### 07 Add film grain to a generated shot
 
@@ -285,7 +291,7 @@ Select a muted green player and press Ctrl+M to enable it.
 | [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02, 05, 09 |
 | [`minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 02 |
 | [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02, 05, 09 |
-| [`qwen3vl_8b_fp8_scaled.safetensors`](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) | `text_encoders` | 10.6 GB | 09 (optional local prompts) |
+| [`qwen3vl_8b_fp8_scaled.safetensors`](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) | `text_encoders` | 10.6 GB | 02, 09 (optional local prompts) |
 | [`qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) | `text_encoders` | 15.7 GB | 02, 05, 06, 09 |
 | [`minimax_h3_video_vae_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) | `vae` | 2.8 GB | 02, 05, 06, 09 |
 | [`minimax_h3_image_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 05, 06, 09 |

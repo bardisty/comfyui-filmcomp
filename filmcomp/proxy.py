@@ -42,14 +42,16 @@ def _rotation(frame):
 
 
 def _rgb(frame, size):
+    """The frame as 16-bit RGB. Converted through float, as ComfyUI's own loader does: swscale's integer conversion reads
+    an 8-bit clip 1 to 2 codes too dark, and PyAV's flag for an accurate one is newer than the PyAV ComfyUI requires."""
     k = _rotation(frame)
     w, h = size[::-1] if k % 2 else size
-    fmt = "rgb24" if frame.format.components[0].bits <= 8 else "rgb48le"
     if (frame.width, frame.height) == (w, h):
-        small = frame.reformat(format=fmt)
+        small = frame.reformat(format="gbrpf32le")
     else:
-        small = frame.reformat(width=w, height=h, format=fmt, interpolation="LANCZOS")
-    return np.rot90(small.to_ndarray(), k)
+        small = frame.reformat(width=w, height=h, format="gbrpf32le", interpolation="LANCZOS")
+    rgb = np.rint(np.clip(small.to_ndarray(), 0, 1) * 65535).astype("<u2")
+    return np.rot90(rgb, k)
 
 
 def _decode(path, edge, prevent, native):

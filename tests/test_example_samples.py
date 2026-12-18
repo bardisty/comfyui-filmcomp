@@ -70,6 +70,22 @@ def test_every_loader_lists_its_file(path):
         assert not loaders(sub), f"a loader inside subgraph {sub.get('name')} can't get its file copied"
 
 
+# A generated shot that is itself the deliverable: Working Resolution would shrink what the example writes
+FULL_SIZE = {("03", "convertible_h3_render.mp4"), ("07", "convertible_h3_render.mp4")}
+
+
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.stem[:2])
+def test_footage_goes_through_working_resolution(path):
+    # A user's 4K clip at full size takes about 50 GB of RAM in Example 04
+    wf = load(path)
+    types = {n["id"]: n["type"] for n in wf["nodes"]}
+    for node in wf["nodes"]:
+        if node["type"] != "LoadVideo" or (path.stem[:2], node["widgets_values"][0]) in FULL_SIZE:
+            continue
+        targets = {types[link[3]] for link in wf["links"] if link[1] == node["id"]}
+        assert targets == {"FilmCompWorkingResolution"}, f"{node['widgets_values'][0]} feeds {targets}"
+
+
 def test_shared_example_is_left_to_minimax_h3_pro():
     # The sync from MiniMax H3 Pro overwrites 09, and FilmComp's package doesn't ship its clip.
     assert KEY not in load(EXAMPLES / SHARED).get("extra", {})

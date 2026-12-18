@@ -58,22 +58,22 @@
   },
   {
    "id": 2,
-   "type": "GetVideoComponents",
+   "type": "FilmCompWorkingResolution",
    "pos": [
     1175,
     155
    ],
    "size": [
-    350,
-    125
+    400,
+    175
    ],
    "flags": {},
    "order": 67,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
-    "Node name for S&R": "GetVideoComponents",
-    "cnr_id": "comfy-core"
+    "Node name for S&R": "FilmCompWorkingResolution",
+    "cnr_id": "filmcomp"
    },
    "inputs": [
     {
@@ -81,6 +81,33 @@
      "name": "video",
      "type": "VIDEO",
      "link": 1
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "widget": {
+      "name": "working_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "prevent_upscaling",
+     "name": "prevent_upscaling",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "prevent_upscaling"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deliver_at_source_resolution",
+     "name": "deliver_at_source_resolution",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "deliver_at_source_resolution"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -107,24 +134,29 @@
      ]
     },
     {
-     "localized_name": "bit_depth",
-     "name": "bit_depth",
-     "type": "COMBO",
-     "links": null
-    },
-    {
-     "localized_name": "color_space",
-     "name": "color_space",
-     "type": "COMBO",
+     "localized_name": "source",
+     "name": "source",
+     "type": "FILMCOMP_SOURCE",
      "links": null
     }
-   ]
+   ],
+   "title": "Working Resolution (scales down clips over 1080p)",
+   "widgets_values": [
+    "1080p",
+    true,
+    false
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "prevent_upscaling": true,
+    "deliver_at_source_resolution": false
+   }
   },
   {
    "id": 3,
    "type": "CheckpointLoaderSimple",
    "pos": [
-    2650,
+    2700,
     505
    ],
    "size": [
@@ -197,7 +229,7 @@
    "id": 4,
    "type": "CLIPTextEncode",
    "pos": [
-    3125,
+    3175,
     355
    ],
    "size": [
@@ -253,7 +285,7 @@
    "id": 5,
    "type": "CLIPTextEncode",
    "pos": [
-    3125,
+    3175,
     805
    ],
    "size": [
@@ -309,7 +341,7 @@
    "id": 6,
    "type": "SAM3_VideoTrack",
    "pos": [
-    3725,
+    3775,
     305
    ],
    "size": [
@@ -405,7 +437,7 @@
    "id": 7,
    "type": "SAM3_TrackToMask",
    "pos": [
-    4200,
+    4250,
     355
    ],
    "size": [
@@ -459,7 +491,7 @@
    "id": 8,
    "type": "SAM3_VideoTrack",
    "pos": [
-    3725,
+    3775,
     580
    ],
    "size": [
@@ -555,7 +587,7 @@
    "id": 9,
    "type": "SAM3_TrackToMask",
    "pos": [
-    4200,
+    4250,
     530
    ],
    "size": [
@@ -609,7 +641,7 @@
    "id": 10,
    "type": "FilmCompTrackCamera",
    "pos": [
-    4675,
+    4725,
     180
    ],
    "size": [
@@ -699,7 +731,7 @@
    "id": 11,
    "type": "FilmCompStabilize",
    "pos": [
-    5150,
+    5200,
     505
    ],
    "size": [
@@ -816,7 +848,7 @@
    "id": 12,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    5675,
+    5725,
     705
    ],
    "size": [
@@ -888,7 +920,7 @@
    "id": 13,
    "type": "FilmCompFixedBoxCrop",
    "pos": [
-    7275,
+    7325,
     1105
    ],
    "size": [
@@ -1054,7 +1086,7 @@
    "id": 14,
    "type": "FilmCompFixedBoxCrop",
    "pos": [
-    7275,
+    7325,
     1605
    ],
    "size": [
@@ -1223,7 +1255,7 @@
    "id": 15,
    "type": "PrimitiveInt",
    "pos": [
-    6800,
+    6850,
     1280
    ],
    "size": [
@@ -1276,7 +1308,7 @@
    "id": 16,
    "type": "PrimitiveInt",
    "pos": [
-    6800,
+    6850,
     1480
    ],
    "size": [
@@ -1329,7 +1361,7 @@
    "id": 17,
    "type": "PrimitiveInt",
    "pos": [
-    6800,
+    6850,
     1680
    ],
    "size": [
@@ -1382,7 +1414,7 @@
    "id": 18,
    "type": "PrimitiveInt",
    "pos": [
-    6800,
+    6850,
     1880
    ],
    "size": [
@@ -1435,7 +1467,7 @@
    "id": 19,
    "type": "ImageFromBatch",
    "pos": [
-    7750,
+    7800,
     355
    ],
    "size": [
@@ -1502,7 +1534,7 @@
    "id": 20,
    "type": "UNETLoader",
    "pos": [
-    8750,
+    8800,
     105
    ],
    "size": [
@@ -1570,7 +1602,7 @@
    "id": 21,
    "type": "CLIPLoader",
    "pos": [
-    6800,
+    6850,
     705
    ],
    "size": [
@@ -1650,7 +1682,7 @@
    "id": 22,
    "type": "VAELoader",
    "pos": [
-    7750,
+    7800,
     730
    ],
    "size": [
@@ -1708,7 +1740,7 @@
    "id": 23,
    "type": "MiniMaxH3ImageConditioning",
    "pos": [
-    8225,
+    8275,
     355
    ],
    "size": [
@@ -1821,7 +1853,7 @@
    "id": 24,
    "type": "ConditioningZeroOut",
    "pos": [
-    8750,
+    8800,
     380
    ],
    "size": [
@@ -1860,7 +1892,7 @@
    "id": 25,
    "type": "KSampler",
    "pos": [
-    9225,
+    9275,
     255
    ],
    "size": [
@@ -1991,7 +2023,7 @@
    "id": 26,
    "type": "VAEDecode",
    "pos": [
-    9700,
+    9750,
     630
    ],
    "size": [
@@ -2036,7 +2068,7 @@
    "id": 27,
    "type": "PreviewImage",
    "pos": [
-    10175,
+    10225,
     730
    ],
    "size": [
@@ -2312,7 +2344,7 @@
      "link": null
     },
     {
-     "localized_name": "steps",
+     "localized_name": "steps (0: preset)",
      "name": "steps",
      "type": "INT",
      "widget": {
@@ -2321,7 +2353,7 @@
      "link": null
     },
     {
-     "localized_name": "denoise",
+     "localized_name": "denoise (0: preset)",
      "name": "denoise",
      "type": "FLOAT",
      "widget": {
@@ -3281,7 +3313,7 @@
      "link": null
     },
     {
-     "localized_name": "steps",
+     "localized_name": "steps (0: preset)",
      "name": "steps",
      "type": "INT",
      "widget": {
@@ -3290,7 +3322,7 @@
      "link": null
     },
     {
-     "localized_name": "denoise",
+     "localized_name": "denoise (0: preset)",
      "name": "denoise",
      "type": "FLOAT",
      "widget": {
@@ -3336,7 +3368,7 @@
    ],
    "title": "Sampling Preset: hi-res pass, 4 steps, denoise 0.4 (MiniMax H3 Pro)",
    "widgets_values": [
-    "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
+    "Hi-res pass: Turbo LoRA, 4 steps",
     "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     1,
     4,
@@ -3344,7 +3376,7 @@
     "simple"
    ],
    "widgets_values_named": {
-    "preset": "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
+    "preset": "Hi-res pass: Turbo LoRA, 4 steps",
     "turbo_lora": "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     "lora_strength": 1,
     "steps": 4,
@@ -4283,7 +4315,7 @@
    "id": 56,
    "type": "SetNode",
    "pos": [
-    1650,
+    1700,
     105
    ],
    "size": [
@@ -4326,7 +4358,7 @@
    "id": 57,
    "type": "SetNode",
    "pos": [
-    1650,
+    1700,
     280
    ],
    "size": [
@@ -4369,7 +4401,7 @@
    "id": 58,
    "type": "SetNode",
    "pos": [
-    5150,
+    5200,
     330
    ],
    "size": [
@@ -4412,7 +4444,7 @@
    "id": 59,
    "type": "SetNode",
    "pos": [
-    5675,
+    5725,
     355
    ],
    "size": [
@@ -4455,7 +4487,7 @@
    "id": 60,
    "type": "SetNode",
    "pos": [
-    5675,
+    5725,
     530
    ],
    "size": [
@@ -4498,7 +4530,7 @@
    "id": 61,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     555
    ],
    "size": [
@@ -4541,7 +4573,7 @@
    "id": 62,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     905
    ],
    "size": [
@@ -4584,7 +4616,7 @@
    "id": 63,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     1080
    ],
    "size": [
@@ -4627,7 +4659,7 @@
    "id": 64,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     1255
    ],
    "size": [
@@ -4670,7 +4702,7 @@
    "id": 65,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     1430
    ],
    "size": [
@@ -4713,7 +4745,7 @@
    "id": 66,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     1605
    ],
    "size": [
@@ -4756,7 +4788,7 @@
    "id": 67,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     1780
    ],
    "size": [
@@ -4799,7 +4831,7 @@
    "id": 68,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     2130
    ],
    "size": [
@@ -4842,7 +4874,7 @@
    "id": 69,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     2305
    ],
    "size": [
@@ -4885,7 +4917,7 @@
    "id": 70,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     2480
    ],
    "size": [
@@ -4928,7 +4960,7 @@
    "id": 71,
    "type": "SetNode",
    "pos": [
-    7750,
+    7800,
     1955
    ],
    "size": [
@@ -4971,7 +5003,7 @@
    "id": 72,
    "type": "SetNode",
    "pos": [
-    7275,
+    7325,
     930
    ],
    "size": [
@@ -5014,7 +5046,7 @@
    "id": 73,
    "type": "SetNode",
    "pos": [
-    10175,
+    10225,
     555
    ],
    "size": [
@@ -5320,7 +5352,7 @@
    ],
    "size": [
     525,
-    1125
+    1175
    ],
    "flags": {},
    "order": 14,
@@ -5331,10 +5363,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Change a sign in a moving shot.**\n\nOpening the example copies [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`. Press **Run**. It needs the MiniMax H3 models (H3-Image, ref2va, the latent upscaler) and SAM 3, which ComfyUI offers to download, and two packs that ComfyUI-Manager installs: [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves** and **Change: what changes**: SAM 3 text for what to keep out of the camera track, and for the sign.\n- **Change: sign box x, y, w and h**: the box around the sign on the stabilized canvas. Run to **Preview: stabilized** first: **Track the camera** reports the canvas size.\n- **Change: the frame H3-Image edits**, **Change: H3-Image edit** and **Change: ref2va prompt**: the frame to edit and what the sign says now.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Change a sign in a moving shot.**\n\nOpening the example copies [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`. Press **Run**. It needs the MiniMax H3 models (H3-Image, ref2va, the latent upscaler) and SAM 3, which ComfyUI offers to download, and two packs that ComfyUI-Manager installs: [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.9.0 or later and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Change: what moves** and **Change: what changes**: SAM 3 text for what to keep out of the camera track, and for the sign.\n- **Change: sign box x, y, w and h**: the box around the sign on the stabilized canvas. Run to **Preview: stabilized** first: **Track the camera** reports the canvas size.\n- **Change: the frame H3-Image edits**, **Change: H3-Image edit** and **Change: ref2va prompt**: the frame to edit and what the sign says now.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Change a sign in a moving shot.**\n\nOpening the example copies [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`. Press **Run**. It needs the MiniMax H3 models (H3-Image, ref2va, the latent upscaler) and SAM 3, which ComfyUI offers to download, and two packs that ComfyUI-Manager installs: [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.7.0 or later and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: what moves** and **Change: what changes**: SAM 3 text for what to keep out of the camera track, and for the sign.\n- **Change: sign box x, y, w and h**: the box around the sign on the stabilized canvas. Run to **Preview: stabilized** first: **Track the camera** reports the canvas size.\n- **Change: the frame H3-Image edits**, **Change: H3-Image edit** and **Change: ref2va prompt**: the frame to edit and what the sign says now.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Change a sign in a moving shot.**\n\nOpening the example copies [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4) into `ComfyUI/input/`. Press **Run**. It needs the MiniMax H3 models (H3-Image, ref2va, the latent upscaler) and SAM 3, which ComfyUI offers to download, and two packs that ComfyUI-Manager installs: [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.9.0 or later and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes), whose Set and Get nodes carry links across the workflow.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Change: what moves** and **Change: what changes**: SAM 3 text for what to keep out of the camera track, and for the sign.\n- **Change: sign box x, y, w and h**: the box around the sign on the stabilized canvas. Run to **Preview: stabilized** first: **Track the camera** reports the canvas size.\n- **Change: the frame H3-Image edits**, **Change: H3-Image edit** and **Change: ref2va prompt**: the frame to edit and what the sign says now.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 1959 shot the camera drifts under an overhead freeway sign. Track Camera and Stabilize hold the sign still, H3-Image edits one frame so the sign reads Hollywood Freeway and Ventura Freeway, and H3 ref2va renders the change across the shot in a preview pass and a Region Hi-Res pass. Paste Crop and Restore Camera Move put it back with the drift. The hi-res pass keeps the film's own grain, so no grain is added.\n\n*Freeway Driving* (Fass-Levy Films, 1959) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -5343,7 +5375,7 @@
    "id": 81,
    "type": "MarkdownNote",
    "pos": [
-    2075,
+    2125,
     505
    ],
    "size": [
@@ -5371,7 +5403,7 @@
    "id": 82,
    "type": "MarkdownNote",
    "pos": [
-    6225,
+    6275,
     705
    ],
    "size": [
@@ -5483,7 +5515,7 @@
    "id": 86,
    "type": "GetNode",
    "pos": [
-    7750,
+    7800,
     180
    ],
    "size": [
@@ -5977,7 +6009,7 @@
    "id": 99,
    "type": "GetNode",
    "pos": [
-    3125,
+    3175,
     105
    ],
    "size": [
@@ -6015,7 +6047,7 @@
    "id": 100,
    "type": "GetNode",
    "pos": [
-    3125,
+    3175,
     555
    ],
    "size": [
@@ -6053,7 +6085,7 @@
    "id": 101,
    "type": "GetNode",
    "pos": [
-    4200,
+    4250,
     180
    ],
    "size": [
@@ -6091,7 +6123,7 @@
    "id": 102,
    "type": "GetNode",
    "pos": [
-    4675,
+    4725,
     655
    ],
    "size": [
@@ -6129,7 +6161,7 @@
    "id": 103,
    "type": "GetNode",
    "pos": [
-    6800,
+    6850,
     930
    ],
    "size": [
@@ -6167,7 +6199,7 @@
    "id": 104,
    "type": "GetNode",
    "pos": [
-    6800,
+    6850,
     1105
    ],
    "size": [
@@ -6205,7 +6237,7 @@
    "id": 105,
    "type": "GetNode",
    "pos": [
-    6800,
+    6850,
     2080
    ],
    "size": [
@@ -6243,7 +6275,7 @@
    "id": 106,
    "type": "GetNode",
    "pos": [
-    6800,
+    6850,
     2255
    ],
    "size": [
@@ -6851,7 +6883,7 @@
    "id": 122,
    "type": "GetNode",
    "pos": [
-    5150,
+    5200,
     905
    ],
    "size": [
@@ -8347,8 +8379,8 @@
    "bounding": [
     0,
     0,
-    1925,
-    1375
+    1975,
+    1425
    ],
    "color": "#2f5070",
    "flags": {}
@@ -8357,7 +8389,7 @@
    "id": 2,
    "title": "02 HOLD THE CAMERA STILL",
    "bounding": [
-    2025,
+    2075,
     0,
     4050,
     1225
@@ -8369,7 +8401,7 @@
    "id": 3,
    "title": "03 THE NEW SIGN (H3-Image)",
    "bounding": [
-    6175,
+    6225,
     0,
     4400,
     2650

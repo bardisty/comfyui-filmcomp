@@ -13,7 +13,7 @@
    ],
    "size": [
     350,
-    325
+    350
    ],
    "flags": {},
    "order": 0,
@@ -58,22 +58,22 @@
   },
   {
    "id": 2,
-   "type": "GetVideoComponents",
+   "type": "FilmCompWorkingResolution",
    "pos": [
     1175,
     105
    ],
    "size": [
-    350,
-    125
+    400,
+    175
    ],
    "flags": {},
    "order": 4,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
-    "Node name for S&R": "GetVideoComponents",
-    "cnr_id": "comfy-core"
+    "Node name for S&R": "FilmCompWorkingResolution",
+    "cnr_id": "filmcomp"
    },
    "inputs": [
     {
@@ -81,6 +81,33 @@
      "name": "video",
      "type": "VIDEO",
      "link": 1
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "widget": {
+      "name": "working_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "prevent_upscaling",
+     "name": "prevent_upscaling",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "prevent_upscaling"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deliver_at_source_resolution",
+     "name": "deliver_at_source_resolution",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "deliver_at_source_resolution"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -112,29 +139,34 @@
      ]
     },
     {
-     "localized_name": "bit_depth",
-     "name": "bit_depth",
-     "type": "COMBO",
-     "links": null
-    },
-    {
-     "localized_name": "color_space",
-     "name": "color_space",
-     "type": "COMBO",
+     "localized_name": "source",
+     "name": "source",
+     "type": "FILMCOMP_SOURCE",
      "links": null
     }
-   ]
+   ],
+   "title": "Working Resolution (scales down clips over 1080p)",
+   "widgets_values": [
+    "1080p",
+    true,
+    false
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "prevent_upscaling": true,
+    "deliver_at_source_resolution": false
+   }
   },
   {
    "id": 3,
    "type": "CheckpointLoaderSimple",
    "pos": [
-    1725,
-    280
+    1775,
+    255
    ],
    "size": [
     350,
-    125
+    100
    ],
    "flags": {},
    "order": 1,
@@ -202,8 +234,8 @@
    "id": 4,
    "type": "CLIPTextEncode",
    "pos": [
-    2200,
-    205
+    2250,
+    180
    ],
    "size": [
     400,
@@ -258,7 +290,7 @@
    "id": 5,
    "type": "CLIPTextEncode",
    "pos": [
-    2200,
+    2250,
     480
    ],
    "size": [
@@ -314,12 +346,12 @@
    "id": 6,
    "type": "SAM3_VideoTrack",
    "pos": [
-    2725,
+    2775,
     105
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
    "order": 7,
@@ -410,7 +442,7 @@
    "id": 7,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3200,
+    3250,
     155
    ],
    "size": [
@@ -465,12 +497,12 @@
    "id": 8,
    "type": "SAM3_VideoTrack",
    "pos": [
-    2725,
-    405
+    2775,
+    380
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
    "order": 8,
@@ -561,7 +593,7 @@
    "id": 9,
    "type": "SAM3_TrackToMask",
    "pos": [
-    3200,
+    3250,
     330
    ],
    "size": [
@@ -616,7 +648,7 @@
    "id": 10,
    "type": "MaskComposite",
    "pos": [
-    3675,
+    3725,
     230
    ],
    "size": [
@@ -698,7 +730,7 @@
    "id": 11,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    4150,
+    4200,
     205
    ],
    "size": [
@@ -744,6 +776,13 @@
      "shape": 7,
      "type": "MASK",
      "link": 15
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -763,12 +802,12 @@
    "id": 12,
    "type": "FilmCompTemporalCleanPlate",
    "pos": [
-    5275,
+    5325,
     105
    ],
    "size": [
     525,
-    250
+    325
    ],
    "flags": {},
    "order": 12,
@@ -851,6 +890,36 @@
       "name": "search_frames"
      },
      "link": null
+    },
+    {
+     "localized_name": "edge_feather",
+     "name": "edge_feather",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "edge_feather"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "luma_match",
+     "name": "luma_match",
+     "shape": 7,
+     "type": "FLOAT",
+     "widget": {
+      "name": "luma_match"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "subpixel_align",
+     "name": "subpixel_align",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "subpixel_align"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -870,6 +939,12 @@
      "links": [
       19
      ]
+    },
+    {
+     "localized_name": "cleanup",
+     "name": "cleanup",
+     "type": "MASK",
+     "links": null
     }
    ],
    "title": "Temporal Clean Plate: the background from other frames, along the pan",
@@ -879,7 +954,10 @@
     0,
     "fixed",
     "moving",
-    96
+    96,
+    0,
+    0,
+    false
    ],
    "widgets_values_named": {
     "grow": 32,
@@ -887,14 +965,17 @@
     "seed": 0,
     "control_after_generate": "fixed",
     "camera": "moving",
-    "search_frames": 96
+    "search_frames": 96,
+    "edge_feather": 0,
+    "luma_match": 0,
+    "subpixel_align": false
    }
   },
   {
    "id": 13,
    "type": "InvertMask",
    "pos": [
-    5925,
+    5975,
     180
    ],
    "size": [
@@ -933,7 +1014,7 @@
    "id": 14,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    6400,
+    6450,
     105
    ],
    "size": [
@@ -979,6 +1060,13 @@
      "shape": 7,
      "type": "MASK",
      "link": 21
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
     }
    ],
    "outputs": [],
@@ -998,12 +1086,12 @@
    "id": 15,
    "type": "FilmCompWriteVideo",
    "pos": [
-    7025,
+    7075,
     105
    ],
    "size": [
     350,
-    175
+    300
    ],
    "flags": {},
    "order": 14,
@@ -1059,6 +1147,55 @@
      "shape": 7,
      "type": "AUDIO",
      "link": null
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "shape": 7,
+     "type": "FILMCOMP_SOURCE",
+     "link": null
+    },
+    {
+     "localized_name": "track",
+     "name": "track",
+     "shape": 7,
+     "type": "FILMCOMP_CAMERA_TRACK",
+     "link": null
+    },
+    {
+     "localized_name": "coverage",
+     "name": "coverage",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "ground_mask",
+     "name": "ground_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "replace_ground",
+     "name": "replace_ground",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "monochrome",
+     "name": "monochrome",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    },
+    {
+     "localized_name": "matte",
+     "name": "matte",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
@@ -1092,7 +1229,7 @@
    ],
    "size": [
     525,
-    550
+    900
    ],
    "flags": {},
    "order": 2,
@@ -1103,24 +1240,24 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Remove two cyclists from a moving shot.** No generative model is used.\n\nOpening the example copies [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: who to remove** and **Change: what they ride**: SAM 3 text for the people and for anything they ride or carry, which leaves with them.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Remove two cyclists from a moving shot.** No generative model is used.\n\nOpening the example copies [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Change: who to remove** and **Change: what they ride**: SAM 3 text for the people and for anything they ride or carry, which leaves with them.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Remove two cyclists from a moving shot.** No generative model is used.\n\nOpening the example copies [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: who to remove** and **Change: what they ride**: SAM 3 text for the people and for anything they ride or carry, which leaves with them.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Remove two cyclists from a moving shot.** No generative model is used.\n\nOpening the example copies [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Change: who to remove** and **Change: what they ride**: SAM 3 text for the people and for anything they ride or carry, which leaves with them.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nIn this 16 mm shot of Nyhavn in Copenhagen from 1950, the camera pans along the quay with two cyclists. SAM 3 finds them and their bicycles, and Temporal Clean Plate replaces them with the real quay, railing and road from the frames before and after, following the pan with optical flow.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   },
   {
    "id": 17,
    "type": "MarkdownNote",
    "pos": [
-    4700,
+    4750,
     105
    ],
    "size": [
     450,
-    350
+    450
    ],
    "flags": {},
    "order": 3,
@@ -1131,13 +1268,13 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "The camera pans along the quay with the cyclists, so whatever they cover now was in the open a few frames earlier or later. **Temporal Clean Plate** with camera **moving** follows each covered pixel along the background's motion (optical flow) into the frames before and after until the cyclists no longer cover it, averages the nearest three, and adds back the grain that averaging removed. The bicycles go in as props, so they leave with their riders.\n\nThere is no exclude mask here. The people on the quay stand where the cyclists' heads pass, and excluding them would leave pixels that no frame can fill."
+    "The camera pans along the quay with the cyclists, so whatever they cover now was in the open a few frames earlier or later. **Temporal Clean Plate** with camera **moving** follows each covered pixel along the background's motion (optical flow) into the frames before and after until the cyclists no longer cover it, averages the nearest three, and adds back the grain that averaging removed. The bicycles go in as props, so they leave with their riders.\n\nThe node's report says how much of the area it recovered. If a large share isn't, set **Working Resolution** to 720p or 540p: the node searches a fixed number of pixels around each gap, so it recovers more of a large clip at a smaller size.\n\nThere is no exclude mask here. The people on the quay stand where the cyclists' heads pass, and excluding them would leave pixels that no frame can fill."
    ],
    "widgets_values_named": {
-    "text": "The camera pans along the quay with the cyclists, so whatever they cover now was in the open a few frames earlier or later. **Temporal Clean Plate** with camera **moving** follows each covered pixel along the background's motion (optical flow) into the frames before and after until the cyclists no longer cover it, averages the nearest three, and adds back the grain that averaging removed. The bicycles go in as props, so they leave with their riders.\n\nThere is no exclude mask here. The people on the quay stand where the cyclists' heads pass, and excluding them would leave pixels that no frame can fill."
+    "text": "The camera pans along the quay with the cyclists, so whatever they cover now was in the open a few frames earlier or later. **Temporal Clean Plate** with camera **moving** follows each covered pixel along the background's motion (optical flow) into the frames before and after until the cyclists no longer cover it, averages the nearest three, and adds back the grain that averaging removed. The bicycles go in as props, so they leave with their riders.\n\nThe node's report says how much of the area it recovered. If a large share isn't, set **Working Resolution** to 720p or 540p: the node searches a fixed number of pixels around each gap, so it recovers more of a large clip at a smaller size.\n\nThere is no exclude mask here. The people on the quay stand where the cyclists' heads pass, and excluding them would leave pixels that no frame can fill."
    },
-   "color": "#302219",
-   "bgcolor": "#3c3023"
+   "color": "#432",
+   "bgcolor": "#653"
   }
  ],
  "links": [
@@ -1349,8 +1486,8 @@
    "bounding": [
     0,
     0,
-    1575,
-    875
+    1625,
+    1100
    ],
    "color": "#2f5070",
    "flags": {}
@@ -1359,7 +1496,7 @@
    "id": 2,
    "title": "02 FIND THE CYCLISTS (SAM 3)",
    "bounding": [
-    1675,
+    1725,
     0,
     2875,
     725
@@ -1371,7 +1508,7 @@
    "id": 3,
    "title": "03 REMOVE THEM",
    "bounding": [
-    4650,
+    4700,
     0,
     2225,
     675
@@ -1383,10 +1520,10 @@
    "id": 4,
    "title": "04 WRITE",
    "bounding": [
-    6975,
+    7025,
     0,
     450,
-    675
+    900
    ],
    "color": "#6a2f2f",
    "flags": {}

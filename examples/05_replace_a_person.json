@@ -13,7 +13,7 @@
    ],
    "size": [
     350,
-    325
+    350
    ],
    "flags": {},
    "order": 0,
@@ -58,22 +58,22 @@
   },
   {
    "id": 2,
-   "type": "GetVideoComponents",
+   "type": "FilmCompWorkingResolution",
    "pos": [
     1175,
     155
    ],
    "size": [
-    350,
-    125
+    400,
+    175
    ],
    "flags": {},
    "order": 85,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
-    "Node name for S&R": "GetVideoComponents",
-    "cnr_id": "comfy-core"
+    "Node name for S&R": "FilmCompWorkingResolution",
+    "cnr_id": "filmcomp"
    },
    "inputs": [
     {
@@ -81,6 +81,33 @@
      "name": "video",
      "type": "VIDEO",
      "link": 1
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "widget": {
+      "name": "working_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "prevent_upscaling",
+     "name": "prevent_upscaling",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "prevent_upscaling"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deliver_at_source_resolution",
+     "name": "deliver_at_source_resolution",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "deliver_at_source_resolution"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -107,24 +134,29 @@
      ]
     },
     {
-     "localized_name": "bit_depth",
-     "name": "bit_depth",
-     "type": "COMBO",
-     "links": null
-    },
-    {
-     "localized_name": "color_space",
-     "name": "color_space",
-     "type": "COMBO",
+     "localized_name": "source",
+     "name": "source",
+     "type": "FILMCOMP_SOURCE",
      "links": null
     }
-   ]
+   ],
+   "title": "Working Resolution (scales down clips over 1080p)",
+   "widgets_values": [
+    "1080p",
+    true,
+    false
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "prevent_upscaling": true,
+    "deliver_at_source_resolution": false
+   }
   },
   {
    "id": 3,
    "type": "PrimitiveInt",
    "pos": [
-    2650,
+    2700,
     230
    ],
    "size": [
@@ -176,7 +208,7 @@
    "id": 4,
    "type": "ImageFromBatch",
    "pos": [
-    3300,
+    3350,
     630
    ],
    "size": [
@@ -242,7 +274,7 @@
    "id": 5,
    "type": "UNETLoader",
    "pos": [
-    5025,
+    5075,
     430
    ],
    "size": [
@@ -310,8 +342,8 @@
    "id": 6,
    "type": "CLIPLoader",
    "pos": [
-    2650,
-    1380
+    2700,
+    1180
    ],
    "size": [
     350,
@@ -390,7 +422,7 @@
    "id": 7,
    "type": "VAELoader",
    "pos": [
-    3300,
+    3350,
     1180
    ],
    "size": [
@@ -449,7 +481,7 @@
    "id": 8,
    "type": "MiniMaxH3ImageConditioning",
    "pos": [
-    3775,
+    3825,
     505
    ],
    "size": [
@@ -561,7 +593,7 @@
    "id": 9,
    "type": "PrimitiveBoolean",
    "pos": [
-    2650,
+    2700,
     430
    ],
    "size": [
@@ -611,12 +643,12 @@
    "id": 10,
    "type": "LoadImage",
    "pos": [
-    2650,
+    2700,
     955
    ],
    "size": [
     475,
-    325
+    125
    ],
    "flags": {},
    "order": 6,
@@ -669,7 +701,7 @@
    "id": 11,
    "type": "MiniMaxH3ImageConditioning",
    "pos": [
-    3775,
+    3825,
     830
    ],
    "size": [
@@ -788,7 +820,7 @@
    "id": 12,
    "type": "ComfySwitchNode",
    "pos": [
-    4550,
+    4600,
     605
    ],
    "size": [
@@ -851,7 +883,7 @@
    "id": 13,
    "type": "ComfySwitchNode",
    "pos": [
-    4550,
+    4600,
     805
    ],
    "size": [
@@ -913,7 +945,7 @@
    "id": 14,
    "type": "ConditioningZeroOut",
    "pos": [
-    5025,
+    5075,
     705
    ],
    "size": [
@@ -952,7 +984,7 @@
    "id": 15,
    "type": "KSampler",
    "pos": [
-    5500,
+    5550,
     555
    ],
    "size": [
@@ -1083,12 +1115,12 @@
    "id": 16,
    "type": "VAEDecode",
    "pos": [
-    5975,
+    6025,
     955
    ],
    "size": [
     350,
-    75
+    50
    ],
    "flags": {},
    "order": 145,
@@ -1128,7 +1160,7 @@
    "id": 17,
    "type": "PreviewImage",
    "pos": [
-    6450,
+    6500,
     1055
    ],
    "size": [
@@ -1167,7 +1199,7 @@
    "id": 18,
    "type": "UNETLoader",
    "pos": [
-    7650,
+    7700,
     630
    ],
    "size": [
@@ -1235,7 +1267,7 @@
    "id": 19,
    "type": "LoraLoaderBypassModelOnly",
    "pos": [
-    8125,
+    8175,
     630
    ],
    "size": [
@@ -1309,7 +1341,7 @@
    "id": 20,
    "type": "MiniMaxH3ProFastSampling",
    "pos": [
-    8700,
+    8750,
     105
    ],
    "size": [
@@ -1362,7 +1394,7 @@
    "id": 21,
    "type": "VAELoader",
    "pos": [
-    7650,
+    7700,
     830
    ],
    "size": [
@@ -1419,7 +1451,7 @@
    "id": 22,
    "type": "VAELoader",
    "pos": [
-    8700,
+    8750,
     630
    ],
    "size": [
@@ -1476,7 +1508,7 @@
    "id": 23,
    "type": "PrimitiveStringMultiline",
    "pos": [
-    8700,
+    8750,
     1505
    ],
    "size": [
@@ -1526,7 +1558,7 @@
    "id": 24,
    "type": "StringFormat",
    "pos": [
-    8125,
+    8175,
     1005
    ],
    "size": [
@@ -1593,7 +1625,7 @@
    "id": 25,
    "type": "KSamplerSelect",
    "pos": [
-    8700,
+    8750,
     1155
    ],
    "size": [
@@ -1640,7 +1672,7 @@
    "id": 26,
    "type": "ManualSigmas",
    "pos": [
-    8700,
+    8750,
     1330
    ],
    "size": [
@@ -1688,7 +1720,7 @@
    "id": 27,
    "type": "MiniMaxH3ProRemakeHoldSampler",
    "pos": [
-    9225,
+    9275,
     730
    ],
    "size": [
@@ -1937,12 +1969,12 @@
    "id": 28,
    "type": "PreviewAny",
    "pos": [
-    9775,
-    955
+    9825,
+    930
    ],
    "size": [
     375,
-    150
+    125
    ],
    "flags": {},
    "order": 130,
@@ -1978,12 +2010,12 @@
    "id": 29,
    "type": "CreateVideo",
    "pos": [
-    9775,
+    9825,
     480
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
    "order": 128,
@@ -2086,12 +2118,12 @@
    "id": 30,
    "type": "SaveVideo",
    "pos": [
-    10275,
+    10325,
     480
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
    "order": 136,
@@ -2196,12 +2228,12 @@
    "id": 31,
    "type": "CheckpointLoaderSimple",
    "pos": [
-    11400,
+    11450,
     1580
    ],
    "size": [
     350,
-    125
+    100
    ],
    "flags": {},
    "order": 13,
@@ -2267,7 +2299,7 @@
    "id": 32,
    "type": "CLIPTextEncode",
    "pos": [
-    11875,
+    11925,
     455
    ],
    "size": [
@@ -2323,7 +2355,7 @@
    "id": 33,
    "type": "CLIPTextEncode",
    "pos": [
-    11875,
+    11925,
     1555
    ],
    "size": [
@@ -2379,7 +2411,7 @@
    "id": 34,
    "type": "CLIPTextEncode",
    "pos": [
-    11875,
+    11925,
     1005
    ],
    "size": [
@@ -2435,12 +2467,12 @@
    "id": 35,
    "type": "SAM3_VideoTrack",
    "pos": [
-    12400,
-    455
+    12450,
+    480
    ],
    "size": [
     475,
-    200
+    175
    ],
    "flags": {},
    "order": 110,
@@ -2531,7 +2563,7 @@
    "id": 36,
    "type": "SAM3_TrackToMask",
    "pos": [
-    13000,
+    13050,
     580
    ],
    "size": [
@@ -2586,12 +2618,12 @@
    "id": 37,
    "type": "SAM3_VideoTrack",
    "pos": [
-    12400,
-    1055
+    12450,
+    1030
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
    "order": 111,
@@ -2682,7 +2714,7 @@
    "id": 38,
    "type": "SAM3_TrackToMask",
    "pos": [
-    13000,
+    13050,
     855
    ],
    "size": [
@@ -2736,12 +2768,12 @@
    "id": 39,
    "type": "SAM3_VideoTrack",
    "pos": [
-    12400,
+    12450,
     755
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
    "order": 112,
@@ -2832,7 +2864,7 @@
    "id": 40,
    "type": "FilmCompPickTrackedPerson",
    "pos": [
-    13475,
+    13525,
     680
    ],
    "size": [
@@ -3441,7 +3473,7 @@
    ],
    "size": [
     350,
-    200
+    175
    ],
    "flags": {},
    "order": 113,
@@ -3675,7 +3707,7 @@
    ],
    "size": [
     350,
-    350
+    325
    ],
    "flags": {},
    "order": 138,
@@ -3854,7 +3886,7 @@
    "type": "MaskToImage",
    "pos": [
     5350,
-    4105
+    4080
    ],
    "size": [
     350,
@@ -4019,11 +4051,11 @@
    "type": "FilmCompDetailStrengthMask",
    "pos": [
     7200,
-    4180
+    4205
    ],
    "size": [
     350,
-    225
+    200
    ],
    "flags": {},
    "order": 152,
@@ -4333,11 +4365,11 @@
    "type": "MiniMaxH3ProSamplingPreset",
    "pos": [
     3700,
-    3880
+    3855
    ],
    "size": [
     575,
-    250
+    225
    ],
    "flags": {},
    "order": 109,
@@ -4389,7 +4421,7 @@
      "link": null
     },
     {
-     "localized_name": "steps",
+     "localized_name": "steps (0: preset)",
      "name": "steps",
      "type": "INT",
      "widget": {
@@ -4398,7 +4430,7 @@
      "link": null
     },
     {
-     "localized_name": "denoise",
+     "localized_name": "denoise (0: preset)",
      "name": "denoise",
      "type": "FLOAT",
      "widget": {
@@ -4444,7 +4476,7 @@
    ],
    "title": "Sampling Preset: ref2v Turbo LoRA, 4 steps, denoise 0.4 (MiniMax H3 Pro)",
    "widgets_values": [
-    "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
+    "Hi-res pass: Turbo LoRA, 4 steps",
     "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     1,
     0,
@@ -4452,7 +4484,7 @@
     "simple"
    ],
    "widgets_values_named": {
-    "preset": "Hi-res pass: Turbo LoRA, 4 steps, denoise 0.3",
+    "preset": "Hi-res pass: Turbo LoRA, 4 steps",
     "turbo_lora": "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
     "lora_strength": 1,
     "steps": 0,
@@ -4836,7 +4868,7 @@
    "type": "ComfySwitchNode",
    "pos": [
     7200,
-    3980
+    4005
    ],
    "size": [
     350,
@@ -4977,7 +5009,7 @@
    "type": "RandomNoise",
    "pos": [
     7675,
-    4105
+    4130
    ],
    "size": [
     350,
@@ -5027,11 +5059,11 @@
    "type": "BasicGuider",
    "pos": [
     7675,
-    4305
+    4330
    ],
    "size": [
     350,
-    75
+    50
    ],
    "flags": {},
    "order": 153,
@@ -5072,7 +5104,7 @@
    "type": "SamplerCustomAdvanced",
    "pos": [
     8300,
-    4280
+    4305
    ],
    "size": [
     350,
@@ -5143,11 +5175,11 @@
    "type": "VAEDecode",
    "pos": [
     8775,
-    4280
+    4305
    ],
    "size": [
     350,
-    75
+    50
    ],
    "flags": {},
    "order": 156,
@@ -5188,7 +5220,7 @@
    "type": "FilmCompPasteCrop",
    "pos": [
     9250,
-    4105
+    4130
    ],
    "size": [
     350,
@@ -5254,11 +5286,11 @@
    "type": "ImageCompositeMasked",
    "pos": [
     9725,
-    4105
+    4130
    ],
    "size": [
     350,
-    175
+    150
    ],
    "flags": {},
    "order": 159,
@@ -5393,7 +5425,7 @@
    "type": "ComfySwitchNode",
    "pos": [
     10200,
-    4080
+    4105
    ],
    "size": [
     350,
@@ -5456,7 +5488,7 @@
    "type": "ImageFromBatch",
    "pos": [
     10675,
-    3905
+    3930
    ],
    "size": [
     350,
@@ -5521,7 +5553,7 @@
    "type": "PhotoFinishFaceIdentityCheck",
    "pos": [
     11150,
-    3780
+    3805
    ],
    "size": [
     450,
@@ -5617,11 +5649,11 @@
    "type": "PreviewAny",
    "pos": [
     11725,
-    3905
+    3930
    ],
    "size": [
     350,
-    150
+    125
    ],
    "flags": {},
    "order": 165,
@@ -5658,7 +5690,7 @@
    "type": "PreviewImage",
    "pos": [
     11725,
-    3755
+    3780
    ],
    "size": [
     350,
@@ -5697,7 +5729,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     400,
-    5330
+    5355
    ],
    "size": [
     350,
@@ -5769,7 +5801,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     400,
-    5855
+    5880
    ],
    "size": [
     350,
@@ -5841,7 +5873,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     400,
-    6380
+    6405
    ],
    "size": [
     350,
@@ -6006,7 +6038,7 @@
    ],
    "size": [
     350,
-    600
+    550
    ],
    "flags": {},
    "order": 119,
@@ -6265,7 +6297,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     14150,
-    3205
+    3180
    ],
    "size": [
     350,
@@ -6341,7 +6373,7 @@
    ],
    "size": [
     350,
-    325
+    300
    ],
    "flags": {},
    "order": 127,
@@ -6474,7 +6506,7 @@
    "id": 79,
    "type": "SetNode",
    "pos": [
-    1650,
+    1700,
     105
    ],
    "size": [
@@ -6517,7 +6549,7 @@
    "id": 80,
    "type": "SetNode",
    "pos": [
-    1650,
+    1700,
     280
    ],
    "size": [
@@ -6560,7 +6592,7 @@
    "id": 81,
    "type": "SetNode",
    "pos": [
-    6450,
+    6500,
     880
    ],
    "size": [
@@ -6603,7 +6635,7 @@
    "id": 82,
    "type": "SetNode",
    "pos": [
-    3300,
+    3350,
     455
    ],
    "size": [
@@ -6646,7 +6678,7 @@
    "id": 83,
    "type": "SetNode",
    "pos": [
-    3300,
+    3350,
     105
    ],
    "size": [
@@ -6689,7 +6721,7 @@
    "id": 84,
    "type": "SetNode",
    "pos": [
-    3300,
+    3350,
     1355
    ],
    "size": [
@@ -6732,7 +6764,7 @@
    "id": 85,
    "type": "SetNode",
    "pos": [
-    3300,
+    3350,
     1530
    ],
    "size": [
@@ -6775,8 +6807,8 @@
    "id": 86,
    "type": "SetNode",
    "pos": [
-    9775,
-    780
+    9825,
+    755
    ],
    "size": [
     225,
@@ -6818,7 +6850,7 @@
    "id": 87,
    "type": "SetNode",
    "pos": [
-    8125,
+    8175,
     830
    ],
    "size": [
@@ -6861,7 +6893,7 @@
    "id": 88,
    "type": "SetNode",
    "pos": [
-    11875,
+    11925,
     1930
    ],
    "size": [
@@ -6904,7 +6936,7 @@
    "id": 89,
    "type": "SetNode",
    "pos": [
-    11875,
+    11925,
     1755
    ],
    "size": [
@@ -6947,7 +6979,7 @@
    "id": 90,
    "type": "SetNode",
    "pos": [
-    13475,
+    13525,
     505
    ],
    "size": [
@@ -6990,7 +7022,7 @@
    "id": 91,
    "type": "SetNode",
    "pos": [
-    13475,
+    13525,
     955
    ],
    "size": [
@@ -7033,7 +7065,7 @@
    "id": 92,
    "type": "SetNode",
    "pos": [
-    13950,
+    14000,
     655
    ],
    "size": [
@@ -7206,7 +7238,7 @@
    "type": "SetNode",
    "pos": [
     9250,
-    4305
+    4330
    ],
    "size": [
     225,
@@ -7292,7 +7324,7 @@
    "type": "SetNode",
    "pos": [
     10675,
-    4105
+    4130
    ],
    "size": [
     225,
@@ -7339,7 +7371,7 @@
    ],
    "size": [
     525,
-    1300
+    1325
    ],
    "flags": {},
    "order": 17,
@@ -7350,10 +7382,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Replace a person in a film shot.**\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`. Press **Run**.\n\nInstall [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.8.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). ComfyUI offers the H3 models, Remake swap LoRA and SAM 3.1 checkpoint.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- Edit the repaint in 02 and the face prompt in 06 for your chosen mode. In 03, adapt the shared Remake prompt to the person, action and setting of your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Remake clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle Remake renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "**Replace a person in a film shot.**\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`. Press **Run**.\n\nInstall [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.9.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). ComfyUI offers the H3 models, Remake swap LoRA and SAM 3.1 checkpoint.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- Edit the repaint in 02 and the face prompt in 06 for your chosen mode. In 03, adapt the shared Remake prompt to the person, action and setting of your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Remake clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle Remake renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    ],
    "widgets_values_named": {
-    "text": "**Replace a person in a film shot.**\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`. Press **Run**.\n\nInstall [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.8.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). ComfyUI offers the H3 models, Remake swap LoRA and SAM 3.1 checkpoint.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- Edit the repaint in 02 and the face prompt in 06 for your chosen mode. In 03, adapt the shared Remake prompt to the person, action and setting of your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Remake clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle Remake renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "text": "**Replace a person in a film shot.**\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) into `ComfyUI/input/`. Press **Run**.\n\nInstall [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) v0.9.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish) and [ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes). ComfyUI offers the H3 models, Remake swap LoRA and SAM 3.1 checkpoint.\n\nFor your own shot, set the blue nodes:\n- **Read: the shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Change: which frame to repaint**: a frame where the person shows clearly.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n- Edit the repaint in 02 and the face prompt in 06 for your chosen mode. In 03, adapt the shared Remake prompt to the person, action and setting of your shot.\n- **Change: refine the face**: turn it off to skip the face pass (group 06) when the face comes out of Remake clear enough, or to finish faster while you work on the rest.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA couple ride through Paris in 1950. H3-Image repaints one frame with a different man in the young man's place. Viggle Remake renders him into the whole shot with the original's motion, and Replacement Composite puts only him on the footage while the woman and the street stay real film. A ref2va pass refines his face, and the finish matches motion blur and grain on his matte.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The photo is a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -7362,7 +7394,7 @@
    "id": 100,
    "type": "MarkdownNote",
    "pos": [
-    2075,
+    2125,
     230
    ],
    "size": [
@@ -7390,7 +7422,7 @@
    "id": 101,
    "type": "MarkdownNote",
    "pos": [
-    7075,
+    7125,
     630
    ],
    "size": [
@@ -7418,7 +7450,7 @@
    "id": 102,
    "type": "MarkdownNote",
    "pos": [
-    10825,
+    10875,
     1405
    ],
    "size": [
@@ -7530,7 +7562,7 @@
    "id": 106,
    "type": "GetNode",
    "pos": [
-    2650,
+    2700,
     780
    ],
    "size": [
@@ -7607,7 +7639,7 @@
    "type": "GetNode",
    "pos": [
     10200,
-    3905
+    3930
    ],
    "size": [
     225,
@@ -7644,7 +7676,7 @@
    "id": 109,
    "type": "GetNode",
    "pos": [
-    7650,
+    7700,
     1005
    ],
    "size": [
@@ -7682,7 +7714,7 @@
    "id": 110,
    "type": "GetNode",
    "pos": [
-    3300,
+    3350,
     280
    ],
    "size": [
@@ -7720,7 +7752,7 @@
    "id": 111,
    "type": "GetNode",
    "pos": [
-    3300,
+    3350,
     830
    ],
    "size": [
@@ -7758,7 +7790,7 @@
    "id": 112,
    "type": "GetNode",
    "pos": [
-    8700,
+    8750,
     280
    ],
    "size": [
@@ -7872,7 +7904,7 @@
    "id": 115,
    "type": "GetNode",
    "pos": [
-    3775,
+    3825,
     330
    ],
    "size": [
@@ -7910,7 +7942,7 @@
    "id": 116,
    "type": "GetNode",
    "pos": [
-    3775,
+    3825,
     1180
    ],
    "size": [
@@ -7986,7 +8018,7 @@
    "id": 118,
    "type": "GetNode",
    "pos": [
-    3300,
+    3350,
     1005
    ],
    "size": [
@@ -8062,7 +8094,7 @@
    "id": 120,
    "type": "GetNode",
    "pos": [
-    8700,
+    8750,
     455
    ],
    "size": [
@@ -8215,7 +8247,7 @@
    "type": "GetNode",
    "pos": [
     8300,
-    4955
+    4980
    ],
    "size": [
     225,
@@ -8252,7 +8284,7 @@
    "id": 125,
    "type": "GetNode",
    "pos": [
-    11875,
+    11925,
     280
    ],
    "size": [
@@ -8290,7 +8322,7 @@
    "id": 126,
    "type": "GetNode",
    "pos": [
-    11875,
+    11925,
     1380
    ],
    "size": [
@@ -8328,7 +8360,7 @@
    "id": 127,
    "type": "GetNode",
    "pos": [
-    11875,
+    11925,
     830
    ],
    "size": [
@@ -8404,7 +8436,7 @@
    "id": 129,
    "type": "GetNode",
    "pos": [
-    11400,
+    11450,
     1405
    ],
    "size": [
@@ -8482,7 +8514,7 @@
    "id": 133,
    "type": "GetNode",
    "pos": [
-    2650,
+    2700,
     605
    ],
    "size": [
@@ -8520,7 +8552,7 @@
    "id": 134,
    "type": "GetNode",
    "pos": [
-    8700,
+    8750,
     805
    ],
    "size": [
@@ -8558,7 +8590,7 @@
    "id": 135,
    "type": "GetNode",
    "pos": [
-    8700,
+    8750,
     980
    ],
    "size": [
@@ -8596,7 +8628,7 @@
    "id": 136,
    "type": "GetNode",
    "pos": [
-    9225,
+    9275,
     555
    ],
    "size": [
@@ -8634,7 +8666,7 @@
    "id": 137,
    "type": "GetNode",
    "pos": [
-    11875,
+    11925,
     105
    ],
    "size": [
@@ -8672,7 +8704,7 @@
    "id": 138,
    "type": "GetNode",
    "pos": [
-    11875,
+    11925,
     1205
    ],
    "size": [
@@ -8710,7 +8742,7 @@
    "id": 139,
    "type": "GetNode",
    "pos": [
-    11875,
+    11925,
     655
    ],
    "size": [
@@ -9091,7 +9123,7 @@
    "type": "GetNode",
    "pos": [
     8775,
-    3930
+    3955
    ],
    "size": [
     225,
@@ -9129,7 +9161,7 @@
    "type": "GetNode",
    "pos": [
     9250,
-    3930
+    3955
    ],
    "size": [
     225,
@@ -9167,7 +9199,7 @@
    "type": "GetNode",
    "pos": [
     9725,
-    3930
+    3955
    ],
    "size": [
     225,
@@ -9205,7 +9237,7 @@
    "type": "GetNode",
    "pos": [
     10675,
-    3730
+    3755
    ],
    "size": [
     225,
@@ -9433,7 +9465,7 @@
    "type": "GetNode",
    "pos": [
     50,
-    5330
+    5355
    ],
    "size": [
     225,
@@ -9471,7 +9503,7 @@
    "type": "GetNode",
    "pos": [
     50,
-    5505
+    5530
    ],
    "size": [
     225,
@@ -9509,7 +9541,7 @@
    "type": "GetNode",
    "pos": [
     50,
-    5855
+    5880
    ],
    "size": [
     225,
@@ -9547,7 +9579,7 @@
    "type": "GetNode",
    "pos": [
     50,
-    6205
+    6230
    ],
    "size": [
     225,
@@ -9623,7 +9655,7 @@
    "type": "GetNode",
    "pos": [
     50,
-    5680
+    5705
    ],
    "size": [
     225,
@@ -9661,7 +9693,7 @@
    "type": "GetNode",
    "pos": [
     50,
-    6030
+    6055
    ],
    "size": [
     225,
@@ -9699,7 +9731,7 @@
    "type": "GetNode",
    "pos": [
     50,
-    6380
+    6405
    ],
    "size": [
     225,
@@ -9737,7 +9769,7 @@
    "type": "GetNode",
    "pos": [
     13675,
-    3405
+    3355
    ],
    "size": [
     225,
@@ -11216,8 +11248,8 @@
    "bounding": [
     0,
     0,
-    1925,
-    1550
+    1975,
+    1575
    ],
    "color": "#2f5070",
    "flags": {}
@@ -11226,7 +11258,7 @@
    "id": 2,
    "title": "02 THE NEW PERSON (H3-Image, from a prompt or a photo)",
    "bounding": [
-    2025,
+    2075,
     0,
     4900,
     1700
@@ -11238,7 +11270,7 @@
    "id": 3,
    "title": "03 RENDER THE SWAP (Viggle Remake)",
    "bounding": [
-    7025,
+    7075,
     0,
     3650,
     1700
@@ -11250,7 +11282,7 @@
    "id": 4,
    "title": "04 MATTES (SAM 3)",
    "bounding": [
-    10775,
+    10825,
     0,
     3450,
     2100
@@ -11277,7 +11309,7 @@
     2075,
     2200,
     10050,
-    2925
+    2950
    ],
    "color": "#5a3d6a",
    "flags": {}
@@ -11289,7 +11321,7 @@
     12225,
     2200,
     2325,
-    1525
+    1500
    ],
    "color": "#6a2f2f",
    "flags": {}
@@ -11299,7 +11331,7 @@
    "title": "Check face refinement / Ctrl+M enables each preview",
    "bounding": [
     0,
-    5225,
+    5250,
     800,
     1675
    ],

@@ -39,7 +39,6 @@ def _guided_alpha(guide, mask, radius, eps=1e-3):
         I, p = I_full, mask[:, None]
     r = max(1, radius // s)
     i0, i1, i2 = I[:, 0:1], I[:, 1:2], I[:, 2:3]
-    # All 13 box means in one batched separable pass.
     stats = _box(torch.cat((I, p, I * p, i0 * i0, i0 * i1, i0 * i2, i1 * i1, i1 * i2, i2 * i2), dim=1), r)
     mI, mp, mIp = stats[:, :3], stats[:, 3:4], stats[:, 4:7]
     cov0, cov1, cov2 = mIp[:, 0] - mI[:, 0] * mp[:, 0], mIp[:, 1] - mI[:, 1] * mp[:, 0], mIp[:, 2] - mI[:, 2] * mp[:, 0]

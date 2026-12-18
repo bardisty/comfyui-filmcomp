@@ -64,7 +64,6 @@ def main():
         fails.append(msg)
         print("FAIL:", msg, flush=True)
 
-    # 1. import
     if args.log and Path(args.log).exists():
         log = Path(args.log).read_text("utf8", "ignore")
         for line in log.splitlines():
@@ -74,7 +73,6 @@ def main():
         if m:
             fail(f"a traceback in the server log mentions the pack: {m.group(1)}")
 
-    # 2. registration
     _, body = get(url + "/object_info")
     info = json.loads(body)
     declared = set()
@@ -91,7 +89,6 @@ def main():
     if prefix and not any(k.startswith(prefix) for k in info):
         fail(f"no registered node starts with {prefix}")
 
-    # 3. example workflows
     external = set(cfg.get("external_nodes", []))
     ext_prefixes = tuple(cfg.get("external_prefixes", []))
     for wf in sorted((pack / cfg.get("examples_dir", "examples")).glob("*.json")):
@@ -107,7 +104,6 @@ def main():
             else:
                 fail(f"{wf.name} uses node {t}, which this ComfyUI does not have (renamed or removed?)")
 
-    # 4. web scripts
     _, body = get(url + "/extensions")
     served = json.loads(body)
     web = cfg.get("web_dir")
@@ -123,7 +119,6 @@ def main():
                 fail(f"{hits[0]} answered {status}")
         print(f"{len(local)} web script(s) served")
 
-    # 5. smoke prompts
     for item in cfg.get("smoke_prompts", []):
         path = cfg_path.parent / item["file"]
         prompt = json.loads(path.read_text(encoding="utf-8"))

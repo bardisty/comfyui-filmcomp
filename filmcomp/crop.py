@@ -115,7 +115,6 @@ def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the ma
     boxes)."""
     canvas = canvas or _canvas_for
     n, H, W = m.shape
-    # per-frame box of the focused part of the person
     boxes = []
     for t in range(n):
         fg = m[t] > 0
@@ -136,7 +135,6 @@ def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the ma
             boxes[t] = min(((abs(u - t), boxes[u]) for u in range(n) if boxes[u] is not None))[1]
     bt = torch.tensor(boxes, dtype=torch.float32)  # [n, 4] x0 x1 y0 y1
     if follow:
-        # fixed window size (the size_quantile box), center smoothed over time
         bw = float(torch.quantile(bt[:, 1] - bt[:, 0], size_quantile)) * (1 + margin)
         bh = float(torch.quantile(bt[:, 3] - bt[:, 2], size_quantile)) * (1 + margin)
         cx, cy = (bt[:, 0] + bt[:, 1]) / 2, (bt[:, 2] + bt[:, 3]) / 2
@@ -151,7 +149,6 @@ def _crop_boxes(m, focus, margin, short_edge, follow, canvas=None, empty="the ma
         bw, bh = (x1 - x0) * (1 + margin), (y1 - y0) * (1 + margin)
         cx, cy = torch.full((n,), (x0 + x1) / 2), torch.full((n,), (y0 + y1) / 2)
     cw, ch = canvas(bw, bh, short_edge)
-    # grow the box to the canvas aspect, then clamp it into the frame
     if bw / bh < cw / ch:
         bw = bh * cw / ch
     else:

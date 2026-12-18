@@ -57,6 +57,30 @@ def test_master_and_review(shot, tmp_path, monkeypatch, native):
                 assert frames[0][:, :20].std() > 50  # original stripes survive outside the patch
 
 
+@pytest.mark.parametrize("bits,pix_fmt", [(8, "yuv420p"), (10, "yuv420p10le")])
+@pytest.mark.parametrize("edge", [96, 48])
+def test_decode_keeps_the_level_in_the_file(tmp_path, bits, pix_fmt, edge):
+    # swscale's integer conversion to RGB reads an 8-bit clip 1 to 2 codes too dark, over the whole frame
+    path = str(tmp_path / "gray.mkv")
+    level = 118 << (bits - 8)  # limited range: (118 - 16) / 219
+    neutral = 128 << (bits - 8)
+    with av.open(path, "w") as container:
+        stream = container.add_stream("ffv1", rate=24)
+        stream.width, stream.height, stream.pix_fmt = 160, 96, pix_fmt
+        stream.codec_context.color_range = 1
+        stream.codec_context.colorspace = 1
+        frame = av.VideoFrame(160, 96, pix_fmt)
+        frame.color_range, frame.colorspace = 1, 1
+        for plane, value in zip(frame.planes, (level, neutral, neutral)):
+            size = plane.buffer_size // (bits + 7 >> 3)
+            plane.update(np.full(size, value, np.uint8 if bits == 8 else "<u2").tobytes())
+        for packet in [*stream.encode(frame), *stream.encode(None)]:
+            container.mux(packet)
+    images, _, _, _ = _decode(path, edge, True, False)
+    assert images.shape[1] == edge
+    assert float(images.mean()) * 255 == pytest.approx(102 / 219 * 255, abs=0.6)
+
+
 def test_stabilized_and_ground_masks(shot):
     images, _, _, source = _decode(shot, 48, True, True)
     matrix = np.eye(3)

@@ -13,7 +13,7 @@
    ],
    "size": [
     350,
-    325
+    350
    ],
    "flags": {},
    "order": 0,
@@ -127,7 +127,7 @@
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     2300,
-    830
+    805
    ],
    "size": [
     350,
@@ -217,7 +217,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     2775,
-    1155
+    1130
    ],
    "size": [
     350,
@@ -293,7 +293,7 @@
    ],
    "size": [
     475,
-    300
+    275
    ],
    "flags": {},
    "order": 6,
@@ -438,7 +438,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     3375,
-    930
+    905
    ],
    "size": [
     425,
@@ -514,7 +514,7 @@
    ],
    "size": [
     350,
-    325
+    300
    ],
    "flags": {},
    "order": 8,
@@ -663,10 +663,10 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nOpening the example copies [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe shot is the raw H3 render from example 02. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
+    "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nOpening the example copies [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe shot is the same raw H3 render that example 03 uses. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
    ],
    "widgets_values_named": {
-    "text": "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nOpening the example copies [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe shot is the raw H3 render from example 02. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
+    "text": "**Add film grain to a generated shot that has no film to match.** It runs with FilmComp alone.\n\nOpening the example copies [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the generated shot**: your render.\n- **Change: Film Grain**: the stock and gauge to imitate, then **strength** and **size** to taste.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nThe shot is the same raw H3 render that example 03 uses. Film Grain gives it new grain every frame, sized for 16 mm film, without a film reference. Example 03 finishes the same render against the real film shot instead, so you can compare the two.\n\nThe shot continues *Freeway Driving* (Fass-Levy Films, 1959), a public-domain film from the Prelinger Archives on the Internet Archive."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -676,7 +676,7 @@
    "type": "MarkdownNote",
    "pos": [
     1725,
-    830
+    805
    ],
    "size": [
     450,
@@ -794,7 +794,7 @@
     1675,
     0,
     2175,
-    1675
+    1650
    ],
    "color": "#2f5a4a",
    "flags": {}

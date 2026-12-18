@@ -7807,6 +7807,15 @@
           "link": null
         },
         {
+          "localized_name": "enabled",
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled"
+          },
+          "link": null
+        },
+        {
           "localized_name": "llm",
           "name": "llm",
           "shape": 7,
@@ -7899,7 +7908,8 @@
         0,
         "fixed",
         0.6,
-        3000
+        3000,
+        true
       ],
       "widgets_values_named": {
         "idea": "",
@@ -7915,7 +7925,8 @@
         "seed": 0,
         "control_after_generate": "fixed",
         "temperature": 0.6,
-        "max_tokens": 3000
+        "max_tokens": 3000,
+        "enabled": true
       },
       "color": "#223544",
       "bgcolor": "#2c4557"
@@ -8135,6 +8146,15 @@
           "link": null
         },
         {
+          "localized_name": "enabled",
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled"
+          },
+          "link": null
+        },
+        {
           "localized_name": "first_frame",
           "name": "first_frame",
           "shape": 7,
@@ -8230,7 +8250,8 @@
         31930417,
         "fixed",
         0.6,
-        1400
+        1400,
+        true
       ],
       "widgets_values_named": {
         "idea": "",
@@ -8248,7 +8269,8 @@
         "seed": 31930417,
         "control_after_generate": "fixed",
         "temperature": 0.6,
-        "max_tokens": 1400
+        "max_tokens": 1400,
+        "enabled": true
       },
       "color": "#223544",
       "bgcolor": "#2c4557"
@@ -8301,10 +8323,10 @@
       "outputs": [],
       "title": "Dependencies",
       "widgets_values": [
-        "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
+        "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
       ],
       "widgets_values_named": {
-        "text": "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.8.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
+        "text": "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -20020,7 +20042,7 @@
       857,
       0,
       611,
-      15,
+      16,
       "CLIP"
     ],
     [
@@ -20044,7 +20066,7 @@
       76,
       0,
       613,
-      18,
+      19,
       "IMAGE"
     ],
     [
@@ -20052,7 +20074,7 @@
       858,
       0,
       613,
-      26,
+      27,
       "CLIP"
     ],
     [
@@ -20084,7 +20106,7 @@
       862,
       0,
       613,
-      21,
+      22,
       "IMAGE"
     ],
     [

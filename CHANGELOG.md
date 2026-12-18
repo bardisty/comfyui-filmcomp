@@ -2,6 +2,24 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.9.0: Examples open with their footage in place
+
+### Before you update
+
+- **Example 09** needs [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later. Update that pack before you open Example 09. The example now uses H3 Pro's renamed Sampling Preset (`Hi-res pass: Turbo LoRA, 4 steps`) and the new `enabled` switch on its two prompt writers, which older H3 Pro versions don't have.
+- **Match Film Look** workflows that set `color_strength` above 0 can look slightly different because the node now matches saturation hue by hue. At the default of 0, the output is bit-identical to before.
+- **Example footage** now ships with FilmComp, so the package is about 27 MB larger.
+
+### New
+
+- **Examples** open with their footage in place. For Examples 01 to 08, FilmComp copies each example's clips, and Example 05's photo, into `ComfyUI/input/` as the workflow opens. FilmComp never replaces a file already in `ComfyUI/input/`, and it copies nothing for a saved copy whose loader now names your own file. MiniMax H3 Pro 0.9.0 copies Example 09's clip (Example 09 mirrors that pack's Example 12).
+
+### Fixed
+
+- **Match Film Look** now matches saturation hue by hue when `color_strength` is above 0, instead of applying one gain to the whole shot. Before, a single gain could push colors toward gray even when the render already had them right. On Example 08's film and render at `color_strength` 1, the teal dress's chroma is 15.6 in the film, was 11.3 with one gain in 0.7.0 and 0.8.0, and is 15.0 now. The report's `Color:` line lists hue gains that differ from the overall gain (for example, `by hue: cyan x0.68`) and marks any held at the saturation limit `(limited)`.
+- **Film Grain Match** warns in `grain per frame` mode when frames are too small to tell grain from the picture's shading (under about 160 pixels on the short side, at the scale used to measure grain), and suggests switching to moving-grain mode. The output is unchanged. Separately, percentages in the report now follow the rounded numbers printed beside them, so equal numbers always read the same.
+- **Write Video** warns when an element's `matte` reaches past the coverage at source resolution, where the alpha is cut and the edge shows the plate. The report shows how much of the alpha the written file loses, and the `matte` tooltip says to keep the matte inside the coverage. The written file is unchanged.
+
 ## 0.8.0: Topaz Video Upscale moves to its own pack
 
 ### Before you update

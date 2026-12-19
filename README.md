@@ -79,7 +79,7 @@ Choose a workflow by the shot you want to work on. All nine use public-domain fo
 
 Open a template or drag its downloaded JSON onto the canvas, and read the **Start here** note on the left. Opening an example copies its footage into `ComfyUI/input/` (MiniMax H3 Pro copies Example 09's clip). ComfyUI prompts for missing models, or you can [download the weights manually](#models). Install any extra node packs listed in the example before running it.
 
-You can load your own 1080p or 4K footage. Examples 01 to 06 and 08 scale clips over 1080p down with [**Working Resolution**](#output), because full-size 4K frames can fill your memory. Their masters come out at the smaller size. Examples 03 and 07 keep a generated shot at its own size, because that shot is what you deliver. To work at a smaller size and still deliver in 4K, follow the source-size export in [Example 09](#09-advanced-character-replacement-with-minimax-h3).
+You can load your own 1080p or 4K footage. Examples 01 to 06 and 08 scale clips over 1080p down with [**Working Resolution**](#output), because full-size 4K frames can fill your memory. Where the original film stays in the shot (01, 04, 05, 06, and 08), **Write Video** puts only the changed area back on the full-size film, so a 4K clip gives a 4K master. The changed area itself is made at the working size and scaled up. Examples 03 and 07 keep a generated shot at its own size, because that shot is what you deliver.
 
 <details>
 <summary>Workflow colors and preview shortcuts</summary>
@@ -526,7 +526,7 @@ Both nodes live under `FilmComp/Grain` and report grain in the same units. On th
 
 The three nodes in `FilmComp/Write` handle different stages of a shot.
 
-- **Working Resolution** decodes a file from **Load Video** at the chosen short edge. It passes audio, frame rate, and a source reference to **Write Video**. For source-size delivery, connect the restored images, original camera track, and stabilized coverage. Include the ground mask and its switch if you replaced the ground. See [Example 09](#09-advanced-character-replacement-with-minimax-h3).
+- **Working Resolution** decodes a file from **Load Video** at the chosen short edge. It passes audio, frame rate, and a source reference to **Write Video**. To write the master at the source's size, connect `source` and `coverage`, the mask of everything the workflow changed, to **Write Video**. It keeps the original film outside that mask and reads it one frame at a time, so 4K doesn't fill your memory. If the mask is on a stabilized canvas, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](#04-remove-two-cyclists-from-a-moving-shot) for the wiring without a track, and [Example 06](#06-change-a-sign-in-a-moving-shot) with one.
 - **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
 - **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy alongside the master. The JSON sidecar includes the workflow prompt and seeds unless ComfyUI runs with `--disable-metadata`.
 

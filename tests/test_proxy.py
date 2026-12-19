@@ -81,6 +81,30 @@ def test_decode_keeps_the_level_in_the_file(tmp_path, bits, pix_fmt, edge):
     assert float(images.mean()) * 255 == pytest.approx(102 / 219 * 255, abs=0.6)
 
 
+def test_coverage_on_the_frames_needs_no_track(shot):
+    images, _, _, source = _decode(shot, 48, True, True)
+    coverage = torch.zeros(3, 48, 80)
+    for t in range(3):
+        coverage[t, 18:30, 10 + 20 * t:20 + 20 * t] = 1
+    track = dict(width=80, height=48, matrices=[np.eye(3)] * 3)
+    images.fill_(1)
+    frames = [f[0] for f in _delivery(source, images, None, coverage, None, False, False)()]
+    for t, frame in enumerate(frames):
+        assert frame[48, 30 + 40 * t].min() == 65535
+    expected = [f[0] for f in _delivery(source, images, track, coverage, None, False, False)()]
+    np.testing.assert_array_equal(frames, expected)
+    plain = [f[0] for f in _delivery(source, images, None, torch.zeros(1, 48, 80), None, False, False)()]
+    np.testing.assert_array_equal(frames[0][:, 80:], plain[0][:, 80:])  # the film outside the coverage
+
+
+def test_images_can_end_before_the_source(shot):
+    images, _, _, source = _decode(shot, 48, True, True)
+    coverage = torch.ones(3, 48, 80)
+    assert len(list(_delivery(source, images[:2], None, coverage, None, False, False)())) == 2
+    with pytest.raises(ValueError, match="4 frames"):
+        _delivery(source, images[[0, 1, 2, 2]], None, coverage, None, False, False)
+
+
 def test_stabilized_and_ground_masks(shot):
     images, _, _, source = _decode(shot, 48, True, True)
     matrix = np.eye(3)
@@ -99,6 +123,8 @@ def test_stabilized_and_ground_masks(shot):
         assert (first[0, 90, 38].min() == 65535) == enabled
     with pytest.raises(ValueError, match="track"):
         _delivery(source, images, None, mask, None, False, False)
+    with pytest.raises(ValueError, match="coverage"):
+        _delivery(source, images, track, None, None, False, False)
     with open(shot, "ab") as f:
         f.write(b"changed")
     with pytest.raises(ValueError, match="changed"):

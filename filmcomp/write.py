@@ -189,9 +189,13 @@ class WriteVideo(io.ComfyNode):
                 io.Boolean.Input("review_copy", default=True,
                                  tooltip="Also write an H.264 copy (same tags) that previews in the browser."),
                 io.Audio.Input("audio", optional=True, tooltip="The original footage's audio, from Get Video Components."),
-                Source.Input("source", optional=True, tooltip="From Working Resolution. Enables source-size export."),
-                CameraTrack.Input("track", optional=True, tooltip="Track used to restore the working frames."),
-                io.Mask.Input("coverage", optional=True, tooltip="Stabilized replacement and cleanup coverage."),
+                Source.Input("source", optional=True, tooltip="From Working Resolution. Writes at the source file's size: the "
+                             "finished area goes over the original frames, read one at a time. Needs coverage."),
+                CameraTrack.Input("track", optional=True, tooltip="The camera track, when coverage is on its "
+                                  "stabilized canvas. Leave it open when coverage lies on the frames themselves."),
+                io.Mask.Input("coverage", optional=True, tooltip="Everything the workflow changed, for writing "
+                              "at the source's size. The original film is kept outside it. On the stabilized canvas "
+                              "when track is connected, otherwise on the frames."),
                 io.Mask.Input("ground_mask", optional=True, lazy=True, tooltip="Optional stabilized ground replacement area."),
                 io.Boolean.Input("replace_ground", optional=True, force_input=True, default=False),
                 io.Boolean.Input("monochrome", optional=True, force_input=True, default=False,

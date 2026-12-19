@@ -116,7 +116,7 @@ class WorkingResolution(io.ComfyNode):
             node_id="FilmCompWorkingResolution", display_name="FilmComp: Working Resolution",
             category="FilmComp/Write",
             description="Decode a short, constant-frame-rate file at working size. Connect source to Write Video "
-                        "to composite the finished replacement over the original frames at export.",
+                        "to composite the finished area over the original frames at export.",
             inputs=[
                 io.Video.Input("video", tooltip="One untrimmed file from Load Video."),
                 io.Combo.Input("working_resolution", options=["360p", "480p", "540p", "720p", "1080p"],
@@ -194,23 +194,35 @@ def _frame_edge(working, scale, size):
 def _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte=None):
     """Return a fresh iterator for each encode. Only the current plate frame is composited at full size. With
     alpha=True each frame also carries the matte as a fourth channel, and chunks.cut records, frame by frame, the share
-    of the matte cut where it reaches past the coverage."""
+    of the matte cut where it reaches past the coverage. With no track the coverage lies on the frames themselves. The
+    images can end before the source does, as when a render is shorter than its film."""
     w, h = source.size
     pw, ph = source.working
-    if track is None or coverage is None:
-        raise ValueError("Write Video: source-size delivery needs the camera track and stabilized coverage.")
-    if (images.shape[:3] != (source.count, ph, pw) or (track["width"], track["height"]) != (pw, ph)
-            or len(track["matrices"]) != source.count):
+    n = images.shape[0]
+    if coverage is None:
+        raise ValueError("Write Video: to write at the source's size, connect coverage: the mask of everything the "
+                         "workflow changed. Or turn off deliver_at_source_resolution on Working Resolution.")
+    if tuple(images.shape[1:3]) != (ph, pw) or n > source.count:
+        raise ValueError("Write Video: images are %d frames of %dx%d, but Working Resolution gave %d of %dx%d. Connect "
+                         "the finished frames of the shot that source comes from."
+                         % (n, images.shape[2], images.shape[1], source.count, pw, ph))
+    if track is None:
+        if tuple(coverage.shape[1:]) != (ph, pw):
+            raise ValueError("Write Video: coverage is %dx%d, but the images are %dx%d. If the coverage is on a "
+                             "stabilized canvas, connect its camera track."
+                             % (coverage.shape[2], coverage.shape[1], pw, ph))
+        track = {"width": pw, "height": ph, "matrices": [np.eye(3)] * n}
+    elif (track["width"], track["height"]) != (pw, ph) or len(track["matrices"]) != source.count:
         raise ValueError("Write Video: source, restored frames and track must describe the same shot.")
     ox, oy, mw, mh = _margins(track, "Write Video")
     if coverage.shape[1:] == (ph, pw):
         ox = oy = 0
     elif coverage.shape[1:] != (mh, mw):
         raise ValueError("Write Video: coverage must match the stabilized canvas.")
-    if len(coverage) not in (1, source.count):
+    if len(coverage) != 1 and len(coverage) < n:
         raise ValueError("Write Video: supply one coverage mask or one per frame.")
     if replace_ground and (ground_mask is None or ground_mask.shape[1:] != coverage.shape[1:]
-                           or len(ground_mask) not in (1, source.count)):
+                           or (len(ground_mask) != 1 and len(ground_mask) < n)):
         raise ValueError("Write Video: supply a matching ground mask when replacing the ground.")
     scale = _pixel_scale(w / pw, h / ph)
     cut = {}
@@ -222,9 +234,11 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
         with av.open(source.path) as container:
             count = 0
             for t, frame in enumerate(container.decode(video=0)):
+                if t == n:
+                    if n == source.count:
+                        raise ValueError("Write Video: unexpected extra source frames.")
+                    break
                 count += 1
-                if t >= source.count:
-                    raise ValueError("Write Video: unexpected extra source frames.")
                 raw = _rgb(frame, source.size)
                 plate = raw.astype(np.float32)
                 plate *= 1 / np.iinfo(raw.dtype).max
@@ -241,7 +255,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                 np.rint(rgb * 65535, out=rgb)
                 yield rgb.astype("<u2")[None]
                 del plate, raw, rgb
-            if count != source.count:
+            if count != n:
                 raise ValueError("Write Video: source ended early.")
     chunks.cut = cut
     return chunks

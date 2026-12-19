@@ -76,7 +76,7 @@ FULL_SIZE = {("03", "convertible_h3_render.mp4"), ("07", "convertible_h3_render.
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.stem[:2])
 def test_footage_goes_through_working_resolution(path):
-    # A user's 4K clip at full size takes about 50 GB of RAM in Example 04
+    # Keep full-size 4K batches out of the repair workflows.
     wf = load(path)
     types = {n["id"]: n["type"] for n in wf["nodes"]}
     for node in wf["nodes"]:
@@ -98,6 +98,52 @@ def test_repaired_film_is_written_at_its_own_size(path):
     assert {"source", "coverage"} <= wired
     working = [n["widgets_values"] for n in wf["nodes"] if n["type"] == "FilmCompWorkingResolution"]
     assert any(values[2] for values in working), "deliver_at_source_resolution is off"
+
+
+def test_propainter_only_replaces_clean_plate_gaps():
+    wf = load(EXAMPLES / "04_remove_a_person_and_their_cast_shadow.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
+
+    def node(kind):
+        return next(k for k, n in nodes.items() if n["type"] == kind)
+
+    plate = node("FilmCompTemporalCleanPlate")
+    inverse = node("InvertMask")
+    gaps = node("ThresholdMask")
+    paint = node("ProPainterInpaint")
+    paste = node("ImageCompositeMasked")
+    present = node("FilmCompMaskPresent")
+    switch = node("ComfySwitchNode")
+    write = node("FilmCompWriteVideo")
+    # The sample is already stabilized. Keep the source framing through delivery.
+    assert nodes[plate]["widgets_values_named"]["camera"] == "locked off"
+    assert edges[plate, "original"] == (node("FilmCompWorkingResolution"), 0)
+    assert (write, "track") not in edges
+    # Both tracks must be excluded from the frames that donate background to the plate.
+    removal, _ = edges[plate, "remove_mask"]
+    assert nodes[removal]["type"] == "MaskComposite"
+    assert nodes[removal]["widgets_values_named"]["operation"] == "add"
+    for socket, subject in (("destination", "person"), ("source", "shadow")):
+        mask, _ = edges[removal, socket]
+        track, _ = edges[mask, "track_data"]
+        prompt, _ = edges[track, "conditioning"]
+        assert nodes[prompt]["widgets_values_named"]["text"] == subject
+        assert nodes[track]["widgets_values_named"]["max_objects"] == 1
+    assert edges[inverse, "mask"] == (plate, 1)  # valid includes the untouched background
+    assert edges[gaps, "mask"] == (inverse, 0)
+    assert edges[paint, "mask"] == edges[paste, "mask"] == edges[present, "mask"] == (gaps, 0)
+    assert edges[paint, "image"] == edges[paste, "destination"] == edges[switch, "on_false"] == (plate, 0)
+    assert edges[paste, "source"] == (paint, 0)
+    assert nodes[paste]["widgets_values_named"]["resize_source"] is True
+    assert edges[switch, "switch"] == (present, 0)
+    assert edges[switch, "on_true"] == (paste, 0)
+    assert edges[write, "images"] == (switch, 0)
+    # Missing a pass here would bring the original subject back on a source-size export.
+    coverage, _ = edges[write, "coverage"]
+    assert nodes[coverage]["type"] == "MaskComposite"
+    assert nodes[coverage]["widgets_values_named"]["operation"] == "add"
+    assert {edges[coverage, "source"], edges[coverage, "destination"]} == {(plate, 2), (gaps, 0)}
 
 
 def test_shared_example_is_left_to_minimax_h3_pro():

@@ -70,7 +70,7 @@ Choose a workflow by the shot you want to work on. All nine use public-domain fo
 | 01 | [Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3 | 190 s |
 | 02 | [Continue a film shot](#02-continue-a-film-shot-with-minimax-h3) | MiniMax H3, MiniMax H3 Pro, Claude or Qwen3-VL 8B | 130 s |
 | 03 | [Finish a generated shot](#03-finish-a-generated-shot) | **Nothing extra** | 70 s |
-| 04 | [Remove cyclists during a pan](#04-remove-two-cyclists-from-a-moving-shot) | SAM 3 | 85 s |
+| 04 | [Remove a person and their cast shadow](#04-remove-a-person-and-their-cast-shadow) | SAM 3.1, ComfyUI ProPainter Nodes | 66 s |
 | 05 | [Replace a person](#05-replace-a-person) | MiniMax H3, SAM 3.1, MiniMax H3 Pro, Photo Finish, KJNodes | 436 s with face pass |
 | 06 | [Change a freeway sign](#06-change-a-sign-in-a-moving-shot) | MiniMax H3, SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
 | 07 | [Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | 20 s |
@@ -144,13 +144,27 @@ In [Example 02](#02-continue-a-film-shot-with-minimax-h3), **Match Film Look** r
 
 </details>
 
-### 04 Remove two cyclists from a moving shot
+### 04 Remove a person and their cast shadow
 
-[**Workflow JSON**](examples/04_remove_cyclists_from_a_moving_shot.json) &emsp; [nyhavn_cyclists.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/nyhavn_cyclists.mp4)
+[**Workflow JSON**](examples/04_remove_a_person_and_their_cast_shadow.json) &emsp; [white_sands_walker.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/white_sands_walker.mp4)
 
-![The 1950 pan along the Nyhavn quay with two cyclists, next to the same pan with the cyclists removed](docs/images/example_cyclists.webp)
+![A walker at White Sands, the person and shadow masks, the gaps in the clean plate, and the finished shot of the empty landscape.](docs/images/example_shadow.webp)
 
-As the camera pans along Copenhagen's Nyhavn quay, **Temporal Clean Plate** follows the pan with optical flow (`camera` set to `moving`). It fills the cyclists' silhouettes with the real railing, road, and quay from earlier and later frames.
+Install [ComfyUI ProPainter Nodes by daniabib](https://github.com/daniabib/ComfyUI_ProPainter_Nodes) and restart ComfyUI. The pack downloads its weights the first time ProPainter runs. This example also uses [SAM 3.1](#models).
+
+One person walks across the sand at White Sands National Park. In group 02, two **SAM 3** tracks look for `person` and `shadow`, each with `max_objects` set to 1. Watch the yellow overlay from the walker's boots to the far end of the shadow. Combining the masks keeps the shadow out of the sand that **Temporal Clean Plate** borrows from other frames.
+
+The bundled clip is already stabilized. With `camera` set to `locked off`, **Temporal Clean Plate** searches all 60 frames without tracking camera motion. In our run it recovered 74% of the removal area. Compare the previews in group 03. Part of the sand stays in shadow for the entire shot. The second preview marks that strip and the other gaps in yellow.
+
+**ProPainter** sees the whole sequence. **Image Composite Masked** pastes only the yellow areas back onto the plate, so the rest keeps its detail. If the shot has no gaps, **Mask Present** and **If/Else Switch** skip ProPainter.
+
+**Watch the notch in the ridge and the shrubs below it.** On the left, ProPainter fills the entire removal area. On the right, FilmComp recovers the ridge from nearby frames, keeping its outline steadier and the shrubs sharper. Both runs start with the same person and shadow masks and use the same ProPainter settings at 640×360.
+
+![Close-up of the same frames at White Sands. The ridge softens with ProPainter alone on the left and stays more defined with FilmComp and ProPainter on the right.](docs/images/example_shadow_ridge.webp)
+
+**For your own shot**, adjust `grow` to cover the fringe around a good mask. This example adds 42 pixels to catch the walker's windblown hair. If the whole shadow is missing, try a more specific prompt or connect a tracked or hand-drawn shadow mask to **source** on **Remove both together**. Raising the object limit on the person track can pick up a second person.
+
+For a pan or tracking shot, set `camera` to `moving` and adjust `search_frames`. The gap mask also catches partial repairs where more than 1% of the original remains inside the removal area.
 
 ### 05 Replace a person
 
@@ -305,11 +319,12 @@ Select a muted green player and press Ctrl+M to enable it.
 ### Source footage
 
 - Examples 01, 02, 03, 06, and 07 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
-- Examples 04, 05, and 08 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
+- Example 04 uses a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
+- Examples 05 and 08 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode and Example 08's render use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 - Example 09 uses [*Exercise and Health*](https://archive.org/details/Exercise1949) (Coronet, 1949) from the Prelinger Archives.
 
-All four sources are in the public domain.
+All five sources are in the public domain.
 
 ## Recipes
 
@@ -413,7 +428,7 @@ Nodes that measure footage show a report after each run. Check it for camera dri
 
 ### Clean plates (`FilmComp/Plate`)
 
-- **Temporal Clean Plate** rebuilds the real background behind a removed person from neighboring frames. Use `moving` for pans or tracking shots that need optical flow. On a tripod or stabilized shot, use `locked off` to enable three optional controls. **subpixel_align** corrects small background translations before averaging donor frames. **luma_match** adjusts brightness from the visible background around the repair. **edge_feather** blends outside the full removal area, including **grow**, so the performer stays covered wherever a donor is available. The **cleanup** mask shows how much came from other frames. The **valid** mask also includes untouched background. Leave these controls off to keep the previous behavior. *(Example [04](#04-remove-two-cyclists-from-a-moving-shot))*
+- **Temporal Clean Plate** rebuilds the real background behind a removed person from neighboring frames. Use `moving` for pans or tracking shots that need optical flow. On a tripod or stabilized shot, use `locked off` to enable three optional controls. **subpixel_align** corrects small background translations before averaging donor frames. **luma_match** adjusts brightness from the visible background around the repair. **edge_feather** blends outside the full removal area, including **grow**, so the performer stays covered wherever a donor is available. The **cleanup** mask shows how much came from other frames. The **valid** mask also includes untouched background. Leave these controls off to keep the previous behavior. *(Example [04](#04-remove-a-person-and-their-cast-shadow))*
 - **Shadow Extract** estimates the fraction of light blocked by a cast shadow in an sRGB render. Feed it a tracked shadow mask and exclude the foreground subject. The sampling radius should reach lit ground of the same material. Increase softness if rendered texture appears in the density mask. A fully occluded neighborhood has no lighting reference and contributes no shadow.
 - **Shadow Composite** applies that density to an sRGB plate in linear light. At strength 1, a density of 0.6 leaves 40% of the original light. Feed a clean background directly, or connect the old shadow's removal mask together with **Temporal Clean Plate** and its **valid** output. Grow the clean plate a few pixels beyond the repair feather. Pixels with zero validity keep their source content before relighting. Check for residual shadows during long holds and extend the temporal search if needed.
 - **Clean Static Area** removes moving objects from a static background by taking each pixel's median over the frames where nothing covers it, with optional neighbor inpainting (`fill_unseen`) for pixels that are never clear. Connect the camera track on a stabilized canvas so each frame only contributes inside its valid footprint. *(Example [01](#01-remove-traffic-from-a-film-shot))*
@@ -527,7 +542,7 @@ Both nodes live under `FilmComp/Grain` and report grain in the same units. On th
 
 The three nodes in `FilmComp/Write` handle different stages of a shot.
 
-- **Working Resolution** decodes a file from **Load Video** at the chosen short edge. It passes audio, frame rate, and a source reference to **Write Video**. To write the master at the source's size, connect `source` and `coverage`, the mask of everything the workflow changed, to **Write Video**. It keeps the original film outside that mask and reads it one frame at a time, so 4K doesn't fill your memory. If the mask is on a stabilized canvas, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](#04-remove-two-cyclists-from-a-moving-shot) for the wiring without a track, and [Example 06](#06-change-a-sign-in-a-moving-shot) with one.
+- **Working Resolution** decodes a file from **Load Video** at the chosen short edge. It passes audio, frame rate, and a source reference to **Write Video**. To write the master at the source's size, connect `source` and `coverage`, the mask of everything the workflow changed, to **Write Video**. It keeps the original film outside that mask and reads it one frame at a time, so 4K doesn't fill your memory. If the mask is on a stabilized canvas, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](#06-change-a-sign-in-a-moving-shot) with one.
 - **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
 - **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy alongside the master. The JSON sidecar includes the workflow prompt and seeds unless ComfyUI runs with `--disable-metadata`.
 

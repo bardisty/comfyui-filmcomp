@@ -100,8 +100,12 @@ def test_repaired_film_is_written_at_its_own_size(path):
     assert any(values[2] for values in working), "deliver_at_source_resolution is off"
 
 
-def test_propainter_only_replaces_clean_plate_gaps():
-    wf = load(EXAMPLES / "04_remove_a_person_and_their_cast_shadow.json")
+@pytest.mark.parametrize("workflow", [
+    "04_remove_a_person_and_their_cast_shadow.json",
+    "04b_remove_a_person_and_their_cast_shadow_with_void.json",
+])
+def test_shadow_removal_fills_clean_plate_gaps(workflow):
+    wf = load(EXAMPLES / workflow)
     nodes = {n["id"]: n for n in wf["nodes"]}
     edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
 
@@ -111,11 +115,11 @@ def test_propainter_only_replaces_clean_plate_gaps():
     plate = node("FilmCompTemporalCleanPlate")
     inverse = node("InvertMask")
     gaps = node("ThresholdMask")
-    paint = node("ProPainterInpaint")
     paste = node("ImageCompositeMasked")
     present = node("FilmCompMaskPresent")
-    switch = node("ComfySwitchNode")
     write = node("FilmCompWriteVideo")
+    switch, output = edges[write, "images"]
+    assert nodes[switch]["type"] == "ComfySwitchNode" and output == 0
     # The sample is already stabilized. Keep the source framing through delivery.
     assert nodes[plate]["widgets_values_named"]["camera"] == "locked off"
     assert edges[plate, "original"] == (node("FilmCompWorkingResolution"), 0)
@@ -132,18 +136,65 @@ def test_propainter_only_replaces_clean_plate_gaps():
         assert nodes[track]["widgets_values_named"]["max_objects"] == 1
     assert edges[inverse, "mask"] == (plate, 1)  # valid includes the untouched background
     assert edges[gaps, "mask"] == (inverse, 0)
-    assert edges[paint, "mask"] == edges[paste, "mask"] == edges[present, "mask"] == (gaps, 0)
-    assert edges[paint, "image"] == edges[paste, "destination"] == edges[switch, "on_false"] == (plate, 0)
-    assert edges[paste, "source"] == (paint, 0)
+    assert edges[present, "mask"] == (gaps, 0)
+    assert edges[paste, "destination"] == edges[switch, "on_false"] == (plate, 0)
     assert nodes[paste]["widgets_values_named"]["resize_source"] is True
     assert edges[switch, "switch"] == (present, 0)
     assert edges[switch, "on_true"] == (paste, 0)
-    assert edges[write, "images"] == (switch, 0)
     # Missing a pass here would bring the original subject back on a source-size export.
     coverage, _ = edges[write, "coverage"]
     assert nodes[coverage]["type"] == "MaskComposite"
     assert nodes[coverage]["widgets_values_named"]["operation"] == "add"
-    assert {edges[coverage, "source"], edges[coverage, "destination"]} == {(plate, 2), (gaps, 0)}
+    fill = edges[paste, "mask"]
+    assert {edges[coverage, "source"], edges[coverage, "destination"]} == {(plate, 2), fill}
+
+    if workflow.startswith("04_"):
+        paint = node("ProPainterInpaint")
+        assert edges[paint, "mask"] == fill == (gaps, 0)
+        assert edges[paint, "image"] == (plate, 0)
+        assert edges[paste, "source"] == (paint, 0)
+        return
+
+    # VOID runs without another node pack. Its outer feather must never uncover the original gaps.
+    assert all(n["properties"]["cnr_id"] in {"filmcomp", "comfy-core"}
+               for n in nodes.values() if n["type"] != "MarkdownNote")
+    feather, _ = fill
+    assert nodes[feather]["type"] == "MaskComposite"
+    assert nodes[feather]["widgets_values_named"]["operation"] == "add"
+    assert edges[feather, "destination"] == (gaps, 0)
+    join = node("JoinImageWithAlpha")
+    assert edges[join, "image"] == (plate, 0)
+    assert edges[join, "alpha"] == (gaps, 0)
+    split = node("SplitImageWithAlpha")
+    condition = node("VOIDInpaintConditioning")
+    assert edges[condition, "video"] == (split, 0)
+    assert edges[condition, "quadmask"] == (split, 1)
+
+    # Append copies of the last frame and its mask together. VOID takes the next 8n + 5 frames.
+    scale = node("ImageScale")
+    size = node("GetImageSize")
+    batch = node("BatchImagesNode")
+    repeat = node("RepeatImageBatch")
+    last, _ = edges[repeat, "image"]
+    assert edges[scale, "image"] == (join, 0)
+    assert edges[size, "image"] == edges[last, "image"] == edges[batch, "images.image0"] == (scale, 0)
+    assert nodes[last]["widgets_values_named"] == {"batch_index": -1, "length": 1}
+    assert nodes[repeat]["widgets_values_named"]["amount"] == 7
+    assert edges[batch, "images.image1"] == (repeat, 0)
+    assert edges[split, "image"] == (batch, 0)
+
+    # Trim the selected pass to the unpadded frame count before compositing onto the plate.
+    trim, _ = edges[paste, "source"]
+    assert nodes[trim]["type"] == "ImageFromBatch"
+    padded = node("ComfyMathExpression")
+    assert nodes[padded]["widgets_values_named"]["expression"] == "a + (5 - a) % 8"
+    assert edges[padded, "values.a"] == edges[trim, "length"] == (size, 2)
+    assert edges[condition, "length"] == edges[node("VOIDWarpedNoise"), "length"] == (padded, 1)
+    refine, _ = edges[trim, "image"]
+    assert nodes[refine]["type"] == "ComfySwitchNode"
+    assert nodes[refine]["widgets_values_named"]["switch"] is False
+    assert edges[refine, "on_false"] == edges[node("VOIDWarpedNoise"), "video"]
+    assert edges[refine, "on_true"] != edges[refine, "on_false"]
 
 
 def test_shared_example_is_left_to_minimax_h3_pro():

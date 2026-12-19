@@ -41,8 +41,19 @@ jobs:
               out.write(f"skip={'true' if skip else 'false'}\n")
           EOF
 
+      - name: Prepare the Registry changelog
+        id: notes
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          python3 .github/scripts/release_notes.py registry --out "$RUNNER_TEMP/changelog.txt"
+          changelog=$(cat "$RUNNER_TEMP/changelog.txt")
+          test -n "$changelog"
+          printf 'changelog=%s\n' "$changelog" >> "$GITHUB_OUTPUT"
+
       - name: Publish Custom Node
         if: steps.check.outputs.skip != 'true'
+        env:
+          COMFY_NODE_CHANGELOG: ${{ steps.notes.outputs.changelog }}
         uses: Comfy-Org/publish-node-action@d2366e7abb6ab16f3bb03e3520ae25c8cf749bc9 # main
         with:
           personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}

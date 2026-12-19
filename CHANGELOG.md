@@ -4,6 +4,8 @@ What changed in each FilmComp release, newest first. Each release's [GitHub rele
 
 ## 0.9.1: Examples 05 and 06 work with MiniMax H3 Pro 0.9.0
 
+Examples 05 and 06 work again with MiniMax H3 Pro 0.9.0. Reopen Examples 01 to 06 and 08 to use less memory on large clips. Examples 01, 04, 05, 06 and 08 keep the original resolution in the master. Example 02 writes a continuation prompt from your idea and the last frame. It sends both to Claude by default, or you can use Qwen3-VL 8B locally.
+
 ### Before you update
 
 - **Examples 01 to 06 and 08** have new wiring. Reopen them from the template browser after updating. Saved copies keep their old wiring. If the browser still shows an old template, drag the updated JSON from FilmComp's `examples` folder onto the canvas.
@@ -24,6 +26,8 @@ What changed in each FilmComp release, newest first. Each release's [GitHub rele
 
 ## 0.9.0: Examples open with their footage in place
 
+Examples 01 to 08 now open with their footage in place. FilmComp copies each example's clips into ComfyUI/input/ when the workflow opens and never replaces a file already there. Example 09 needs MiniMax H3 Pro 0.9.0 or later, so update that pack first. Match Film Look now matches saturation hue by hue when color_strength is above 0, so those shots can look slightly different. At the default of 0 the output is unchanged.
+
 ### Before you update
 
 - **Example 09** needs [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later. Update that pack before you open Example 09. The example now uses H3 Pro's renamed Sampling Preset (`Hi-res pass: Turbo LoRA, 4 steps`) and the new `enabled` switch on its two prompt writers, which older H3 Pro versions don't have.
@@ -42,12 +46,16 @@ What changed in each FilmComp release, newest first. Each release's [GitHub rele
 
 ## 0.8.0: Topaz Video Upscale moves to its own pack
 
+Topaz Video Upscale has moved out of FilmComp into its own pack, Topaz API (own key). If a saved workflow uses it, install that pack from ComfyUI-Manager and replace the node. The inputs and API key setup are the same. Other saved workflows load and run as before.
+
 ### Before you update
 
 - **Topaz Video Upscale** is no longer part of FilmComp. It's now **Topaz API: Video Upscale** in its own pack, [Topaz API (own key)](https://github.com/bardisty/comfyui-topaz-api). If a saved workflow uses it, install Topaz API from ComfyUI-Manager and replace the node. The inputs and the API key setup are the same, and none of the examples use it.
 - Otherwise, saved workflows load and run as before.
 
 ## 0.7.0: Match Film Look matches the film's color
+
+Match Film Look has a new color_strength input that matches the film's color cast and saturation in each tone. It's off (0) by default. Newly placed Replacement Composite, Match Film Look and Match Motion Blur nodes start at grain 0, soften 0 and shutter 0.5, while saved workflows keep their values. Reload examples 02, 03, 05, 07 and 08 to get the new shutter. If Track Camera now stops on a shot that tracked before, use the similarity model.
 
 ### Before you update
 
@@ -67,6 +75,8 @@ What changed in each FilmComp release, newest first. Each release's [GitHub rele
 - **Person Crop** and **Inpaint Crop** describe their canvas for any video model: sides in multiples of 32, and an area of at most 1.75 times the short edge squared. **Crop a Fixed Box** says it scales to the size you set.
 
 ## 0.6.0: Write Video delivers elements with alpha
+
+Write Video can now write elements with alpha. Choose the ProRes 4444, 10-bit + alpha (.mov, element) format and connect a mask to the new matte input. Reload examples 01 and 06, which now change only the edited area and keep the rest of the frame as the original film. The new inputs are optional and default to the old behavior, so other saved workflows run as before.
 
 ### Before you update
 

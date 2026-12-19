@@ -2,6 +2,21 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.9.2: Remove people and cast shadows with ProPainter
+
+Example 04 now removes a walker and their shadow with Temporal Clean Plate and ProPainter. Install ComfyUI ProPainter Nodes to try it. Example 05 writes the swap and face prompts from a short description. It sends images to Claude by default, or you can use Qwen3-VL 8B locally. Reopen both examples from the template browser after updating.
+
+### Before you update
+
+- **Example 04** replaces the cyclists with a stabilized shot at White Sands. Install [ComfyUI ProPainter Nodes](https://github.com/daniabib/ComfyUI_ProPainter_Nodes) and restart ComfyUI. ProPainter downloads its weights on first use. The [cyclists workflow](https://github.com/bardisty/comfyui-filmcomp/blob/v0.9.1/examples/04_remove_cyclists_from_a_moving_shot.json) and [its clip](https://github.com/bardisty/comfyui-filmcomp/raw/v0.9.1/examples/media/nyhavn_cyclists.mp4) remain available in 0.9.1.
+- **Example 05** uses Claude by default. Put your Anthropic API key in `ComfyUI/user/anthropic_api_key.txt`. The two prompts for the sample shot cost about 15 to 25 cents and send the repainted frame, a contact sheet and any reference photo to Claude. To keep images local, set `provider` to the local LLM on both prompt writers and enable **Local prompt LLM** with `Ctrl+B`. This uses Qwen3-VL 8B (10.6 GB). Saved workflows keep their existing prompts.
+
+### New
+
+- **Example 04** tracks the person and shadow separately with SAM 3.1. Temporal Clean Plate recovered 74% of the masked area from other frames in our test. ProPainter fills the remaining gaps and is skipped when the plate is complete. [Compare the results](https://github.com/bardisty/comfyui-filmcomp/blob/v0.9.2/README.md#04-remove-a-person-and-their-cast-shadow) on the ridge behind the walker.
+- **Example 05** lets you describe who to replace in group 03 and what they do in group 06. Preview each prompt before rendering. Turn off **Change: refine the face** to skip the face prompt and the face pass.
+- **Comfy Registry** now includes a short summary of each new release and a link to the full notes.
+
 ## 0.9.1: Examples 05 and 06 work with MiniMax H3 Pro 0.9.0
 
 Examples 05 and 06 work again with MiniMax H3 Pro 0.9.0. Reopen Examples 01 to 06 and 08 to use less memory on large clips. Examples 01, 04, 05, 06 and 08 keep the original resolution in the master. Example 02 writes a continuation prompt from your idea and the last frame. It sends both to Claude by default, or you can use Qwen3-VL 8B locally.

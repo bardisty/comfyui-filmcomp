@@ -4110,10 +4110,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**Keep every frame.** VOID processes clips in lengths of 5, 13, 21, 29 frames and so on. We repeat the last frame and its mask to reach the next supported length. Group 07 trims the result back to the original duration.\n\nThe 60-frame example uses 61 frames for VOID. For your own shot, set **VOID working size** to match its aspect ratio. Use multiples of 8 for both dimensions."
+    "**Keep every frame.** VOID processes clips in lengths of 5, 13, 21, 29 frames and so on. Group 04 repeats the last frame and its mask to reach the next supported length. Group 07 trims the result back to the original duration.\n\nThe 60-frame example uses 61 frames for VOID. For your own shot, set **VOID working size** to match its aspect ratio. Use multiples of 8 for both dimensions."
    ],
    "widgets_values_named": {
-    "text": "**Keep every frame.** VOID processes clips in lengths of 5, 13, 21, 29 frames and so on. We repeat the last frame and its mask to reach the next supported length. Group 07 trims the result back to the original duration.\n\nThe 60-frame example uses 61 frames for VOID. For your own shot, set **VOID working size** to match its aspect ratio. Use multiples of 8 for both dimensions."
+    "text": "**Keep every frame.** VOID processes clips in lengths of 5, 13, 21, 29 frames and so on. Group 04 repeats the last frame and its mask to reach the next supported length. Group 07 trims the result back to the original duration.\n\nThe 60-frame example uses 61 frames for VOID. For your own shot, set **VOID working size** to match its aspect ratio. Use multiples of 8 for both dimensions."
    },
    "color": "#432",
    "bgcolor": "#653"

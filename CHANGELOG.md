@@ -2,6 +2,26 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.9.1: Examples 05 and 06 work with MiniMax H3 Pro 0.9.0
+
+### Before you update
+
+- **Examples 01 to 06 and 08** have new wiring. Reopen them from the template browser after updating. Saved copies keep their old wiring. If the browser still shows an old template, drag the updated JSON from FilmComp's `examples` folder onto the canvas.
+- **Examples 02, 05 and 06** now require [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later.
+- **Example 02** sends the clip's last frame and your idea to Claude by default. Each new prompt costs a few cents. Put your Anthropic API key in `ComfyUI/user/anthropic_api_key.txt`. To write prompts locally, set `provider` to the local LLM and enable **Local prompt LLM** with `Ctrl+B` before running. It uses Qwen3-VL 8B (10.6 GB).
+
+### Fixed
+
+- **Examples 05 and 06** now use the renamed Sampling Preset in MiniMax H3 Pro 0.9.0. To fix a saved copy, select `Hi-res pass: Turbo LoRA, 4 steps` on the four-step Sampling Preset node.
+- **Working Resolution** no longer darkens 8-bit footage by one or two levels on the 0–255 scale. The fix also applies to the film outside the edited area when **Write Video** exports at source resolution.
+
+### New
+
+- **Example 02** writes the H3 prompt from the last frame and a sentence or two in `idea`. Describe which way the subjects and camera are moving, since the prompt writer sees only that frame. **Canvas & Timing** sets the render size from the clip's aspect ratio.
+- **Examples 01 to 06 and 08** use **Working Resolution** to limit the short edge of the film to 1080 pixels during processing. This reduces memory use on large clips and leaves smaller clips at their own size. Example 03 keeps the generated shot at full size.
+- **Examples 01, 04, 05, 06 and 08** write the master at the original clip's resolution. On a 4K shot, only the edited area scales back up. It can look softer than the surrounding film.
+- **Write Video** can now export at source resolution without a camera track. Connect `source` from Working Resolution and a `coverage` mask of everything you changed. Connect `track` only if the mask is on a stabilized canvas. If the render is shorter than the source, the master ends with the render.
+
 ## 0.9.0: Examples open with their footage in place
 
 ### Before you update

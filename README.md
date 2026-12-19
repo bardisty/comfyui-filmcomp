@@ -157,7 +157,7 @@ For **ProPainter**, install [ComfyUI ProPainter Nodes by daniabib](https://githu
 
 One person walks across the sand at White Sands National Park. In group 02, two **SAM 3** tracks look for `person` and `shadow`, each with `max_objects` set to 1. Watch the yellow overlay from the walker's boots to the far end of the shadow. Combining the masks keeps the shadow out of the sand that **Temporal Clean Plate** borrows from other frames.
 
-The bundled clip is already stabilized. With `camera` set to `locked off`, **Temporal Clean Plate** searches all 60 frames without tracking camera motion. In our run it recovered 74% of the removal area. Compare the previews in group 03. Part of the sand stays in shadow for the entire shot. The second preview marks that strip and the other gaps in yellow.
+The bundled clip is already stabilized. With `camera` set to `locked off`, **Temporal Clean Plate** searches all 60 frames without tracking camera motion. On this clip, it recovered 74% of the removal area. Compare the previews in group 03. Part of the sand stays in shadow for the entire shot. The second preview marks that strip and the other gaps in yellow.
 
 **ProPainter** sees the whole sequence. **Image Composite Masked** pastes only the yellow areas back onto the plate, so the rest keeps its detail. If the shot has no gaps, **Mask Present** and **If/Else Switch** skip ProPainter.
 
@@ -188,18 +188,17 @@ Both workflows removed the walker and shadow. **FilmComp + ProPainter took about
 | 04 | FilmComp + ProPainter | 48 s | 8.8 GiB | 0.47 |
 | 04b | FilmComp + VOID, pass 1 | 146 s | 15.1 GiB | 0.54 |
 
-We timed one run per workflow on a 16 GiB RTX 5080 with ComfyUI 0.49.3. Both runs tracked the person and shadow across 60 frames, built the plate, filled at 640×360 and wrote a 1600×900 ProRes master and H.264 review copy. Only the SAM checkpoint and its two text prompts were cached. Peak memory is total GPU memory in use, sampled every 0.6 seconds.
-
-VOID used 30 steps, CFG 6 and seed 43. A repeat with the VOID models and prompts cached took **134 s**. With pass 1 cached, refinement and export took **112 s** and ridge error changed from 0.54 to 0.55.
-
-<details>
-<summary>Watch all four results and see how we measured the ridge</summary>
-
-Watch the notch in the ridge and the shrubs below it. All four runs start with the same person and shadow masks, grown by 42 pixels. The top row fills the entire mask. The bottom row uses **Temporal Clean Plate** first.
+**Compare the ridge and shrubs from top to bottom.** The top row fills the entire mask. The bottom row uses **Temporal Clean Plate** first. All four runs start with the same person and shadow masks, grown by 42 pixels.
 
 ![Matching crops of the White Sands repair. ProPainter is on the left and VOID on the right. Both preserve more of the ridge and shrubs with FilmComp in the bottom row.](docs/images/example_shadow_four_way.webp)
 
-As the walker moves, the ridge comes into view. For each pixel covered by the grown mask on the ridge, we compared the repair with the average of the frames where that pixel was clear. We required at least four clear frames and used the same locations for every run. **Ridge error** is the mean absolute difference in 8-bit luma levels. It tells us nothing about the sand that stayed in shadow for the entire shot.
+##### How the benchmark works
+
+The timing table reports one run per workflow in ComfyUI 0.49.3 on an RTX 5080 with 16 GiB of VRAM. Both runs tracked the person and shadow across 60 frames, built the plate, filled at 640×360 and wrote a 1600×900 ProRes master and H.264 review copy. Only the SAM checkpoint and its two text prompts were cached. Peak memory is total GPU memory in use, sampled every 0.6 seconds.
+
+VOID used 30 steps, CFG 6 and seed 43. A repeat with the VOID models and prompts cached took **134 s**. With pass 1 cached, refinement and export took **112 s** and ridge error changed from 0.54 to 0.55.
+
+As the walker moves, the ridge comes into view. For each ridge pixel covered by the grown mask, the benchmark compares its repaired brightness with its average brightness in frames where it was clear. Every run uses the same locations, each visible in at least four frames. **Ridge error** is the mean absolute difference in 8-bit luma levels. The score excludes the sand that stayed in shadow throughout the shot.
 
 | Inpainting without the clean plate | Mask | Ridge error ↓ |
 | --- | --- | ---: |
@@ -209,8 +208,6 @@ As the walker moves, the ridge comes into view. For each pixel covered by the gr
 | VOID, pass 1 | Person only, no growth | 1.43 |
 
 VOID removed the long shadow even with just the person mask. A separate timing run of that setup took **120 s** and peaked at **14.5 GiB**. It tracked one subject and saved only a 640×360 MP4, so its time is not directly comparable to the two master exports. The FilmComp workflows track the shadow separately to keep shadowed sand out of the clean plate.
-
-</details>
 
 ### 05 Replace a person
 

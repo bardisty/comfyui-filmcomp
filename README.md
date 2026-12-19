@@ -63,14 +63,15 @@ To try your own footage, change the two blue video loaders and turn `auto_detect
 
 ## Examples
 
-Choose a workflow by the shot you want to work on. All nine use public-domain footage. Times are from an RTX 5080.
+Choose a workflow by the shot you want to work on. All examples use public-domain footage. Times are from an RTX 5080.
 
 | # | Workflow | What you need beyond FilmComp | Time |
 | --- | --- | --- | ---: |
 | 01 | [Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3 | 190 s |
 | 02 | [Continue a film shot](#02-continue-a-film-shot-with-minimax-h3) | MiniMax H3, MiniMax H3 Pro, Claude or Qwen3-VL 8B | 130 s |
 | 03 | [Finish a generated shot](#03-finish-a-generated-shot) | **Nothing extra** | 70 s |
-| 04 | [Remove a person and their cast shadow](#04-remove-a-person-and-their-cast-shadow) | SAM 3.1, ComfyUI ProPainter Nodes | 66 s |
+| 04 | [Remove a person and their cast shadow](#04-remove-a-person-and-their-cast-shadow) | SAM 3.1, ComfyUI ProPainter Nodes | 48 s |
+| 04b | [Fill the gaps with VOID](#04b-fill-the-gaps-with-void) | SAM 3.1, VOID models | 146 s |
 | 05 | [Replace a person](#05-replace-a-person) | MiniMax H3, SAM 3.1, MiniMax H3 Pro, Photo Finish, KJNodes | 436 s with face pass |
 | 06 | [Change a freeway sign](#06-change-a-sign-in-a-moving-shot) | MiniMax H3, SAM 3, MiniMax H3 Pro, KJNodes | 330 s |
 | 07 | [Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | 20 s |
@@ -79,7 +80,7 @@ Choose a workflow by the shot you want to work on. All nine use public-domain fo
 
 Open a template or drag its downloaded JSON onto the canvas, and read the **Start here** note on the left. Opening an example copies its footage into `ComfyUI/input/` (MiniMax H3 Pro copies Example 09's clip). ComfyUI prompts for missing models, or you can [download the weights manually](#models). Install any extra node packs listed in the example before running it.
 
-You can load your own 1080p or 4K footage. Examples 01 to 06 and 08 scale clips over 1080p down with [**Working Resolution**](#output), because full-size 4K frames can fill your memory. Where the original film stays in the shot (01, 04, 05, 06, and 08), **Write Video** puts only the changed area back on the full-size film, so a 4K clip gives a 4K master. The changed area itself is made at the working size and scaled up. Examples 03 and 07 keep a generated shot at its own size, because that shot is what you deliver.
+You can load your own 1080p or 4K footage. Examples 01 to 06 and 08 scale clips over 1080p down with [**Working Resolution**](#output), because full-size 4K frames can fill your memory. Where the original film stays in the shot (01, 04, 04b, 05, 06, and 08), **Write Video** puts only the changed area back on the full-size film, so a 4K clip gives a 4K master. The changed area itself is made at the working size and scaled up. Examples 03 and 07 keep a generated shot at its own size, because that shot is what you deliver.
 
 <details>
 <summary>Workflow colors and preview shortcuts</summary>
@@ -146,11 +147,13 @@ In [Example 02](#02-continue-a-film-shot-with-minimax-h3), **Match Film Look** r
 
 ### 04 Remove a person and their cast shadow
 
-[**Workflow JSON**](examples/04_remove_a_person_and_their_cast_shadow.json) &emsp; [white_sands_walker.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/white_sands_walker.mp4)
+[**ProPainter workflow**](examples/04_remove_a_person_and_their_cast_shadow.json) &emsp; [**VOID workflow**](examples/04b_remove_a_person_and_their_cast_shadow_with_void.json) &emsp; [white_sands_walker.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/white_sands_walker.mp4)
 
 ![A walker at White Sands, the person and shadow masks, the gaps in the clean plate, and the finished shot of the empty landscape.](docs/images/example_shadow.webp)
 
-Install [ComfyUI ProPainter Nodes by daniabib](https://github.com/daniabib/ComfyUI_ProPainter_Nodes) and restart ComfyUI. The pack downloads its weights the first time ProPainter runs. This example also uses [SAM 3.1](#models).
+**ProPainter** was faster and used less GPU memory on this shot. [Example 04b](#04b-fill-the-gaps-with-void) uses ComfyUI's built-in **VOID** nodes, so FilmComp is the only custom node pack you need. [Compare speed and image quality](#white-sands-benchmark).
+
+For **ProPainter**, install [ComfyUI ProPainter Nodes by daniabib](https://github.com/daniabib/ComfyUI_ProPainter_Nodes) and restart ComfyUI. The pack downloads its weights on first use. Both workflows use [SAM 3.1](#models).
 
 One person walks across the sand at White Sands National Park. In group 02, two **SAM 3** tracks look for `person` and `shadow`, each with `max_objects` set to 1. Watch the yellow overlay from the walker's boots to the far end of the shadow. Combining the masks keeps the shadow out of the sand that **Temporal Clean Plate** borrows from other frames.
 
@@ -165,6 +168,49 @@ The bundled clip is already stabilized. With `camera` set to `locked off`, **Tem
 **For your own shot**, adjust `grow` to cover the fringe around a good mask. This example adds 42 pixels to catch the walker's windblown hair. If the whole shadow is missing, try a more specific prompt or connect a tracked or hand-drawn shadow mask to **source** on **Remove both together**. Raising the object limit on the person track can pick up a second person.
 
 For a pan or tracking shot, set `camera` to `moving` and adjust `search_frames`. The gap mask also catches partial repairs where more than 1% of the original remains inside the removal area.
+
+#### 04b Fill the gaps with VOID
+
+Open the [**VOID workflow**](examples/04b_remove_a_person_and_their_cast_shadow_with_void.json), accept the [model downloads](#models) and press **Run**. ComfyUI may prompt for both VOID checkpoints even when refinement is off.
+
+The clip, SAM tracks and clean plate are the same as in 04. VOID sees the whole plate. Group 07 keeps its output only in the gaps marked yellow in group 03 and a narrow feathered border. It skips VOID if the plate is complete and saves the master and review copy in `output/filmcomp_examples/`.
+
+Start with **one pass**. If the fill flickers, turn on **Run the refinement pass** in group 06. It uses RAFT optical flow from the first pass to guide a second render.
+
+For your own clip, match **VOID working size** in group 04 to the shot's aspect ratio and describe the empty scene in group 05. The workflow repeats the last frame and mask to reach a length VOID supports, then trims the output. The 60-frame sample goes through VOID as 61 frames and comes back as 60.
+
+#### White Sands benchmark
+
+Both workflows removed the walker and shadow. **FilmComp + ProPainter took about a third of the time** and preserved the ridge about as well as FilmComp + VOID. Lower ridge error means a closer match to the original footage.
+
+| # | Workflow | Time | Peak GPU memory | Ridge error ↓ |
+| --- | --- | ---: | ---: | ---: |
+| 04 | FilmComp + ProPainter | 48 s | 8.8 GiB | 0.47 |
+| 04b | FilmComp + VOID, pass 1 | 146 s | 15.1 GiB | 0.54 |
+
+We timed one run per workflow on a 16 GiB RTX 5080 with ComfyUI 0.49.3. Both runs tracked the person and shadow across 60 frames, built the plate, filled at 640×360 and wrote a 1600×900 ProRes master and H.264 review copy. Only the SAM checkpoint and its two text prompts were cached. Peak memory is total GPU memory in use, sampled every 0.6 seconds.
+
+VOID used 30 steps, CFG 6 and seed 43. A repeat with the VOID models and prompts cached took **134 s**. With pass 1 cached, refinement and export took **112 s** and ridge error changed from 0.54 to 0.55.
+
+<details>
+<summary>Watch all four results and see how we measured the ridge</summary>
+
+Watch the notch in the ridge and the shrubs below it. All four runs start with the same person and shadow masks, grown by 42 pixels. The top row fills the entire mask. The bottom row uses **Temporal Clean Plate** first.
+
+![Matching crops of the White Sands repair. ProPainter is on the left and VOID on the right. Both preserve more of the ridge and shrubs with FilmComp in the bottom row.](docs/images/example_shadow_four_way.webp)
+
+As the walker moves, the ridge comes into view. For each pixel covered by the grown mask on the ridge, we compared the repair with the average of the frames where that pixel was clear. We required at least four clear frames and used the same locations for every run. **Ridge error** is the mean absolute difference in 8-bit luma levels. It tells us nothing about the sand that stayed in shadow for the entire shot.
+
+| Inpainting without the clean plate | Mask | Ridge error ↓ |
+| --- | --- | ---: |
+| ProPainter | Person and shadow, grown 42 px | 2.21 |
+| VOID, pass 1 | Person and shadow, grown 42 px | 1.79 |
+| VOID, pass 1 | Person and shadow, no growth | 1.41 |
+| VOID, pass 1 | Person only, no growth | 1.43 |
+
+VOID removed the long shadow even with just the person mask. A separate timing run of that setup took **120 s** and peaked at **14.5 GiB**. It tracked one subject and saved only a 640×360 MP4, so its time is not directly comparable to the two master exports. The FilmComp workflows track the shadow separately to keep shadowed sand out of the clean plate.
+
+</details>
 
 ### 05 Replace a person
 
@@ -302,7 +348,12 @@ Select a muted green player and press Ctrl+M to enable it.
 
 | File | Folder | Size | Examples |
 |---|---|---|---|
-| [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 05, 06, 08, 09 |
+| [`sam3.1_multiplex_fp16.safetensors`](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) | `checkpoints` | 1.7 GB | 01, 04, 04b, 05, 06, 08, 09 |
+| [`void_pass1.safetensors`](https://huggingface.co/Comfy-Org/void-model/resolve/main/diffusion_models/void_pass1.safetensors) | `diffusion_models` | 11.1 GB | 04b |
+| [`t5xxl_fp8_e4m3fn.safetensors`](https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp8_e4m3fn.safetensors) | `text_encoders` | 4.9 GB | 04b |
+| [`cogvideox_vae.safetensors`](https://huggingface.co/Comfy-Org/void-model/resolve/main/vae/cogvideox_vae.safetensors) | `vae` | 431 MB | 04b |
+| [`void_pass2.safetensors`](https://huggingface.co/Comfy-Org/void-model/resolve/main/diffusion_models/void_pass2.safetensors) | `diffusion_models` | 11.1 GB | 04b (refinement) |
+| [`raft_large_C_T_SKHT_V2-ff5fadd5.safetensors`](https://huggingface.co/Comfy-Org/void-model/resolve/main/optical_flow/raft_large_C_T_SKHT_V2-ff5fadd5.safetensors) | `optical_flow` | 21 MB | 04b (refinement) |
 | [`minimax_h3_fl2va_pruned_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) | `diffusion_models` | 21 GB | 02, 05, 09 |
 | [`minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors) | `loras` | 2.0 GB | 02 |
 | [`minimax_h3_audio_vae_fp32.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) | `vae` | 0.6 GB | 02, 05, 09 |
@@ -319,7 +370,7 @@ Select a muted green player and press Ctrl+M to enable it.
 ### Source footage
 
 - Examples 01, 02, 03, 06, and 07 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
-- Example 04 uses a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
+- Examples 04 and 04b use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
 - Examples 05 and 08 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode and Example 08's render use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 - Example 09 uses [*Exercise and Health*](https://archive.org/details/Exercise1949) (Coronet, 1949) from the Prelinger Archives.

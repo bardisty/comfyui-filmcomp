@@ -86,6 +86,20 @@ def test_footage_goes_through_working_resolution(path):
         assert targets == {"FilmCompWorkingResolution"}, f"{node['widgets_values'][0]} feeds {targets}"
 
 
+# The examples that keep the original film around what they change
+KEEPS_FILM = ("01", "04", "05", "06", "08")
+
+
+@pytest.mark.parametrize("path", [w for w in WORKFLOWS if w.stem[:2] in KEEPS_FILM], ids=lambda p: p.stem[:2])
+def test_repaired_film_is_written_at_its_own_size(path):
+    wf = load(path)
+    write = next(n for n in wf["nodes"] if n["type"] == "FilmCompWriteVideo")
+    wired = {i["name"] for i in write["inputs"] if i.get("link")}
+    assert {"source", "coverage"} <= wired
+    working = [n["widgets_values"] for n in wf["nodes"] if n["type"] == "FilmCompWorkingResolution"]
+    assert any(values[2] for values in working), "deliver_at_source_resolution is off"
+
+
 def test_shared_example_is_left_to_minimax_h3_pro():
     # The sync from MiniMax H3 Pro overwrites 09, and FilmComp's package doesn't ship its clip.
     assert KEY not in load(EXAMPLES / SHARED).get("extra", {})

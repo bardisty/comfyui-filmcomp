@@ -1,8 +1,8 @@
 {
  "id": "d27a7ff0-690f-4b7c-b201-f686be5e13b0",
  "revision": 0,
- "last_node_id": 25,
- "last_link_id": 38,
+ "last_node_id": 26,
+ "last_link_id": 41,
  "nodes": [
   {
    "id": 1,
@@ -134,28 +134,30 @@
      "type": "FLOAT",
      "links": [
       35,
-      36,
-      37,
-      38
+      39,
+      40,
+      41
      ]
     },
     {
      "localized_name": "source",
      "name": "source",
      "type": "FILMCOMP_SOURCE",
-     "links": null
+     "links": [
+      36
+     ]
     }
    ],
-   "title": "Working Resolution (scales down clips over 1080p)",
+   "title": "Working Resolution (the master keeps the clip's size)",
    "widgets_values": [
     "1080p",
     true,
-    false
+    true
    ],
    "widgets_values_named": {
     "working_resolution": "1080p",
     "prevent_upscaling": true,
-    "deliver_at_source_resolution": false
+    "deliver_at_source_resolution": true
    }
   },
   {
@@ -1046,7 +1048,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 36
+     "link": 39
     },
     {
      "localized_name": "max_width",
@@ -1432,7 +1434,8 @@
      "links": [
       27,
       29,
-      32
+      32,
+      37
      ]
     }
    ],
@@ -1531,7 +1534,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 37
+     "link": 40
     },
     {
      "localized_name": "max_width",
@@ -1575,7 +1578,7 @@
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     7725,
-    505
+    405
    ],
    "size": [
     350,
@@ -1664,14 +1667,14 @@
    "type": "FilmCompGrainMatch",
    "pos": [
     8200,
-    505
+    405
    ],
    "size": [
     350,
     550
    ],
    "flags": {},
-   "order": 22,
+   "order": 23,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1926,7 +1929,7 @@
    "id": 20,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    8675,
+    8750,
     905
    ],
    "size": [
@@ -1934,7 +1937,7 @@
     125
    ],
    "flags": {},
-   "order": 23,
+   "order": 24,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1955,7 +1958,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 38
+     "link": 41
     },
     {
      "localized_name": "max_width",
@@ -1996,9 +1999,74 @@
   },
   {
    "id": 21,
+   "type": "GrowMask",
+   "pos": [
+    8200,
+    205
+   ],
+   "size": [
+    425,
+    100
+   ],
+   "flags": {},
+   "order": 22,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GrowMask",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "link": 37
+    },
+    {
+     "localized_name": "expand",
+     "name": "expand",
+     "type": "INT",
+     "widget": {
+      "name": "expand"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "tapered_corners",
+     "name": "tapered_corners",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "tapered_corners"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": [
+      38
+     ]
+    }
+   ],
+   "title": "Everything that changed, with the soft edge of the grain",
+   "widgets_values": [
+    24,
+    true
+   ],
+   "widgets_values_named": {
+    "expand": 24,
+    "tapered_corners": true
+   }
+  },
+  {
+   "id": 22,
    "type": "FilmCompWriteVideo",
    "pos": [
-    8675,
+    8750,
     105
    ],
    "size": [
@@ -2006,7 +2074,7 @@
     300
    ],
    "flags": {},
-   "order": 24,
+   "order": 25,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2065,7 +2133,7 @@
      "name": "source",
      "shape": 7,
      "type": "FILMCOMP_SOURCE",
-     "link": null
+     "link": 36
     },
     {
      "localized_name": "track",
@@ -2079,7 +2147,7 @@
      "name": "coverage",
      "shape": 7,
      "type": "MASK",
-     "link": null
+     "link": 38
     },
     {
      "localized_name": "ground_mask",
@@ -2133,7 +2201,7 @@
    "bgcolor": "#71373b"
   },
   {
-   "id": 22,
+   "id": 23,
    "type": "MarkdownNote",
    "pos": [
     50,
@@ -2141,7 +2209,7 @@
    ],
    "size": [
     525,
-    1075
+    1125
    ],
    "flags": {},
    "order": 3,
@@ -2152,16 +2220,16 @@
    "outputs": [],
    "title": "Start here",
    "widgets_values": [
-    "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. This included render comes from the earlier Viggle-Animate version of Example 05 in photo mode. You only need FilmComp and SAM 3 to composite it.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p for the work, and **Write Video** puts only the changed area back on the full-size film, so the master keeps your clip's size. If you run out of memory, set it lower.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. This included render comes from the earlier Viggle-Animate version of Example 05 in photo mode. You only need FilmComp and SAM 3 to composite it.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    ],
    "widgets_values_named": {
-    "text": "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p, and the master comes out at that size. If you run out of memory, set it lower.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. This included render comes from the earlier Viggle-Animate version of Example 05 in photo mode. You only need FilmComp and SAM 3 to composite it.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
+    "text": "**Composite a replacement render onto the film.** It runs with FilmComp and SAM 3 alone.\n\nOpening the example copies [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) and [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) into `ComfyUI/input/`. Press **Run**.\n\nFor your own shot, set the blue nodes:\n- **Read: the film shot**: your clip. **Working Resolution** scales anything over 1080p down to 1080p for the work, and **Write Video** puts only the changed area back on the full-size film, so the master keeps your clip's size. If you run out of memory, set it lower.\n- **Read: the replacement render**: a render of the same shot from any model (Wan Animate, VACE or another), frame for frame with the film.\n- **Change: who is replaced**, **who stays** and **the new person**: SAM 3 text for the person you replace, anyone who must stay real film, and the new person in the render.\n\nTo run only part of it, select a Preview or Check node and press **Execute to selected output nodes** in the bar above it. Steps whose inputs haven't changed are reused, not run again.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\nA character-replacement model redraws the whole frame, so its street, its woman and its grain are all a little off. Replacement Composite keeps only the new man from the render and puts him on the real film, matched to its color, tone, sharpness and black level. This included render comes from the earlier Viggle-Animate version of Example 05 in photo mode. You only need FilmComp and SAM 3 to composite it.\n\n*Europe at Your Window* (Kenneth Richter for Linjebuss, 1950) is a public-domain film from the Prelinger Archives on the Internet Archive. The new man comes from a 1943 Kodachrome of a garage mechanic near Newark by Marjory Collins for the Office of War Information, public domain from the Library of Congress."
    },
    "color": "#432",
    "bgcolor": "#653"
   },
   {
-   "id": 23,
+   "id": 24,
    "type": "MarkdownNote",
    "pos": [
     1775,
@@ -2189,7 +2257,7 @@
    "bgcolor": "#653"
   },
   {
-   "id": 24,
+   "id": 25,
    "type": "MarkdownNote",
    "pos": [
     5450,
@@ -2217,11 +2285,11 @@
    "bgcolor": "#653"
   },
   {
-   "id": 25,
+   "id": 26,
    "type": "MarkdownNote",
    "pos": [
     7150,
-    505
+    405
    ],
    "size": [
     450,
@@ -2514,7 +2582,7 @@
    34,
    19,
    0,
-   21,
+   22,
    0,
    "IMAGE"
   ],
@@ -2522,12 +2590,36 @@
    35,
    2,
    2,
-   21,
+   22,
    1,
    "FLOAT"
   ],
   [
    36,
+   2,
+   3,
+   22,
+   6,
+   "FILMCOMP_SOURCE"
+  ],
+  [
+   37,
+   16,
+   1,
+   21,
+   0,
+   "MASK"
+  ],
+  [
+   38,
+   21,
+   0,
+   22,
+   8,
+   "MASK"
+  ],
+  [
+   39,
    2,
    2,
    15,
@@ -2535,7 +2627,7 @@
    "FLOAT"
   ],
   [
-   37,
+   40,
    2,
    2,
    17,
@@ -2543,7 +2635,7 @@
    "FLOAT"
   ],
   [
-   38,
+   41,
    2,
    2,
    20,
@@ -2559,7 +2651,7 @@
     0,
     0,
     1625,
-    1275
+    1325
    ],
    "color": "#2f5070",
    "flags": {}
@@ -2594,7 +2686,7 @@
    "bounding": [
     7100,
     0,
-    1975,
+    2050,
     1425
    ],
    "color": "#6a2f2f",

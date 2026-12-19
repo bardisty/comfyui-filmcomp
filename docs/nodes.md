@@ -1,0 +1,168 @@
+# FilmComp node reference
+
+[Back to the README](../README.md#nodes) · [Using your own footage](../README.md#using-your-own-footage) · [Mask guide](../README.md#which-mask-goes-where) · [Recipes](../README.md#recipes)
+
+Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in each section to see the controls and reports.
+
+| Group | Use it to |
+| --- | --- |
+| [Camera](#camera-filmcompcamera) | Stabilize a shot, restore its motion, or put a proxy edit back on the source. |
+| [Clean plates](#clean-plates-filmcompplate) | Rebuild a background and transfer a cast shadow. |
+| [Cropping](#cropping-filmcompcrop) | Fit a moving subject or fixed region to a model's canvas and paste it back. |
+| [Mattes](#mattes-filmcompmatte) | Isolate one person, control refinement, or skip a pass when the subject is absent. |
+| [Compositing and finishing](#compositing-and-finishing) | Blend a replacement, patch a frame, or match color, optics, motion blur, and grain. |
+| [Output](#output) | Work at a smaller resolution, preview masks, and export video. |
+
+Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, and **Film Grain** also expose a `report` string output.
+
+## Camera (`FilmComp/Camera`)
+
+- **Track Camera** tracks background features outside an exclude mask and solves each frame's transform against a single reference frame, so tracking error doesn't build up over the shot. *(Examples [01](../README.md#01-remove-traffic-from-a-film-shot), [06](../README.md#06-change-a-sign-in-a-moving-shot))*
+- **Stabilize** warps frames and an optional mask onto the reference frame to lock the camera down, adding canvas margins by default so no frame edges get clipped. *(Examples [01](../README.md#01-remove-traffic-from-a-film-shot), [06](../README.md#06-change-a-sign-in-a-moving-shot))*
+- **Restore Camera Move** applies the inverse track to put the original camera motion back. *(Examples [01](../README.md#01-remove-traffic-from-a-film-shot), [06](../README.md#06-change-a-sign-in-a-moving-shot))*
+- **Composite to Source Resolution** puts a finished proxy replacement back on the original full-size plate. Connect the proxy after Restore Camera Move, its camera track and the stabilized cleanup coverage. Include any ground edits in that mask. The plate and proxy must share framing and timing. To recover detail, also connect the decoded crop before Paste Crop, its tracking box and the stabilized blend mask after holdouts. Use this with a crop pasted at its original tracked coordinates. A second alignment or scale adjustment will move the blend away from the crop. The node keeps the proxy's tone and restores fine detail from the crop. Pixels outside the feathered coverage stay on the source plate.
+
+![A stabilized shot: the picture holds still while the film frame's outline moves around the padded canvas](images/stabilize.webp)
+
+<details>
+<summary>View camera nodes in ComfyUI</summary>
+
+<img src="images/nodes_camera.webp" width="878" alt="Track Camera, Stabilize, Restore Camera Move, and Composite to Source Resolution in ComfyUI, with Track Camera's and Stabilize's reports from Example 01">
+
+</details>
+
+## Clean plates (`FilmComp/Plate`)
+
+- **Temporal Clean Plate** rebuilds the real background behind a removed person from neighboring frames. Use `moving` for pans or tracking shots that need optical flow. On a tripod or stabilized shot, use `locked off` to enable three optional controls. **subpixel_align** corrects small background translations before averaging donor frames. **luma_match** adjusts brightness from the visible background around the repair. **edge_feather** blends outside the full removal area, including **grow**, so the performer stays covered wherever a donor is available. The **cleanup** mask shows how much came from other frames. The **valid** mask also includes untouched background. *(Example [04](../README.md#04-remove-a-person-and-their-cast-shadow))*
+- **Shadow Extract** estimates the fraction of light blocked by a cast shadow in an sRGB render. Feed it a tracked shadow mask and exclude the foreground subject. The sampling radius should reach lit ground of the same material. Increase softness if rendered texture appears in the density mask. A fully occluded neighborhood has no lighting reference and contributes no shadow.
+- **Shadow Composite** applies that density to an sRGB plate in linear light. At strength 1, a density of 0.6 leaves 40% of the original light. Feed a clean background directly, or connect the old shadow's removal mask together with **Temporal Clean Plate** and its **valid** output. Grow the clean plate a few pixels beyond the repair feather. Pixels with zero validity keep their source content before relighting. Check for residual shadows during long holds and extend the temporal search if needed.
+- **Clean Static Area** removes moving objects from a static background by taking each pixel's median over the frames where nothing covers it, with optional neighbor inpainting (`fill_unseen`) for pixels that are never clear. Connect the camera track on a stabilized canvas so each frame only contributes inside its valid footprint. *(Example [01](../README.md#01-remove-traffic-from-a-film-shot))*
+
+![Clean Static Area on Example 01: SAM 3 masks the cars, then the median over unobstructed frames clears the road](images/clean_plate.webp)
+
+<details>
+<summary>View clean plate and shadow nodes in ComfyUI</summary>
+
+<img src="images/nodes_plate.webp" width="718" alt="Temporal Clean Plate, Shadow Extract, Shadow Composite, and Clean Static Area in ComfyUI, with Clean Static Area's report from Example 01">
+
+</details>
+
+## Cropping (`FilmComp/Crop`)
+
+- **Person Crop** follows a tracked person with a smoothed box and scales the crop to a canvas and frame grid for your video model. *(Example [05](../README.md#05-replace-a-person))*
+- **Crop a Fixed Box** crops a fixed rectangle and optional region mask the same way, padding the frame count to the model's grid. *(Example [06](../README.md#06-change-a-sign-in-a-moving-shot))*
+- **Crop With Box** reuses a box from another crop node to cut matching crops from reference stills or auxiliary clips, padding clips the way that node did. *(Example [05](../README.md#05-replace-a-person))*
+- **Inpaint Crop (for video inpainting)** crops around a subject and removal mask at the model's native resolution (such as VOID at 672×384) so the fill stays sharp. It boxes one object by default. Turn off `single_object` to box every piece of the mask.
+- **Paste Crop** scales a processed crop back into its box, drops padding frames, and maps an optional crop-space mask back into frame space for blending. *(Examples [05](../README.md#05-replace-a-person), [06](../README.md#06-change-a-sign-in-a-moving-shot))*
+
+Choose the frame count rule in `frame_grid`. **Person Crop** and **Crop a Fixed Box** default to MiniMax H3 (17k+5). **Inpaint Crop** defaults to VOID (8k−3). All three also offer Wan / Hunyuan (4k+1), LTX (8k+1), or no padding.
+
+Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are multiples of 32, and its area is at most 1.75 times the short edge squared, so a box wider than 1.75:1, 16:9 included, can get a shorter short edge. A 16:9 box gets 1344x768 at 768 (MiniMax H3's size), 832x480 at 480 (Wan's 480p size) and 672x384 at 384 (VOID's). The 32 px sides also fit models on a 16 px grid, such as Wan, or a 32 px grid, such as LTX.
+
+<details>
+<summary>View crop nodes in ComfyUI</summary>
+
+<img src="images/nodes_crop.webp" width="755" alt="Person Crop, Crop a Fixed Box, Crop With Box, Inpaint Crop, and Paste Crop in ComfyUI">
+
+</details>
+
+## Mattes (`FilmComp/Matte`)
+
+- **Pick Tracked Person** extracts a single subject from a multi-person SAM 3 video track by selecting the object with the highest overlap against a reference mask. *(Examples [05](../README.md#05-replace-a-person), [08](../README.md#08-composite-a-replacement-render))*
+- **Detail Strength Mask** generates a per-pixel strength map for face/detail refinement (such as full strength on the head with a gentler mouth weight, or only a band across the eyes and glasses), with optional `temporal_smooth` to clean up isolated SAM 3 dropouts. *(Example [05](../README.md#05-replace-a-person))*
+- **Mask Present** checks whether a mask covers an area large enough to refine across at least `min_frames` frames, so a core **If/Else Switch** can skip a person or head pass cleanly when nobody is in the shot.
+
+<details>
+<summary>View matte nodes in ComfyUI</summary>
+
+<img src="images/nodes_matte.webp" width="710" alt="Pick Tracked Person, Detail Strength Mask, and Mask Present in ComfyUI">
+
+</details>
+
+## Compositing and finishing
+
+### Blend and repair
+
+- **Replacement Composite** (`FilmComp/Composite`) matches a render's color, tone, sharpness, and black level to the plate. It fits the matte to the new subject's edges and fills gaps from neighboring frames. Choose `per frame`, `whole shot`, or `full frame`. Leave `grain` at `0` if **Film Grain Match** follows. Otherwise, `1.0` adds the measured grain. See [05](../README.md#05-replace-a-person) and [08](../README.md#08-composite-a-replacement-render).
+- **Detail Composite** (`FilmComp/Composite`) transfers fine luminance detail while preserving the base image's color, broad shading, and silhouette. Preview `weight` through **Mask to Image**. Black preserves the base. Brighter areas show how much the refinement contributes, even when both images have identical texture. See [09](../README.md#09-advanced-character-replacement-with-minimax-h3).
+- **Frame Patch** (`FilmComp/Plate`) copies a small region from an aligned donor frame to one target frame. Enter zero-based frame numbers and a convex polygon of pixel pairs in perimeter order. Feathering extends to both sides of the boundary. Check for moving objects and parallax, especially after changing framing or timing. The node skips out-of-range frames.
+
+<details>
+<summary>Protect specific frames and control face detail</summary>
+
+Both **Replacement Composite** and **Detail Composite** accept `holdout_frames`. Enter inclusive, zero-based ranges such as `47-55, 96-105` to preserve the original input, or leave the field empty for a continuous blend. `holdout_fade` adds transition frames outside each range. **Replacement Composite** sets the matte to zero during a holdout. For a face pass, use the body composite as the original so turns retain the actor's hat and hair.
+
+For **Detail Composite**, align the two shots and connect the inputs as follows.
+
+| Input | What to connect |
+| --- | --- |
+| `original` | The composite before refinement |
+| `refined` | The refined crop pasted back into the shot |
+| `mask` | The pasted crop's mask |
+| `limit_mask` | The original figure matte |
+| `face_mask` | For face work, the visible face in full-frame coordinates. Values above 0.5 count before the inset. |
+
+Increase `inset` to protect a wider rim. Reduce `radius` to transfer finer textures. Edge protection rejects mismatched contours. Motion protection responds to brightness changes between adjacent base frames, including flashes and camera movement. Set it to zero for unrelated stills.
+
+</details>
+
+### Match tone, optics, and motion
+
+- **Match Film Look** (`FilmComp/Grade`) maps black levels and highlights to a reference shot with a smooth roll-off. Leave `soften` at `0` if **Match Film Optics** follows. Otherwise, `-1` automatically matches the film's ratio of fine to coarse detail. See [02](../README.md#02-continue-a-film-shot-with-minimax-h3) and [03](../README.md#03-finish-a-generated-shot).
+- **Match Film Optics** (`FilmComp/Grade`) matches radial chromatic aberration, edge and color softness, bloom, and halation. Run it after **Match Film Look** and before grain. See the [optics recipe](../README.md#match-film-optics).
+- **Match Motion Blur** (`FilmComp/Motion`) follows optical flow to blur fast movement like a film shutter while keeping still areas sharp. See [motion blur and grain tips](../README.md#motion-blur-and-grain).
+
+<details>
+<summary>Match color or use a monochrome print tint</summary>
+
+**Match Film Look** applies `color_strength` after the tone curve. The default `0` leaves color alone. Raise it toward `1` to match the reference's color cast across eight brightness bands, and its saturation in each of six hues, from reds to magentas. For a hue present in only one clip, the node uses the overall saturation change and blends it into the neighboring hues. The report's `Color:` line shows the correction.
+
+On the Paris shot, the render's highlights were about 25 code values warmer than the film's on an 8-bit scale, and the colors spread 1.8 times as far. At `1`, mean chroma (CbCr) fell from 12.9 to 7.8, close to the film's 7.1. The woman's teal dress already matched closely. Adjusting each hue separately kept its chroma at 15.0 against the film's 15.6. Applying one saturation change to every hue left it at 11.3.
+
+The node limits cast changes to about 15 codes per band and saturation scaling to 0.5–1.25×. It blends between shared tones and fades the correction outside the range both clips contain. Clipped whites stay neutral and luma stays fixed.
+
+For black-and-white scans, `monochrome_print` applies a single tint sampled from the reference midtones while preserving graded luminance. It ignores `color_strength`.
+
+</details>
+
+### Choose a grain node
+
+| If you have… | Use | How it works |
+| --- | --- | --- |
+| A film reference | **Film Grain Match** | Measures three grain sizes and RGB correlation, then adds moving grain to a region or the whole shot. `auto_detect` fills in the gains and reports results by tone. See [03](../README.md#03-finish-a-generated-shot). |
+| A render alone | **Film Grain** | Choose a `stock` and `gauge`. The GPU generates fresh grain for each frame, strongest in the midtones, without raising blacks or dulling whites. See [07](../README.md#07-add-film-grain-to-a-generated-shot). |
+
+Both nodes live under `FilmComp/Grain` and report grain in the same units. On the H3 render, the `16 mm color, 1950s (measured)` preset produced 97–124% of the original film's moving grain across darks, midtones, and highlights without a connected reference.
+
+**Film Grain Match** matches moving grain by default. Set `match` to `grain per frame` to count frozen texture too. That mode measures each frame on its own, so it needs about 160 pixels on the short side, and more when the film is resized down to the render's size (about 250 for 4 times). Below that the report warns that the picture's shading can look like grain.
+
+<details>
+<summary>View compositing and finishing nodes in ComfyUI</summary>
+
+<img src="images/nodes_finish.webp" width="848" alt="Replacement Composite, Frame Patch, Detail Composite, Match Film Look, Match Film Optics, Match Motion Blur, Film Grain Match, and Film Grain in ComfyUI, with the reports from Examples 03 and 07">
+
+</details>
+
+## Output
+
+The three nodes in `FilmComp/Write` handle different stages of a shot.
+
+- **Working Resolution** decodes an untrimmed file directly from **Load Video** at the chosen short edge. It outputs frames, audio, frame rate, and a source reference. The working frames stay in memory. For a source-size master, enable `deliver_at_source_resolution` and connect `source` and `coverage` to **Write Video**. The writer rereads larger originals one frame at a time and keeps the film outside the coverage mask. If the mask is on a stabilized canvas, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](../README.md#06-change-a-sign-in-a-moving-shot) with one.
+- **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
+- **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy alongside the master. The JSON sidecar includes the workflow prompt and seeds unless ComfyUI runs with `--disable-metadata`.
+
+| Delivery | Format | Bit depth | Container |
+| --- | --- | --- | --- |
+| Editing master | ProRes 422 HQ | 10-bit | MOV |
+| Browser review | H.264 | 8-bit | MP4 |
+| Lossless archive | FFV1 | 10-bit | MKV |
+| Element with matte | ProRes 4444 | 10-bit with alpha | MOV |
+
+For **ProRes 4444**, connect the matte from **Restore Camera Move** or another mask source. The writer records straight, full-range alpha in the file and describes it in the sidecar. The color at the element's soft edge is the finished composite, so it carries the plate behind the element. At source resolution, alpha is zero beyond the feathered coverage, where the image comes from the original plate, so keep the matte inside the coverage. Write Video warns when it extends beyond that area. See [Video I/O](../README.md#video-io) for conversion details.
+
+<details>
+<summary>View output nodes in ComfyUI</summary>
+
+<img src="images/nodes_output.webp" width="782" alt="Working Resolution, Write Video, and Preview Video in ComfyUI">
+
+</details>

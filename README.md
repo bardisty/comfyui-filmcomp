@@ -160,20 +160,20 @@ As the camera pans along Copenhagen's Nyhavn quay, **Temporal Clean Plate** foll
 
 Replace the young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street intact. To try the [same compositing recipe](#replace-a-person) with a saved render, skip to [Example 08](#08-composite-a-replacement-render).
 
-**Requires** [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish), [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get, and an Anthropic API key in `ComfyUI/user/anthropic_api_key.txt`. The prompt for this shot costs 5 to 10 cents, and the request includes the repainted frame and a contact sheet of the shot. To write it locally instead, switch **provider** to the local LLM and enable **Local prompt LLM** with `Ctrl+B`.
+**Requires** [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish), [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get, and an Anthropic API key in `ComfyUI/user/anthropic_api_key.txt`. The two prompts for this shot cost 15 to 25 cents, and the requests include the repainted frame, a contact sheet of the shot and, when you use one, the photo. To write them locally instead, switch **provider** to the local LLM on both prompt writers and enable **Local prompt LLM** with `Ctrl+B`.
 
 1. H3-Image repaints a single reference frame.
 2. MiniMax H3 Pro's **Remake Prompt** looks at the repaint and the shot, and writes the Viggle Remake prompt from a sentence saying who is replaced.
 3. **Remake Chunked Sampler** uses Viggle Remake's swap LoRA to carry the repaint through the shot. The frame selected in group 02 sets the keyframe pin in group 03.
 4. **Replacement Composite** puts the new man back onto the footage.
-5. An H3 `ref2va` pass refines his face. Turn off **Change: refine the face** to skip it.
+5. An H3 `ref2va` pass refines his face. MiniMax H3 Pro's **Context-IR Prompt** writes its prompt from a sentence or two saying what he does. Turn off **Change: refine the face** to skip it.
 
 <details>
 <summary>Use a reference photo or inspect the face pass</summary>
 
-In group 02, turn on **Change: use a photo of the new person**. Load a clear photo of a man or try the included 1943 Kodachrome of a garage mechanic. H3-Image matches the person to the shot's lighting, focus, and grain. The face pass uses the photo as an extra reference.
+In group 02, turn on **Change: use a photo of the new person**. Load a clear photo of a man or try the included 1943 Kodachrome of a garage mechanic. H3-Image matches the person to the shot's lighting, focus, and grain. The face pass uses the photo as an extra reference, and its prompt writer looks at it too.
 
-The Paris clip fits one 124-frame window. Group 03 uses a six-step swap at 640×480. FilmComp fits the result to the 1024×768 plate for compositing. Both modes use the same sentence in **Remake Prompt**, with the repainted frame as `<Picture 1>`. A longer shot is split into windows, and each one gets its own prompt. To edit a prompt by hand, paste it into `idea`: a finished prompt is used as it is.
+The Paris clip fits one 124-frame window. Group 03 uses a six-step swap at 640×480. FilmComp fits the result to the 1024×768 plate for compositing. Both modes use the same `idea` in **Remake Prompt** and **Context-IR Prompt**, because it refers to the pictures instead of describing him. A longer shot is split into windows, and each one gets its own prompt. To edit a prompt by hand, paste it into `idea`: a finished prompt is used as it is.
 
 To inspect the tracked head, moving crop, or raw face render, select the corresponding muted green preview and press `Ctrl+M`. Mute these previews again when skipping face refinement.
 

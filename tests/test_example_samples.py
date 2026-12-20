@@ -6,6 +6,8 @@ import fnmatch
 import json
 from pathlib import Path
 
+import av
+import cv2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +103,59 @@ def test_film_profile_compares_the_sharper_part_of_the_render():
     assert edges[applied, "images"] == (raw, slot)
     values = compare["widgets_values_named"]
     assert [values["start_frame"], values["frame_count"]] == compare["widgets_values"][1:3] == [50, 12]
+
+
+def test_saved_masks_cover_both_paris_clips():
+    path = str(MEDIA / "paris_carriage_masks.webp")
+    count = cv2.imcount(path)
+    first = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    height, width = first.shape[:2]
+    # A flattened still or a grayscale conversion would repeat one mask across frames or subjects.
+    assert count > 1
+    blue, green, red = cv2.split(first)[:3]
+    for a, b in ((blue, green), (green, red), (red, blue)):
+        assert a.min() == 0 and a.max() == 255 and (a != b).any()
+    for clip in ("paris_carriage.mp4", "paris_carriage_render.mp4"):
+        with av.open(str(MEDIA / clip)) as container:
+            video = container.streams.video[0]
+            assert (video.frames, video.codec_context.height, video.codec_context.width) == (count, height, width)
+
+
+def test_saved_masks_composite_needs_no_model():
+    wf = load(EXAMPLES / "08b_composite_with_saved_masks.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
+    assert {n["type"] for n in nodes.values() if not n["type"].startswith("FilmComp")} == {
+        "LoadVideo", "LoadImage", "ImageToMask", "GrowMask", "MarkdownNote",
+    }
+
+    def node(kind):
+        return next(k for k, n in nodes.items() if n["type"] == kind)
+
+    composite = node("FilmCompReplacementComposite")
+    masks = node("LoadImage")
+    assert nodes[masks]["widgets_values"][0] == "paris_carriage_masks.webp"
+    for socket, channel in (("original_mask", "red"), ("generated_mask", "green"), ("exclude_mask", "blue")):
+        split, output = edges[composite, socket]
+        assert nodes[split]["type"] == "ImageToMask" and output == 0
+        assert nodes[split]["widgets_values_named"]["channel"] == nodes[split]["widgets_values"][0] == channel
+        assert edges[split, "image"] == (masks, 0)
+
+    motion, grain = node("FilmCompMatchMotionBlur"), node("FilmCompGrainMatch")
+    compare, write, grow = node("FilmCompCompareVideo"), node("FilmCompWriteVideo"), node("GrowMask")
+    film, _ = edges[composite, "original"]
+    render, _ = edges[composite, "generated"]
+    assert nodes[edges[film, "video"][0]]["widgets_values"][0] == "paris_carriage.mp4"
+    assert nodes[edges[render, "video"][0]]["widgets_values"][0] == "paris_carriage_render.mp4"
+    assert edges[motion, "images"] == (composite, 0)
+    assert edges[grain, "render"] == (motion, 0)
+    assert edges[compare, "a"] == edges[grain, "film"] == (film, 0)
+    assert edges[compare, "b"] == edges[write, "images"] == (grain, 0)
+    for port in ((compare, "mask"), (motion, "mask"), (grain, "region"), (grow, "mask")):
+        assert edges[port] == (composite, 1)
+    assert edges[compare, "fps"] == edges[write, "fps"] == (film, 2)
+    assert edges[write, "source"] == (film, 3)
+    assert edges[write, "coverage"] == (grow, 0)
 
 
 # The examples that keep the original film around what they change

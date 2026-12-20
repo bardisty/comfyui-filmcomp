@@ -1,8 +1,8 @@
 # Removing a person and shadow at White Sands
 
-[Back to Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) · [VOID workflow](../README.md#04b-fill-the-gaps-with-void)
+[Back to Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) &emsp; [VOID workflow](../README.md#04b-fill-the-gaps-with-void)
 
-The walker casts a long shadow over a ridge. FilmComp's **Temporal Clean Plate** recovers 74% of the masked area from other frames. We tested two ways to fill the rest and checked how closely each repair follows the ridge when it comes back into view.
+The walker casts a long shadow over a ridge. FilmComp's **Temporal Clean Plate** recovers 74% of the masked area from other frames. The benchmark compares two ways to fill the gaps and measures how closely each repair matches the ridge when it comes back into view.
 
 ## ProPainter and VOID
 

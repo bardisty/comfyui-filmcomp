@@ -37,6 +37,18 @@
   "class_type": "SolidMask",
   "inputs": {"width": 64, "height": 48, "value": 1.0}
  },
+ "12": {
+  "class_type": "FilmCompCompareVideo",
+  "inputs": {
+   "a": ["2", 0],
+   "b": ["1", 0],
+   "mask": ["11", 0],
+   "fps": 24.0,
+   "start_frame": 1,
+   "frame_count": 3,
+   "max_width": 0
+  }
+ },
  "10": {
   "class_type": "FilmCompMatchFilmOptics",
   "inputs": {

@@ -1,6 +1,6 @@
 # Adapting Example 09 to a new character
 
-[Back to Example 09 and its requirements](../README.md#09-advanced-character-replacement-with-minimax-h3) · [Watch the finished composite](images/santa_filmcomp.mp4)
+[Back to Example 09 and its requirements](../README.md#09-advanced-character-replacement-with-minimax-h3) &emsp; [Watch the finished composite](images/santa_filmcomp.mp4)
 
 The numbers below refer to groups on the canvas. Before loading private footage, choose how to write prompts. The default sends images to Claude at Anthropic and can incur charges. [Switch both writers to Qwen3-VL](../README.md#09-advanced-character-replacement-with-minimax-h3) to keep the images local.
 

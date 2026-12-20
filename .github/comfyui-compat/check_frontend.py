@@ -307,6 +307,51 @@ class Run:
             if m == mode and (self.name in text or "Unhandled" in text or "executed" in text):
                 print(f"  [{mode}] {text[:500]}")
 
+    def check_comparison(self, page, mode, entry, node_id):
+        """Read the rendered pixels of the smoke prompt's two solid colors in each canvas layout."""
+        output = entry["outputs"].get(str(node_id), {})
+        if not output.get("filmcomp_compare"):
+            self.fail(mode, "Compare Video returned no preview")
+            return
+        page.evaluate("""({id, output}) => {
+          const node = window.app.rootGraph.getNodeById(id);
+          window.app.canvas.ds.scale = 1;
+          window.app.canvas.centerOnNode(node);
+          // As for reports, replay a cached result that beat the queue response.
+          if (window.__compat.executed[id]?.early) node.onExecuted(output);
+        }""", {"id": node_id, "output": output})
+        viewer = page.locator(".filmcomp-compare")
+        viewer.locator("output", has_text="1 / 3").wait_for(timeout=10000)
+        canvas = viewer.locator("canvas")
+
+        def pixels():
+            return canvas.evaluate("""c => {
+              const ctx = c.getContext("2d");
+              return [-10, 10].map(dx => Array.from(ctx.getImageData(c.width/2 + dx, c.height/2, 1, 1).data).slice(0, 3));
+            }""")
+
+        a, b = [80, 80, 80], [138, 105, 102]
+        if pixels() != [a, b]:
+            self.fail(mode, f"Compare Video wipe shows {pixels()}")
+        viewer.get_by_label("Comparison mode").select_option("difference")
+        viewer.get_by_label("Difference gain").select_option(label="2×")
+        diff = [[2 * abs(x - y) for x, y in zip(a, b)]] * 2
+        if pixels() != diff:
+            self.fail(mode, f"Compare Video 2× difference shows {pixels()}, expected {diff}")
+        viewer.get_by_role("button", name="Mask").click()
+        if pixels() == diff:
+            self.fail(mode, "Compare Video mask did not tint the frame")
+        viewer.get_by_label("Next frame").click()
+        viewer.locator("output", has_text="2 / 3").wait_for(timeout=10000)
+        # A whole three-frame loop fits in the player's cache. Check that the second
+        # pass can still draw those bitmaps after the first pass used them.
+        viewer.get_by_label("Play", exact=True).click()
+        for frame in (3, 1, 2, 3):
+            page.wait_for_function(
+                "n => document.querySelector('.filmcomp-compare output').textContent === n + ' / 3'",
+                arg=frame, timeout=10000)
+        viewer.get_by_label("Pause", exact=True).click()
+
     def run_graphs(self, page, mode):
         if self.fe.get("run_smoke_prompts"):
             for item in self.cfg.get("smoke_prompts", []):
@@ -316,6 +361,8 @@ class Run:
                 entry = self.queue_current(page, mode, item["file"], item.get("timeout", 300))
                 if entry:
                     self.check_reports_after_run(page, mode, item["file"], entry)
+                    if "expect_compare" in item:
+                        self.check_comparison(page, mode, entry, item["expect_compare"])
                     self.shot(page, f"{mode}-{Path(item['file']).stem}")
                     print(f"[{mode}] {item['file']} ran through the frontend")
         for name in self.fe.get("run_examples", []):

@@ -1,6 +1,6 @@
 # FilmComp node reference
 
-[Back to the README](../README.md#nodes) · [Using your own footage](../README.md#using-your-own-footage) · [Mask guide](../README.md#which-mask-goes-where) · [Recipes](../README.md#recipes)
+[Back to the README](../README.md#nodes) &emsp; [Using your own footage](../README.md#using-your-own-footage) &emsp; [Mask guide](../README.md#which-mask-goes-where) &emsp; [Recipes](../README.md#recipes)
 
 Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in each section to see the controls and reports.
 
@@ -11,7 +11,7 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Cropping](#cropping-filmcompcrop) | Fit a moving subject or fixed region to a model's canvas and paste it back. |
 | [Mattes](#mattes-filmcompmatte) | Isolate one person, control refinement, or skip a pass when the subject is absent. |
 | [Compositing and finishing](#compositing-and-finishing) | Blend a replacement, patch a frame, or match color, optics, motion blur, and grain. |
-| [Output](#output) | Work at a smaller resolution, preview masks, and export video. |
+| [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
 Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, and **Film Grain** also expose a `report` string output.
 
@@ -145,10 +145,11 @@ Both nodes live under `FilmComp/Grain` and report grain in the same units. On th
 
 ## Output
 
-The three nodes in `FilmComp/Write` handle different stages of a shot.
+Find these nodes under `FilmComp/Write`.
 
 - **Working Resolution** decodes an untrimmed file directly from **Load Video** at the chosen short edge. It outputs frames, audio, frame rate, and a source reference. The working frames stay in memory. For a source-size master, enable `deliver_at_source_resolution` and connect `source` and `coverage` to **Write Video**. The writer rereads larger originals one frame at a time and keeps the film outside the coverage mask. If the mask is on a stabilized canvas, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](../README.md#06-change-a-sign-in-a-moving-shot) with one.
 - **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
+- [**Compare Video**](#compare-video) plays two versions in sync. Drag a wipe across the frame or see which pixels changed.
 - **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy alongside the master. The JSON sidecar includes the workflow prompt and seeds unless ComfyUI runs with `--disable-metadata`.
 
 | Delivery | Format | Bit depth | Container |
@@ -166,3 +167,30 @@ For **ProRes 4444**, connect the matte from **Restore Camera Move** or another m
 <img src="images/nodes_output.webp" width="782" alt="Working Resolution, Write Video, and Preview Video in ComfyUI">
 
 </details>
+
+### Compare Video
+
+Connect the **before** and **after** `IMAGE` batches to **A** and **B**. Set `fps` to the shot's frame rate and press **Run**. For a grain check in [Example 03](../README.md#03-finish-a-generated-shot), connect **Match Motion Blur** to **A** and **Film Grain Match** to **B**. This isolates the grain pass.
+
+<img src="images/compare_video.png" width="600" alt="Compare Video showing frame 15 from Example 08’s film on the left and replacement render on the right, separated by a vertical yellow line.">
+
+| To check | Try this |
+| --- | --- |
+| Motion and timing | Play or scrub both clips together. Click the picture, then use **Space** to pause or play and **←** / **→** to step. The counter shows the current and last frame numbers, starting at zero. |
+| An edge or color change | Drag the yellow line in **Vertical wipe** or **Horizontal wipe**. Switch to **Side by side**, **A only** or **B only**. Hold **A** on the keyboard or press **Hold A** to see the original until you release it. |
+| Grain and sharpness | Choose **100%** for one preview pixel per screen pixel. Use **Zoom to region** beside the zoom menu and drag a box. **Shift-drag** pans both views. Double-click or press **0** to fit the whole frame. |
+| Small changes | Choose **Difference**. Matching RGB values appear black. Raise the gain from **1×** up to **32×** to brighten the absolute difference in each channel. |
+| Where an edit stops | Connect a `mask` before running. Toggle **Mask** to tint the selected area yellow. A single mask holds for the shot. A moving mask needs a frame for each source frame through the end of the comparison. |
+
+<details>
+<summary>Read the difference view in Example 03</summary>
+
+Here **A** is the original render and **B** is the finished shot. At **4×** gain the bright outlines show where the passes changed the grille and windshield edges. Look at the fine speckles on the hood to see the added grain. Step forward to check that it moves.
+
+<img src="images/compare_difference.png" width="630" alt="Frame 50 at 100% zoom and 4× difference gain, with bright edges on the grille and fine grain on the hood.">
+
+</details>
+
+**Frame alignment.** Both inputs must have the same width and height. The viewer pairs frames by index, so trim and align the clips first. A single image stays fixed against a moving clip. Two videos play to the end of the shorter one. Playback is silent.
+
+**Disk space and playback speed.** Each pair shares one temporary PNG in ComfyUI's temp folder. The viewer rounds clipped RGB values to 8 bits, ignores alpha and keeps the input dimensions by default. Full-resolution pairs can take substantial disk space and play slowly over a network. In the advanced controls, set `start_frame` and `frame_count` to inspect a short passage, or reduce `max_width` for playback. A count of `0` includes every remaining pair and a width of `0` preserves the original size. Connect a false Boolean to `enabled` to skip the comparison.

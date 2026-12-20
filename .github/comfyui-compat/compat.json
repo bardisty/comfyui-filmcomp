@@ -6,17 +6,17 @@
   "external_prefixes": ["MiniMaxH3Pro", "PhotoFinish"],
   "media": [],
   "smoke_prompts": [
-    {"file": "smoke_film_finish.json", "expect_text": [4, 5, 6, 8, 10], "timeout": 300}
+    {"file": "smoke_film_finish.json", "expect_text": [4, 5, 6, 8, 10], "expect_compare": 12, "timeout": 300}
   ],
   "frontend": {
-    "extensions": ["FilmComp.Reports", "FilmComp.GrainMatchDetect", "FilmComp.Samples"],
+    "extensions": ["FilmComp.Reports", "FilmComp.GrainMatchDetect", "FilmComp.Samples", "FilmComp.CompareVideo"],
     "samples_key": "filmcomp_samples",
     "report_widget": {"prefix": "FilmComp", "widget": "report"},
     "on_executed": [
       {"node": "FilmCompGrainMatch", "message": {"filmcomp_detected": [{"strength": 0.42}]}, "expect_widget_values": {"strength": 0.42}},
       {"node": "FilmCompMatchFilmOptics", "message": {"filmcomp_detected": [{"auto_detect": false, "red_shift": -0.37, "blue_shift": 0.25, "chroma_softness": 1.13, "bloom": 0.06, "halation": 0.09, "optical_softness": 0.85}]}, "expect_widget_values": {"auto_detect": false, "red_shift": -0.37, "blue_shift": 0.25, "chroma_softness": 1.13, "bloom": 0.06, "halation": 0.09, "optical_softness": 0.85}}
     ],
-    "widgets_on_create": {},
+    "widgets_on_create": {"FilmCompCompareVideo": {"comparison": "filmcomp_compare"}},
     "run_smoke_prompts": true,
     "run_examples": []
   }

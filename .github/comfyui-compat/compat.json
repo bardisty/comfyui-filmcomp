@@ -26,6 +26,6 @@
       "FilmCompGrainMatch": {"measurement_state": "filmcomp_measurement"}
     },
     "run_smoke_prompts": true,
-    "run_examples": []
+    "run_examples": ["14_inspect_a_repair.json", "15_compare_grain_presets.json"]
   }
 }

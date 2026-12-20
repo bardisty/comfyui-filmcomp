@@ -15,6 +15,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -101,6 +102,20 @@ def main():
     if missing:
         fail(f"ComfyUI did not list these templates under {name}: {', '.join(missing)}")
     print(f"{len(workflows) - len(missing)} of {len(workflows)} workflow templates listed under {name}")
+    # A listing alone does not guarantee that the template browser and the
+    # sample loader can fetch the actual files from the installed pack.
+    assets = [*workflows, *(wf.with_suffix(".jpg") for wf in workflows)]
+    assets.extend(p for p in (folder / "media").iterdir() if p.is_file())
+    for asset in assets:
+        rel = asset.relative_to(folder).as_posix()
+        route = "/api/workflow_templates/" + urllib.parse.quote(f"{name}/{rel}")
+        try:
+            status, body = get(url + route)
+            if status != 200 or body != asset.read_bytes():
+                fail(f"{route} did not serve the bundled file")
+        except OSError as exc:
+            fail(f"{route}: {exc}")
+    print(f"Checked {len(assets)} template, thumbnail and media URLs")
     for wf in workflows:
         try:
             types = node_types(json.loads(wf.read_text(encoding="utf-8")))

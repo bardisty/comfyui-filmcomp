@@ -4,7 +4,7 @@ name: ComfyUI compatibility
 # Once a day a quick job looks up the current versions; the full test runs only when a version (or this pack's code)
 # changed since the last passing run. Run it by hand from the Actions tab to test now or to pin versions.
 
-on:
+"on":
   schedule:
     - cron: "17 13 * * *" # every day, 5:17 AM Pacific
   workflow_dispatch:
@@ -19,10 +19,19 @@ on:
         description: "Run even if these versions already passed"
         type: boolean
         default: true
-  push:
-    paths:
+  pull_request:
+    paths: &compat_paths
+      - "__init__.py"
+      - "filmcomp/**"
+      - "web/**"
+      - "example_workflows/**"
+      - "requirements*.txt"
+      - "pyproject.toml"
       - ".github/comfyui-compat/**"
       - ".github/workflows/comfyui-compat.yml"
+  push:
+    branches: [main]
+    paths: *compat_paths
 
 permissions:
   contents: read
@@ -32,7 +41,7 @@ defaults:
     shell: bash # also on a Windows runner of your own, through Git Bash
 
 concurrency:
-  group: comfyui-compat
+  group: comfyui-compat-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -55,7 +64,7 @@ jobs:
   test:
     needs: versions
     name: ${{ matrix.lane }} (ComfyUI ${{ matrix.comfyui_label }}, frontend ${{ matrix.frontend }})
-    runs-on: ${{ vars.COMFYUI_COMPAT_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.COMFYUI_COMPAT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -74,7 +83,7 @@ jobs:
 
       - name: Name this combination of versions and code
         env:
-          CODE: ${{ hashFiles('pack/**/*.py', 'pack/**/*.js', 'pack/**/requirements*.txt', 'pack/.github/comfyui-compat/**', 'pack/.github/workflows/comfyui-compat.yml') }}
+          CODE: ${{ hashFiles('pack/__init__.py', 'pack/filmcomp/**', 'pack/web/**', 'pack/example_workflows/**', 'pack/requirements*.txt', 'pack/pyproject.toml', 'pack/.github/comfyui-compat/**', 'pack/.github/workflows/comfyui-compat.yml') }}
         run: echo "PASS_KEY=compat-pass-$LANE-$COMFYUI_LABEL-$FRONTEND-$CODE" >> "$GITHUB_ENV"
 
       # skip when these exact versions and this exact code already passed
@@ -113,9 +122,7 @@ jobs:
           if [ -f pack/requirements.txt ]; then python -m pip install -r pack/requirements.txt; fi
           ln -s "$GITHUB_WORKSPACE/pack" "ComfyUI/custom_nodes/$PACK_NAME"
 
-      # Only what the smoke prompts load, which go straight to the server (none today: they make their own frames). The
-      # examples copy their own footage as the browser check opens them (web/samples.js), and check_frontend.py checks
-      # it arrived.
+      # The example workflows copy their own footage when opened in each browser layout.
       - name: Copy the smoke prompts' media into ComfyUI's input folder
         if: steps.seen.outputs.cache-hit != 'true'
         run: |
@@ -170,7 +177,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python pack/.github/comfyui-compat/check_frontend.py --pack-dir pack \
             --config pack/.github/comfyui-compat/compat.json --shots shots \
-            --pack-name "$PACK_NAME"
+            --pack-name "$PACK_NAME" --test-input-dir ComfyUI/input
 
       - name: Keep the server log and screenshots
         if: failure() && steps.seen.outputs.cache-hit != 'true'
@@ -194,7 +201,7 @@ jobs:
   # one open issue while it fails, closed again once it passes; GitHub emails you about both
   report:
     needs: [versions, test]
-    if: always() && needs.versions.result == 'success' && github.event_name != 'push'
+    if: always() && needs.versions.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       issues: write

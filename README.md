@@ -67,7 +67,8 @@ The Comfy Registry's automated scanner occasionally flags FilmComp. Manager allo
 | A render alone | [07 Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) with a film stock preset |
 | A render and a shot whose look you want | [03 Match the reference](#03-finish-a-generated-shot) with the two blue video loaders |
 | Several shots that should share a look | [10 Save a reference as a film profile](#10-reuse-a-film-profile) and apply it to each shot |
-| Original footage and a replacement render of that shot | [08 Composite the replacement](#08-composite-a-replacement-render) and keep the original surroundings |
+| A replacement render and masks, or just the bundled samples | [08b Composite with saved masks](#08b-composite-with-saved-masks) |
+| Original footage and a replacement render that needs masks | [08 Track the people and composite the replacement](#08-composite-a-replacement-render) |
 
 ### Compare Video
 
@@ -99,9 +100,9 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 <summary>Resolution, memory, color, and sound</summary>
 
 - **Memory.** The working frames for the whole clip are held in RAM. Some workflows keep several copies. Try a shorter clip or lower **Working Resolution** to 720p or 480p. Examples 03 and 07 keep the render at its own size. In 03 the resolution setting affects only the reference.
-- **4K delivery.** In 01, 04, 04b, 05, 06, 08, and 09, [Write Video](#output) can reread the original at export. On a 4K source, the untouched background keeps its 4K detail. The edited region scales up from the working size. Keep the original file available until both exports finish.
+- **4K delivery.** In 01, 04, 04b, 05, 06, 08, 08b, and 09, [Write Video](#output) can reread the original at export. On a 4K source, the untouched background keeps its 4K detail. The edited region scales up from the working size. Keep the original file available until both exports finish.
 - **Color.** Use sRGB images for the optics and shadow nodes. Convert log or HDR footage to SDR before following these recipes. [Write Video](#video-io) exports BT.709. A 10-bit master can't recover detail lost in an 8-bit source.
-- **Audio.** Connect `audio` to **Write Video**. In 03 and 07 take it from the render's **Get Video Components**. In 01, 05, 06, and 08 take it from the original's **Working Resolution**. These templates leave audio disconnected. Check the duration first because the writer keeps all supplied audio samples.
+- **Audio.** Connect `audio` to **Write Video**. In 03 and 07 take it from the render's **Get Video Components**. In 01, 05, 06, 08, and 08b take it from the original's **Working Resolution**. These templates leave audio disconnected. Check the duration first because the writer keeps all supplied audio samples.
 
 </details>
 
@@ -123,6 +124,7 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 | [03 Finish a render to match a reference](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
 | [10 Reuse a film profile](#10-reuse-a-film-profile) | **Nothing extra** | None | Local |
 | [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
+| [08b Composite with saved masks](#08b-composite-with-saved-masks) | **Nothing extra** | None | Local |
 | [08 Composite a saved replacement](#08-composite-a-replacement-render) | SAM 3.1 | 1.7 GB | Local |
 | [01 Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3.1 | 1.7 GB | Local |
 | [04 Remove a person and shadow](#04-remove-a-person-and-their-cast-shadow) | SAM 3.1, ComfyUI ProPainter Nodes | 1.9 GB | Local |
@@ -277,7 +279,7 @@ On the same 60 frames, **ProPainter** took 48 seconds and peaked at 8.8 GiB of G
 
 ![The 1950 carriage ride with the young man, next to the result with an older man in his place](docs/images/example_replace.webp)
 
-Replace the young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street intact. To try the [same compositing recipe](#replace-a-person) with a saved render, skip to [Example 08](#08-composite-a-replacement-render).
+Replace the young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street intact. To try the [same compositing recipe](#replace-a-person) with a saved render and masks, skip to [Example 08b](#08b-composite-with-saved-masks).
 
 **Requires** [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish), and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get. Choose the prompt writers before running.
 
@@ -337,6 +339,42 @@ This example uses a saved render from the earlier Viggle-Animate version of Exam
 4. **Match Motion Blur** and **Film Grain Match** finish only the area inside that matte.
 
 For your own shot, load the original and a frame-for-frame render from Wan Animate, VACE, or another model. Edit the three blue prompts for the original person, who stays, and the new person. Check [the masks](#which-mask-goes-where) before finishing. This follows the [Replace a person](#replace-a-person) recipe without face refinement.
+
+### 08b Composite with saved masks
+
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/08b_composite_with_saved_masks.json) &emsp; [Original film](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) &emsp; [Replacement render](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) &emsp; [Moving masks](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_masks.webp)
+
+Replace the man in the carriage while keeping the woman and the Paris street from the film. This version includes the three masks tracked in [Example 08](#08-composite-a-replacement-render). **No model downloads, extra node packs, or API keys are required.**
+
+1. Open **08b Composite with saved masks** and press **Run**. In **Compare Video**, drag the divider across the man's face. **A** shows the original film and **B** shows the finished composite.
+2. Switch to **B only** and turn on **Mask**. Step through the frames to follow the matte. Turn **Mask** off and choose **Difference** to check the background.
+3. Try changing `edge` on **Replacement Composite** to **grow and feather**. Adjust `grow` and `feather`, then check the cap and shirt at **100%**. Mute **Write Video** with `Ctrl+M` to skip saving a new master on each run.
+
+| B only with Mask | Difference at 4× |
+| --- | --- |
+| [![A yellow overlay follows the man's cap and shirt while leaving the woman and street clear.](docs/images/saved_masks_overlay.png)](docs/images/saved_masks_overlay.png) | [![Only the man and his outline light up in Difference view. The woman and street stay black.](docs/images/saved_masks_difference.png)](docs/images/saved_masks_difference.png) |
+| Yellow shows the matte from **Replacement Composite**. | Black means the pixels match the original film. |
+
+**Compare Video** previews the first 24 frames. **Write Video** saves all 124 frames as a ProRes master and an H.264 review copy in `ComfyUI/output/filmcomp_examples/`. For a faster test, set both **Working Resolution** nodes to `480p`.
+
+<details>
+<summary>Use masks from another tool</summary>
+
+Match the framing and timing of the original and replacement. Supply one mask per frame for each moving subject. If you already have `MASK` batches, connect them directly to **Replacement Composite**. For separate grayscale mask videos, use **Load Video** → **Get Video Components** → **Convert Image to Mask** for each video. Choose red on all three converters because the channels in a grayscale video are identical.
+
+The sample packs all three masks into one lossless animated WebP. **Load Image** reads all 124 frames. Connect its `IMAGE` output to three **Convert Image to Mask** nodes. Each reads a different color channel. Yellow in the WebP marks the overlap of red and green.
+
+![The mask file feeds three Convert Image to Mask nodes. Red selects the original man, green selects his replacement and blue protects the woman.](docs/images/saved_masks_channels.png)
+
+| Sample channel | Connect to | What to select |
+| --- | --- | --- |
+| Red | `original_mask` | The man to cover in the film |
+| Green | `generated_mask` | The new man in the render |
+| Blue | `exclude_mask` | The woman to keep from the film |
+
+Turn `auto_detect` back on in **Film Grain Match** when you change the footage or working resolution.
+
+</details>
 
 ### 09 Advanced character replacement with MiniMax H3
 
@@ -414,8 +452,8 @@ Give several shots the look of one film scan. **Analyze Film** measures the refe
 
 - Examples 01, 02, 03, 06, and 07 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
 - Examples 04 and 04b use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
-- Examples 05 and 08 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
-- Example 05's photo mode and Example 08's render use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
+- Examples 05, 08, and 08b use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
+- Example 05's photo mode and the render in Examples 08 and 08b use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 - Example 09 uses [*Exercise and Health*](https://archive.org/details/Exercise1949) (Coronet, 1949) from the Prelinger Archives.
 
 All five sources are in the public domain.
@@ -436,7 +474,7 @@ All five sources are in the public domain.
 
 Connect a mask to **Preview Video** to see its selected area in yellow. In a grayscale view, white selects the area and black leaves it out. Use a single mask for a fixed area or one per frame for a moving subject.
 
-The first row shows three masks going into **Replacement Composite** in [Example 08](#08-composite-a-replacement-render). The second shows how its output mask is used for finishing and export.
+The first row shows the three masks that [Example 08](#08-composite-a-replacement-render) tracks and [Example 08b](#08b-composite-with-saved-masks) loads from disk. The second shows how the output matte from **Replacement Composite** guides finishing and export.
 
 ![Original man, generated man, and protected woman highlighted separately. The finishing region follows the replacement. The wider coverage includes the soft edge. The final composite keeps the original street.](docs/images/replacement_masks.webp)
 
@@ -445,8 +483,8 @@ The first row shows three masks going into **Replacement Composite** in [Example
 | `original_mask` / `generated_mask` | The old and new silhouettes. Include the old outline so a smaller replacement doesn't leave part of the original person behind. |
 | `exclude_mask` | Keep this person or object from the original wherever the replacement doesn't cover it. |
 | `mask` / `measure_mask` on **Match Film Optics** | Apply corrections inside `mask`. Sample edges inside `measure_mask`. Leave both disconnected to match a whole shot. |
-| `region` on **Film Grain Match** | This mask selects which part of the render to keep. The `film` input supplies the surrounding pixels. In 08, the same matte also limits motion blur. |
-| `coverage` on **Write Video** | Include every change that must survive a source-size export, including soft edges, cleanup, and shadows. In 08, **Grow Mask** adds 24 pixels around the matte. |
+| `region` on **Film Grain Match** | This mask selects which part of the render to keep. The `film` input supplies the surrounding pixels. In 08 and 08b, the same matte also limits motion blur. |
+| `coverage` on **Write Video** | Include every change that must survive a source-size export, including soft edges, cleanup, and shadows. In 08 and 08b, **Grow Mask** adds 24 pixels around the matte. |
 | `cleanup` / `valid` on **Temporal Clean Plate** | `cleanup` shows the contribution from other frames. `valid` also counts untouched background. Black in `valid` marks gaps that still need filling. |
 
 ### Match film optics
@@ -486,7 +524,7 @@ Automatic matching only adds missing effects. It skips unreliable measurements a
 4. **Finish inside the matte.** Run **Match Motion Blur**, then **Film Grain Match**, both masked to the composite's matte.
 5. **Export** with **Write Video**.
 
-See [Example 05](#05-replace-a-person) for a working graph using H3-Image and Viggle Remake, and [Example 08](#08-composite-a-replacement-render) for steps 1, 2, 4, and 5 on an included render.
+Try [Example 08b](#08b-composite-with-saved-masks) to start at step 2 with saved masks. [Example 08](#08-composite-a-replacement-render) tracks people in the same clips. [Example 05](#05-replace-a-person) generates a replacement using H3-Image and Viggle Remake.
 
 ### Regenerate a region on a moving camera
 

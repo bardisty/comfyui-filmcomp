@@ -2,6 +2,33 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.10.0: Finish a shot in one node and export long takes in chunks
+
+Match a render to film in one node with Finish Shot, or use Finish Video to export a long take in chunks. Try Example 11 to compare the results frame by frame without downloading any models. Reopen Examples 01, 02, 03, 05 and 08 for automatic measurements when you change footage.
+
+### Before you update
+
+- **Match Film Optics** and **Film Grain Match** now start in **Automatic**. Older workflows open in **Measure once** if `auto_detect` was on, or **Manual** if it was off. Switch to **Manual** before fine-tuning a measurement. Click **Remeasure** and press **Run** for a fresh reading.
+- **Examples 01, 02, 03, 05 and 08** use **Automatic** when reopened from the template browser. If you load workflows from disk or link to them in scripts, the folder has moved from `examples/` to `example_workflows/`.
+
+### New
+
+- **Finish Shot** matches tone, color, optics and grain to a reference clip, still or saved profile. Switch individual passes on or off, apply motion blur before grain, or limit the finish to a mask. [Try Example 11](https://github.com/bardisty/comfyui-filmcomp/blob/v0.10.0/README.md#11-finish-a-shot-in-one-node).
+- **Finish Video** reads directly from **Load Video** and writes a master and optional H.264 review copy without holding the whole shot in RAM. It measures the look once and keeps motion blur and grain continuous across chunks. Example 13 uses eight frames per chunk. Set `chunk_size` to `0` for automatic sizing.
+- **Working Resolution** estimates image RAM before you run. Use `start_frame` and `frame_count` to load a section with matching audio. On variable-rate footage, this node and **Finish Video** keep each selected frame once at the average rate. Timing within the shot can shift.
+- **Analyze Film** measures a reference once. In Example 10, **Save Film Profile** stores those measurements in a JSON file without any footage. Connect **Load Film Profile** to **Apply Film Profile** to match another shot.
+- **Check Shot** flags possible cuts, clipped highlights, crushed blacks and frozen grain. Connect a reference or profile to compare sharpness and grain before and after finishing in Example 12.
+- **Compare Video** plays two versions in sync. Drag the wipe, step through frames or amplify the difference. [Example 08b](https://github.com/bardisty/comfyui-filmcomp/blob/v0.10.0/README.md#08b-composite-with-saved-masks) uses a bundled render and moving masks to composite a replacement without downloading models.
+- **Inspect Repair** highlights empty masks, gaps in a clean plate and changes outside the area you plan to export. Use **Next flag** in Example 14 to jump to a problem frame.
+- **Film Grain** adds six presets, from fine 65 mm color to coarse 8 mm black-and-white reversal. Compare any two side by side in Example 15. The same presets are available in **Finish Shot** and **Finish Video**.
+- **Example 04b** uses ComfyUI's built-in VOID nodes to fill gaps left by **Temporal Clean Plate**. [Compare it with ProPainter](https://github.com/bardisty/comfyui-filmcomp/blob/v0.10.0/README.md#white-sands-benchmark) on the same White Sands footage.
+
+### Fixed
+
+- **Write Video** preserves multichannel audio, including 5.1 from **Working Resolution**. On the classic canvas, opening the video preview no longer causes a duplicate export on the next unchanged run.
+- **Match Motion Blur** accepts `bfloat16` images and skips blur when frames are too narrow for optical flow.
+- **Example 05** leaves room for the loaded portrait so the photo preview no longer covers the H3 text encoder.
+
 ## 0.9.2: Remove people and cast shadows with ProPainter
 
 Example 04 now removes a walker and their shadow with Temporal Clean Plate and ProPainter. Install ComfyUI ProPainter Nodes to try it. Example 05 writes the swap and face prompts from a short description. It sends images to Claude by default, or you can use Qwen3-VL 8B locally. Reopen both examples from the template browser after updating.

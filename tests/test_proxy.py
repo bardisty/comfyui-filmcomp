@@ -1,5 +1,6 @@
 """Working-size decode and source-size delivery through the actual PyAV writer."""
 from fractions import Fraction
+from pathlib import Path
 from types import SimpleNamespace
 
 import av
@@ -7,7 +8,7 @@ import numpy as np
 import pytest
 import torch
 
-from filmcomp import write
+from filmcomp import proxy, write
 from filmcomp.proxy import _decode, _delivery, _size
 
 
@@ -129,3 +130,115 @@ def test_stabilized_and_ground_masks(shot):
         f.write(b"changed")
     with pytest.raises(ValueError, match="changed"):
         next(chunks())
+
+
+@pytest.fixture
+def numbered(tmp_path):
+    """Distinct frames and samples, with a fractional number of samples per frame and an audio tail."""
+    path = str(tmp_path / "numbered.mov")
+    frames = torch.linspace(0.05, 0.95, 12)[:, None, None, None].expand(12, 64, 96, 3)
+    audio = {"sample_rate": 48000, "waveform": torch.linspace(-0.9, 0.9, 20000)[None, None]}
+    write._write(path, frames, "30000/1001", next(iter(write.FORMATS)), audio)
+    return path
+
+
+@pytest.mark.parametrize("start,count,end", [(0, 1, 1), (4, 5, 9), (9, 0, 12), (10, 30, 12), (11, 1, 12)])
+def test_range_matches_full_decode_and_audio(numbered, start, count, end):
+    full, sound, fps, _ = _decode(numbered, 32, True, False)
+    assert sound["waveform"].shape[-1] == 20000  # zero/zero preserves the audio tail
+    images, audio, rate, source = _decode(numbered, 32, True, False, start, count)
+    assert (source.start_frame, source.count, source.size, source.working) == (start, end - start, (96, 64), (48, 32))
+    assert rate == fps == pytest.approx(30000 / 1001)
+    assert torch.equal(images, full[start:end])
+    assert audio["sample_rate"] == sound["sample_rate"]
+    samples = Fraction(48000 * 1001, 30000)
+    assert torch.equal(audio["waveform"], sound["waveform"][:, :, round(start * samples):round(end * samples)])
+
+
+def test_adjacent_ranges_do_not_duplicate_or_drop_audio(numbered):
+    # Rounding each frame's duration independently would duplicate samples.
+    waves = [_decode(numbered, 32, True, False, i, 1)[1]["waveform"] for i in range(12)]
+    combined = _decode(numbered, 32, True, False, 0, 12)[1]["waveform"]
+    assert torch.equal(torch.cat(waves, dim=-1), combined)
+
+
+@pytest.mark.parametrize("delay", [-2500, 2500])
+def test_range_respects_audio_track_offset(numbered, delay):
+    # Use the same samples with video starting earlier or later than audio.
+    origin, rate = Fraction(-delay, 48000), Fraction(30000, 1001)
+    full = proxy._audio(numbered, origin, rate, 0, None)["waveform"]
+    selected = proxy._audio(numbered, origin, rate, 1, 5)["waveform"]
+    assert torch.equal(selected, full[:, :, round(48000 / rate):round(5 * 48000 / rate)])
+    if delay > 0:
+        assert torch.count_nonzero(selected[..., :delay - round(48000 / rate)]) == 0
+        silent = proxy._audio(numbered, origin, rate, 0, 1)["waveform"]
+        assert torch.equal(silent, full[:, :, :round(48000 / rate)])
+    else:
+        assert proxy._audio(numbered, origin, rate, 11, 12) is None
+
+
+def test_range_does_not_convert_unselected_frames(numbered, monkeypatch):
+    convert = proxy._rgb
+    converted = []
+
+    def record(frame, size):
+        converted.append(frame.pts)
+        return convert(frame, size)
+
+    monkeypatch.setattr(proxy, "_rgb", record)
+    _decode(numbered, 32, True, True, 7, 2)
+    assert len(converted) == 2
+
+
+def test_range_falls_back_to_counting_if_seek_is_unreliable(numbered, monkeypatch):
+    full = _decode(numbered, 32, True, True)[0]
+    monkeypatch.setattr(proxy, "_seek", lambda *args: None)
+    selected = _decode(numbered, 32, True, True, 3, 4)[0]
+    assert torch.equal(selected, full[3:7])
+
+
+def test_seek_between_keyframes_with_nonzero_first_timestamp():
+    # The film has a nonzero starting PTS. Frame 50 is not a keyframe.
+    path = str(Path(__file__).resolve().parents[1] / "examples/media/convertible.mp4")
+    full = _decode(path, 96, True, False)[0]
+    frames, audio, _, _ = _decode(path, 96, True, False, 50, 12)
+    assert torch.equal(frames, full[50:62])
+    assert audio is None
+
+
+@pytest.mark.parametrize("start,count", [(-1, 3), (0, -1), (12, 1), (100, 0)])
+def test_bad_range_names_the_control(numbered, start, count):
+    with pytest.raises(ValueError, match="frame_count" if count < 0 else "start_frame"):
+        _decode(numbered, 32, True, True, start, count)
+
+
+def test_range_native_delivery_starts_on_original_frame_with_local_masks(numbered):
+    full, _, _, _ = _decode(numbered, 64, True, True)
+    images, _, _, source = _decode(numbered, 32, True, True, 5, 4)
+    mask = torch.zeros(4, 32, 48)
+    mask[0, 8:24, 12:36] = 1
+    track = dict(width=48, height=32, matrices=[np.eye(3)] * 4)
+    chunks = _delivery(source, images.fill_(1), track, mask, None, False, False)
+    expected = (full[5:9].numpy() * 65535).round().astype("<u2")
+    for _ in range(2):  # master and review reopen the original independently
+        frames = np.concatenate(list(chunks()))
+        assert frames[0, 32, 48].min() == 65535
+        np.testing.assert_array_equal(frames[:, :, :8], expected[:, :, :8])
+        np.testing.assert_array_equal(frames[1:], expected[1:])
+    shorter = _delivery(source, images[:2], track, mask, None, False, False)
+    np.testing.assert_array_equal(np.concatenate(list(shorter())), frames[:2])
+
+
+def test_working_resolution_defaults_and_short_range_report(numbered, monkeypatch):
+    video = SimpleNamespace(get_active_trim_window=lambda: (0.0, 0.0), get_stream_source=lambda: numbered)
+    monkeypatch.setattr(proxy.ui, "PreviewText", lambda text: text)
+    monkeypatch.setattr(proxy.io, "NodeOutput", lambda *args, ui: (args, ui))
+    node = proxy.WorkingResolution.execute
+    full, _ = node(video, "360p", True, True)
+    assert full[0].shape[0] == 12 and full[3].start_frame == 0
+    result, report = node(video, "360p", True, True, start_frame=9, frame_count=10)
+    assert torch.equal(result[0], full[0][9:])
+    assert report.startswith("WARNING:") and "9 to 11" in report and "MiB" in report
+    video.get_active_trim_window = lambda: (0.1, 0.2)
+    with pytest.raises(ValueError, match="untrimmed"):
+        node(video, "360p", True, True, start_frame=1, frame_count=2)

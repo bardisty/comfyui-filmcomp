@@ -245,7 +245,7 @@ Both nodes live under `FilmComp/Grain` and report grain in the same units. On th
 
 Find these nodes under `FilmComp/Write`.
 
-- **Working Resolution** decodes an untrimmed file directly from **Load Video** at the chosen short edge. It outputs frames, audio, frame rate, and a source reference. The working frames stay in memory. For a source-size master, enable `deliver_at_source_resolution` and connect `source` and `coverage` to **Write Video**. The writer rereads larger originals one frame at a time and keeps the film outside the coverage mask. If the mask is on a stabilized canvas, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](../README.md#06-change-a-sign-in-a-moving-shot) with one.
+- [**Working Resolution**](#working-resolution) loads a whole clip or a frame range at the chosen short edge. It outputs frames, matching audio, frame rate, and a source reference.
 - **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
 - [**Compare Video**](#compare-video) plays two versions in sync. Drag a wipe across the frame or see which pixels changed.
 - **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy alongside the master. The JSON sidecar includes the workflow prompt and seeds unless ComfyUI runs with `--disable-metadata`.
@@ -265,6 +265,23 @@ For **ProRes 4444**, connect the matte from **Restore Camera Move** or another m
 <img src="images/nodes_output.webp" width="782" alt="Working Resolution, Write Video, and Preview Video in ComfyUI">
 
 </details>
+
+### Working Resolution
+
+Connect an untrimmed, constant-frame-rate file directly from **Load Video**. Choose the range here so the images, audio, and source reference all start at the same point. [Try frames 50 through 61 in Example 11.](../README.md#load-a-frame-range)
+
+| Control | What it selects |
+| --- | --- |
+| `start_frame` | First frame to include, counting from zero. The output batch always starts at frame 0. |
+| `frame_count` | Number of frames to load. Set it to 0 to continue through the end. Leave both controls at 0 to load the whole file. |
+
+If fewer frames remain than requested, the node loads the available frames and reports the shorter range. A start beyond the last frame stops the run. The report shows the RAM occupied by the output image batch. Reduce the count or working resolution to use less memory. Each batch stays in RAM, and downstream nodes can make additional copies.
+
+**Alignment.** For a replacement, select the same moment and duration in the film and render. Apply the same cut to any animated masks loaded separately. For example, in [08b](../README.md#08b-composite-with-saved-masks), use **Image From Batch** on the loaded mask images before separating the color channels. A single mask can still cover the whole selection. Downstream frame numbers, including **Compare Video**'s `start_frame`, count from the start of the selection.
+
+**Sound.** Connect `audio` and `fps` from the selected clip to **Write Video**. A range includes only the corresponding audio samples. Write Video keeps all supplied samples, so check the audio duration if a later step shortens the batch.
+
+**Source-size export.** Enable `deliver_at_source_resolution` and connect `source` and `coverage` to **Write Video**. Both the master and review copy start at the selected source frame. The writer rereads larger originals one frame at a time and keeps the film outside the coverage mask. For a stabilized mask, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](../README.md#06-change-a-sign-in-a-moving-shot) with one.
 
 ### Compare Video
 

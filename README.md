@@ -86,7 +86,7 @@ Click either screenshot to see it at full size. [See the controls and keyboard s
 
 ## Using your own footage
 
-Start with a few seconds of one continuous take at a constant frame rate. Use the blue loaders to select your clips. **Working Resolution** needs an untrimmed file directly from **Load Video**. To test an excerpt, export it as a separate clip first.
+Start with a few seconds of one continuous take at a constant frame rate. Use the blue loaders to select your clips. Connect **Load Video** directly to **Working Resolution** and [choose a frame range](#load-a-frame-range) to try a short section without cutting a separate file.
 
 | Operation | Do the two clips need to line up? |
 | --- | --- |
@@ -102,7 +102,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 <details>
 <summary>Resolution, memory, color, and sound</summary>
 
-- **Memory.** The working frames for the whole clip are held in RAM. Some workflows keep several copies. Try a shorter clip or lower **Working Resolution** to 720p or 480p. Examples 03 and 07 keep the render at its own size. In 03 the resolution setting affects only the reference.
+- **Memory.** Each **Working Resolution** node keeps its selected frames in RAM and reports the size of that image batch. Some workflows keep several copies. Reduce `frame_count` or lower the resolution to 720p or 480p. Examples 03 and 07 load the entire render through **Get Video Components**. In 03, **Working Resolution** affects only the reference.
 - **4K delivery.** In 01, 04, 04b, 05, 06, 08, 08b, and 09, [Write Video](#output) can reread the original at export. On a 4K source, the untouched background keeps its 4K detail. The edited region scales up from the working size. Keep the original file available until both exports finish.
 - **Color.** Use sRGB images for the optics and shadow nodes. Convert log or HDR footage to SDR before following these recipes. [Write Video](#video-io) exports BT.709. A 10-bit master can't recover detail lost in an 8-bit source.
 - **Audio.** Connect `audio` to **Write Video**. In 11 take it from the top **Working Resolution**. In 03 and 07 take it from the render's **Get Video Components**. In 01, 05, 06, 08, and 08b take it from the original's **Working Resolution**. These templates leave audio disconnected. Check the duration first because the writer keeps all supplied audio samples.
@@ -437,7 +437,7 @@ For your own footage, replace the top clip with your render.
 | A saved look from [Example 10](#10-reuse-a-film-profile) | Disconnect `reference` and connect **Load Film Profile** to `profile`. |
 | Just the render | Leave `reference` and `profile` empty. Choose a `stock` for grain. Motion blur still follows the render. |
 
-**Compare Video** previews frames 50 through 61. For a clip of 50 frames or fewer, set its advanced `start_frame` to `0`. **Write Video** exports the whole shot at the top **Working Resolution**, capped at 1080p by default. Select **Write Video** and press **Ctrl+M** to mute it while testing. Press **Ctrl+M** again to enable export.
+**Compare Video** previews frames 50 through 61. For a clip of 50 frames or fewer, set its advanced `start_frame` to `0`. **Write Video** exports the whole shot by default, capped at 1080p. To process and save just those 12 frames, [set the range on the render](#load-a-frame-range). To skip export while testing, select **Write Video** and press **Ctrl+M**. Press **Ctrl+M** again to enable export.
 
 See [Finish Shot controls and masks](docs/nodes.md#finish-shot) or [use separate nodes](#03-finish-a-generated-shot) for finer control. To check the result against the film, try [Example 12](#12-check-a-shot-before-and-after-finishing).
 
@@ -629,6 +629,20 @@ For a full shot, connect the finished frames and their frame rate to **Write Vid
 For a local edit on larger footage, connect `source` from **Working Resolution** and a [coverage mask](#which-mask-goes-where) to **Write Video**. Connect `track` only if that mask is on a stabilized canvas. Compare [04 without a track](#04-remove-a-person-and-their-cast-shadow) and [06 with one](#06-change-a-sign-in-a-moving-shot).
 
 See [output formats and alpha handling](docs/nodes.md#output) for ProRes 4444 elements and FFV1 archives, or [Video I/O](#video-io) for color conversion and frame rates.
+
+### Load a frame range
+
+**Working Resolution** controls which frames enter the workflow. **Compare Video** controls which of those frames you see in the preview.
+
+To try the sharper part of the convertible render in [Example 11](#11-finish-a-shot-in-one-node), skip the soft opening frame and process frames 50 through 61.
+
+1. On **Render resolution**, set `start_frame` to `50` and `frame_count` to `12`. Leave the reference clip as it is.
+2. In **Compare Video**, set the advanced `start_frame` to `0`. The first frame it receives is now source frame 50.
+3. Press **Run**. **Write Video** saves just the 12 selected frames. For sound, connect `audio` from **Render resolution** to **Write Video**.
+
+![Render resolution set to start at frame 50 and load 12 frames. The report shows source frames 50 to 61 and 108 MiB for the working images.](docs/images/working_frame_range.png)
+
+At 1024×768 the render batch uses 108 MiB for 12 frames and 810 MiB for all 90. The reference and later processing use additional memory. Set both range controls on **Render resolution** back to `0` to load the whole shot. [See how to align masks, audio, and source-size exports.](docs/nodes.md#working-resolution)
 
 ## Tips
 

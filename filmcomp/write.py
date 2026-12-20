@@ -179,7 +179,7 @@ class WriteVideo(io.ComfyNode):
             inputs=[
                 io.Image.Input("images", tooltip="The finished frames, at full precision."),
                 io.Float.Input("fps", default=23.976, min=1.0, max=240.0, step=0.001, force_input=True,
-                               tooltip="From Get Video Components; 23.976 is written as exactly 24000/1001."),
+                               tooltip="From Working Resolution or Get Video Components. 23.976 is written as exactly 24000/1001."),
                 io.String.Input("filename_prefix", default="video/shot",
                                 tooltip="Path under ComfyUI's output folder; a counter and the extension are added."),
                 io.Combo.Input("format", options=list(FORMATS), default=list(FORMATS)[0],
@@ -188,7 +188,8 @@ class WriteVideo(io.ComfyNode):
                                        "with the matte as its alpha."),
                 io.Boolean.Input("review_copy", default=True,
                                  tooltip="Also write an H.264 copy (same tags) that previews in the browser."),
-                io.Audio.Input("audio", optional=True, tooltip="The original footage's audio, from Get Video Components."),
+                io.Audio.Input("audio", optional=True, tooltip="For a frame range, use audio from the same Working "
+                               "Resolution node as the images. All supplied audio samples are written."),
                 Source.Input("source", optional=True, tooltip="From Working Resolution. Writes at the source file's size: the "
                              "finished area goes over the original frames, read one at a time. Needs coverage."),
                 CameraTrack.Input("track", optional=True, tooltip="The camera track, when coverage is on its "

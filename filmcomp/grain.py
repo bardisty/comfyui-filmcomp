@@ -232,6 +232,15 @@ def _resample(x, taps):
         if side is None:
             continue
         j, w = side
+        if x.device.type == "cpu":
+            # Gather whole contiguous rows. A strided selection for every tap can
+            # copy the entire source dozens of times when reducing a large scan.
+            rows = x.movedim(dim, 0).contiguous()
+            y = x.new_zeros((len(j), *rows.shape[1:]))
+            for index, weight in zip(j.T, w.T):
+                y.add_(rows.index_select(0, index).mul_(weight[:, None, None]))
+            x = y.movedim(0, dim)
+            continue
         y = 0
         for k in range(j.shape[1]):
             wk = w[:, k].view(-1, 1) if dim == 1 else w[:, k]

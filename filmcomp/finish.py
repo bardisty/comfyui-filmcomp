@@ -87,7 +87,7 @@ class FinishShot(io.ComfyNode):
                 profiles._check(reference, "Finish Shot reference")
                 lines.append(f"Measured {_frame_count(len(reference))} from the reference.")
                 profile = profiles._measure_reference(reference, "auto" if grain else "off",
-                                                      tone=tone, color=color, lens=optics)
+                                                      tone=tone, color=color, lens=optics, render_edge=max(h, w))
             elif profile is not None:
                 validate(profile)
                 lines.append(f"Using a film profile from {_frame_count(profile['frames'])}.")

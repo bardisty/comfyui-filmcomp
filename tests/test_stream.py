@@ -52,10 +52,9 @@ def film(tmp_path):
     return path
 
 
-def collect(clip, step, p, strength=0.65, seed=17):
+def collect(clip, step, p, strength=0.65, seed=17, stock=stream.film_grain.FilmGrain.STOCKS[0]):
     lines = []
-    clip, add = stream._fit(clip, p, strength, True, True, True, True, True,
-                            stream.film_grain.FilmGrain.STOCKS[0], seed, lines)
+    clip, add = stream._fit(clip, p, strength, True, True, True, True, True, stock, seed, lines)
     assert add is not None
     return torch.cat([batch.clone() for batch in clip.batches(step, strength, add)])
 
@@ -76,12 +75,15 @@ def test_streamed_profile_matches_finish_shot_at_every_join(render, film):
         torch.testing.assert_close(actual, expected, atol=2e-6, rtol=0)
 
 
-def test_stock_grain_and_short_clips_match_finish_shot(render):
+@pytest.mark.parametrize("stock", [stream.film_grain.FilmGrain.STOCKS[0], "Super 8 color, home movie",
+                                   "16 mm black-and-white, newsreel"])
+def test_stock_grain_and_short_clips_match_finish_shot(render, stock):
     for count in (1, 2, 3, 14):
         clip = stream._Clip.scan(video(render), "source", 1, count)
         images = proxy._decode(render, 1080, True, False, 1, count)[0]
-        expected, _ = FinishShot.execute(images, strength=1., seed=17)
-        torch.testing.assert_close(collect(clip, 2, None, strength=1.), expected, atol=2e-6, rtol=0)
+        expected, report = FinishShot.execute(images, strength=1., seed=17, stock=stock)
+        assert stock in report
+        torch.testing.assert_close(collect(clip, 2, None, strength=1., stock=stock), expected, atol=2e-6, rtol=0)
 
 
 @pytest.mark.parametrize("start,count,frames", [(0, 0, 15), (3, 7, 7), (13, 8, 2)])

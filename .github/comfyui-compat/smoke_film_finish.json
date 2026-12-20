@@ -177,7 +177,7 @@
   "inputs": {
    "images": ["17", 0],
    "strength": 1.0, "tone": true, "color": true, "optics": true, "motion_blur": true, "grain": true,
-   "stock": "color negative, fine grain", "seed": 17
+   "stock": "Super 8 color, home movie", "seed": 17
   }
  },
  "19": {

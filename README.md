@@ -60,13 +60,24 @@ The Comfy Registry's automated scanner occasionally flags FilmComp. Manager allo
 
 1. Open **03 Finish a generated shot** under **filmcomp** in the template browser (**comfyui-filmcomp** for Git installs). Or drag the [downloaded workflow JSON](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/03_finish_a_generated_shot.json) onto the canvas. Opening it copies both clips to `ComfyUI/input/`.
 2. Press **Run**. Compare the green previews. Watch the blacks in the grille, the edges of the windshield, and the road moving past the car. [See the passes side by side.](#03-finish-a-generated-shot)
-3. Open `ComfyUI/output/filmcomp_examples/`. The **ProRes 422 HQ master** and **H.264 review copy** contain the finished render alone (90 frames at 24 fps). Check grain on the master at full size. The temporary previews lose fine detail.
+3. Open `ComfyUI/output/filmcomp_examples/`. The **ProRes 422 HQ master** and **H.264 review copy** contain the finished render alone (90 frames at 24 fps). Check grain on the master at full size. **Preview Video** loses fine detail.
 
 | What you have | Where to start |
 | --- | --- |
-| A render alone | [07 · Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) with a film stock preset |
-| A render and a shot whose look you want | [03 · Match the reference](#03-finish-a-generated-shot) with the two blue video loaders |
-| Original footage and a replacement render of that shot | [08 · Composite the replacement](#08-composite-a-replacement-render) and keep the original surroundings |
+| A render alone | [07 Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) with a film stock preset |
+| A render and a shot whose look you want | [03 Match the reference](#03-finish-a-generated-shot) with the two blue video loaders |
+| Original footage and a replacement render of that shot | [08 Composite the replacement](#08-composite-a-replacement-render) and keep the original surroundings |
+
+### Compare Video
+
+Add **FilmComp: Compare Video** to play two versions of a shot in sync. Connect the original frames to **A** and the edited frames to **B**, then press **Run**.
+
+| Vertical wipe ([Example 08](#08-composite-a-replacement-render)) | Difference ([Example 03](#03-finish-a-generated-shot)) |
+| --- | --- |
+| [![Compare Video with a yellow divider between the original Paris carriage footage and the replacement render.](docs/images/compare_video.png)](docs/images/compare_video.png) | [![Compare Video at 100% zoom and 4× difference gain. Bright outlines trace the grille and windshield of the convertible.](docs/images/compare_difference.png)](docs/images/compare_difference.png) |
+| Drag the yellow line across the street to see how the render changed the background color. | At **4×** gain, bright edges reveal changes to the grille. Look for fine speckles on the hood where the grain was added. |
+
+Click either screenshot to see it at full size. [See the controls and keyboard shortcuts.](docs/nodes.md#compare-video)
 
 ## Using your own footage
 
@@ -108,16 +119,16 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 
 | Workflow | What you need beyond FilmComp | Model files | Processing |
 | --- | --- | ---: | --- |
-| [03 · Finish a render to match a reference](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
-| [07 · Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
-| [08 · Composite a saved replacement](#08-composite-a-replacement-render) | SAM 3.1 | 1.7 GB | Local |
-| [01 · Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3.1 | 1.7 GB | Local |
-| [04 · Remove a person and shadow](#04-remove-a-person-and-their-cast-shadow) | SAM 3.1, ComfyUI ProPainter Nodes | 1.9 GB | Local |
-| [04b · Fill gaps with VOID](#04b-fill-the-gaps-with-void) | SAM 3.1, VOID | 18.2 GB | Local |
-| [06 · Change a sign](#06-change-a-sign-in-a-moving-shot) | H3, SAM 3.1, KJNodes | 66.0 GB | Local |
-| [02 · Generate a continuation](#02-continue-a-film-shot-with-minimax-h3) | H3 | 42.0 GB | Claude by default |
-| [05 · Generate a replacement](#05-replace-a-person) | H3, SAM 3.1, Photo Finish, KJNodes | 90.7 GB | Claude by default |
-| [09 · Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | H3, SAM 3.1, KJNodes | 90.7 GB | Claude by default |
+| [03 Finish a render to match a reference](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
+| [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
+| [08 Composite a saved replacement](#08-composite-a-replacement-render) | SAM 3.1 | 1.7 GB | Local |
+| [01 Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3.1 | 1.7 GB | Local |
+| [04 Remove a person and shadow](#04-remove-a-person-and-their-cast-shadow) | SAM 3.1, ComfyUI ProPainter Nodes | 1.9 GB | Local |
+| [04b Fill gaps with VOID](#04b-fill-the-gaps-with-void) | SAM 3.1, VOID | 18.2 GB | Local |
+| [06 Change a sign](#06-change-a-sign-in-a-moving-shot) | H3, SAM 3.1, KJNodes | 66.0 GB | Local |
+| [02 Generate a continuation](#02-continue-a-film-shot-with-minimax-h3) | H3 | 42.0 GB | Claude by default |
+| [05 Generate a replacement](#05-replace-a-person) | H3, SAM 3.1, Photo Finish, KJNodes | 90.7 GB | Claude by default |
+| [09 Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | H3, SAM 3.1, KJNodes | 90.7 GB | Claude by default |
 
 > [!IMPORTANT]
 > **By default, 02, 05, and 09 send images to Anthropic and can incur API charges.** To keep footage local, switch every prompt writer to Qwen3-VL 8B **before pressing Run**. Each example explains how. The other examples process footage on your ComfyUI machine.
@@ -131,16 +142,16 @@ The **Model files** column gives the total size of each workflow's weights, roun
 
 | Example | Frames | Time | Peak GPU memory | Peak process RAM |
 | --- | ---: | ---: | ---: | ---: |
-| 03 · Match a reference | 90 | 36 s | 4.4 GiB | 7.2 GiB |
-| 07 · Add grain | 90 | 25 s | 5.0 GiB | 4.8 GiB |
-| 08 · Composite a replacement | 124 | 112 s | 8.3 GiB | 13.0 GiB |
-| 01 · Remove traffic | 144 | 135 s | 10.2 GiB | 13.0 GiB |
-| 04 · ProPainter | 60 | 48 s | 8.8 GiB | — |
-| 04b · VOID, first pass | 60 | 146 s | 15.1 GiB | — |
+| 03 Match a reference | 90 | 36 s | 4.4 GiB | 7.2 GiB |
+| 07 Add grain | 90 | 25 s | 5.0 GiB | 4.8 GiB |
+| 08 Composite a replacement | 124 | 112 s | 8.3 GiB | 13.0 GiB |
+| 01 Remove traffic | 144 | 135 s | 10.2 GiB | 13.0 GiB |
+| 04 ProPainter | 60 | 48 s | 8.8 GiB | — |
+| 04b VOID, first pass | 60 | 146 s | 15.1 GiB | — |
 
 These peaks include other programs on the GPU. They describe one setup and can't establish minimum VRAM requirements. Clip length, resolution, and cache settings also affect memory use. A dash means no measurement was recorded.
 
-We ran 01, 03, 07, and 08 separately in ComfyUI 0.49.3 on Windows with an RTX 5080 (16 GiB). Each run started with an empty node cache and included the bundled 1024×768 clips, previews, master, and review copy. Timing excludes startup. RAM is the process's peak working set. We sampled total GPU memory every 0.6 seconds. About 3 GiB was already in use at the start. See the [White Sands benchmark](docs/white-sands.md) for 04 and 04b.
+Examples 01, 03, 07, and 08 ran separately in ComfyUI 0.49.3 on Windows with an RTX 5080 (16 GiB). Each run started with an empty node cache and included the bundled 1024×768 clips, previews, master, and review copy. Timing excludes startup. RAM is the process's peak working set. The benchmark sampled total GPU memory every 0.6 seconds. About 3 GiB was already in use at the start. See the [White Sands benchmark](docs/white-sands.md) for 04 and 04b.
 
 Earlier runs of 02, 05 (with face refinement), and 06 took 130 s, 436 s, and 330 s respectively. Time for 09 varies with the face pass.
 
@@ -205,6 +216,8 @@ For your own clip, describe what happens next in a sentence or two. MiniMax H3 P
 
 **Match Film Look** raised the black point from 0.023 to 0.032. **Match Film Optics** added 1.6 px of softness and skipped effects it couldn't measure reliably, including halation. Watch the lane markings during playback to judge **Match Motion Blur**. Check the road surface at full size after **Film Grain Match**.
 
+To try the wipe yourself, add [**Compare Video**](#compare-video). Connect `images` from the generated shot’s **Get Video Components** to **A**, `composite` from **Film Grain Match** to **B**, and `fps` from the same **Get Video Components** to `fps`. Run, drag the yellow line across the grille, then switch to **100%** to inspect the pavement.
+
 <details>
 <summary>How closely did the continuation match the film?</summary>
 
@@ -254,7 +267,7 @@ For your own clip, match **VOID working size** in group 04 to the shot's aspect 
 
 <a name="how-the-benchmark-works"></a>
 
-On the same 60 frames, **ProPainter** took 48 seconds and peaked at 8.8 GiB of GPU memory. **VOID** took 146 seconds and peaked at 15.1 GiB. Both preserved the ridge about equally well when **Temporal Clean Plate** recovered the visible background first. [Compare the four repairs and see how we measured them.](docs/white-sands.md)
+On the same 60 frames, **ProPainter** took 48 seconds and peaked at 8.8 GiB of GPU memory. **VOID** took 146 seconds and peaked at 15.1 GiB. Both preserved the ridge about equally well when **Temporal Clean Plate** recovered the visible background first. [Compare the four repairs and see how the benchmark measures ridge error.](docs/white-sands.md)
 
 ### 05 Replace a person
 
@@ -492,7 +505,7 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 | <a name="compositing-and-finishing"></a><a name="blend-and-repair"></a>[Blend and repair](docs/nodes.md#blend-and-repair) | **Replacement Composite** blends a subject into the shot. **Detail Composite** transfers fine texture. **Frame Patch** repairs a single frame. |
 | <a name="match-tone-optics-and-motion"></a>[Tone, optics, and motion](docs/nodes.md#match-tone-optics-and-motion) | **Match Film Look** adjusts tone and optionally color. **Match Film Optics** handles softness and lens effects. **Match Motion Blur** adds shutter blur. |
 | <a name="choose-a-grain-node"></a>[Grain](docs/nodes.md#choose-a-grain-node) | Use **Film Grain Match** with a reference or **Film Grain** with a stock preset. Add grain last. |
-| [Output](#output) | **Working Resolution** controls the size you process. **Preview Video** plays temporary checks. **Write Video** saves the deliverables. |
+| [Output](#output) | **Working Resolution** sets the processing size. **Preview Video** plays a clip. [**Compare Video**](#compare-video) lets you wipe between two versions. **Write Video** saves the deliverables. |
 
 ### Output
 
@@ -556,7 +569,7 @@ See [output formats and alpha handling](docs/nodes.md#output) for ProRes 4444 el
 
 **Check the encoded master**
 
-- Judge grain on the master. **Preview Video** keeps only about a quarter of the finest grain.
+- **Preview Video** keeps only about a quarter of the finest grain. Inspect the change at **100%** in [**Compare Video**](docs/nodes.md#compare-video), then check the encoded master for the final result.
 - Check the **Film Grain** report for detail finer than 0.8 px. ProRes 422 HQ and **Write Video**'s H.264 retain that detail. At `crf 18` much of it disappears, and default NVENC settings lose nearly all of it. Little color grain survives delivery encodes.
 
 ## Video I/O

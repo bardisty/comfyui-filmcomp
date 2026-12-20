@@ -13,7 +13,7 @@ Example 04 now removes a walker and their shadow with Temporal Clean Plate and P
 
 ### New
 
-- **Example 04** tracks the person and shadow separately with SAM 3.1. Temporal Clean Plate recovered 74% of the masked area from other frames in our test. ProPainter fills the remaining gaps and is skipped when the plate is complete. [Compare the results](https://github.com/bardisty/comfyui-filmcomp/blob/v0.9.2/README.md#04-remove-a-person-and-their-cast-shadow) on the ridge behind the walker.
+- **Example 04** tracks the person and shadow separately with SAM 3.1. In the White Sands test, Temporal Clean Plate recovered 74% of the masked area from other frames. ProPainter fills the remaining gaps and is skipped when the plate is complete. [Compare the results](https://github.com/bardisty/comfyui-filmcomp/blob/v0.9.2/README.md#04-remove-a-person-and-their-cast-shadow) on the ridge behind the walker.
 - **Example 05** lets you describe who to replace in group 03 and what they do in group 06. Preview each prompt before rendering. Turn off **Change: refine the face** to skip the face prompt and the face pass.
 - **Comfy Registry** now includes a short summary of each new release and a link to the full notes.
 

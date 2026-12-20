@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports, fixes, and improvements are welcome. If you plan a larger change, open an issue first so we can agree on the approach.
+Bug reports, fixes, and improvements are welcome. If you plan a larger change, open an issue first to discuss the approach with the maintainer.
 
 ## Local setup
 

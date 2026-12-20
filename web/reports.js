@@ -102,6 +102,15 @@ app.registerExtension({
   name: "FilmComp.Reports",
   async beforeRegisterNodeDef(nodeType, nodeData) {
     if (!nodeData.name?.startsWith("FilmComp")) return;
+    // Check Shot has only sockets. The default width leaves room for barely three words per line.
+    if (nodeData.name === "FilmCompCheckShot") {
+      const created = nodeType.prototype.onNodeCreated;
+      nodeType.prototype.onNodeCreated = function (...args) {
+        const result = created?.apply(this, args);
+        this.setSize([Math.max(460, this.size[0]), this.size[1]]);
+        return result;
+      };
+    }
     const onExecuted = nodeType.prototype.onExecuted;
     nodeType.prototype.onExecuted = function (message) {
       onExecuted?.apply(this, arguments);

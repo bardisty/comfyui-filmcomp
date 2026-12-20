@@ -184,6 +184,18 @@
   "class_type": "PreviewImage",
   "inputs": {"images": ["18", 0]}
  },
+ "20": {
+  "class_type": "FilmCompCheckShot",
+  "inputs": {"images": ["2", 0]}
+ },
+ "21": {
+  "class_type": "FilmCompCheckShot",
+  "inputs": {"images": ["20", 0], "reference": ["8", 0]}
+ },
+ "22": {
+  "class_type": "FilmCompCheckShot",
+  "inputs": {"images": ["16", 0], "profile": ["13", 0]}
+ },
  "9": {
   "class_type": "PreviewImage",
   "inputs": {

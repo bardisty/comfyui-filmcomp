@@ -1,0 +1,875 @@
+{
+ "id": "a20c93b8-87de-48da-b622-aab97df69358",
+ "revision": 0,
+ "last_node_id": 9,
+ "last_link_id": 11,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "LoadVideo",
+   "pos": [
+    545,
+    125
+   ],
+   "size": [
+    350,
+    355
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "file",
+     "name": "file",
+     "type": "COMBO",
+     "widget": {
+      "name": "file"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VIDEO",
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "widgets_values": [
+    "convertible_h3_render.mp4",
+    "image"
+   ],
+   "widgets_values_named": {
+    "file": "convertible_h3_render.mp4",
+    "upload": "image"
+   },
+   "title": "Read the generated shot",
+   "color": "#223544",
+   "bgcolor": "#2c4557"
+  },
+  {
+   "id": 2,
+   "type": "FilmCompWorkingResolution",
+   "pos": [
+    980,
+    125
+   ],
+   "size": [
+    355,
+    175
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompWorkingResolution",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "video",
+     "name": "video",
+     "type": "VIDEO",
+     "link": 1
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "widget": {
+      "name": "working_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "prevent_upscaling",
+     "name": "prevent_upscaling",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "prevent_upscaling"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deliver_at_source_resolution",
+     "name": "deliver_at_source_resolution",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "deliver_at_source_resolution"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      3,
+      5
+     ]
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "type": "AUDIO",
+     "links": null
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "links": [
+      11
+     ]
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "FILMCOMP_SOURCE",
+     "links": null
+    }
+   ],
+   "widgets_values": [
+    "1080p",
+    true,
+    false
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "prevent_upscaling": true,
+    "deliver_at_source_resolution": false
+   },
+   "title": "Render resolution"
+  },
+  {
+   "id": 3,
+   "type": "LoadVideo",
+   "pos": [
+    545,
+    625
+   ],
+   "size": [
+    350,
+    355
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "file",
+     "name": "file",
+     "type": "COMBO",
+     "widget": {
+      "name": "file"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VIDEO",
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "widgets_values": [
+    "convertible.mp4",
+    "image"
+   ],
+   "widgets_values_named": {
+    "file": "convertible.mp4",
+    "upload": "image"
+   },
+   "title": "Read the reference film",
+   "color": "#223544",
+   "bgcolor": "#2c4557"
+  },
+  {
+   "id": 4,
+   "type": "FilmCompWorkingResolution",
+   "pos": [
+    980,
+    625
+   ],
+   "size": [
+    355,
+    175
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompWorkingResolution",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "video",
+     "name": "video",
+     "type": "VIDEO",
+     "link": 2
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "widget": {
+      "name": "working_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "prevent_upscaling",
+     "name": "prevent_upscaling",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "prevent_upscaling"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deliver_at_source_resolution",
+     "name": "deliver_at_source_resolution",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "deliver_at_source_resolution"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      4,
+      6,
+      8
+     ]
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "type": "AUDIO",
+     "links": null
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "links": null
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "FILMCOMP_SOURCE",
+     "links": null
+    }
+   ],
+   "widgets_values": [
+    "1080p",
+    true,
+    false
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "prevent_upscaling": true,
+    "deliver_at_source_resolution": false
+   },
+   "title": "Reference resolution"
+  },
+  {
+   "id": 5,
+   "type": "FilmCompFinishShot",
+   "pos": [
+    1440,
+    310
+   ],
+   "size": [
+    490,
+    565
+   ],
+   "flags": {},
+   "order": 6,
+   "mode": 0,
+   "showAdvanced": true,
+   "properties": {
+    "Node name for S&R": "FilmCompFinishShot",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 5
+    },
+    {
+     "localized_name": "strength",
+     "name": "strength",
+     "type": "FLOAT",
+     "widget": {
+      "name": "strength"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "tone",
+     "name": "tone",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "tone"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "color",
+     "name": "color",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "color"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "optics",
+     "name": "optics",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "optics"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "motion_blur",
+     "name": "motion_blur",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "motion_blur"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "grain",
+     "name": "grain",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "grain"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "stock",
+     "name": "stock",
+     "type": "COMBO",
+     "widget": {
+      "name": "stock"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "seed",
+     "name": "seed",
+     "type": "INT",
+     "widget": {
+      "name": "seed"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "reference",
+     "name": "reference",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 6
+    },
+    {
+     "localized_name": "profile",
+     "name": "profile",
+     "shape": 7,
+     "type": "FILM_PROFILE",
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      7
+     ]
+    },
+    {
+     "localized_name": "report",
+     "name": "report",
+     "type": "STRING",
+     "links": null
+    }
+   ],
+   "widgets_values": [
+    1,
+    true,
+    true,
+    true,
+    true,
+    true,
+    "16 mm color, 1950s (measured)",
+    17
+   ],
+   "widgets_values_named": {
+    "strength": 1,
+    "tone": true,
+    "color": true,
+    "optics": true,
+    "motion_blur": true,
+    "grain": true,
+    "stock": "16 mm color, 1950s (measured)",
+    "seed": 17
+   }
+  },
+  {
+   "id": 6,
+   "type": "FilmCompCompareVideo",
+   "pos": [
+    2260,
+    595
+   ],
+   "size": [
+    795,
+    815
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "showAdvanced": true,
+   "properties": {
+    "Node name for S&R": "FilmCompCompareVideo",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "A",
+     "name": "a",
+     "type": "IMAGE",
+     "link": 9
+    },
+    {
+     "localized_name": "B",
+     "name": "b",
+     "type": "IMAGE",
+     "link": 10
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "widget": {
+      "name": "fps"
+     },
+     "link": 11
+    },
+    {
+     "localized_name": "start_frame",
+     "name": "start_frame",
+     "type": "INT",
+     "widget": {
+      "name": "start_frame"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "type": "INT",
+     "widget": {
+      "name": "frame_count"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "max_width",
+     "name": "max_width",
+     "type": "INT",
+     "widget": {
+      "name": "max_width"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    }
+   ],
+   "outputs": [],
+   "widgets_values": [
+    24,
+    50,
+    12,
+    0
+   ],
+   "widgets_values_named": {
+    "fps": 24,
+    "start_frame": 50,
+    "frame_count": 12,
+    "max_width": 0
+   },
+   "title": "Compare Video (A raw H3, B finished)",
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
+  },
+  {
+   "id": 7,
+   "type": "FilmCompCheckShot",
+   "pos": [
+    2040,
+    125
+   ],
+   "size": [
+    580,
+    254
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompCheckShot",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 3
+    },
+    {
+     "localized_name": "reference",
+     "name": "reference",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 4
+    },
+    {
+     "localized_name": "profile",
+     "name": "profile",
+     "shape": 7,
+     "type": "FILM_PROFILE",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      9
+     ]
+    },
+    {
+     "localized_name": "report",
+     "name": "report",
+     "type": "STRING",
+     "links": null
+    },
+    {
+     "localized_name": "has_warnings",
+     "name": "has_warnings",
+     "type": "BOOLEAN",
+     "links": null
+    }
+   ],
+   "title": "Check Shot (A, raw H3)",
+   "widgets_values": [],
+   "widgets_values_named": {}
+  },
+  {
+   "id": 8,
+   "type": "MarkdownNote",
+   "pos": [
+    35,
+    125
+   ],
+   "size": [
+    450,
+    660
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {},
+   "inputs": [],
+   "outputs": [],
+   "widgets_values": [
+    "## Check before and after finishing\n\nPress **Run**. Both clips are included. This example needs no models and writes no master.\n\n### 1. Read both Check Shot reports\n\n**A** checks the raw H3 render against the 1959 film. Look for sharper edges and less moving grain. **B** checks the finished shot against the same film. Both nodes pass their images through unchanged.\n\n### 2. Inspect frame 50\n\nH3 starts on a soft frame, then sharpens the car. In Compare Video, choose **Side by side** and **100%** zoom. Compare the grille and windshield edges, then the grain on the hood.\n\n### 3. Test one change\n\nTurn off **optics** in Finish Shot and run again. Look for the sharpness warning in B. Restore optics and try the same with **grain**.\n\n### 4. Check your own footage\n\nReplace the top clip. For short shots set **start_frame** to 0 in Compare Video. Replace the bottom clip with a similar film shot.\n\nCheck Shot also runs with just **images**. For a saved look, disconnect **reference** and connect Load Film Profile to **profile**."
+   ],
+   "widgets_values_named": {
+    "text": "## Check before and after finishing\n\nPress **Run**. Both clips are included. This example needs no models and writes no master.\n\n### 1. Read both Check Shot reports\n\n**A** checks the raw H3 render against the 1959 film. Look for sharper edges and less moving grain. **B** checks the finished shot against the same film. Both nodes pass their images through unchanged.\n\n### 2. Inspect frame 50\n\nH3 starts on a soft frame, then sharpens the car. In Compare Video, choose **Side by side** and **100%** zoom. Compare the grille and windshield edges, then the grain on the hood.\n\n### 3. Test one change\n\nTurn off **optics** in Finish Shot and run again. Look for the sharpness warning in B. Restore optics and try the same with **grain**.\n\n### 4. Check your own footage\n\nReplace the top clip. For short shots set **start_frame** to 0 in Compare Video. Replace the bottom clip with a similar film shot.\n\nCheck Shot also runs with just **images**. For a saved look, disconnect **reference** and connect Load Film Profile to **profile**."
+   },
+   "color": "#432",
+   "bgcolor": "#653",
+   "title": "Start here"
+  },
+  {
+   "id": 9,
+   "type": "FilmCompCheckShot",
+   "pos": [
+    2695,
+    125
+   ],
+   "size": [
+    580,
+    254
+   ],
+   "flags": {},
+   "order": 7,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompCheckShot",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 7
+    },
+    {
+     "localized_name": "reference",
+     "name": "reference",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 8
+    },
+    {
+     "localized_name": "profile",
+     "name": "profile",
+     "shape": 7,
+     "type": "FILM_PROFILE",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      10
+     ]
+    },
+    {
+     "localized_name": "report",
+     "name": "report",
+     "type": "STRING",
+     "links": null
+    },
+    {
+     "localized_name": "has_warnings",
+     "name": "has_warnings",
+     "type": "BOOLEAN",
+     "links": null
+    }
+   ],
+   "title": "Check Shot (B, finished)",
+   "widgets_values": [],
+   "widgets_values_named": {}
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   2,
+   0,
+   "VIDEO"
+  ],
+  [
+   2,
+   3,
+   0,
+   4,
+   0,
+   "VIDEO"
+  ],
+  [
+   3,
+   2,
+   0,
+   7,
+   0,
+   "IMAGE"
+  ],
+  [
+   4,
+   4,
+   0,
+   7,
+   1,
+   "IMAGE"
+  ],
+  [
+   5,
+   2,
+   0,
+   5,
+   0,
+   "IMAGE"
+  ],
+  [
+   6,
+   4,
+   0,
+   5,
+   9,
+   "IMAGE"
+  ],
+  [
+   7,
+   5,
+   0,
+   9,
+   0,
+   "IMAGE"
+  ],
+  [
+   8,
+   4,
+   0,
+   9,
+   1,
+   "IMAGE"
+  ],
+  [
+   9,
+   7,
+   0,
+   6,
+   0,
+   "IMAGE"
+  ],
+  [
+   10,
+   9,
+   0,
+   6,
+   1,
+   "IMAGE"
+  ],
+  [
+   11,
+   2,
+   2,
+   6,
+   2,
+   "FLOAT"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "01 READ",
+   "bounding": [
+    0,
+    0,
+    1370,
+    1085
+   ],
+   "color": "#2f5070",
+   "flags": {}
+  },
+  {
+   "id": 2,
+   "title": "02 FINISH",
+   "bounding": [
+    1400,
+    0,
+    570,
+    1085
+   ],
+   "color": "#725b34",
+   "flags": {}
+  },
+  {
+   "id": 3,
+   "title": "03 CHECK AND COMPARE",
+   "bounding": [
+    2000,
+    0,
+    1315,
+    1485
+   ],
+   "color": "#2f5a4a",
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.79,
+   "offset": [
+    115,
+    140
+   ]
+  },
+  "filmcomp_samples": [
+   {
+    "nodeId": 1,
+    "widget": "file",
+    "file": "media/convertible_h3_render.mp4"
+   },
+   {
+    "nodeId": 3,
+    "widget": "file",
+    "file": "media/convertible.mp4"
+   }
+  ]
+ },
+ "version": 0.4
+}

@@ -68,6 +68,7 @@ In [Example 11](#11-finish-a-shot-in-one-node), **Finish Shot** gives a generate
 | --- | --- |
 | A render alone | [07 Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) with a film stock preset |
 | A render and a shot whose look you want | [11 Finish in one node](#11-finish-a-shot-in-one-node) or [03 Tune each pass separately](#03-finish-a-generated-shot) |
+| A shot that looks too sharp, soft, or grainy | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) |
 | Several shots that should share a look | [10 Save a reference as a film profile](#10-reuse-a-film-profile) and apply it to each shot |
 | A replacement render and masks, or just the bundled samples | [08b Composite with saved masks](#08b-composite-with-saved-masks) |
 | Original footage and a replacement render that needs masks | [08 Track the people and composite the replacement](#08-composite-a-replacement-render) |
@@ -89,7 +90,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 
 | Operation | Do the two clips need to line up? |
 | --- | --- |
-| **Finish Shot**, **Match Film Look**, **Match Film Optics**, or **Film Grain Match** on a whole shot | No. Choose a reference with similar lighting and subject matter. Its length and resolution can differ. Examples 03 and 11 use 92 reference frames for a 90-frame render. |
+| **Check Shot**, **Finish Shot**, **Match Film Look**, **Match Film Optics**, or **Film Grain Match** on a whole shot | No. Choose a reference with similar lighting and subject matter. Its length and resolution can differ. Examples 03, 11, and 12 use 92 reference frames for a 90-frame render. |
 | **Replacement Composite** | Yes. Match the framing, first frame, and timing. The node resizes the render to the original and stops at the shorter clip. |
 | **Film Grain Match** with `region` connected | Yes. Use the same size and timing. Outside the region the node takes pixels from `film`, so connect the repaired background there to keep earlier edits. |
 | **Detail Composite** | Yes. Paste a refined crop back into the shot before transferring detail. |
@@ -124,6 +125,7 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 | Workflow | What you need beyond FilmComp | Model files | Processing |
 | --- | --- | ---: | --- |
 | [11 Finish a shot in one node](#11-finish-a-shot-in-one-node) | **Nothing extra** | None | Local |
+| [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) | **Nothing extra** | None | Local |
 | [03 Tune the finishing passes separately](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
 | [10 Reuse a film profile](#10-reuse-a-film-profile) | **Nothing extra** | None | Local |
 | [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
@@ -437,11 +439,27 @@ For your own footage, replace the top clip with your render.
 
 **Compare Video** previews frames 50 through 61. For a clip of 50 frames or fewer, set its advanced `start_frame` to `0`. **Write Video** exports the whole shot at the top **Working Resolution**, capped at 1080p by default. Select **Write Video** and press **Ctrl+M** to mute it while testing. Press **Ctrl+M** again to enable export.
 
-See [Finish Shot controls and masks](docs/nodes.md#finish-shot) or [use separate nodes](#03-finish-a-generated-shot) for finer control.
+See [Finish Shot controls and masks](docs/nodes.md#finish-shot) or [use separate nodes](#03-finish-a-generated-shot) for finer control. To check the result against the film, try [Example 12](#12-check-a-shot-before-and-after-finishing).
+
+### 12 Check a shot before and after finishing
+
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/12_check_a_shot_before_and_after_finishing.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+
+**Check Shot** suggests which settings to try and passes the frames through unchanged. Open **12 Check a shot before and after finishing** and press **Run**. The two reports compare the raw H3 render and the finished shot to the same 1959 film.
+
+[![Check Shot reports in ComfyUI. A flags sharper edges and less moving grain than the reference. B shows the measurements after Finish Shot, with both warnings cleared.](docs/images/check_shot.png)](docs/images/check_shot.png)
+
+1. **Read A.** The render has sharper edges and less moving grain than the film. A smaller edge softness value means a sharper edge.
+2. **Check B.** With **Finish Shot** enabled, both measurements move closer to the film. Turn off `optics` and run again to bring back the sharpness warning. Restore `optics` and turn off `grain` to isolate the grain warning.
+3. **Look at frame 50.** H3 starts on a soft frame and sharpens the car. In **Compare Video**, choose **Side by side** and **100%** zoom. Inspect the grille and windshield, then play the preview to judge the grain on the hood.
+
+Both reports cover the full shot. Only the preview uses frames 50 through 61. For a clip with 50 frames or fewer, set `start_frame` to `0`. This example writes a temporary comparison and leaves your output folder untouched.
+
+For a quick check in any workflow, connect your frames to `images` and press **Run**. The node can flag possible cuts, crushed blacks, clipped highlights, frozen grain, and existing motion blur. Connect a film clip to `reference` or a saved look to `profile` to compare sharpness and grain. [How to read the warnings](docs/nodes.md#check-shot).
 
 ### Models
 
-Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), and [11](#11-finish-a-shot-in-one-node) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
+Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), and [12](#12-check-a-shot-before-and-after-finishing) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
 
 <details>
 <summary>Show model downloads, sizes, and destination folders</summary>
@@ -471,7 +489,7 @@ Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generat
 
 ### Source footage
 
-- Examples 01, 02, 03, 06, 07, 10, and 11 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
+- Examples 01, 02, 03, 06, 07, 10, 11, and 12 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
 - Examples 04 and 04b use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
 - Examples 05, 08, and 08b use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode and the render in Examples 08 and 08b use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
@@ -583,6 +601,7 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 | <a name="mattes-filmcompmatte"></a>[Mattes](docs/nodes.md#mattes-filmcompmatte) | **Pick Tracked Person** isolates one person. **Detail Strength Mask** controls where refinement applies. **Mask Present** lets a switch skip empty masks. |
 | <a name="compositing-and-finishing"></a><a name="blend-and-repair"></a>[Blend and repair](docs/nodes.md#blend-and-repair) | **Replacement Composite** blends a subject into the shot. **Detail Composite** transfers fine texture. **Frame Patch** repairs a single frame. |
 | <a name="match-tone-optics-and-motion"></a>[Tone, optics, and motion](docs/nodes.md#match-tone-optics-and-motion) | **Match Film Look** adjusts tone and optionally color. **Match Film Optics** handles softness and lens effects. **Match Motion Blur** adds shutter blur. |
+| [Check Shot](docs/nodes.md#check-shot) | Find possible cuts, clipping, frozen grain, and existing motion blur. Compare sharpness and grain against film or a saved profile. |
 | [Finish Shot](docs/nodes.md#finish-shot) | Match a reference or film profile, add motion blur, and finish with grain. With a render alone, choose a stock preset. |
 | [Film profiles](docs/nodes.md#film-profiles) | **Analyze Film** measures a reference for **Apply Film Profile** or **Finish Shot**. **Save Film Profile** and **Load Film Profile** carry the measurements between workflows. |
 | <a name="choose-a-grain-node"></a>[Grain](docs/nodes.md#choose-a-grain-node) | Use **Film Grain Match** with a reference or **Film Grain** with a stock preset. Add grain last. |

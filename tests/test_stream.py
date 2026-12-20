@@ -75,6 +75,22 @@ def test_streamed_profile_matches_finish_shot_at_every_join(render, film):
         torch.testing.assert_close(actual, expected, atol=2e-6, rtol=0)
 
 
+def test_file_samples_find_grain_when_every_regular_pair_is_a_repeat(tmp_path):
+    # 24 fps in 30 fps. Pairs 0/1, 5/6, ..., 35/36 all hold the same source frame.
+    clean = 0.5 + torch.randn(29, 64, 96, 3, generator=torch.Generator().manual_seed(36)) * 0.02
+    path = str(tmp_path / "repeated.mov")
+    write._write(path, clean[torch.arange(37) * 4 // 5], "30/1", MASTER)
+    frames = proxy._decode(path, 1080, True, False)[0]
+    with stream._Clip.scan(video(path), "source").samples() as samples:
+        grain = stream.profile_grain.measure_scales(samples, True)
+    assert grain == stream.profile_grain.measure_scales(frames, True)
+    distinct = stream.profile_grain.measure_scales(frames[torch.arange(37) % 5 != 1], True)
+    assert grain
+    for measured, expected in zip(grain, distinct, strict=True):
+        torch.testing.assert_close(torch.tensor(measured["levels"][1]), torch.tensor(expected["levels"][1]),
+                                   rtol=0.1, atol=0.02)
+
+
 @pytest.mark.parametrize("stock", [stream.film_grain.FilmGrain.STOCKS[0], "Super 8 color, home movie",
                                    "16 mm black-and-white, newsreel"])
 def test_stock_grain_and_short_clips_match_finish_shot(render, stock):

@@ -2,7 +2,6 @@
 import math
 
 import torch
-import torch.nn.functional as F
 
 import comfy.model_management
 import comfy.utils
@@ -13,11 +12,41 @@ from .ops import _max_square, _read_frames
 # Store a few scales so a smaller render doesn't inherit high frequencies lost on downsampling.
 MAX_EDGE = 2048
 TONES = ("shadows", "midtones", "highlights")
+# Treat a pair as a repeat only when it shows less than a quarter of the change
+# seen elsewhere. Quiet footage can have very little change in every pair.
+REPEAT_RATIO = 0.25
 
 
 def _size(images, edge):
     h, w = images.shape[1:3]
     return round(h * edge / max(h, w)), round(w * edge / max(h, w))
+
+
+def _pair_change(first, second):
+    # A repeat can still have compression noise. Cap differences at one 8-bit level
+    # so a few changed blocks can't make the whole frame look different.
+    step = max(1, max(first.shape[:2]) // 128)
+    a, b = (image[::step, ::step, :3].float() for image in (first, second))
+    return (a - b).abs().mul_(255).clamp_max_(1).mean().item()
+
+
+def _moving_pair(images, i, reserved):
+    a, b = _read_frames(images, i, 2)
+    change = _pair_change(a, b)
+    # Regular spacing can land every sample on a repeated frame. Try one adjacent
+    # pair without counting the same transition twice or scanning a long hold.
+    neighbor = i + 1 if i + 2 < len(images) else i - 1
+    if change < REPEAT_RATIO and neighbor >= 0 and neighbor not in reserved:
+        reserved.add(neighbor)
+        # Reuse the common frame so a file-backed sample can keep reading forward.
+        if neighbor > i:
+            alternative = b, _read_frames(images, i + 2)[0]
+        else:
+            alternative = _read_frames(images, i - 1)[0], a
+        other = _pair_change(*alternative)
+        if change < REPEAT_RATIO * other:
+            return alternative, other
+    return (a, b), change
 
 
 def _measure(images, edge, moving, filters):
@@ -29,17 +58,22 @@ def _measure(images, edge, moving, filters):
     if n <= 0:
         return None
     indices = torch.linspace(0, n - 1, min(n, 8)).round().long().tolist()
+    reserved = set(indices)
     samples = [[] for _ in TONES]
+    # Use Film Grain Match's resampler with the three Lanczos lobes used by Working
+    # Resolution. Area pooling blurs fine grain even for a tiny reduction in size.
+    down = [None if src == dst else tuple(t.to(filters.dev) for t in _sinc_taps(src, dst, a=3))
+            for src, dst in zip(images.shape[1:3], size)]
 
     def frame(image):
         x = image[..., :3].to(filters.dev).float().movedim(-1, 0)
-        if x.shape[1:] != size:
-            x = F.interpolate(x[None], size=size, mode="area")[0]
-        return x * 255
+        return _resample(x, down) * 255
 
+    peak = 0.
     for i in indices:
         comfy.model_management.throw_exception_if_processing_interrupted()
-        pair = _read_frames(images, i, 2 if moving else 1)
+        pair, change = _moving_pair(images, i, reserved) if moving else (_read_frames(images, i), 0.)
+        peak = max(peak, change)
         x = frame(pair[0])
         scene = residual = x
         if moving:
@@ -64,9 +98,13 @@ def _measure(images, edge, moving, filters):
             pixels = torch.where(select.flatten())[0]
             if pixels.numel():
                 # Retain at most 4096 spatial samples per tone per frame, even for large scans.
-                samples[j].append(bands.index_select(1, pixels[::math.ceil(pixels.numel() / 4096)]))
+                values = bands.index_select(1, pixels[::math.ceil(pixels.numel() / 4096)])
+                samples[j].append((change, values))
     levels, medium = [], []
-    for parts in samples:
+    for tone in samples:
+        # Drop remaining repeats relative to the shot. A completely frozen shot
+        # must still measure zero so Check Shot can distinguish it from missing data.
+        parts = [values for change, values in tone if change >= REPEAT_RATIO * peak]
         if sum(p.shape[1] for p in parts) < 64:
             levels.append(None)
             continue
@@ -87,17 +125,29 @@ def _measure(images, edge, moving, filters):
     return {"edge": edge, "levels": levels, "correlation": corr.tolist()}
 
 
-def measure_scales(film, moving):
-    edge = min(MAX_EDGE, max(film.shape[1:3]))
+def measure_scales(film, moving, render_edge=0):
+    h, w = film.shape[1:3]
+    edge = min(MAX_EDGE, max(h, w))
+    edges = [edge]
+    # Even a slight reduction filters out some fine grain. Measure just below
+    # native size (about one pixel off the short edge) so interpolation between
+    # filtered sizes doesn't pull unfiltered grain into a smaller render.
+    if edge == max(h, w) and min(h, w) >= 32:
+        edges.append(edge - round(edge / min(h, w)))
+    while min(_size(film, edge // 2)) >= 32:
+        edge //= 2
+        edges.append(edge)
+        if edge <= 320:
+            break
     filters = _Filters(torch.device(comfy.model_management.get_torch_device()))
     scales = []
-    while True:
+    for edge in edges:
         stats = _measure(film, edge, moving, filters)
         if stats is not None and _levels(stats, "cpu").max() > 1e-4:
             scales.append(stats)
-        if edge <= 320 or min(_size(film, edge // 2)) < 32:
-            break
-        edge //= 2
+            # The finishing nodes only need the scales bracketing this render.
+            if edge <= render_edge:
+                break
     return scales
 
 

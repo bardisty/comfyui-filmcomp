@@ -94,7 +94,7 @@ def _summary(p):
     return "\n".join(lines)
 
 
-def _measure_reference(film, grain_mode, *, tone=True, color=True, lens=True):
+def _measure_reference(film, grain_mode, *, tone=True, color=True, lens=True, render_edge=0):
     """Analyze Film requests every field. Finish Shot only needs the enabled passes."""
     n, h, w = film.shape[:3]
     if grain_mode == "auto":
@@ -113,7 +113,7 @@ def _measure_reference(film, grain_mode, *, tone=True, color=True, lens=True):
         edge = min(max(h, w), profile_grain.MAX_EDGE)
         data["optics"] = dict(zip(OPTICS, optics._measure(film, edge)))
     progress.update(1)
-    data["grain"] = [] if grain_mode == "off" else profile_grain.measure_scales(film, grain_mode == "moving")
+    data["grain"] = [] if grain_mode == "off" else profile_grain.measure_scales(film, grain_mode == "moving", render_edge)
     progress.update(1)
     return data
 

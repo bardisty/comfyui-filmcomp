@@ -316,7 +316,7 @@ class FinishVideo(io.ComfyNode):
             film = _Clip.scan(reference, working_resolution)
             with film.samples() as samples:
                 profile = profiles._measure_reference(samples, "auto" if grain else "off", tone=tone, color=color,
-                                                      lens=optics)
+                                                      lens=optics, render_edge=max(h, w))
             film.check_file()
             lines.append(f"Measured the reference across {_frame_count(len(film))}.")
         elif profile is not None:

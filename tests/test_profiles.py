@@ -2,10 +2,15 @@
 import copy
 import json
 
+import av
+import cv2
+import numpy as np
 import pytest
 import torch
 
-from filmcomp import look, optics, profile, profile_io
+from filmcomp import look, optics, profile, profile_io, proxy
+from filmcomp.check import CheckShot
+from filmcomp.finish import FinishShot
 from filmcomp.profile import AnalyzeFilm, ApplyFilmProfile
 from filmcomp.profile_io import LoadFilmProfile, SaveFilmProfile
 
@@ -118,9 +123,81 @@ def test_grain_follows_each_tone_even_when_shadows_are_smoother():
         assert torch.tensor(measured).mean().item() == pytest.approx(torch.tensor(reference).mean().item(), rel=0.1)
 
 
+@pytest.mark.parametrize("count,period", [(5, 5), (55, 5), (85, 4), (37, 5), (30, 4)])
+def test_moving_grain_survives_frame_rate_conversion(count, period):
+    # 24 -> 30 and 18 -> 24 fps. At lengths 37 and 30 every regular sample lands on a repeat.
+    source = torch.arange(count) * (period - 1) // period
+    clean = scan(int(source[-1]) + 1, 64, 144)
+    repeated = clean[source]
+    if count in (55, 85):
+        # Re-encoding can change a few blocks in an otherwise repeated frame.
+        repeated[1::period, :8] += 1 / 255
+    p, _ = AnalyzeFilm.execute(clean)
+    converted, _ = AnalyzeFilm.execute(repeated)
+    assert converted["grain"]
+    expected = torch.tensor(p["grain"][0]["levels"]).mean(2)
+    measured = torch.tensor(converted["grain"][0]["levels"]).mean(2)
+    torch.testing.assert_close(measured, expected, rtol=0.1, atol=0.02)
+
+
+def test_a_frozen_reference_has_no_moving_grain():
+    frozen = scan(1).expand(16, -1, -1, -1)
+    p, report = AnalyzeFilm.execute(frozen)
+    assert not p["grain"] and "No usable grain" in report
+    assert AnalyzeFilm.execute(frozen, "per frame")[0]["grain"]
+    assert "Possible frozen grain" in CheckShot.execute(frozen)[1]
+
+
+def test_faint_moving_grain_is_not_mistaken_for_repeated_frames():
+    frames = scan(16, 64, 144)
+    # Even the highlights change by much less than a quarter of one 8-bit level.
+    faint = 0.5 + (frames - 0.5) * 0.025
+    p, _ = AnalyzeFilm.execute(faint)
+    fine = torch.tensor(p["grain"][0]["levels"][1])[0].mean()
+    assert 0.04 < fine < 0.09
+
+
+def fine_grain(p):
+    return torch.tensor(p["grain"][0]["levels"])[:, 0].mean(1)
+
+
+@pytest.mark.parametrize("width", [360, 256])
+def test_fractional_resize_does_not_create_a_grain_deficit(width):
+    # Compare a grainy scan to its own Lanczos resize at 15/16 and 2/3. Limit the
+    # highest frequencies before decimating so the smaller copy has no aliased noise.
+    frames = [cv2.GaussianBlur(x.numpy(), (5, 5), 0.75) for x in scan(5, 192, 384)]
+    large = torch.from_numpy(np.stack(frames))
+    small = torch.from_numpy(np.stack([cv2.resize(x, (width, width // 2), interpolation=cv2.INTER_LANCZOS4)
+                                       for x in frames]))
+    for shot, reference in [(large, small), (small, large)]:
+        report = CheckShot.execute(shot, reference=reference)[1]
+        assert "Moving grain" in report and "grain than the reference" not in report
+    result, _ = FinishShot.execute(large, reference=small, tone=False, color=False, optics=False, motion_blur=False)
+    before, _ = AnalyzeFilm.execute(large)
+    after, _ = AnalyzeFilm.execute(result)
+    torch.testing.assert_close(fine_grain(after), fine_grain(before), rtol=0.1, atol=0.02)
+
+
+@pytest.mark.parametrize("width", [360, 256])
+def test_working_resolution_matches_the_full_size_profile_in_both_directions(width):
+    large = scan(5, 192, 384)
+    frames = [av.VideoFrame.from_ndarray((x.numpy() * 65535).astype("<u2"), format="rgb48le") for x in large]
+    small = torch.from_numpy(np.stack([proxy._rgb(f, (width, width // 2)) for f in frames])).float() / 65535
+    for shot, reference in [(large, small), (small, large)]:
+        report = CheckShot.execute(shot, reference=reference)[1]
+        assert "Moving grain" in report and "grain than the reference" not in report
+        p, _ = AnalyzeFilm.execute(reference)
+        result, _ = FinishShot.execute(shot, reference=reference, tone=False, color=False, optics=False,
+                                       motion_blur=False, seed=17)
+        torch.testing.assert_close(result, grain_only(shot, p))
+        before, _ = AnalyzeFilm.execute(shot)
+        after, _ = AnalyzeFilm.execute(result)
+        torch.testing.assert_close(fine_grain(after), fine_grain(before), rtol=0.05, atol=0.02)
+
+
 def test_profile_scales_and_preserves_alpha_and_mask():
     p, _ = AnalyzeFilm.execute(scan(4, 160, 384))
-    assert [s["edge"] for s in p["grain"]] == [384, 192]
+    assert [s["edge"] for s in p["grain"]] == [384, 382, 192]
     for h, w in [(96, 144), (144, 256), (200, 448)]:
         images = torch.cat((ramp(2, h, w), torch.rand(2, h, w, 1)), dim=-1)
         mask = torch.zeros(1, h // 2, w // 2)

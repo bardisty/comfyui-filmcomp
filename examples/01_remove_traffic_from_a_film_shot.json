@@ -1364,9 +1364,9 @@
      "link": 28
     },
     {
-     "localized_name": "auto_detect",
+     "localized_name": "measurement",
      "name": "auto_detect",
-     "type": "BOOLEAN",
+     "type": "COMBO,BOOLEAN",
      "widget": {
       "name": "auto_detect"
      },
@@ -1531,6 +1531,16 @@
      "shape": 7,
      "type": "MASK",
      "link": 30
+    },
+    {
+     "localized_name": "measurement_state",
+     "name": "measurement_state",
+     "shape": 7,
+     "type": "FILMCOMP_MEASUREMENT",
+     "widget": {
+      "name": "measurement_state"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -1551,7 +1561,7 @@
    ],
    "title": "Film Grain Match (only where the cars were)",
    "widgets_values": [
-    true,
+    "Automatic",
     10,
     1,
     1,
@@ -1569,10 +1579,11 @@
     true,
     200,
     0,
-    "fixed"
+    "fixed",
+    ""
    ],
    "widgets_values_named": {
-    "auto_detect": true,
+    "auto_detect": "Automatic",
     "feather": 10,
     "strength": 1,
     "dark_gain": 1,
@@ -1590,7 +1601,8 @@
     "edge_grain": true,
     "measure_ring": 200,
     "seed": 0,
-    "control_after_generate": "fixed"
+    "control_after_generate": "fixed",
+    "measurement_state": ""
    }
   },
   {
@@ -1900,10 +1912,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "Only the pixels where the cars were change: SAM 3's masks, grown 24 px for motion blur, are **Film Grain Match**'s `region`. Away from the cars and the feathered edge of that region, the frame is the original film, untouched, with its own grain. A median has no grain that moves from frame to frame, so inside the region **Film Grain Match** adds the shot's own moving grain back; auto_detect measures it on the first run."
+    "Only the pixels where the cars were change: SAM 3's masks, grown 24 px for motion blur, are **Film Grain Match**'s `region`. Away from the cars and the feathered edge of that region, the frame is the original film, untouched, with its own grain. A median has no grain that moves from frame to frame, so inside the region **Film Grain Match** adds the shot's own moving grain back. **Automatic** measures again when the footage or region changes."
    ],
    "widgets_values_named": {
-    "text": "Only the pixels where the cars were change: SAM 3's masks, grown 24 px for motion blur, are **Film Grain Match**'s `region`. Away from the cars and the feathered edge of that region, the frame is the original film, untouched, with its own grain. A median has no grain that moves from frame to frame, so inside the region **Film Grain Match** adds the shot's own moving grain back; auto_detect measures it on the first run."
+    "text": "Only the pixels where the cars were change: SAM 3's masks, grown 24 px for motion blur, are **Film Grain Match**'s `region`. Away from the cars and the feathered edge of that region, the frame is the original film, untouched, with its own grain. A median has no grain that moves from frame to frame, so inside the region **Film Grain Match** adds the shot's own moving grain back. **Automatic** measures again when the footage or region changes."
    },
    "color": "#432",
    "bgcolor": "#653"

@@ -384,9 +384,9 @@
      "link": 40
     },
     {
-     "localized_name": "auto_detect",
+     "localized_name": "measurement",
      "name": "auto_detect",
-     "type": "BOOLEAN",
+     "type": "COMBO,BOOLEAN",
      "widget": {
       "name": "auto_detect"
      },
@@ -551,6 +551,16 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "measurement_state",
+     "name": "measurement_state",
+     "shape": 7,
+     "type": "FILMCOMP_MEASUREMENT",
+     "widget": {
+      "name": "measurement_state"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -571,7 +581,7 @@
    ],
    "title": "Film Grain Match (no region: the whole shot)",
    "widgets_values": [
-    true,
+    "Automatic",
     10,
     1,
     1,
@@ -589,10 +599,11 @@
     true,
     200,
     0,
-    "fixed"
+    "fixed",
+    ""
    ],
    "widgets_values_named": {
-    "auto_detect": true,
+    "auto_detect": "Automatic",
     "feather": 10,
     "strength": 1,
     "dark_gain": 1,
@@ -610,7 +621,8 @@
     "edge_grain": true,
     "measure_ring": 200,
     "seed": 0,
-    "control_after_generate": "fixed"
+    "control_after_generate": "fixed",
+    "measurement_state": ""
    }
   },
   {
@@ -2691,10 +2703,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. On the first run, auto_detect measures the film and writes the gains into the node."
+    "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. **Automatic** updates the gains for each shot. Choose **Manual** to tune them."
    ],
    "widgets_values_named": {
-    "text": "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. On the first run, auto_detect measures the film and writes the gains into the node."
+    "text": "**Finish.** **Match Film Look** maps the render's black point and highlight ceiling to the film's and softens it until its ratio of fine to coarse detail matches the film's. **Match Motion Blur** smears fast moves like a film shutter. **Film Grain Match** with no region gives the whole render the film shot's grain. **Automatic** updates the gains for each shot. Choose **Manual** to tune them."
    },
    "color": "#432",
    "bgcolor": "#653"

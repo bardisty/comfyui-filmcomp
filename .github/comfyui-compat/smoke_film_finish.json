@@ -76,7 +76,7 @@
     "10",
     0
    ],
-   "auto_detect": true,
+   "auto_detect": "Automatic",
    "feather": 10.0,
    "strength": 1.0,
    "dark_gain": 1.0,

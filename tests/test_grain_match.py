@@ -59,8 +59,8 @@ def run(film, render, region=None, **kw):
 
 
 def tones(report):
-    """{tone: (film, ours)} from the report's brightness grain lines."""
-    return {m[1]: (float(m[2]), float(m[3])) for m in re.finditer(r"(darks|mid-tones|highlights)\s+film ([\d.]+)\s+ours ([\d.]+)", report)}
+    """{tone: (film, output)} from the report's brightness grain lines."""
+    return {m[1]: (float(m[2]), float(m[3])) for m in re.finditer(r"(darks|mid-tones|highlights)\s+film ([\d.]+)\s+output ([\d.]+)", report)}
 
 
 def autocorr(x, lag):
@@ -83,8 +83,8 @@ def test_dark_render_keeps_its_black_level():
 def test_mid_tones_keep_their_grain_strength():
     """The headroom limit only touches pixels near black or white: mid-tones get the film's grain."""
     out, report = run(film(8, 96, 128), render(8, 96, 128, 0.3, 0.7))
-    for name, (f, ours) in tones(report).items():
-        assert ours == pytest.approx(f, rel=0.2), name
+    for name, (f, output) in tones(report).items():
+        assert output == pytest.approx(f, rel=0.2), name
 
 
 def test_long_render_gets_grain_on_every_frame():
@@ -129,8 +129,8 @@ def test_smaller_render_matches_the_film_at_its_own_scale():
     assert out.shape == (12, 96, 128, 3)
     t = tones(report)
     assert len(t) == 3
-    for name, (f, ours) in t.items():
-        assert ours == pytest.approx(f, rel=0.15), name
+    for name, (f, output) in t.items():
+        assert output == pytest.approx(f, rel=0.15), name
 
 
 @pytest.mark.parametrize("film_size, render_size", [((96, 128), (80, 128)), ((128, 96), (96, 128)),
@@ -163,10 +163,36 @@ def test_a_full_frame_render_smaller_than_the_feather_runs():
     assert out.shape == (8, 32, 32, 3)
 
 
-def test_one_film_frame_in_moving_mode_skips_auto_detect():
-    out, report = run(film(1, 96, 128), render(8, 96, 128), auto_detect=True)
+def test_grain_reuses_calibration_until_region_or_settings_change(monkeypatch):
+    f, r = film(6, 192, 256), render(6, 192, 256)
+    region = torch.zeros(1, 192, 256)
+    region[:, 40:-40, 40:-40] = 1
+    first, report = run(f, r, region, auto_detect="Automatic")
+    ui = io.NodeOutput.call_args.kwargs["ui"]
+    assert "filmcomp_detected" in ui, report
+    controls = dict(ui["filmcomp_detected"][0], measurement_state=ui["filmcomp_measurement"][0]["state"])
+    assert controls["auto_detect"] == "Automatic"
+    original = grain._detect
+    monkeypatch.setattr(grain, "_detect", lambda *a, **kw: pytest.fail("unexpected recalibration"))
+    replay, report = run(f, r, region.clone(), **controls)
+    assert torch.equal(replay, first) and "Reusing" in report
+    region[0, 80, 80] = 0
+    _, report = run(f, r, region, **dict(controls, auto_detect="Manual", seed=5, mid_gain=0.78))
+    assert "Inputs changed since measurement (region, seed)" in report and "Adjusted" in report
+    assert "filmcomp_detected" not in io.NodeOutput.call_args.kwargs["ui"]
+    monkeypatch.setattr(grain, "_detect", original)
+    run(f, r, region, **controls)
+    assert io.NodeOutput.call_args.kwargs["ui"]["filmcomp_detected"][0]["auto_detect"] == "Automatic"
+
+
+@pytest.mark.parametrize("choice", [True, "Measure once", "Automatic"])
+def test_one_film_frame_in_moving_mode_skips_auto_detect(choice):
+    out, report = run(film(1, 96, 128), render(8, 96, 128), auto_detect=choice)
     assert out.shape[0] == 8
     assert "widen measure_ring" not in report
+    ui = io.NodeOutput.call_args.kwargs["ui"]
+    assert "filmcomp_detected" not in ui
+    assert ui["filmcomp_measurement"][0]["failed"]
 
 
 @pytest.mark.parametrize("size, auto", [((64, 96), False), ((96, 128), False), ((160, 240), False),
@@ -242,16 +268,16 @@ def test_one_very_small_frame_warns_without_suggesting_moving_grain():
 
 
 def test_report_percentage_follows_the_numbers_shown():
-    """The percentage used to come from the unrounded values: film 2.38, ours 2.39 read (+0%) in one run and (+1%)
+    """The percentage used to come from the unrounded values: film 2.38, output 2.39 read (+0%) in one run and (+1%)
     in another (#86)."""
     a = grain._tone_line("darks", 2.3834, 2.3866)   # +0.13% unrounded
     b = grain._tone_line("darks", 2.3751, 2.3949)   # +0.83% unrounded
-    assert a == b == "  darks      film 2.38  ours 2.39  (+0%)"
-    assert grain._tone_line("mid-tones", 2.37, 2.36) == "  mid-tones  film 2.37  ours 2.36  (+0%)"   # not (-0%)
+    assert a == b == "  darks      film 2.38  output 2.39  (+0%)"
+    assert grain._tone_line("mid-tones", 2.37, 2.36) == "  mid-tones  film 2.37  output 2.36  (+0%)"   # not (-0%)
     assert tones(a) == {"darks": (2.38, 2.39)}
     # a film with no grain in this tone at 2 decimals: the numbers, with no percentage (and no division by zero)
-    assert grain._tone_line("highlights", 0.004, 0.31) == "  highlights film 0.00  ours 0.31"
-    assert grain._tone_line("darks", 2.0, float("nan")) == "  darks      film 2.00  ours nan"
+    assert grain._tone_line("highlights", 0.004, 0.31) == "  highlights film 0.00  output 0.31"
+    assert grain._tone_line("darks", 2.0, float("nan")) == "  darks      film 2.00  output nan"
 
 
 def test_film_of_the_render_long_edge_is_not_resampled():

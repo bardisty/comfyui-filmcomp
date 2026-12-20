@@ -13,10 +13,14 @@
     "samples_key": "filmcomp_samples",
     "report_widget": {"prefix": "FilmComp", "widget": "report"},
     "on_executed": [
-      {"node": "FilmCompGrainMatch", "message": {"filmcomp_detected": [{"strength": 0.42}]}, "expect_widget_values": {"strength": 0.42}},
-      {"node": "FilmCompMatchFilmOptics", "message": {"filmcomp_detected": [{"auto_detect": false, "red_shift": -0.37, "blue_shift": 0.25, "chroma_softness": 1.13, "bloom": 0.06, "halation": 0.09, "optical_softness": 0.85}]}, "expect_widget_values": {"auto_detect": false, "red_shift": -0.37, "blue_shift": 0.25, "chroma_softness": 1.13, "bloom": 0.06, "halation": 0.09, "optical_softness": 0.85}}
+      {"node": "FilmCompGrainMatch", "message": {"filmcomp_detected": [{"strength": 0.42, "auto_detect": "Automatic"}], "filmcomp_measurement": [{"mode": "Automatic"}]}, "expect_widget_values": {"strength": 0.42, "auto_detect": "Automatic"}},
+      {"node": "FilmCompMatchFilmOptics", "message": {"filmcomp_detected": [{"auto_detect": false, "red_shift": -0.37, "blue_shift": 0.25, "chroma_softness": 1.13, "bloom": 0.06, "halation": 0.09, "optical_softness": 0.85}]}, "expect_widget_values": {"auto_detect": "Manual", "red_shift": -0.37, "blue_shift": 0.25, "chroma_softness": 1.13, "bloom": 0.06, "halation": 0.09, "optical_softness": 0.85}}
     ],
-    "widgets_on_create": {"FilmCompCompareVideo": {"comparison": "filmcomp_compare"}},
+    "widgets_on_create": {
+      "FilmCompCompareVideo": {"comparison": "filmcomp_compare"},
+      "FilmCompMatchFilmOptics": {"measurement_state": "filmcomp_measurement"},
+      "FilmCompGrainMatch": {"measurement_state": "filmcomp_measurement"}
+    },
     "run_smoke_prompts": true,
     "run_examples": []
   }

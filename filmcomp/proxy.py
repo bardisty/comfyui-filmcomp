@@ -135,6 +135,7 @@ def _audio_parts(path, origin, rate, start_frame, stop_frame):
         if first is None:
             return None
         sr = first.sample_rate
+        layout = first.layout.name
         audio_start = _time(first)
         offset = round((audio_start - origin) * sr) if origin is not None and audio_start is not None else 0
         # Round absolute boundaries so adjacent selections share exactly one cut point.
@@ -145,7 +146,7 @@ def _audio_parts(path, origin, rate, start_frame, stop_frame):
         while gap > 0:
             comfy.model_management.throw_exception_if_processing_interrupted()
             length = min(gap, 8192)
-            yield sr, np.zeros((len(first.layout.channels), length), dtype=np.float32)
+            yield sr, np.zeros((len(first.layout.channels), length), dtype=np.float32), layout
             gap -= length
         resampler = av.AudioResampler(format="fltp")
         pos = offset
@@ -158,17 +159,20 @@ def _audio_parts(path, origin, rate, start_frame, stop_frame):
                 if end > start and (stop is None or pos < stop):
                     lo = max(0, start - pos)
                     hi = stop - pos if stop is not None else None
-                    yield sr, part.to_ndarray()[:, lo:hi]
+                    yield sr, part.to_ndarray()[:, lo:hi], layout
                 pos = end
 
 
 def _audio(path, origin, rate, start_frame, stop_frame):
     sound = []
-    for sr, part in _audio_parts(path, origin, rate, start_frame, stop_frame):
+    for sr, part, layout in _audio_parts(path, origin, rate, start_frame, stop_frame):
         sound.append(part)
     if not sound:
         return None
-    return {"waveform": torch.from_numpy(np.concatenate(sound, axis=1))[None], "sample_rate": sr}
+    audio = {"waveform": torch.from_numpy(np.concatenate(sound, axis=1))[None], "sample_rate": sr}
+    if audio["waveform"].shape[1] > 2:
+        audio["channel_layout"] = layout
+    return audio
 
 
 def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):

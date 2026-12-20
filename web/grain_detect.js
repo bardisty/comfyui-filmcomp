@@ -4,6 +4,7 @@ const { app } = window.comfyAPI.app;
 const NODE_IDS = new Set(["FilmCompGrainMatch", "FilmCompMatchFilmOptics"]);
 const AUTO = "Automatic", ONCE = "Measure once", MANUAL = "Manual";
 const panels = new WeakMap();
+let requestId = Date.now();
 
 function mode(value) {
   return value === true ? ONCE : value === false ? MANUAL : value;
@@ -42,20 +43,24 @@ function measurementPanel(node, name) {
     background: "var(--comfy-input-bg, #222)", color: "inherit", padding: "4px 10px", font: "inherit",
   });
 
-  // The last successful measurement belongs to this workflow, including when it is reopened on another machine.
-  // A leading ! requests one fresh Automatic run without discarding the previous record on failure.
+  // Only the last successful measurement belongs in the saved workflow.
   let record = "", values = null, result = null;
+  let attempt = null, pending = false;
   function refresh() {
     const connected = linked(node);
     const current = connected ? result?.mode : mode(find(node, "auto_detect")?.value);
+    if (attempt && (connected || current !== attempt.mode)) {
+      attempt = null;
+      pending = false;
+      result = null;
+    }
     const adjusted = values && Object.entries(values).some(([k, v]) => find(node, k)?.value !== v);
-    const pending = !connected && (current === ONCE || (current === AUTO && record.startsWith("!")));
     button.disabled = connected;
     button.title = button.disabled ? "Measurement is controlled by a connection." :
       "Measure on the next Run. In Manual, update the controls once. In Automatic, keep following the footage.";
     let label;
     if (result?.failed && result.mode === current) label = "Measurement failed";
-    else if (pending) label = "Measure on next run";
+    else if (pending || (!connected && current === ONCE)) label = "Measure on next run";
     else if (current === AUTO && adjusted) label = "Edits reset on Run";
     else if (current === MANUAL && result?.changed) label = "Inputs changed";
     else if (adjusted) label = "Adjusted";
@@ -69,21 +74,25 @@ function measurementPanel(node, name) {
     serialize: true, getMinHeight: () => 30, getMaxHeight: () => 30,
     getValue: () => record,
     setValue: (value) => {
-      record = typeof value === "string" ? value : "";
-      const saved = record.replace(/^!/, "");
-      try { values = saved ? JSON.parse(saved).values : null; }
+      record = typeof value === "string" ? value.replace(/^!/, "") : "";
+      try { values = record ? JSON.parse(record).values : null; }
       catch { record = ""; values = null; }
       refresh();
     },
   });
+  // Give each click a distinct prompt. After a bypass or failed measurement keep
+  // that prompt stable so another Run can reuse it, including downstream exports.
+  widget.serializeValue = () => attempt?.prompt ?? record;
   button.addEventListener("click", () => {
     if (linked(node)) return;
     result = null;
-    if (mode(find(node, "auto_detect")?.value) === AUTO) {
-      widget.value = "!" + record.replace(/^!/, "");
-    } else {
-      setWidget(node, "auto_detect", ONCE);
-    }
+    const current = mode(find(node, "auto_detect")?.value);
+    if (current !== AUTO) setWidget(node, "auto_detect", ONCE);
+    attempt = {
+      mode: current === AUTO ? AUTO : ONCE,
+      prompt: JSON.stringify({ ...JSON.parse(record || "{}"), request: ++requestId }),
+    };
+    pending = true;
     refresh();
     node.setDirtyCanvas?.(true, true);
     node.graph?.change?.();
@@ -100,7 +109,11 @@ function measurementPanel(node, name) {
   }
   panels.set(node, { refresh, update(info) {
     result = info;
-    if (info?.state) widget.value = info.state;
+    pending = false;
+    if (info?.state) {
+      attempt = null;
+      widget.value = info.state;
+    }
     refresh();
   } });
   return { widget };

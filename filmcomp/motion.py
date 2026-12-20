@@ -52,8 +52,14 @@ def _velocity(flows, t, n, grid):
     return (fwd * w_f + bwd * w_b) / (w_f + w_b)
 
 
+def _flow_scale(h, w):
+    scale = min(1.0, 960.0 / w)
+    # DIS builds a pyramid from the reduced image. Its shortest side needs 16 pixels.
+    return scale if round(min(h, w) * scale) >= 16 else None
+
+
 def _gray_small(x, scale):
-    arr = x[..., :3].detach().cpu().numpy().astype(np.float32, copy=False)
+    arr = x[..., :3].detach().cpu().float().numpy()
     g = (np.clip(arr.mean(axis=-1), 0.0, 1.0) * 255.0).astype(np.uint8)
     return cv2.resize(g, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
@@ -102,8 +108,8 @@ class MatchMotionBlur(io.ComfyNode):
         """A streamed window includes neighbors outside keep for flow only. Its caller reports progress."""
         dev = comfy.model_management.get_torch_device()
         n, H, W = images.shape[:3]
-        scale = min(1.0, 960.0 / W)
-        if round(min(H, W) * scale) < 12:
+        scale = _flow_scale(H, W)
+        if scale is None:
             return images, "Motion blur skipped. Frames are too small for optical flow."
         small = _map_pool(lambda t: _gray_small(images[t], scale), range(n))
         tls = threading.local()

@@ -19,7 +19,7 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Film grain presets](#film-grain-presets) | Choose a stock and film size for a shot without a reference. |
 | [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
-Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Check Shot**, **Finish Shot**, **Inspect Repair**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
+Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Check Shot**, **Finish Shot**, **Finish Video**, **Inspect Repair**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
 
 ## Camera (`FilmComp/Camera`)
 
@@ -142,7 +142,9 @@ For black-and-white scans, `monochrome_print` applies a single tint sampled from
 
 **Measure once** switches to **Manual** after a successful measurement. **Measured** means the controls still match that result. **Adjusted** means a measured control has changed. In Manual, Optics can run with `film` disconnected. Grain Match still needs `film` to measure texture and generate grain on each frame.
 
-**Inputs changed** appears in Manual after a run if the inputs differ from the last measurement. The report names the changed inputs. Keep the values to carry a look across shots, or reconnect the reference, click **Remeasure**, and press **Run**. After a successful measurement, the node returns to the mode you were using. If measurement fails, the node keeps the controls and explains why in the report.
+**Inputs changed** appears in Manual after a run if the inputs differ from the last measurement. The report names the changed inputs. Keep the values to carry a look across shots, or reconnect the reference, click **Remeasure**, and press **Run**. After a successful measurement, the node returns to the mode you were using.
+
+**Remeasure** requests one fresh measurement. If the node skips measurement or the attempt fails, the controls stay unchanged. Check the report and click **Remeasure** again to retry with the same inputs.
 
 **Saved workflows.** Each node saves the measured values, relevant settings, and hashes of the footage and masks in `measurement_state`. No frames are stored there. If an older workflow had `auto_detect` on, it opens in **Measure once**. If it was off, it opens in **Manual**. Input warnings become available after the first successful measurement.
 
@@ -209,7 +211,9 @@ Find all four nodes under `FilmComp/Grade`. Try [Example 10](../README.md#10-reu
 | **Analyze Film** | Connect a continuous shot to `film`. The `profile` output carries the reference measurements. Connect it to several **Apply Film Profile** or **Finish Shot** nodes to finish multiple shots in one workflow. |
 | **Apply Film Profile** | Connect the new frames to `images` and a `FILM_PROFILE` to `profile`. The output keeps the input dimensions, frame count and alpha. The report describes the corrections for this shot. |
 | **Save Film Profile** | Connect the profile, enter a name without a path or extension, and run. The node writes `output/filmcomp_profiles/<name>.json`. If the name exists, it adds a number. The `path` output gives the actual filename relative to the output directory. |
-| **Load Film Profile** | Refresh ComfyUI and choose a saved file. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh. Connect the loaded profile directly to **Apply Film Profile** or **Finish Shot**. |
+| **Load Film Profile** | Refresh ComfyUI and choose a saved file. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh. Connect the loaded profile directly to **Apply Film Profile**, **Finish Shot**, or **Finish Video**. |
+
+If the file menu says **Check output/filmcomp_profiles**, make sure ComfyUI can read that folder. Use a regular directory for `filmcomp_profiles`. Symbolic links and Windows junctions are unsupported.
 
 **Choosing a reference.** Use display-referred sRGB footage with similar lighting and subject matter. The clips can have different lengths, frame rates, and resolutions. A cut or a large exposure change can skew the measurements. The profile stores numbers only, so the source footage can stay offline after saving.
 
@@ -306,8 +310,8 @@ Connect an untrimmed, constant-frame-rate file from **Load Video** to `video`. U
 | --- | --- |
 | `chunk_size` | Frames to process together. Start with 0 to choose from available system RAM. To reduce memory further, try 4, 2, or 1. |
 | `start_frame`, `frame_count` | Select the total range to export. Frames count from zero. A count of 0 runs to the end. Leave both at 0 for the whole video. |
-| `working_resolution` | Cap the short edge for processing and export. Smaller inputs keep their size. Choose **source** to keep the original dimensions on larger files. |
-| `reference`, `profile` | Connect a second **Load Video** or a film profile. The node samples the entire reference independently of the render range. With both disconnected, it can apply motion blur and stock grain. |
+| `working_resolution` | Cap the short edge for processing and export. Smaller inputs keep their size. Choose **source** to keep the original dimensions on larger files. The exported width and height must both be even. |
+| `reference`, `profile` | Connect a second **Load Video** or a film profile. The node samples the entire reference independently of the render range. A reference can have an odd width or height. With both inputs disconnected, the node can apply motion blur and stock grain. |
 | `include_audio` | Keep the render's audio for the selected range. An untrimmed export keeps the original audio tail. |
 | `format`, `review_copy` | Choose ProRes 422 HQ, H.264, or FFV1. Enable the review copy to write an H.264 preview alongside ProRes or FFV1. |
 
@@ -343,6 +347,8 @@ The estimate covers this node's working images at 12 bytes per pixel per frame (
 **Alignment.** For a replacement, select the same moment and duration in the film and render. Apply the same cut to any animated masks loaded separately. For example, in [08b](../README.md#08b-composite-with-saved-masks), use **Image From Batch** on the loaded mask images before separating the color channels. A single mask can still cover the whole selection. Downstream frame numbers, including **Compare Video**'s `start_frame`, count from the start of the selection.
 
 **Sound.** Connect `audio` and `fps` from the selected clip to **Write Video**. A range includes only the corresponding audio samples. Write Video keeps all supplied samples, so check the audio duration if a later step shortens the batch.
+
+**Write Video** and **Finish Video** keep multichannel audio. They use the source speaker layout when available and supported by the codec. For audio without speaker labels, FilmComp uses FFmpeg's default layout for the channel count, such as 5.1 for six channels.
 
 **Source-size export.** Enable `deliver_at_source_resolution` and connect `source` and `coverage` to **Write Video**. Both the master and review copy start at the selected source frame. The writer rereads larger originals one frame at a time and keeps the film outside the coverage mask. For a stabilized mask, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](../README.md#06-change-a-sign-in-a-moving-shot) with one.
 

@@ -20,6 +20,7 @@ VERSION = 1
 OPTICS = ("red_shift", "blue_shift", "chroma_variance", "bloom", "halation", "edge_variance")
 FOLDER = "filmcomp_profiles"
 EMPTY = "Save a profile, then refresh ComfyUI"
+UNAVAILABLE = "Check output/filmcomp_profiles, then refresh ComfyUI"
 MAX_BYTES = 256 * 1024
 
 
@@ -79,7 +80,7 @@ def validate(p):
 def _directory():
     root = Path(folder_paths.get_output_directory()).resolve()
     folder = root / FOLDER
-    if folder.resolve().parent != root or folder.is_symlink():
+    if folder.resolve() != folder or folder.is_symlink():
         raise ValueError("Film profiles must be in a regular folder under the ComfyUI output directory.")
     return folder
 
@@ -92,9 +93,14 @@ def _name(stem):
 
 
 def _files():
+    # glob() suppresses directory errors, making an unreadable folder look empty.
+    try:
+        candidates = list(_directory().iterdir())
+    except FileNotFoundError:
+        return []
     files = []
-    for file in _directory().glob("*.json"):
-        if file.is_symlink() or not file.is_file():
+    for file in candidates:
+        if file.suffix != ".json" or file.is_symlink() or not file.is_file():
             continue
         try:
             if _name(file.stem) == file.name:
@@ -105,6 +111,9 @@ def _files():
 
 
 def _read(filename):
+    if filename == UNAVAILABLE:
+        raise ValueError("Cannot list film profiles. Use a readable, regular folder at output/filmcomp_profiles "
+                         "and refresh ComfyUI.")
     if filename == EMPTY:
         raise ValueError(EMPTY + " to update the list of film profiles.")
     if not isinstance(filename, str) or not filename.endswith(".json"):
@@ -157,11 +166,17 @@ class SaveFilmProfile(io.ComfyNode):
 class LoadFilmProfile(io.ComfyNode):
     @classmethod
     def define_schema(cls):
+        # ComfyUI registers the whole pack in one loop. A bad profile directory
+        # must not prevent this node or the nodes after it from loading.
+        try:
+            options = _files() or [EMPTY]
+        except (OSError, ValueError, RuntimeError):
+            options = [UNAVAILABLE]
         return io.Schema(
             node_id="FilmCompLoadFilmProfile", display_name="FilmComp: Load Film Profile", category=CATEGORY,
             search_aliases=["filmcomp", "import profile", "load film look"],
             description="Load a JSON profile from output/filmcomp_profiles. Refresh ComfyUI to see new files.",
-            inputs=[io.Combo.Input("filename", options=_files() or [EMPTY])],
+            inputs=[io.Combo.Input("filename", options=options)],
             outputs=[FilmProfile.Output(display_name="profile"), io.String.Output(display_name="report")], **REPORTING,
         )
 

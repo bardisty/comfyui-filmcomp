@@ -121,10 +121,20 @@ def test_missing_grain_does_not_silently_apply_a_stock(film, render):
     assert "No reliable grain samples in the reference" in text and torch.equal(result, render)
 
 
-def test_small_frames_skip_optical_flow():
-    images = torch.rand(3, 8, 12, 3)
+@pytest.mark.parametrize("h,w", [(8, 12), (12, 64), (15, 960), (32, 2048), (96, 14)])
+def test_small_frames_skip_optical_flow(h, w):
+    images = torch.rand(3, h, w, 3)
     result, text = FinishShot.execute(images, grain=False)
     assert torch.equal(result, images) and "too small for optical flow" in text
+
+
+def test_bfloat16_motion_blur_preserves_precision_and_alpha(render):
+    frames = torch.cat((render, torch.rand_like(render[..., :1])), dim=-1).bfloat16()
+    expected, _ = FinishShot.execute(frames.float(), grain=False)
+    result, report = FinishShot.execute(frames, grain=False)
+    assert "Motion blur, shutter" in report and result.dtype == frames.dtype
+    assert torch.equal(result, expected.bfloat16())
+    assert torch.equal(result[..., 3], frames[..., 3])
 
 
 def test_invalid_inputs(film, render):

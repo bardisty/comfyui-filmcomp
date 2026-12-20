@@ -66,8 +66,28 @@ def frame_rate(fps):
     return "%d/%d" % (f.numerator, f.denominator)
 
 
-def _layout(channels):
-    return {1: "mono", 2: "stereo"}.get(channels) or av.AudioLayout(channels)
+def _layout(channels, name=None):
+    # ComfyUI AUDIO from other nodes may only carry a waveform. FFmpeg's "Nc"
+    # spelling selects its default layout for N channels when labels are missing.
+    if not name or name == f"{channels} channels":
+        name = f"{channels}c"
+    try:
+        layout = av.AudioLayout(name)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Unsupported audio layout {name!r} for {channels} channels.") from exc
+    if len(layout.channels) != channels:
+        raise ValueError(f"Audio layout {name!r} does not match the {channels}-channel waveform.")
+    return layout.name
+
+
+@contextmanager
+def _writing(node, path):
+    # Attribute failures to the operation that raised them. While both encoders
+    # are open, a failure in the master also unwinds the review context.
+    try:
+        yield
+    except av.FFmpegError as e:
+        raise RuntimeError("%s: couldn't write %s: %s" % (node, os.path.basename(path), e)) from e
 
 
 @contextmanager
@@ -75,8 +95,9 @@ def _encoder(node, path, w, h, rate, spec, src, scale, sound):
     """One open file for the whole shot. The master and review each have their own filter and timestamps."""
     tb = 1 / rate
     pix = spec["alpha"] if src == "rgba64le" else spec["pix"]
-    try:
-        with av.open(path, "w", container_options=spec.get("container", {})) as out:
+    with ExitStack() as stack:
+        with _writing(node, path):
+            out = stack.enter_context(av.open(path, "w", container_options=spec.get("container", {})))
             v = out.add_stream(spec["codec"], rate=rate, options={**spec["options"], **ENCODER})
             vc = v.codec_context
             vc.width, vc.height, vc.pix_fmt = w, h, pix
@@ -94,23 +115,25 @@ def _encoder(node, path, w, h, rate, spec, src, scale, sound):
                              graph.add("format", pix), graph.add("setparams", TAGS),
                              graph.add("buffersink")).configure()
 
-            def video(arr, n):
-                f = av.VideoFrame.from_ndarray(arr, format=src)
-                f.pts, f.time_base = n, tb
-                graph.vpush(f)
-                out.mux(v.encode(graph.vpull()))
+        @_writing(node, path)
+        def video(arr, n):
+            f = av.VideoFrame.from_ndarray(arr, format=src)
+            f.pts, f.time_base = n, tb
+            graph.vpush(f)
+            out.mux(v.encode(graph.vpull()))
 
-            def audio(pcm, sent):
-                f = av.AudioFrame.from_ndarray(pcm.reshape(1, -1), format="s16", layout=layout)
-                f.sample_rate, f.pts, f.time_base = sr, sent, fractions.Fraction(1, sr)
-                out.mux(a.encode(f))
+        @_writing(node, path)
+        def audio(pcm, sent):
+            f = av.AudioFrame.from_ndarray(pcm.reshape(1, -1), format="s16", layout=layout)
+            f.sample_rate, f.pts, f.time_base = sr, sent, fractions.Fraction(1, sr)
+            out.mux(a.encode(f))
 
-            yield video, audio
+        yield video, audio
+        with _writing(node, path):
             out.mux(v.encode(None))
             if sound is not None:
                 out.mux(a.encode(None))
-    except av.FFmpegError as e:
-        raise RuntimeError("%s: couldn't write %s: %s" % (node, os.path.basename(path), e)) from e
+            stack.close()
 
 
 def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None, *,
@@ -118,10 +141,11 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
     """Interleave audio and video on one timeline. Both encoders consume the same frames in one pass."""
     rate = fractions.Fraction(rate)
     if audio is not None:
-        audio_parts = [(int(audio["sample_rate"]), audio["waveform"][0].float().cpu().numpy())]
+        audio_parts = [(int(audio["sample_rate"]), audio["waveform"][0].float().cpu().numpy(),
+                        audio.get("channel_layout"))]
     parts = iter(audio_parts) if audio_parts is not None else iter(())
     part = next(parts, None)
-    sound = (part[0], _layout(part[1].shape[0])) if part is not None else None
+    sound = (part[0], _layout(part[1].shape[0], part[2])) if part is not None else None
     with ExitStack() as stack:
         outputs = [stack.enter_context(_encoder(node, path, w, h, rate, spec, src, scale, sound))]
         if review:

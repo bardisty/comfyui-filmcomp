@@ -149,6 +149,37 @@ class Run:
                     if (!w || w.value !== val) r.problems.push(`widget ${name} is ${w?.value}, expected ${val} after onExecuted`);
                   }
                 }
+                if (created[type]?.measurement_state === "filmcomp_measurement") {
+                  try {
+                    const state = node.widgets.find(w => w.name === "measurement_state");
+                    const choice = node.widgets.find(w => w.name === "auto_detect");
+                    const button = state.element.querySelector("button");
+                    const status = () => state.element.querySelector("span").textContent;
+                    const select = value => {
+                      choice.value = value;
+                      choice.callback?.(value, window.app.canvas, node);
+                    };
+                    select("Automatic");
+                    const saved = JSON.stringify({version: 1, inputs: {}, values: {}});
+                    state.value = "!" + saved;  // Reopen a workflow saved with an old pending request.
+                    if (await state.serializeValue() !== saved) r.problems.push("reopened a stale Remeasure request");
+                    let previous = saved;
+                    for (const message of [{filmcomp_measurement: [{mode: "Automatic", failed: true}]}, {text: ["bypass"]}]) {
+                      button.click();
+                      const prompt = await state.serializeValue();
+                      if (prompt === previous || prompt === saved) r.problems.push("Remeasure did not request a fresh run");
+                      node.onExecuted(message);
+                      if (state.value !== saved || status() === "Measure on next run")
+                        r.problems.push("Remeasure left a request in the workflow after failure or bypass");
+                      if (await state.serializeValue() !== prompt) r.problems.push("repeat Run would invalidate cached exports");
+                      previous = prompt;
+                    }
+                    button.click();
+                    select("Manual");
+                    select("Automatic");
+                    if (await state.serializeValue() !== saved) r.problems.push("Remeasure survived a mode switch");
+                  } catch (e) { r.problems.push("Remeasure threw: " + (e?.message || e)); }
+                }
               }
               return out;
             }""",
@@ -413,6 +444,15 @@ class Run:
                 entry = self.queue_current(page, mode, item["file"], item.get("timeout", 300))
                 if entry:
                     self.check_reports_after_run(page, mode, item["file"], entry)
+                    # A preview created after export must not change the next prompt's cache key.
+                    if any(out.get("images") for out in entry.get("outputs", {}).values()):
+                        extra = page.evaluate("""async () => {
+                          const {output} = await window.app.graphToPrompt();
+                          return Object.values(output).filter(n => n.class_type.startsWith("FilmComp") &&
+                            "video-preview" in n.inputs).map(n => n.class_type);
+                        }""")
+                        for name in extra:
+                            self.fail(mode, f"{name} added its video preview to the next prompt")
                     if "expect_compare" in item:
                         self.check_comparison(page, mode, entry, item["expect_compare"])
                     if "expect_inspection" in item:

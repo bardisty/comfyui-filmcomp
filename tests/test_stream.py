@@ -2,6 +2,7 @@
 from fractions import Fraction
 import json
 import os
+from pathlib import Path
 import subprocess
 from types import SimpleNamespace
 
@@ -75,6 +76,86 @@ def test_streamed_profile_matches_finish_shot_at_every_join(render, film):
     for step in (1, 4, 13):
         actual = collect(clip, step, p)
         torch.testing.assert_close(actual, expected, atol=2e-6, rtol=0)
+
+
+def make_timed_clip(path, pts, rate=30, offset=0):
+    tick = Fraction(1, 1000)
+    with av.open(str(path), "w") as out:
+        v = out.add_stream("ffv1", rate=rate)
+        v.codec_context.width, v.codec_context.height, v.codec_context.pix_fmt = 96, 64, "yuv444p"
+        v.codec_context.time_base = tick
+        a = out.add_stream("pcm_s16le", rate=48000)
+        a.codec_context.layout = "mono"
+        for i, ms in enumerate(pts):
+            frame = av.VideoFrame.from_ndarray(np.full((64, 96, 3), i * 15, np.uint8), format="rgb24")
+            frame.time_base, frame.pts = tick, ms + offset
+            out.mux(v.encode(frame))
+        out.mux(v.encode())
+        samples = np.arange(32000, dtype="<i2")[None]
+        frame = av.AudioFrame.from_ndarray(samples, "s16", "mono")
+        frame.sample_rate, frame.time_base, frame.pts = 48000, Fraction(1, 48000), 0
+        out.mux(a.encode(frame))
+        out.mux(a.encode())
+    return str(path)
+
+
+@pytest.fixture
+def variable(tmp_path):
+    # At 30 fps the nominal timestamps for frames 5 and 6 match actual frames 4 and 5 within one tick.
+    return make_timed_clip(tmp_path / "variable.mkv", [0, 50, 83, 116, 166, 199, 232, 282, 315, 348, 398, 431],
+                           offset=37)
+
+
+def test_variable_range_matches_full_decode_audio_and_native_delivery(variable, monkeypatch):
+    full, sound, _, _ = proxy._decode(variable, 64, True, True)
+    monkeypatch.setattr(proxy.ui, "PreviewText", lambda text: text)
+    monkeypatch.setattr(proxy.io, "NodeOutput", lambda *args, ui: (args, ui))
+    (images, audio, fps, source), report = proxy.WorkingResolution.execute(video(variable), "360p", True, True, 5, 2)
+    assert "Variable frame rate" in report
+    assert torch.equal(images, full[5:7])
+    assert fps == pytest.approx(2000 / 83)
+    assert torch.equal(audio["waveform"], sound["waveform"][..., 199 * 48:282 * 48])
+    adjacent = [proxy._decode(variable, 64, True, True, i, 1)[1]["waveform"] for i in (5, 6)]
+    assert torch.equal(torch.cat(adjacent, dim=-1), audio["waveform"])
+    chunks = proxy._delivery(source, images, None, torch.zeros(1, 64, 96), None, False, False)
+    np.testing.assert_array_equal(np.concatenate(list(chunks())), (full[5:7].numpy() * 65535).round())
+
+
+def test_variable_samples_and_chunked_export_keep_the_selected_span(variable, tmp_path):
+    full = proxy._decode(variable, 64, True, True)[0]
+    clip = stream._Clip.scan(video(variable), "source", 3, 7)
+    with clip.samples() as samples:
+        for i in (3, 2, 0, 5):
+            assert torch.equal(samples.read(i, 1), full[3 + i:4 + i])
+    path, report = stream.FinishVideo.execute(video(variable), strength=0, chunk_size=1, start_frame=5,
+                                              frame_count=2, filename_prefix="timed")
+    assert "Variable frame rate" in report
+    info = json.loads((tmp_path / "timed_00001_.json").read_text(encoding="utf8"))
+    assert info["fps"] == "2000/83"
+    for name in (path, info["review"]):
+        with av.open(str(tmp_path / name)) as c:
+            assert c.streams.video[0].average_rate == Fraction(2000, 83)
+            means = [f.to_ndarray(format="rgb24").mean() for f in c.decode(video=0)]
+            np.testing.assert_allclose(means, [75, 90], atol=3)
+    with av.open(str(tmp_path / path)) as c:
+        samples = np.concatenate([f.to_ndarray() for f in c.decode(audio=0)], axis=1)
+    expected = np.arange((37 + 199) * 48, (37 + 282) * 48)
+    np.testing.assert_array_equal(samples[0], (expected * (32767 / 32768)).round())
+
+
+def test_variable_range_to_end_uses_last_frame_duration(variable):
+    _, audio, fps, _ = proxy._decode(variable, 64, True, True, 6)
+    assert fps == pytest.approx(6000 / (431 + 33 - 232))
+    assert audio["waveform"].shape[-1] == (431 + 33 - 232) * 48
+
+
+def test_millisecond_rounding_preserves_constant_fractional_rate(tmp_path):
+    rate = Fraction(24000, 1001)
+    path = make_timed_clip(tmp_path / "rounded.mkv", [round(i * 1000 / rate) for i in range(12)], rate)
+    _, audio, fps, source = proxy._decode(path, 64, True, True, 5, 2)
+    assert not source.timing_warning
+    assert fps == float(rate)
+    assert audio["waveform"].shape[-1] == 4004
 
 
 def test_file_samples_find_grain_when_every_regular_pair_is_a_repeat(tmp_path):
@@ -246,6 +327,72 @@ def test_existing_output_is_preserved(render, tmp_path):
     assert not list(tmp_path.glob("existing*.json"))
 
 
+def locked(code):
+    exc = PermissionError("file in use")
+    exc.winerror = code
+    return exc
+
+
+@pytest.mark.parametrize("suffix,code", [(".mov", 32), (".mp4", 33), (".json", 32)])
+def test_temporary_windows_lock_retries_only_the_move(render, tmp_path, monkeypatch, suffix, code):
+    rename = Path.rename
+    waits, moved = [], []
+
+    def busy(path, target):
+        if path.suffix == suffix and len(waits) < 2:
+            raise locked(code)
+        moved.append(path.suffix)
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", busy)
+    monkeypatch.setattr(stream, "sleep", waits.append)
+    stream.FinishVideo.execute(video(render), strength=0, frame_count=2, filename_prefix="retry")
+    assert len(waits) == 2 and moved == [".mp4", ".json", ".mov"]
+    assert len(list(tmp_path.glob("retry*"))) == 3
+    assert not list(tmp_path.glob(".filmcomp-*"))
+
+
+@pytest.mark.parametrize("rollback_locked", [False, True])
+def test_persistent_lock_preserves_complete_export_and_reports_locations(render, tmp_path, monkeypatch,
+                                                                        rollback_locked):
+    rename = Path.rename
+    waits = []
+
+    def busy(path, target):
+        if path.suffix == ".mov" or (rollback_locked and path.parent == tmp_path and path.suffix == ".mp4"):
+            raise locked(32)
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", busy)
+    monkeypatch.setattr(stream, "sleep", waits.append)
+    with pytest.raises(OSError, match="Recover") as error:
+        stream.FinishVideo.execute(video(render), strength=0, frame_count=2, filename_prefix="locked")
+    assert 0 < sum(waits) < 4
+    root, = tmp_path.glob(".filmcomp-*")
+    assert str(root) in str(error.value)
+    info = json.loads((root / "locked_00001_.json").read_text(encoding="utf8"))
+    review = (tmp_path if rollback_locked else root) / info["review"]
+    if rollback_locked:
+        assert str(review) in str(error.value)
+    else:
+        assert not list(tmp_path.glob("locked*"))
+    for path in (root / "locked_00001_.mov", review):
+        with av.open(str(path)) as c:
+            assert len(list(c.decode(video=0))) == 2
+
+
+def test_output_created_during_export_survives_without_retry(tmp_path, monkeypatch):
+    monkeypatch.setattr(stream, "sleep", lambda _: pytest.fail("unexpected retry"))
+    with pytest.raises(OSError, match="already exists"):
+        with stream._staging(tmp_path, ["info.json", "master.mov"]) as root:
+            (root / "info.json").write_text("{}")
+            (root / "master.mov").write_bytes(b"finished")
+            (tmp_path / "master.mov").write_bytes(b"other")
+    assert (tmp_path / "master.mov").read_bytes() == b"other"
+    assert (root / "master.mov").read_bytes() == b"finished"
+    assert (root / "info.json").is_file()
+
+
 def test_interrupt_leaves_no_partial_files(render, tmp_path, monkeypatch):
     before = set(tmp_path.iterdir())
 
@@ -256,6 +403,18 @@ def test_interrupt_leaves_no_partial_files(render, tmp_path, monkeypatch):
     with pytest.raises(InterruptedError):
         stream.FinishVideo.execute(video(render), strength=0, chunk_size=2, filename_prefix="cancelled")
     assert set(tmp_path.iterdir()) == before
+
+
+def test_cleanup_lock_does_not_hide_an_encode_failure(tmp_path, monkeypatch, caplog):
+    def busy(root):
+        raise locked(32)
+
+    monkeypatch.setattr(stream.shutil, "rmtree", busy)
+    monkeypatch.setattr(stream, "sleep", lambda _: None)
+    with pytest.raises(InterruptedError, match="cancelled"):
+        with stream._staging(tmp_path, ["master.mov"]) as root:
+            raise InterruptedError("cancelled")
+    assert str(root) in caplog.text
 
 
 def test_bad_inputs_and_changed_source(render):

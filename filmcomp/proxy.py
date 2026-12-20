@@ -1,7 +1,8 @@
 """Decode working frames and retain a file reference for streaming source-size delivery."""
 
+from array import array
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import chain, islice
 import os
@@ -30,6 +31,8 @@ class PlateSource:
     native: bool
     start_frame: int = 0
     to_end: bool = True
+    start_pts: int | None = None
+    timing_warning: str = ""
 
 
 def _stamp(path):
@@ -70,23 +73,106 @@ def _time(frame):
     return frame.pts * frame.time_base if frame.pts is not None and frame.time_base else None
 
 
-def _seek(container, stream, target, rate):
-    """Seek back to a keyframe, then verify the requested CFR frame in presentation order."""
-    tick = Fraction(stream.time_base)
-    half_frame = Fraction(1, 2) / rate
+@dataclass
+class _Timeline:
+    """Record presentation timestamps on the counting pass. A nominal rate cannot identify frame N."""
+
+    rate: Fraction
+    audio: bool
+    origin: Fraction | None = None
+    start: Fraction = Fraction(0)
+    stop: Fraction | None = None
+    warning: str = ""
+    pts: array = field(default_factory=lambda: array("q"), repr=False)
+
+    def target(self, index):
+        return self.pts[index] if self.pts else None
+
+    def _off_grid(self, seconds, index, tick):
+        # Matroska can round a fractional frame period to whole milliseconds.
+        error = abs(seconds - index / self.rate)
+        return error > tick or error * self.rate >= Fraction(1, 2)
+
+    def select(self, frames, start, count, node):
+        """Yield the selected frames, then finalize the rate and audio cuts in seconds from frame zero."""
+        # Read one extra timestamp for the exclusive audio cut. Never convert skipped frames to RGB.
+        end = start + count if count else None
+        previous = None
+        valid = True
+        variable = False
+        n = 0
+        for i, frame in enumerate(frames):
+            comfy.model_management.throw_exception_if_processing_interrupted()
+            timestamp = _time(frame)
+            if i == 0:
+                self.origin = timestamp
+            if timestamp is None or (previous is not None and timestamp <= previous):
+                valid = False
+            previous = timestamp
+            if valid:
+                elapsed = timestamp - self.origin
+                variable = variable or self._off_grid(elapsed, i, frame.time_base)
+            if i < start:
+                continue
+            if i == end:
+                break
+            if valid:
+                if not n:
+                    # Use the same rounding decision as a preceding range ending on this frame.
+                    self.start = elapsed if variable else start / self.rate
+                self.pts.append(frame.pts)
+            n += 1
+            yield frame
+        else:
+            if n and valid:
+                # At EOF there is no next timestamp. The last frame may have a longer hold.
+                duration = getattr(frame, "duration", 0)
+                period = duration * frame.time_base if duration and duration > 0 else 1 / self.rate
+                variable = variable or self._off_grid(period, 1, frame.time_base)
+                elapsed += period
+        if not n:
+            if not start:
+                raise ValueError(f"{node}: no video frames decoded.")
+            raise ValueError(f"{node}: start_frame {start} is past the last frame.")
+        if not valid:
+            del self.pts[:]  # array.clear() is unavailable on Python 3.10 through 3.12.
+            self.warning = ("WARNING: Frame timestamps are missing or out of order. "
+                            "Audio timing uses the file's stated frame rate.")
+        if variable and valid:
+            self.rate = (n / (elapsed - self.start)).limit_denominator(1_000_000)
+            self.stop = elapsed
+            self.warning = (f"WARNING: Variable frame rate. Kept each frame once at {float(self.rate):.6g} fps. "
+                            "Timing within the selection can shift. Convert to constant frame rate for exact sync.")
+        else:
+            self.start = start / self.rate
+            self.stop = (start + n) / self.rate
+        if not start and not count:
+            self.stop = None  # An untrimmed load keeps the original audio tail.
+
+
+@contextmanager
+def _selection(path, start, count, node):
+    with av.open(path) as container:
+        if not container.streams.video:
+            raise ValueError(f"{node}: choose a file with a video stream.")
+        video = container.streams.video[0]
+        rate = video.average_rate or video.guessed_rate
+        if not rate:
+            raise ValueError(f"{node}: the clip has no frame rate.")
+        timing = _Timeline(Fraction(rate), bool(container.streams.audio))
+        yield timing.select(container.decode(video=0), start, count, node), timing
+
+
+def _seek(container, stream, target):
+    """Only seek to a timestamp observed at this frame index on the first pass."""
     try:
-        container.seek(target // tick, stream=stream)
+        container.seek(target, stream=stream)
         frames = container.decode(video=0)
         for frame in frames:
             comfy.model_management.throw_exception_if_processing_interrupted()
-            timestamp = _time(frame)
-            if timestamp is None:
-                break
-            # Containers such as Matroska round frame timestamps to milliseconds.
-            error = abs(timestamp - target)
-            if error <= tick and error < half_frame:
+            if frame.pts == target:
                 return chain((frame,), frames)
-            if timestamp > target:
+            if frame.pts is None or frame.pts > target:
                 break
     except av.FFmpegError:
         pass
@@ -94,40 +180,26 @@ def _seek(container, stream, target, rate):
 
 
 @contextmanager
-def _video(path, start_frame, node="Working Resolution"):
-    """Use the same frame origin for working images and every source-size encode."""
+def _reread(path, start_frame, target):
+    """Reopen a scanned selection for sampling or delivery, counting again if seeking fails."""
     with ExitStack() as stack:
         container = stack.enter_context(av.open(path))
-        if not container.streams.video:
-            raise ValueError(f"{node}: choose a file with a video stream.")
-        video = container.streams.video[0]
-        rate = video.average_rate or video.guessed_rate
-        if not rate:
-            raise ValueError(f"{node}: the clip has no frame rate.")
-        decoded = container.decode(video=0)
-        first = next(decoded, None)
-        if first is None:
-            raise ValueError(f"{node}: no video frames decoded.")
-        origin = _time(first)
-        frames = None
-        if start_frame and origin is not None and video.time_base:
-            frames = _seek(container, video, origin + start_frame / rate, rate)
-            if frames is None:
-                # A failed seek leaves the demuxer in an unknown position.
-                decoded = stack.enter_context(av.open(path)).decode(video=0)
-        else:
-            decoded = chain((first,), decoded)
-        if frames is None:
-            # Count decoded frames if the timestamp or index is missing or unreliable.
-            frames = decoded
-            for i in range(start_frame):
-                comfy.model_management.throw_exception_if_processing_interrupted()
-                if next(frames, None) is None:
-                    raise ValueError(f"{node}: start_frame must be between 0 and {i - 1}.")
-        yield frames, rate, origin, bool(container.streams.audio)
+        if start_frame and target is not None:
+            frames = _seek(container, container.streams.video[0], target)
+            if frames is not None:
+                yield frames
+                return
+            # A failed seek leaves the demuxer in an unknown position.
+            container = stack.enter_context(av.open(path))
+        frames = container.decode(video=0)
+        for _ in range(start_frame):
+            comfy.model_management.throw_exception_if_processing_interrupted()
+            if next(frames, None) is None:
+                break
+        yield frames
 
 
-def _audio_parts(path, origin, rate, start_frame, stop_frame):
+def _audio_parts(path, origin, start_time, stop_time):
     """Keep only the requested samples. Decode from the audio origin to preserve codec priming and track offsets."""
     with av.open(path) as container:
         frames = container.decode(audio=0)
@@ -139,8 +211,8 @@ def _audio_parts(path, origin, rate, start_frame, stop_frame):
         audio_start = _time(first)
         offset = round((audio_start - origin) * sr) if origin is not None and audio_start is not None else 0
         # Round absolute boundaries so adjacent selections share exactly one cut point.
-        start = round(start_frame * sr / rate)
-        stop = round(stop_frame * sr / rate) if stop_frame is not None else None
+        start = round(start_time * sr)
+        stop = round(stop_time * sr) if stop_time is not None else None
         # A delayed track can start after the entire selection. Bound silence just like decoded audio.
         gap = (offset if stop is None else min(offset, stop)) - start
         while gap > 0:
@@ -163,9 +235,9 @@ def _audio_parts(path, origin, rate, start_frame, stop_frame):
                 pos = end
 
 
-def _audio(path, origin, rate, start_frame, stop_frame):
+def _audio(path, origin, start_time, stop_time):
     sound = []
-    for sr, part, layout in _audio_parts(path, origin, rate, start_frame, stop_frame):
+    for sr, part, layout in _audio_parts(path, origin, start_time, stop_time):
         sound.append(part)
     if not sound:
         return None
@@ -180,9 +252,8 @@ def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):
         raise ValueError("Working Resolution: start_frame and frame_count must be zero or greater.")
     stamp = _stamp(path)
     frames = []
-    with _video(path, start_frame) as (decoded, rate, origin, has_audio):
-        for frame in islice(decoded, frame_count or None):
-            comfy.model_management.throw_exception_if_processing_interrupted()
+    with _selection(path, start_frame, frame_count, "Working Resolution") as (decoded, timing):
+        for frame in decoded:
             if not frames:
                 size = (frame.width, frame.height)
                 if _rotation(frame) % 2:
@@ -191,20 +262,17 @@ def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):
                 if any(d % 2 for d in (size if native else working)):
                     raise ValueError("Working Resolution: delivery requires even dimensions. Crop the clip first.")
             frames.append(_rgb(frame, working))
-    if not frames:
-        raise ValueError(f"Working Resolution: start_frame {start_frame} is past the last frame.")
     # Container frame counts can be missing or wrong. Release packed frames as the float batch fills.
     count = len(frames)
     images = torch.empty((count, working[1], working[0], 3), dtype=torch.float32, device="cpu")
     for i in reversed(range(count)):
         rgb = frames.pop()
         np.divide(rgb, np.float32(np.iinfo(rgb.dtype).max), out=images[i].numpy())
-    # An untrimmed load keeps the original audio tail, as in older workflows.
-    stop = start_frame + count if start_frame or frame_count else None
-    audio = _audio(path, origin, rate, start_frame, stop) if has_audio else None
+    audio = _audio(path, timing.origin, timing.start, timing.stop) if timing.audio else None
     source = PlateSource(path, stamp, size, working, count, native, start_frame,
-                         to_end=frame_count == 0 or count < frame_count)
-    return images, audio, float(rate), source
+                         to_end=frame_count == 0 or count < frame_count, start_pts=timing.target(0),
+                         timing_warning=timing.warning)
+    return images, audio, float(timing.rate), source
 
 
 def _video_path(video, node):
@@ -221,7 +289,7 @@ class WorkingResolution(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompWorkingResolution", display_name="FilmComp: Working Resolution",
             category="FilmComp/Write",
-            description="Load a whole clip or a frame range at working size. Use a constant frame rate. Connect "
+            description="Load a whole clip or a frame range at working size. Variable rates are averaged. Connect "
                         "source to Write Video to composite the finished area over the same original frames at export.",
             search_aliases=["trim video", "frame range", "load video", "proxy"],
             inputs=[
@@ -258,6 +326,8 @@ class WorkingResolution(io.ComfyNode):
                   % (*src.working, *src.size, *delivery))
         if frame_count > src.count:
             report = f"WARNING: Requested {frame_count} frames. Only {src.count} remain.\n" + report
+        if src.timing_warning:
+            report = src.timing_warning + "\n" + report
         return io.NodeOutput(*result, ui=ui.PreviewText(report))
 
 
@@ -347,7 +417,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
         if _stamp(source.path) != source.stamp:
             raise ValueError("Write Video: source file changed. Reload the clip.")
         edge = _frame_edge((pw, ph), scale, (w, h)) if alpha else None
-        with _video(source.path, source.start_frame) as (decoded, _, _, _):
+        with _reread(source.path, source.start_frame, source.start_pts) as decoded:
             count = 0
             for t, frame in enumerate(islice(decoded, n)):
                 count += 1

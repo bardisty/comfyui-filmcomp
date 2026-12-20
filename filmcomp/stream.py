@@ -1,13 +1,13 @@
 """Finish a file with the same shot-wide measurements as Finish Shot and a bounded frame window."""
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, replace
-from fractions import Fraction
-from itertools import islice
 import json
+import logging
 import math
 import os
 from pathlib import Path
 import shutil
+from time import sleep
 from uuid import uuid4
 
 import numpy as np
@@ -43,9 +43,7 @@ class _Clip:
     stamp: tuple
     start: int
     shape: tuple
-    rate: Fraction
-    origin: Fraction | None
-    audio: bool
+    timing: proxy._Timeline
     grade: object = None
     lens: object = None
     motion: bool = False
@@ -60,9 +58,8 @@ class _Clip:
         # Count decoded frames, even when the container omits the count or has a stale index.
         # This pass keeps no RGB frames and fixes the sample positions and audio cut for all later reads.
         n = 0
-        with proxy._video(path, start, "Finish Video") as (frames, rate, origin, audio):
-            for frame in islice(frames, count or None):
-                comfy.model_management.throw_exception_if_processing_interrupted()
+        with proxy._selection(path, start, count, "Finish Video") as (frames, timing):
+            for frame in frames:
                 if not n:
                     w, h = frame.width, frame.height
                     if proxy._rotation(frame) % 2:
@@ -73,9 +70,10 @@ class _Clip:
                         raise ValueError(f"Finish Video: the render is {w}x{h}. Choose a smaller resolution or "
                                          "crop the render to even dimensions.")
                 n += 1
-        if not n:
-            raise ValueError("Finish Video: start_frame is past the last frame.")
-        return cls(path, stamp, start, (n, h, w, 3), Fraction(rate.numerator, rate.denominator), origin, audio)
+        return cls(path, stamp, start, (n, h, w, 3), timing)
+
+    def reread(self, first=0):
+        return proxy._reread(self.path, self.start + first, self.timing.target(first))
 
     def check_file(self):
         if proxy._stamp(self.path) != self.stamp:
@@ -111,7 +109,7 @@ class _Clip:
         self.check_file()
         window = torch.empty((step + 2 * self.motion, *self.shape[1:]), dtype=torch.float32, device="cpu")
         carry = None
-        with proxy._video(self.path, self.start, "Finish Video") as (frames, *_):
+        with self.reread() as frames:
             for start in range(0, len(self), step):
                 count = min(step, len(self) - start)
                 left = int(self.motion and start > 0)
@@ -153,7 +151,7 @@ class _Samples:
         first = start - left
         if self.frames is None or not 0 <= first - self.pos <= 96:
             self.stack.close()
-            self.frames, *_ = self.stack.enter_context(proxy._video(clip.path, clip.start + first, "Finish Video"))
+            self.frames = self.stack.enter_context(clip.reread(first))
         else:
             for _ in range(first - self.pos):
                 comfy.model_management.throw_exception_if_processing_interrupted()
@@ -215,21 +213,75 @@ def _fit(clip, profile, strength, tone, color, optics, motion_blur, grain, stock
     return clip, add_grain
 
 
+def _retry_locked(operation, *args):
+    """Windows scanners and previewers can briefly hold a file open after encoding."""
+    delays = iter((0.05, 0.1, 0.2, 0.4, 0.8))
+    while True:
+        try:
+            return operation(*args)
+        except OSError as exc:
+            delay = next(delays, None)
+            if getattr(exc, "winerror", None) not in (32, 33) or delay is None:
+                raise
+            sleep(delay)
+
+
+def _move(source, target):
+    if os.path.lexists(target):
+        raise FileExistsError(f"Finish Video: {target} already exists. Choose a new filename prefix.")
+    source.rename(target)
+
+
+def _publish(root, names):
+    """Keep a finished encode recoverable if any file cannot move to its final name."""
+    moved = []
+    try:
+        for name in names:
+            _retry_locked(_move, root / name, root.parent / name)
+            moved.append(name)
+    except OSError as exc:
+        remaining = []
+        for previous in reversed(moved):
+            try:
+                _retry_locked(_move, root.parent / previous, root / previous)
+            except OSError:
+                remaining.append(str(root.parent / previous))
+        message = (f"Finish Video: could not move {name} into the output folder. {exc.strerror or exc}\n"
+                   f"Recover the encoded files from {root}.")
+        if remaining:
+            message += "\nFiles already in the output folder: " + ", ".join(remaining)
+        raise OSError(message) from exc
+
+
 @contextmanager
-def _staging(output):
+def _staging(output, names):
     # Recent Python versions give TemporaryDirectory a private ACL on Windows.
     # A rename keeps that ACL, so inherit the output folder's permissions here.
-    root = Path(output) / f".filmcomp-{uuid4().hex}"
+    output = Path(output)
+    if any(os.path.lexists(output / name) for name in names):
+        raise FileExistsError("Finish Video: an output already exists. Choose a new filename prefix.")
+    root = output / f".filmcomp-{uuid4().hex}"
     root.mkdir(mode=0o777 if os.name == "nt" else 0o700)
     try:
         yield root
-    finally:
-        shutil.rmtree(root)
+    except BaseException:
+        # A cancelled or failed encode is incomplete. Preserve its original error even if cleanup fails.
+        try:
+            _retry_locked(shutil.rmtree, root)
+        except OSError as exc:
+            logging.warning("Finish Video: could not clean up incomplete files in %s: %s", root, exc)
+        raise
+    # A failed publish must leave the complete files available for recovery.
+    _publish(root, names)
+    try:
+        _retry_locked(root.rmdir)
+    except OSError as exc:
+        logging.warning("Finish Video: could not remove empty folder %s: %s", root, exc)
 
 
 def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, prompt, status):
     n, h, w = clip.shape[:3]
-    rate = f"{clip.rate.numerator}/{clip.rate.denominator}"
+    rate = f"{clip.timing.rate.numerator}/{clip.timing.rate.denominator}"
     out_dir = folder_paths.get_output_directory()
     full, name, counter, sub, _ = folder_paths.get_save_image_path(prefix, out_dir, w, h)
     base = f"{name}_{counter:05d}_"
@@ -251,18 +303,14 @@ def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, pr
             progress.update_absolute(done)
             status(f"Chunk {index} of {total} complete. {_frame_count(n - done)} remaining.")
 
-    # A cancelled or failed encode must not leave a partial master or review at the final path.
-    with _staging(full) as root:
+    # Publish the master last so its appearance signals that the other files are in place.
+    metadata = base + ".json"
+    with _staging(full, [name for name in (review, metadata, master) if name]) as root:
         with closing(chunks()) as frames, closing(sound) as audio:
             write._encode("Finish Video", str(root / master), frames, w, h, rate, write.FORMATS[fmt],
                           audio_parts=audio, review=str(root / review) if review else None)
-        (root / (base + ".json")).write_text(json.dumps(side, indent=1, ensure_ascii=False, default=str), encoding="utf8")
+        (root / metadata).write_text(json.dumps(side, indent=1, ensure_ascii=False, default=str), encoding="utf8")
         comfy.model_management.throw_exception_if_processing_interrupted()
-        paths = [root / filename for filename in (master, review, base + ".json") if filename]
-        if any((Path(full) / path.name).exists() for path in paths):
-            raise FileExistsError("Finish Video: an output appeared during export. Run again with a new prefix.")
-        for path in paths:
-            path.rename(Path(full) / path.name)
     return os.path.relpath(Path(full) / master, out_dir), review, sub
 
 
@@ -275,7 +323,8 @@ class FinishVideo(io.ComfyNode):
             description="Finish and write one continuous shot in chunks. Connect Load Video directly. "
                         "The look is measured once and the file is written without a full image batch.",
             inputs=[
-                io.Video.Input("video", tooltip="One constant-frame-rate render, directly from Load Video."),
+                io.Video.Input("video", tooltip="One render directly from Load Video. Variable rates are averaged "
+                                               "over the selected frames."),
                 io.Video.Input("reference", optional=True, tooltip="Optional second Load Video for the film look. "
                                "Samples the whole reference. Leave empty when using a profile."),
                 FilmProfile.Input("profile", optional=True, tooltip="From Analyze Film or Load Film Profile. "
@@ -328,6 +377,8 @@ class FinishVideo(io.ComfyNode):
         lines = [f"Source {span} ({n} at {w} x {h}).", f"{chunks}. Output mix {strength:.0%}."]
         if frame_count > n:
             lines.insert(0, f"WARNING: Requested {frame_count} frames. Only {_frame_count(n)} available.")
+        if clip.timing.warning:
+            lines.insert(0, clip.timing.warning)
         if reference is not None and strength and any((tone, color, optics, grain)):
             status("Measuring the reference.")
             film = _Clip.scan(reference, working_resolution, reference=True)
@@ -342,9 +393,9 @@ class FinishVideo(io.ComfyNode):
         clip, add_grain = _fit(clip, profile, strength, tone, color, optics, motion_blur, grain, stock, seed, lines)
 
         def sound():
-            if include_audio and clip.audio:
-                stop = start_frame + n if start_frame or frame_count else None
-                yield from proxy._audio_parts(clip.path, clip.origin, clip.rate, start_frame, stop)
+            timing = clip.timing
+            if include_audio and timing.audio:
+                yield from proxy._audio_parts(clip.path, timing.origin, timing.start, timing.stop)
 
         status(f"Writing {_frame_count(n)}.")
         path, review, sub = _export(clip, step, strength, add_grain, sound(), filename_prefix, format, review_copy,

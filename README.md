@@ -764,6 +764,8 @@ To try the sharper part of the convertible render in [Example 11](#11-finish-a-s
 
 The estimate covers this node's images. The reference and later processing use additional RAM. Set both range controls on **Render resolution** back to `0` to load the whole shot. [See how RAM warnings work and how to align masks, audio, and source-size exports.](docs/nodes.md#working-resolution)
 
+**Variable frame rate.** **Working Resolution** and **Finish Video** count frames in playback order and cut audio at the selected timestamps. Each frame plays once at the average rate for that range. If timing matters within the shot, such as for lip sync, [convert the clip to a constant frame rate first](docs/nodes.md#variable-frame-rate).
+
 ## Tips
 
 ### What works best

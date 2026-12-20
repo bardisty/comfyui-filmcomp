@@ -12,7 +12,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
 from . import measurement
-from .ops import BATCH, REPORTING, _frames, _map_pool, _mask_resize
+from .ops import BATCH, REPORTING, _frames, _map_pool, _mask_resize, _read_frames
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 _DISTANCE = np.arange(-12, 13, dtype=np.float32)
@@ -168,7 +168,7 @@ def _measure(frames, size, measure_mask=None):
         static_region = _mask_resize(measure_mask[0:1].float(), th, tw)[0].detach().cpu().numpy()
 
     def _vote(i):
-        rgb = frames[i, ..., :3].detach().cpu().float().numpy()
+        rgb = _read_frames(frames, i)[0, ..., :3].detach().cpu().float().numpy()
         if scale < 1:
             rgb = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
         region = static_region
@@ -188,7 +188,8 @@ def _measure(frames, size, measure_mask=None):
             wide = _profiles(np.clip(small, 0, 1), mask)
         return _estimate(row, wide, min(size, 960))
 
-    votes = _map_pool(_vote, indices)
+    # Keep only one decoder and one full-size sample open at a time for a file.
+    votes = _map_pool(_vote, indices) if torch.is_tensor(frames) else list(map(_vote, indices))
     tolerances = (0.10, 0.10, 0.25, 0.012, 0.015, 0.10)
     return tuple(_consensus(values, tol) for values, tol in zip(zip(*votes), tolerances))
 

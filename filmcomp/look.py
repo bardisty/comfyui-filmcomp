@@ -16,7 +16,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import REPORTING, _blur
+from .ops import REPORTING, _blur, _read_frames
 
 CATEGORY = "FilmComp/Grade"
 LUMA = (0.2126, 0.7152, 0.0722)
@@ -31,11 +31,17 @@ def _sample(images, k=12, size=960):
     """A few frames, downsized, on the GPU: [k, h, w, 3]."""
     dev = comfy.model_management.get_torch_device()
     idx = torch.linspace(0, images.shape[0] - 1, min(k, images.shape[0])).round().long()
-    x = images[idx, ..., :3].to(dev).float().movedim(-1, 1)
-    s = size / max(x.shape[2], x.shape[3])
-    if s < 1:
-        x = F.interpolate(x, scale_factor=s, mode="area")
-    return x.movedim(1, -1)
+
+    def small(batch):
+        x = batch[..., :3].to(dev).float().movedim(-1, 1)
+        s = size / max(x.shape[2], x.shape[3])
+        if s < 1:
+            x = F.interpolate(x, scale_factor=s, mode="area")
+        return x.movedim(1, -1)
+
+    if torch.is_tensor(images):
+        return small(images[idx, ..., :3])
+    return torch.cat([small(_read_frames(images, i)) for i in idx.tolist()])
 
 
 def _detail_ratio_luma(lum):

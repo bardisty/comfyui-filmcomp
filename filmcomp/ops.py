@@ -52,6 +52,13 @@ REPORTING = ({"has_intermediate_output": True}
              if "has_intermediate_output" in getattr(io.Schema, "__dataclass_fields__", {}) else {})
 
 
+def _read_frames(images, start, count=1):
+    """Shot measurements use the same sample positions on tensors and file-backed clips."""
+    if torch.is_tensor(images):
+        return images[start:start + count]
+    return images.read(start, count)
+
+
 def _resize(x, h, w):
     """[N, H, W, C] -> [N, h, w, C], bicubic, clamped."""
     if x.shape[1:3] == (h, w):

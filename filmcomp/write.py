@@ -10,6 +10,7 @@ instead of smoothing it away: on Film Grain's output at crf 10 it kept 89% of th
 about 40% more bitrate.
 """
 
+from contextlib import ExitStack, contextmanager
 import fractions
 import json
 import os
@@ -26,6 +27,7 @@ from .camera import CameraTrack
 from .proxy import Source, WorkingResolution, _delivery
 
 CATEGORY = "FilmComp/Write"
+REVIEW = "H.264 4:2:0 8-bit, crf 10 (.mp4, review)"
 # The labels are stored in saved workflows, so they stay as they are. Each format: extension, encoder, pixel format,
 # encoder options, container options, and the audio encoder with its sample format and settings.
 FORMATS = {
@@ -33,7 +35,7 @@ FORMATS = {
         "ext": "mov", "codec": "prores_ks", "pix": "yuv422p10le", "options": {"profile": "3", "vendor": "apl0"},
         "audio": ("pcm_s16le", "s16", {})},
     # tune=grain keeps the film's grain
-    "H.264 4:2:0 8-bit, crf 10 (.mp4, review)": {
+    REVIEW: {
         "ext": "mp4", "codec": "libx264", "pix": "yuv420p",
         "options": {"crf": "10", "preset": "slow", "tune": "grain"}, "container": {"movflags": "+faststart"},
         "audio": ("aac", "fltp", {"bit_rate": 320000})},
@@ -68,13 +70,9 @@ def _layout(channels):
     return {1: "mono", 2: "stereo"}.get(channels) or av.AudioLayout(channels)
 
 
-def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None):
-    """Encode frames with the ffmpeg libraries that ComfyUI ships in PyAV, so no ffmpeg program is needed. chunks
-    yields [N, H, W, 3] arrays in the src pixel format, or [N, H, W, 4] for rgba64le, which writes the format's alpha
-    pixel format (its alpha channel is requantized in place). The RGB to YUV conversion runs through ffmpeg's scale
-    filter, as -vf did. Audio is interleaved with the video as it goes and keeps all its samples: a plate's audio can
-    end slightly before its video, and every frame must be kept."""
-    rate = fractions.Fraction(rate)
+@contextmanager
+def _encoder(node, path, w, h, rate, spec, src, scale, sound):
+    """One open file for the whole shot. The master and review each have their own filter and timestamps."""
     tb = 1 / rate
     pix = spec["alpha"] if src == "rgba64le" else spec["pix"]
     try:
@@ -82,14 +80,10 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
             v = out.add_stream(spec["codec"], rate=rate, options={**spec["options"], **ENCODER})
             vc = v.codec_context
             vc.width, vc.height, vc.pix_fmt = w, h, pix
-            # frame and slice threads, the ffmpeg default; PyAV's own is slice threads only, which x264 compresses worse
+            # Frame and slice threads, as in ffmpeg. PyAV's default slice threads compress x264 worse.
             vc.thread_type = "AUTO"
-            a = pcm = None
-            if audio is not None:
-                sr = int(audio["sample_rate"])
-                wav = audio["waveform"][0].float().clamp(-1, 1).cpu().numpy()        # [C, S]
-                pcm = (wav.T * 32767).round().astype("<i2")                         # [S, C], as 16-bit PCM
-                layout = _layout(pcm.shape[1])
+            if sound is not None:
+                sr, layout = sound
                 codec, fmt, settings = spec["audio"]
                 a = out.add_stream(codec, rate=sr)
                 a.codec_context.layout, a.codec_context.format = layout, fmt
@@ -99,36 +93,68 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
             graph.link_nodes(graph.add_buffer(width=w, height=h, format=src, time_base=tb), graph.add("scale", scale),
                              graph.add("format", pix), graph.add("setparams", TAGS),
                              graph.add("buffersink")).configure()
-            sent = 0
 
-            def send_audio(upto):
-                nonlocal sent
-                if a is not None and upto > sent:
-                    f = av.AudioFrame.from_ndarray(pcm[sent:upto].reshape(1, -1), format="s16", layout=layout)
-                    f.sample_rate, f.pts, f.time_base = sr, sent, fractions.Fraction(1, sr)
-                    out.mux(a.encode(f))
-                    sent = upto
+            def video(arr, n):
+                f = av.VideoFrame.from_ndarray(arr, format=src)
+                f.pts, f.time_base = n, tb
+                graph.vpush(f)
+                out.mux(v.encode(graph.vpull()))
 
-            n = 0
-            for chunk in chunks:
-                if src == "rgba64le":
-                    # The scale filter takes 16-bit alpha to 10 bits as round(a / 64), which is up to a code off
-                    # round(a * 1023 / 65535). Hand it the 10-bit code times 64, so alpha lands on its nearest code.
-                    chunk[..., 3] = (chunk[..., 3].astype("<u4") * 1023 + 32767) // 65535 << 6
-                for arr in chunk:
-                    f = av.VideoFrame.from_ndarray(arr, format=src)
-                    f.pts, f.time_base = n, tb
-                    graph.vpush(f)
-                    out.mux(v.encode(graph.vpull()))
-                    n += 1
-                    if a is not None:
-                        send_audio(min(len(pcm), round(n * sr / rate)))
+            def audio(pcm, sent):
+                f = av.AudioFrame.from_ndarray(pcm.reshape(1, -1), format="s16", layout=layout)
+                f.sample_rate, f.pts, f.time_base = sr, sent, fractions.Fraction(1, sr)
+                out.mux(a.encode(f))
+
+            yield video, audio
             out.mux(v.encode(None))
-            if a is not None:
-                send_audio(len(pcm))
+            if sound is not None:
                 out.mux(a.encode(None))
     except av.FFmpegError as e:
         raise RuntimeError("%s: couldn't write %s: %s" % (node, os.path.basename(path), e)) from e
+
+
+def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None, *,
+            audio_parts=None, review=None):
+    """Interleave audio and video on one timeline. Both encoders consume the same frames in one pass."""
+    rate = fractions.Fraction(rate)
+    if audio is not None:
+        audio_parts = [(int(audio["sample_rate"]), audio["waveform"][0].float().cpu().numpy())]
+    parts = iter(audio_parts) if audio_parts is not None else iter(())
+    part = next(parts, None)
+    sound = (part[0], _layout(part[1].shape[0])) if part is not None else None
+    with ExitStack() as stack:
+        outputs = [stack.enter_context(_encoder(node, path, w, h, rate, spec, src, scale, sound))]
+        if review:
+            outputs.append(stack.enter_context(_encoder(node, review, w, h, rate, FORMATS[REVIEW], src, scale, sound)))
+        sent = pos = 0
+
+        def send_audio(upto=None):
+            nonlocal part, sent, pos
+            while part is not None and (upto is None or sent < upto):
+                wav = part[1]
+                end = wav.shape[1] if upto is None else min(wav.shape[1], pos + upto - sent)
+                if end > pos:
+                    pcm = (wav[:, pos:end].T.clip(-1, 1) * 32767).round().astype("<i2")
+                    for _, send in outputs:
+                        send(pcm, sent)
+                    sent += end - pos
+                pos = end
+                if pos == wav.shape[1]:
+                    part = next(parts, None)
+                    pos = 0
+
+        n = 0
+        for chunk in chunks:
+            if src == "rgba64le":
+                # Map full-range alpha onto the nearest 10-bit code before the scale filter divides by 64.
+                chunk[..., 3] = (chunk[..., 3].astype("<u4") * 1023 + 32767) // 65535 << 6
+            for arr in chunk:
+                for send, _ in outputs:
+                    send(arr, n)
+                n += 1
+                if part is not None:
+                    send_audio(round(n * sound[0] / rate))
+        send_audio()  # Keep the audio tail on untrimmed shots.
 
 
 def _write(path, images, rate, fmt, audio=None, matte=None):
@@ -250,7 +276,7 @@ class WriteVideo(io.ComfyNode):
         review = None
         if review_copy and ext != "mp4":
             review = os.path.join(full, base + "review.mp4")
-            write_file(review, list(FORMATS)[1])
+            write_file(review, REVIEW)
             results.append(ui.SavedResult(os.path.basename(review), sub, io.FolderType.output))
         elif ext == "mp4":
             results.append(ui.SavedResult(os.path.basename(path), sub, io.FolderType.output))

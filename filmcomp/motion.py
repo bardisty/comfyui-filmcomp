@@ -98,8 +98,8 @@ class MatchMotionBlur(io.ComfyNode):
         return io.NodeOutput(out, text, ui=ui.PreviewText(text))
 
     @staticmethod
-    def blur(images, shutter, samples, min_motion, mask=None, *, inplace=False):
-        """Blur a shot of at least three frames, with an optional mask already matched to its length."""
+    def blur(images, shutter, samples, min_motion, mask=None, *, inplace=False, keep=None):
+        """A streamed window includes neighbors outside keep for flow only. Its caller reports progress."""
         dev = comfy.model_management.get_torch_device()
         n, H, W = images.shape[:3]
         scale = min(1.0, 960.0 / W)
@@ -134,10 +134,12 @@ class MatchMotionBlur(io.ComfyNode):
         # frame's storage once its motion samples have been taken.
         out = images if inplace else images.clone()
         moved, peak = [], 0.0
-        pbar = comfy.utils.ProgressBar(n)
+        pbar = comfy.utils.ProgressBar(n) if keep is None else None
+        start, stop = keep if keep is not None else (0, n)
         flows = {}
-        for t in range(n):
-            if t % _CHUNK == 0:                    # flows both ways between the next frames and their neighbors
+        for t in range(start, stop):
+            comfy.model_management.throw_exception_if_processing_interrupted()
+            if (t - start) % _CHUNK == 0:          # flows both ways between the next frames and their neighbors
                 lo, hi = max(t - 1, 0), min(t + _CHUNK, n - 1)
                 flows = {j: f for j, f in flows.items() if min(j) >= lo}
                 jobs = [(a, a + d) for a in range(lo, hi + 1) for d in (-1, 1)
@@ -154,7 +156,8 @@ class MatchMotionBlur(io.ComfyNode):
                 m_t = cached_mask if cached_mask is not None else _mask_resize(mask[min(t, mask.shape[0] - 1)][None].float(), H, W)[0].to(dev).clamp(0, 1)
                 on = on * m_t
             if float(on.max()) == 0:
-                pbar.update(1)
+                if pbar is not None:
+                    pbar.update(1)
                 continue
             img = images[t:t + 1, ..., :3].to(dev).float().movedim(-1, 1)
             vn = v * inv_half                                                    # to grid units
@@ -169,6 +172,8 @@ class MatchMotionBlur(io.ComfyNode):
             w = on[None, None]
             res = img * (1 - w) + blurred * w
             out[t, ..., :3] = res[0].movedim(0, -1).clamp(0, 1).to(out.device, out.dtype)
+            if pbar is None:
+                continue
             moved_mask = on > 0.5
             moved.append(float(moved_mask.float().mean()))
             sp = speed[moved_mask]
@@ -178,6 +183,8 @@ class MatchMotionBlur(io.ComfyNode):
                 k99 = max(1, min(sp_s.numel(), int(round(0.99 * (sp_s.numel() - 1))) + 1))
                 peak = max(peak, float(torch.kthvalue(sp_s, k99).values))
             pbar.update(1)
+        if pbar is None:
+            return out, ""
         text = ("Motion blur, shutter %.2f: %d of %d frames have motion above %.1f px; up to %.0f%% of a frame "
                 "blurred; fast moves reach %.1f px per frame (99th percentile), a blur of %.1f px" % (
                     shutter, len(moved), n, min_motion, 100 * max(moved or [0]), peak, peak * shutter))

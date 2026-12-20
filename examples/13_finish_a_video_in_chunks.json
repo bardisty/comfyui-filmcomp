@@ -1,0 +1,443 @@
+{
+ "id": "afb56559-af82-4d53-a78b-48b22c5d5fc7",
+ "revision": 0,
+ "last_node_id": 8,
+ "last_link_id": 2,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "LoadVideo",
+   "pos": [
+    505,
+    120
+   ],
+   "size": [
+    350,
+    355
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "file",
+     "name": "file",
+     "type": "COMBO",
+     "widget": {
+      "name": "file"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VIDEO",
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "widgets_values": [
+    "convertible_h3_render.mp4",
+    "image"
+   ],
+   "widgets_values_named": {
+    "file": "convertible_h3_render.mp4",
+    "upload": "image"
+   },
+   "title": "Read the generated shot",
+   "color": "#223544",
+   "bgcolor": "#2c4557"
+  },
+  {
+   "id": 3,
+   "type": "LoadVideo",
+   "pos": [
+    505,
+    585
+   ],
+   "size": [
+    350,
+    355
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "file",
+     "name": "file",
+     "type": "COMBO",
+     "widget": {
+      "name": "file"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VIDEO",
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "widgets_values": [
+    "convertible.mp4",
+    "image"
+   ],
+   "widgets_values_named": {
+    "file": "convertible.mp4",
+    "upload": "image"
+   },
+   "title": "Read the reference film",
+   "color": "#223544",
+   "bgcolor": "#2c4557"
+  },
+  {
+   "id": 5,
+   "type": "FilmCompFinishVideo",
+   "pos": [
+    1000,
+    120
+   ],
+   "size": [
+    510,
+    1120
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "showAdvanced": true,
+   "properties": {
+    "Node name for S&R": "FilmCompFinishVideo",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "video",
+     "name": "video",
+     "type": "VIDEO",
+     "link": 1
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "working_resolution"
+     }
+    },
+    {
+     "localized_name": "chunk_size",
+     "name": "chunk_size",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "chunk_size"
+     }
+    },
+    {
+     "localized_name": "start_frame",
+     "name": "start_frame",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "start_frame"
+     }
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "frame_count"
+     }
+    },
+    {
+     "localized_name": "strength",
+     "name": "strength",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "strength"
+     }
+    },
+    {
+     "localized_name": "tone",
+     "name": "tone",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "tone"
+     }
+    },
+    {
+     "localized_name": "color",
+     "name": "color",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "color"
+     }
+    },
+    {
+     "localized_name": "optics",
+     "name": "optics",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "optics"
+     }
+    },
+    {
+     "localized_name": "motion_blur",
+     "name": "motion_blur",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "motion_blur"
+     }
+    },
+    {
+     "localized_name": "grain",
+     "name": "grain",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "grain"
+     }
+    },
+    {
+     "localized_name": "stock",
+     "name": "stock",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "stock"
+     }
+    },
+    {
+     "localized_name": "seed",
+     "name": "seed",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "seed"
+     }
+    },
+    {
+     "localized_name": "include_audio",
+     "name": "include_audio",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "include_audio"
+     }
+    },
+    {
+     "localized_name": "filename_prefix",
+     "name": "filename_prefix",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "filename_prefix"
+     }
+    },
+    {
+     "localized_name": "format",
+     "name": "format",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "format"
+     }
+    },
+    {
+     "localized_name": "review_copy",
+     "name": "review_copy",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "review_copy"
+     }
+    },
+    {
+     "localized_name": "reference",
+     "name": "reference",
+     "type": "VIDEO",
+     "link": 2,
+     "shape": 7
+    },
+    {
+     "localized_name": "profile",
+     "name": "profile",
+     "type": "FILM_PROFILE",
+     "link": null,
+     "shape": 7
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "path",
+     "name": "path",
+     "type": "STRING",
+     "links": null
+    },
+    {
+     "localized_name": "report",
+     "name": "report",
+     "type": "STRING",
+     "links": null
+    }
+   ],
+   "widgets_values": [
+    "1080p",
+    8,
+    0,
+    0,
+    1,
+    true,
+    true,
+    true,
+    true,
+    true,
+    "16 mm color, 1950s (measured)",
+    17,
+    true,
+    "filmcomp_examples/convertible_chunked",
+    "ProRes 422 HQ, 10-bit (.mov, master)",
+    true
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "chunk_size": 8,
+    "start_frame": 0,
+    "frame_count": 0,
+    "strength": 1,
+    "tone": true,
+    "color": true,
+    "optics": true,
+    "motion_blur": true,
+    "grain": true,
+    "stock": "16 mm color, 1950s (measured)",
+    "seed": 17,
+    "include_audio": true,
+    "filename_prefix": "filmcomp_examples/convertible_chunked",
+    "format": "ProRes 422 HQ, 10-bit (.mov, master)",
+    "review_copy": true
+   }
+  },
+  {
+   "id": 8,
+   "type": "MarkdownNote",
+   "pos": [
+    32,
+    120
+   ],
+   "size": [
+    420,
+    820
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {},
+   "inputs": [],
+   "outputs": [],
+   "widgets_values": [
+    "## Finish a long shot\n\nBoth clips are included. No models needed.\n\n### 1. Press Run\n\nFinish Video reads the render above and matches it to the film below. It writes one ProRes master, a review MP4 and a settings file in `output/filmcomp_examples`.\n\n### 2. Watch the joins\n\nThis example writes 90 frames in groups of 8. Look at the grille and windshield around frames 47 and 48. Motion continues through the join. The grain keeps moving on the hood.\n\n### 3. Try your own video\n\nReplace the top clip. Set **chunk_size** to 0 to choose a size from available RAM. For a short test, set **frame_count** to 24. Reset it to 0 for the whole shot.\n\nUse one continuous shot per run. If the render has sound, the export keeps it.\n\n### 4. Choose a look\n\nReplace the bottom clip with a film reference, or disconnect it and connect Load Film Profile to **profile**. Leave both empty for motion blur and stock grain."
+   ],
+   "widgets_values_named": {
+    "text": "## Finish a long shot\n\nBoth clips are included. No models needed.\n\n### 1. Press Run\n\nFinish Video reads the render above and matches it to the film below. It writes one ProRes master, a review MP4 and a settings file in `output/filmcomp_examples`.\n\n### 2. Watch the joins\n\nThis example writes 90 frames in groups of 8. Look at the grille and windshield around frames 47 and 48. Motion continues through the join. The grain keeps moving on the hood.\n\n### 3. Try your own video\n\nReplace the top clip. Set **chunk_size** to 0 to choose a size from available RAM. For a short test, set **frame_count** to 24. Reset it to 0 for the whole shot.\n\nUse one continuous shot per run. If the render has sound, the export keeps it.\n\n### 4. Choose a look\n\nReplace the bottom clip with a film reference, or disconnect it and connect Load Film Profile to **profile**. Leave both empty for motion blur and stock grain."
+   },
+   "color": "#432",
+   "bgcolor": "#653",
+   "title": "Start here"
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   5,
+   0,
+   "VIDEO"
+  ],
+  [
+   2,
+   3,
+   0,
+   5,
+   17,
+   "VIDEO"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "01 CHOOSE THE SHOT",
+   "bounding": [
+    0,
+    0,
+    900,
+    1290
+   ],
+   "color": "#2f5070",
+   "flags": {}
+  },
+  {
+   "id": 2,
+   "title": "02 FINISH AND EXPORT",
+   "bounding": [
+    938,
+    0,
+    630,
+    1290
+   ],
+   "color": "#2f5a4a",
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.72,
+   "offset": [
+    165,
+    110
+   ]
+  },
+  "filmcomp_samples": [
+   {
+    "nodeId": 1,
+    "widget": "file",
+    "file": "media/convertible_h3_render.mp4"
+   },
+   {
+    "nodeId": 3,
+    "widget": "file",
+    "file": "media/convertible.mp4"
+   }
+  ]
+ },
+ "version": 0.4
+}

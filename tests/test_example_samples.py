@@ -112,6 +112,19 @@ def test_footage_goes_through_working_resolution(path):
         assert targets == {"FilmCompWorkingResolution"}, f"{node['widgets_values'][0]} feeds {targets}"
 
 
+def test_replace_a_person_leaves_room_for_the_loaded_photo():
+    nodes = load(EXAMPLES / "05_replace_a_person.json")["nodes"]
+    photo, = (node for node in nodes if node["type"] == "LoadImage")
+    x, y = photo["pos"]
+    width, height = photo["size"]
+    # ComfyUI expands the loader to 325 units when the portrait appears. Titles extend 30 units above pos.
+    bottom = y + max(height, 325)
+    for node in nodes:
+        left, top = node["pos"]
+        if top > y and left < x + width and left + node["size"][0] > x:
+            assert top - 30 >= bottom, f"Photo preview covers {node.get('title', node['type'])}"
+
+
 def test_film_profile_compares_the_sharper_part_of_the_render():
     wf = load(EXAMPLES / "10_reuse_a_film_profile.json")
     nodes = {n["id"]: n for n in wf["nodes"]}

@@ -1,0 +1,248 @@
+"""Measure a reference once and adapt the finishing passes to each new shot."""
+import torch
+
+import comfy.model_management
+import comfy.utils
+from comfy_api.latest import io
+
+from . import look, optics, profile_grain
+from .ops import BATCH, REPORTING, _frames, _mask_resize
+from .profile_io import CATEGORY, FORMAT, OPTICS, VERSION, FilmProfile, validate
+
+
+def _check(images, name):
+    if images.ndim != 4 or min(images.shape) == 0 or images.shape[-1] not in (3, 4):
+        raise ValueError(f"{name} needs a nonempty batch of RGB or RGBA images.")
+
+
+def _palette(sample):
+    rgb = sample.reshape(-1, 3)[::7]
+    y = look._luma(rgb).clamp(0, 1)
+    cast, valid = look._chroma_bands(rgb, y)
+    filled = look._fill_bands(cast, valid)
+    bands, total = look._hue_bands(rgb, y, filled)
+    # Quantiles of chroma magnitude, never RGB pixels. Keep relative hue populations
+    # so the existing matcher can discount colors that barely occur in either shot.
+    hues = []
+    for band in bands:
+        count = round(2048 * len(band) / max(total, 1))
+        if count:
+            idx = torch.linspace(0, len(band) - 1, count, device=band.device).round().long()
+            hues.append([round(v, 6) for v in band[idx].tolist()])
+        else:
+            hues.append([])
+    return {"cast": cast.tolist(), "valid": valid.tolist(), "spread": look._spread(rgb, y, filled),
+            "floor": look._hue_floor(sample), "hues": hues}
+
+
+def _color_fit(palette, render, strength):
+    dev = render.device
+
+    def hues(r, ry, rm, full):
+        bands = [torch.tensor(b, device=dev, dtype=torch.float32) for b in palette["hues"]]
+        return look._fit_hues((bands, sum(map(len, bands))), look._hue_bands(r, ry, rm), full,
+                              (palette["floor"], look._hue_floor(render)))
+
+    return look._match_palette(torch.tensor(palette["cast"], device=dev, dtype=torch.float32),
+                               torch.tensor(palette["valid"]), palette["spread"], render, strength, hues)
+
+
+def _lens_fit(images, profile):
+    # Measure at a common long edge. Shifts are distances and softness measurements are variances.
+    edge = min(max(profile["width"], profile["height"]), profile_grain.MAX_EDGE)
+    long_side = max(images.shape[1:3])
+    size = min(edge, long_side)
+    ratio = size / edge
+    powers = (1, 1, 2, 0, 0, 2)
+    target = [None if profile["optics"][k] is None else profile["optics"][k] * ratio**power
+              for k, power in zip(OPTICS, powers)]
+    source = optics._measure(images, size)
+    values = optics._corrections(source, target, long_side / size)
+    names = ("red shift", "blue shift", "chroma softness", "bloom", "halation", "softness")
+    missing = [k for k, a, b in zip(names, source, target) if a is None or b is None]
+    applied = [f"{k} {v:.2f}" + ("" if k in ("bloom", "halation") else " px")
+               for k, v in zip(names, values) if v]
+    lines = ["Optics added " + ", ".join(applied) if applied else "Optics unchanged."]
+    if missing:
+        lines.append("Insufficient edge evidence for " + ", ".join(missing) + ".")
+    return optics._Optics(*values), lines
+
+
+def _summary(p):
+    low, _, high, _ = p["tone"]
+    lines = [f"{p['frames']} reference frames at {p['width']} x {p['height']}.",
+             f"Black {low:.3f}, highlights {high:.3f}. Color measured in {sum(p['color']['valid'])}/8 tone bands."]
+    if high - low < 0.001:
+        lines.append("WARNING: Too little reference contrast for tone matching.")
+    if p["color"]["spread"] is not None:
+        lines.append(f"Midtone chroma {255 * p['color']['spread']:.2f} (8-bit levels).")
+    lens = p["optics"]
+    reliable = [k.replace("_", " ") for k, v in lens.items() if v is not None]
+    lines.append("Measured " + ", ".join(reliable) + "." if reliable else "No reliable optics measurements.")
+    if p["grain_mode"] == "per frame" and min(p["width"], p["height"]) < 160:
+        lines.append("WARNING: Per-frame grain on a small reference can include picture detail.")
+    if p["grain"]:
+        stats = p["grain"][0]
+        lines.append(f"Grain ({p['grain_mode']}) at {stats['edge']} px. RGB average by size (fine, medium, coarse).")
+        for name, row in zip(profile_grain.TONES, stats["levels"]):
+            values = ", ".join(f"{sum(b)/3:.2f}" for b in row) if row else "too few samples"
+            lines.append(f"  {name}  {values}")
+    elif p["grain_mode"] != "off":
+        lines.append("WARNING: No usable grain samples. Try a longer shot with flat, unclipped areas.")
+    else:
+        lines.append("Grain analysis off.")
+    return "\n".join(lines)
+
+
+class AnalyzeFilm(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="FilmCompAnalyzeFilm", display_name="FilmComp: Analyze Film", category=CATEGORY,
+            search_aliases=["filmcomp", "measure reference", "create film profile", "analyse film"],
+            description="Measure the tone, color, optics and grain of one sRGB reference shot. Connect the profile "
+                        "to Apply Film Profile or Save Film Profile. The profile contains no source frames.",
+            inputs=[
+                io.Image.Input("film", tooltip="One continuous film shot. Similar subject matter and lighting work best."),
+                io.Combo.Input("grain_mode", options=["auto", "per frame", "off"], default="auto",
+                               tooltip="Auto measures moving grain in video and spatial grain on a still. Per frame "
+                                       "includes frozen texture and may mistake fine picture detail for grain."),
+            ],
+            outputs=[FilmProfile.Output(display_name="profile"), io.String.Output(display_name="report")], **REPORTING,
+        )
+
+    @classmethod
+    def execute(cls, film, grain_mode="auto"):
+        _check(film, "Analyze Film")
+        n, h, w = film.shape[:3]
+        if grain_mode == "auto":
+            grain_mode = "moving" if n > 1 else "per frame"
+        progress = comfy.utils.ProgressBar(3)
+        sample = look._sample(film).clamp(0, 1)
+        profile = {"format": FORMAT, "version": VERSION, "width": w, "height": h, "frames": n,
+                   "tone": look._tone_points(look._luma(sample).clamp(0, 1)), "color": _palette(sample),
+                   "grain_mode": grain_mode}
+        del sample
+        progress.update(1)
+        edge = min(max(h, w), profile_grain.MAX_EDGE)
+        profile["optics"] = dict(zip(OPTICS, optics._measure(film, edge)))
+        progress.update(1)
+        profile["grain"] = [] if grain_mode == "off" else profile_grain.measure_scales(film, grain_mode == "moving")
+        report = _summary(validate(profile))
+        progress.update(1)
+        return io.NodeOutput(profile, report, ui={"text": (report,)})
+
+
+def _batches(images):
+    # The color pass holds several RGB intermediates. Keep at most one 4K frame in flight.
+    step = max(1, min(BATCH, 8_000_000 // (images.shape[1] * images.shape[2])))
+    progress = comfy.utils.ProgressBar(len(images))
+    for i in range(0, len(images), step):
+        comfy.model_management.throw_exception_if_processing_interrupted()
+        batch = images[i:i + step, ..., :3]
+        yield batch
+        progress.update(len(batch))
+
+
+def _grade(images, profile, tone_strength, color_strength, lines):
+    lut = color = None
+    if not tone_strength and not color_strength:
+        return
+    sample = look._sample(images)
+    if tone_strength:
+        points = profile["tone"]
+        if points[2] - points[0] < 0.001:
+            lines.append("WARNING: Tone unchanged. The reference has too little contrast.")
+        else:
+            lut, info = look._tone_from_points(points, look._luma(sample))
+            lines.append("Tone " + info)
+            sample = look.MatchFilmLook._grade(sample, lut, tone_strength)
+    if color_strength:
+        color, info = _color_fit(profile["color"], sample, color_strength)
+        lines.append("Color " + info)
+    if color is None and lut is None:
+        return
+    dev = sample.device
+    del sample
+    for batch in _batches(images):
+        src = batch.to(dev).float()
+        x = look.MatchFilmLook._grade(src, lut, tone_strength) if lut is not None else src
+        if color is not None:
+            x = look._apply_color(x, *color, src)
+        batch.copy_(x.clamp(0, 1))
+
+
+def _lens(images, profile, strength, lines):
+    settings, info = _lens_fit(images, profile)
+    lines.extend(info)
+    if settings == optics._Optics():
+        return
+    dev = comfy.model_management.get_torch_device()
+    for batch in _batches(images):
+        src = batch.to(dev).float()
+        result = optics._apply_torch(src.movedim(-1, 1), settings).movedim(1, -1)
+        batch.copy_(src.lerp(result, strength))
+
+
+class ApplyFilmProfile(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="FilmCompApplyFilmProfile", display_name="FilmComp: Apply Film Profile", category=CATEGORY,
+            search_aliases=["filmcomp", "finish shot", "match profile", "apply film look"],
+            description="Match a new shot to a measured profile. Fits tone and color to the shot, adds missing optics "
+                        "and grain, then blends the result through the optional mask. Keeps the original size and length.",
+            inputs=[
+                io.Image.Input("images", tooltip="The shot to finish, in display-referred RGB."),
+                FilmProfile.Input("profile", tooltip="From Analyze Film or Load Film Profile."),
+                io.Float.Input("strength", default=1.0, min=0.0, max=1.0, step=0.01, tooltip="Overall output mix."),
+                io.Float.Input("tone_strength", default=1.0, min=0.0, max=1.0, step=0.01),
+                io.Float.Input("color_strength", default=0.5, min=0.0, max=1.0, step=0.01,
+                               tooltip="Match cast and saturation. Set to zero to keep the shot's colors."),
+                io.Float.Input("optics_strength", default=1.0, min=0.0, max=1.0, step=0.01),
+                io.Float.Input("grain_strength", default=1.0, min=0.0, max=2.0, step=0.01,
+                               tooltip="Scale the added grain. Use zero if a separate grain pass follows."),
+                io.Int.Input("seed", default=0, min=0, max=0xffffffffffffffff, control_after_generate=False,
+                             tooltip="Seed for the new grain. Keep it fixed when comparing adjustments."),
+                io.Mask.Input("mask", optional=True, tooltip="Blend the result over the input. White applies the "
+                             "profile, black preserves the input. Measurements always use the whole shot."),
+            ],
+            outputs=[io.Image.Output(display_name="images"), io.String.Output(display_name="report")], **REPORTING,
+        )
+
+    @classmethod
+    def execute(cls, images, profile, strength=1.0, tone_strength=1.0, color_strength=0.5, optics_strength=1.0,
+                grain_strength=1.0, seed=0, mask=None):
+        _check(images, "Apply Film Profile")
+        validate(profile)
+        n, h, w = images.shape[:3]
+        if mask is not None and mask.ndim == 2:
+            mask = mask[None]
+        mask = _frames(mask, n, "Apply Film Profile", "mask")
+        if not strength or not any((tone_strength, color_strength, optics_strength, grain_strength)):
+            text = "Apply Film Profile bypassed."
+            return io.NodeOutput(images, text, ui={"text": (text,)})
+        lines = [f"{n} frames at {w} x {h}. Output mix {strength:.0%}" + (" through mask." if mask is not None else ".")]
+        # Each pass measures the previous pass's result. Never modify an upstream batch shared by other branches.
+        out = images.clone()
+        _grade(out, profile, tone_strength, color_strength, lines)
+        if optics_strength:
+            _lens(out, profile, optics_strength, lines)
+        if grain_strength:
+            if profile["grain"]:
+                lines.append(profile_grain.add_missing(out, profile["grain"], profile["grain_mode"] == "moving",
+                                                       grain_strength, seed))
+            else:
+                lines.append("Grain skipped. No grain data in the profile.")
+        if strength != 1 or mask is not None:
+            for i in range(0, n, BATCH):
+                mix = strength
+                if mask is not None:
+                    mix = _mask_resize(mask[i:i + BATCH].float(), h, w).clamp(0, 1)[..., None].to(images) * strength
+                batch = out[i:i + BATCH, ..., :3]
+                batch.copy_(torch.lerp(images[i:i + BATCH, ..., :3], batch, mix))
+        text = "\n".join(lines)
+        return io.NodeOutput(out, text, ui={"text": (text,)})
+
+
+NODES = [AnalyzeFilm, ApplyFilmProfile]

@@ -445,6 +445,19 @@ def _apply(rgb, settings):
     return np.clip(out, 0.0, 1.0, out=out)
 
 
+def _corrections(source, target, scale):
+    """Use the same ranges and precision as the manual controls, including on large frames."""
+    measured = _match(source, target, scale)
+    return [
+        round(max(-8.0, min(8.0, measured.red)), 2),
+        round(max(-8.0, min(8.0, measured.blue)), 2),
+        round(min(10.0, measured.chroma), 2),
+        round(measured.bloom, 2),
+        round(measured.halation, 2),
+        round(min(10.0, measured.softness), 2),
+    ]
+
+
 def _resolve(
     images,
     film,
@@ -468,16 +481,7 @@ def _resolve(
         target = _measure(film, size, measure_mask)
         if measure_mask is not None:
             lines.append("Measuring inside measure_mask on both shots. Include enough edges in each.")
-        measured = _match(source, target, max(images.shape[1:3]) / size)
-        # Render with the exact values the controls can store, even for large output frames.
-        values = [
-            round(max(-8.0, min(8.0, measured.red)), 2),
-            round(max(-8.0, min(8.0, measured.blue)), 2),
-            round(min(10.0, measured.chroma), 2),
-            round(measured.bloom, 2),
-            round(measured.halation, 2),
-            round(min(10.0, measured.softness), 2),
-        ]
+        values = _corrections(source, target, max(images.shape[1:3]) / size)
         if any(a is not None and b is not None for a, b in zip(source, target)):
             keys = ("red_shift", "blue_shift", "chroma_softness", "bloom", "halation", "optical_softness")
             detected = dict(zip(keys, values), auto_detect=False)

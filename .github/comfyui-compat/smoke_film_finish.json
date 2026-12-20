@@ -134,6 +134,28 @@
    "seed": 0
   }
  },
+ "13": {
+  "class_type": "FilmCompAnalyzeFilm",
+  "inputs": {"film": ["8", 0], "grain_mode": "auto"}
+ },
+ "14": {
+  "class_type": "FilmCompApplyFilmProfile",
+  "inputs": {
+   "images": ["1", 0],
+   "profile": ["13", 0],
+   "strength": 1.0,
+   "tone_strength": 1.0,
+   "color_strength": 0.5,
+   "optics_strength": 1.0,
+   "grain_strength": 1.0,
+   "seed": 17,
+   "mask": ["11", 0]
+  }
+ },
+ "15": {
+  "class_type": "PreviewImage",
+  "inputs": {"images": ["14", 0]}
+ },
  "9": {
   "class_type": "PreviewImage",
   "inputs": {

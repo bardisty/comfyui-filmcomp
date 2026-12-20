@@ -11,9 +11,10 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Cropping](#cropping-filmcompcrop) | Fit a moving subject or fixed region to a model's canvas and paste it back. |
 | [Mattes](#mattes-filmcompmatte) | Isolate one person, control refinement, or skip a pass when the subject is absent. |
 | [Compositing and finishing](#compositing-and-finishing) | Blend a replacement, patch a frame, or match color, optics, motion blur, and grain. |
+| [Film profiles](#film-profiles) | Measure one scan and reuse its look across shots or workflows. |
 | [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
-Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, and **Film Grain** also expose a `report` string output.
+Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
 
 ## Camera (`FilmComp/Camera`)
 
@@ -125,6 +126,32 @@ For black-and-white scans, `monochrome_print` applies a single tint sampled from
 
 </details>
 
+### Film profiles
+
+Find all four nodes under `FilmComp/Grade`. Try [Example 10](../README.md#10-reuse-a-film-profile) with the two bundled convertible clips.
+
+| Node | How to use it |
+| --- | --- |
+| **Analyze Film** | Connect a continuous shot to `film`. The `profile` output carries the reference measurements. Connect it to several **Apply Film Profile** nodes to finish multiple shots in one workflow. |
+| **Apply Film Profile** | Connect the new frames to `images` and a `FILM_PROFILE` to `profile`. The output keeps the input dimensions, frame count and alpha. The report describes the corrections for this shot. |
+| **Save Film Profile** | Connect the profile, enter a name without a path or extension, and run. The node writes `output/filmcomp_profiles/<name>.json`. If the name exists, it adds a number. The `path` output gives the actual filename relative to the output directory. |
+| **Load Film Profile** | Refresh ComfyUI and choose a saved file. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh. Connect the loaded profile directly to **Apply Film Profile**. |
+
+**Choosing a reference.** Use display-referred sRGB footage with similar lighting and subject matter. The clips can have different lengths, frame rates, and resolutions. A cut or a large exposure change can skew the measurements. The profile stores numbers only, so the source footage can stay offline after saving.
+
+**Adjusting the result.** Each pass measures the shot it receives. Set a pass to zero to skip it. Use `strength` to blend the combined result with the original. An optional `mask` limits this final blend. White applies the profile, black keeps the input, and gray blends the two. Use one mask for the shot or one per frame. The whole shot contributes to measurements even when a mask is connected.
+
+| Control | What it changes |
+| --- | --- |
+| `tone_strength` | Maps the black point and highlights toward the scan while protecting the render's midtones. Flat references skip this pass. |
+| `color_strength` | Matches cast by brightness and saturation by hue. Start at the default of 0.5. Reduce it if different scenery shifts the palette too far. |
+| `optics_strength` | Adds missing optical softness, red and blue shifts, color softness, bloom and halation. Effects without reliable edges in both shots are skipped. |
+| `grain_strength` and `seed` | Add the missing grain by size, brightness and RGB channel. Keep the seed fixed when comparing adjustments. If a separate grain pass follows, set this strength to zero. |
+
+**Grain measurement.** In **Analyze Film**, `auto` measures the differences between neighboring frames in still areas. A single image uses spatial measurements. Choose `per frame` to include frozen texture, or `off` to omit grain. On small images, spatial measurements can mistake picture detail for grain. Check the report for missing samples. The node interpolates between measured tones and uses the nearest measured amount at the ends. If no tones are reliable, Apply skips grain.
+
+Optics and grain analysis use a long edge of up to 2048 pixels. Larger outputs keep their dimensions, with grain scaled to the picture. Grain finer than the analysis resolution can be lost. Profiles fit a shot as a whole. For a grain match around an individual repair, use **Film Grain Match** with `region`. Motion blur depends on movement in the new shot, so use **Match Motion Blur** separately before adding grain.
+
 ### Choose a grain node
 
 | If you have… | Use | How it works |
@@ -176,7 +203,7 @@ Connect the **before** and **after** `IMAGE` batches to **A** and **B**. Set `fp
 
 | To check | Try this |
 | --- | --- |
-| Motion and timing | Play or scrub both clips together. Click the picture, then use **Space** to pause or play and **←** / **→** to step. The counter shows the current and last frame numbers, starting at zero. |
+| Motion and timing | Play or scrub both clips together. Click the picture, then use **Space** to pause or play and **←** / **→** to step. The counter shows the current and last frame numbers in the selected range. In [Example 10](../README.md#10-reuse-a-film-profile), `50 / 61` means the first of 12 pairs, starting at frame 50 of the input batches. |
 | An edge or color change | Drag the yellow line in **Vertical wipe** or **Horizontal wipe**. Switch to **Side by side**, **A only** or **B only**. Hold **A** on the keyboard or press **Hold A** to see the original until you release it. |
 | Grain and sharpness | Choose **100%** for one preview pixel per screen pixel. Use **Zoom to region** beside the zoom menu and drag a box. **Shift-drag** pans both views. Double-click or press **0** to fit the whole frame. |
 | Small changes | Choose **Difference**. Matching RGB values appear black. Raise the gain from **1×** up to **32×** to brighten the absolute difference in each channel. |

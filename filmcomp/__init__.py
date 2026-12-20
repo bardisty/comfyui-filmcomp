@@ -8,9 +8,11 @@ from comfy_api.latest import ComfyExtension
 
 class FilmCompExtension(ComfyExtension):
     async def get_node_list(self):
-        from . import camera, compare, composite, crop, detail, film_grain, grain, look, matte, motion, optics, plate, shadow, write
+        from . import (camera, compare, composite, crop, detail, film_grain, grain, look, matte, motion, optics,
+                       plate, profile, profile_io, shadow, write)
         return [*camera.NODES, *composite.NODES, *detail.NODES, *crop.NODES, *matte.NODES, *plate.NODES, *shadow.NODES,
-                *grain.NODES, *film_grain.NODES, *look.NODES, *optics.NODES, *motion.NODES, *write.NODES, *compare.NODES]
+                *grain.NODES, *film_grain.NODES, *look.NODES, *optics.NODES, *motion.NODES, *write.NODES, *compare.NODES,
+                *profile.NODES, *profile_io.NODES]
 
 
 async def comfy_entrypoint() -> FilmCompExtension:

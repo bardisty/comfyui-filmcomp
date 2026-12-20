@@ -65,12 +65,19 @@ def _quantiles_1d(x, qs):
     return [vals[2 * i] + fracs[i] * (vals[2 * i + 1] - vals[2 * i]) for i in range(len(qs))]
 
 
+def _tone_points(luma):
+    return _quantiles_1d(luma.flatten()[::7], (0.005, 0.5, 0.995, 0.9995))
+
+
 def _tone_lut(film_l, rend_l, size=1024):
+    return _tone_from_points(_tone_points(film_l), rend_l, size)
+
+
+def _tone_from_points(points, rend_l, size=1024):
     """LUT [size] on luma 0-1: render black point -> film's, render highlights -> film's ceiling, mid-tones kept."""
-    qs = (0.005, 0.5, 0.995, 0.9995)
-    f_lo, _, f_hi, f_top = _quantiles_1d(film_l.flatten()[::7], qs)
-    r_lo, r_mid, r_hi, _ = _quantiles_1d(rend_l.flatten()[::7], qs)
-    grid = torch.linspace(0, 1, size, device=film_l.device)
+    f_lo, _, f_hi, f_top = points
+    r_lo, r_mid, r_hi, _ = _tone_points(rend_l)
+    grid = torch.linspace(0, 1, size, device=rend_l.device)
     if r_hi - r_lo < 1e-3:
         # A flat render has no usable contrast interval. Do not stretch quantization noise.
         return grid, "insufficient render contrast, tone unchanged"
@@ -92,7 +99,7 @@ def _tone_lut(film_l, rend_l, size=1024):
     if r_hi < 1:
         xs.append(1.0)
         ys.append(min(1.0, max(f_top, f_hi + 0.01)))
-    lut = torch.zeros(size, device=film_l.device)
+    lut = torch.zeros(size, device=rend_l.device)
     for i in range(len(xs) - 1):
         m = (grid >= xs[i]) & (grid <= xs[i + 1])
         t = (grid[m] - xs[i]) / (xs[i + 1] - xs[i])
@@ -257,7 +264,11 @@ def _hue_gains(f, fy, fm, r, ry, rm, full, floors):
     under the subject), wins; near-ties go to the one nearest the overall gain. A band either clip shows too little of
     takes the overall gain, and a thinly shown one leans toward it: the clips needn't show the same things in every
     hue."""
-    (f_bands, f_n), (r_bands, r_n) = _hue_bands(f, fy, fm), _hue_bands(r, ry, rm)
+    return _fit_hues(_hue_bands(f, fy, fm), _hue_bands(r, ry, rm), full, floors)
+
+
+def _fit_hues(reference, render, full, floors):
+    (f_bands, f_n), (r_bands, r_n) = reference, render
     f_floor, r_floor = floors
     grid = torch.linspace(HUE_SEARCH[0], HUE_SEARCH[1], HUE_GRID).tolist()
     keep = len(HUE_LEVELS) - 2
@@ -293,9 +304,21 @@ def _color_match(film, rend, strength):
 
     Both are measured on display-referred RGB, as the tone curve is: chroma is RGB minus luma, so moving it keeps luma.
     """
-    f, r = film.reshape(-1, 3)[::7], rend.reshape(-1, 3)[::7]
-    fy, ry = _luma(f).clamp(0, 1), _luma(r).clamp(0, 1)
+    f = film.reshape(-1, 3)[::7]
+    fy = _luma(f).clamp(0, 1)
     fm, fok = _chroma_bands(f, fy)
+    filled = _fill_bands(fm, fok)
+
+    def hues(r, ry, rm, full):
+        return _hue_gains(f, fy, filled, r, ry, rm, full, (_hue_floor(film), _hue_floor(rend)))
+
+    return _match_palette(fm, fok, _spread(f, fy, filled), rend, strength, hues)
+
+
+def _match_palette(fm, fok, f_sp, rend, strength, hue_gains):
+    """Fit the render to the reference's cast and saturation after the tone pass."""
+    r = rend.reshape(-1, 3)[::7]
+    ry = _luma(r).clamp(0, 1)
     rm, rok = _chroma_bands(r, ry)
     both = fok & rok
     if not both.any():
@@ -304,14 +327,13 @@ def _color_match(film, rend, strength):
     norm = cast.norm(dim=1, keepdim=True)
     limited = bool((norm > CAST_LIMIT).any())
     cast = cast * (CAST_LIMIT / norm.clamp(min=CAST_LIMIT)) * strength
-    fm, rm = _fill_bands(fm, fok), _fill_bands(rm, rok)
-    f_sp, r_sp = _spread(f, fy, fm), _spread(r, ry, rm)
+    rm = _fill_bands(rm, rok)
+    r_sp = _spread(r, ry, rm)
     measured = f_sp is not None and r_sp is not None
     raw = f_sp / r_sp if measured and r_sp > 1e-4 else 1.0
     full = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
     gain = 1 + strength * (full - 1)
-    floors = (_hue_floor(film), _hue_floor(rend))
-    hues, hue_limited, hue_shares = (_hue_gains(f, fy, fm, r, ry, rm, full, floors) if measured else
+    hues, hue_limited, hue_shares = (hue_gains(r, ry, rm, full) if measured else
                                      ([full] * len(HUE_NAMES), [False] * len(HUE_NAMES), [0.0] * len(HUE_NAMES)))
     hues = [1 + strength * (g - 1) for g in hues]
     cast_curve = _band_curve(cast)

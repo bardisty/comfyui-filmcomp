@@ -98,9 +98,12 @@ class _Filters:
         d = self.blur((a - b).abs().mean(0, keepdim=True), 2.0)[0]
         return d < 3.0 * d.flatten()[::7].median()
 
-    def _flat_from_luma(self, l):
+    def gradient(self, l):
         lp = F.pad(l[None], (1, 1, 1, 1), mode="reflect")
-        g = torch.hypot(F.conv2d(lp, self._sx), F.conv2d(lp, self._sy))[0, 0]
+        return torch.hypot(F.conv2d(lp, self._sx), F.conv2d(lp, self._sy))[0, 0]
+
+    def _flat_from_luma(self, l):
+        g = self.gradient(l)
         v = g.flatten()[::7].contiguous()
         k = max(1, min(v.numel(), int(round(0.35 * (v.numel() - 1))) + 1))
         thresh = torch.kthvalue(v, k).values
@@ -253,7 +256,78 @@ class _Settings:
         return [(-1.0, e1), (e1, e2), (e2, 256.0)]
 
 
-class _Matcher:
+class _GrainBasis:
+    """Correlated noise and band calibration shared by direct matching and reusable profiles."""
+
+    def __init__(self, filters, corr):
+        self.f, self.corr = filters, corr
+        self.dev = dev = filters.dev
+        # Factorize the 3x3 correlation on CPU to avoid cold cuSOLVER library load on GPU.
+        chol_cpu = torch.linalg.cholesky(self.corr.cpu() + 1e-4 * torch.eye(3))
+        self.chol = chol_cpu.to(dev)
+        c_l = chol_cpu.tolist()
+        self._c00, self._c10, self._c11 = c_l[0][0], c_l[1][0], c_l[1][1]
+        self._c20, self._c21, self._c22 = c_l[2][0], c_l[2][1], c_l[2][2]
+        g = torch.Generator(device=dev).manual_seed(12345)   # band normalization: fixed, independent of the seed
+        pr = self.white(512, 512, g)
+        pr_bands = self.f.bands(pr)
+        self.unit = [b.std((1, 2)) for b in pr_bands]
+        comps = [b / u[:, None, None] for b, u in zip(pr_bands, self.unit)]
+        cross = torch.empty((3, 3, 3), device=dev)
+        for j in range(3):
+            cb = self.f.bands(comps[j])
+            for bi in range(3):
+                cross[:, bi, j] = cb[bi].std((1, 2)) ** 2
+        self.cross = cross   # [C, band_i, comp_j]
+        self.cross_np = cross.detach().cpu().numpy().astype(np.float64)
+        # Precompute exact pseudoinverses for all 8 active-set subsets of each channel's 3x3 cross matrix so NNLS
+        # runs directly on self.dev in one vectorized op with zero GPU-CPU syncs.
+        P = np.zeros((3, 8, 3, 3), dtype=np.float64)
+        valid = np.zeros((3, 8), dtype=bool)
+        valid[:, 0] = True
+        for ci in range(3):
+            A = self.cross_np[ci]
+            for mask in range(1, 8):
+                cols = [i for i in range(3) if mask & (1 << i)]
+                As = A[:, cols]
+                if len(cols) == 1:
+                    denom = float(As[:, 0] @ As[:, 0])
+                    if denom > 1e-12:
+                        P[ci, mask, cols[0], :] = As[:, 0] / denom
+                        valid[ci, mask] = True
+                else:
+                    try:
+                        if np.linalg.cond(As) < 1e7:
+                            P[ci, mask, cols, :] = np.linalg.pinv(As)
+                            valid[ci, mask] = True
+                    except np.linalg.LinAlgError:
+                        pass
+        self._nnls_P = torch.from_numpy(P.astype(np.float32)).to(dev)
+        self._nnls_valid = torch.from_numpy(valid).to(dev)
+        self._ch_idx = torch.arange(3, device=dev)
+
+    def _solve_nnls(self, want):
+        """Exact 3-channel 3x3 NNLS on self.dev over all 8 active-set subsets (zero GPU-CPU syncs)."""
+        b = want.T
+        cands = (self._nnls_P * b[:, None, None, :]).sum(-1)
+        ok = self._nnls_valid & torch.isfinite(cands).all(-1) & (cands >= -1e-7).all(-1)
+        cands = cands.clamp(min=0.0)
+        pred = (self.cross[:, None, :, :] * cands[:, :, None, :]).sum(-1)
+        err = ((pred - b[:, None, :]) ** 2).sum(-1)
+        err = torch.where(ok, err, torch.full_like(err, float("inf")))
+        return cands[self._ch_idx, err.argmin(dim=1)]
+
+    def white(self, h, w, gen):
+        z = torch.randn(3, h, w, device=self.dev, generator=gen)
+        z0, z1, z2 = z[0], z[1], z[2]
+        return torch.stack((
+            z0 * self._c00,
+            z0 * self._c10 + z1 * self._c11,
+            z0 * self._c20 + z1 * self._c21 + z2 * self._c22,
+        ), dim=0)
+
+
+class _Matcher(_GrainBasis):
     """The grain pass over a range of frames, shared by the calibration and the final render."""
 
     def __init__(self, film, render, region, feather, measure_ring, channel_link):
@@ -348,49 +422,7 @@ class _Matcher:
         else:
             self.corr = torch.full((3, 3), float(channel_link), device=dev)
             self.corr.fill_diagonal_(1.0)
-        # Factorize the 3x3 correlation on CPU to avoid cold cuSOLVER library load on GPU.
-        chol_cpu = torch.linalg.cholesky(self.corr.cpu() + 1e-4 * torch.eye(3))
-        self.chol = chol_cpu.to(dev)
-        c_l = chol_cpu.tolist()
-        self._c00, self._c10, self._c11 = c_l[0][0], c_l[1][0], c_l[1][1]
-        self._c20, self._c21, self._c22 = c_l[2][0], c_l[2][1], c_l[2][2]
-        g = torch.Generator(device=dev).manual_seed(12345)   # band normalization: fixed, independent of the seed
-        pr = self.white(512, 512, g)
-        pr_bands = self.f.bands(pr)
-        self.unit = [b.std((1, 2)) for b in pr_bands]
-        comps = [b / u[:, None, None] for b, u in zip(pr_bands, self.unit)]
-        cross = torch.empty((3, 3, 3), device=dev)
-        for j in range(3):
-            cb = self.f.bands(comps[j])
-            for bi in range(3):
-                cross[:, bi, j] = cb[bi].std((1, 2)) ** 2
-        self.cross = cross   # [C, band_i, comp_j]
-        self.cross_np = cross.detach().cpu().numpy().astype(np.float64)
-        # Precompute exact pseudoinverses for all 8 active-set subsets of each channel's 3x3 cross matrix so NNLS
-        # runs directly on self.dev in one vectorized op with zero GPU-CPU syncs.
-        P = np.zeros((3, 8, 3, 3), dtype=np.float64)
-        valid = np.zeros((3, 8), dtype=bool)
-        valid[:, 0] = True
-        for ci in range(3):
-            A = self.cross_np[ci]
-            for mask in range(1, 8):
-                cols = [i for i in range(3) if mask & (1 << i)]
-                As = A[:, cols]
-                if len(cols) == 1:
-                    denom = float(As[:, 0] @ As[:, 0])
-                    if denom > 1e-12:
-                        P[ci, mask, cols[0], :] = As[:, 0] / denom
-                        valid[ci, mask] = True
-                else:
-                    try:
-                        if np.linalg.cond(As) < 1e7:
-                            P[ci, mask, cols, :] = np.linalg.pinv(As)
-                            valid[ci, mask] = True
-                    except np.linalg.LinAlgError:
-                        pass
-        self._nnls_P = torch.from_numpy(P.astype(np.float32)).to(dev)
-        self._nnls_valid = torch.from_numpy(valid).to(dev)
-        self._ch_idx = torch.arange(3, device=dev)
+        super().__init__(self.f, self.corr)
 
     def _store_mask(self, t):
         """Keep a cached mask tensor on self.dev while under the VRAM cache cap, otherwise spill to CPU."""
@@ -400,17 +432,6 @@ class _Matcher:
                 self._cache_dev_bytes += nb
                 return t
         return t.cpu()
-
-    def _solve_nnls(self, want):
-        """Exact 3-channel 3x3 NNLS on self.dev over all 8 active-set subsets (zero GPU-CPU syncs)."""
-        b = want.T
-        cands = (self._nnls_P * b[:, None, None, :]).sum(-1)
-        ok = self._nnls_valid & torch.isfinite(cands).all(-1) & (cands >= -1e-7).all(-1)
-        cands = cands.clamp(min=0.0)
-        pred = (self.cross[:, None, :, :] * cands[:, :, None, :]).sum(-1)
-        err = ((pred - b[:, None, :]) ** 2).sum(-1)
-        err = torch.where(ok, err, torch.full_like(err, float("inf")))
-        return cands[self._ch_idx, err.argmin(dim=1)]
 
     def frame(self, t, src):
         return src[t, self.y0:self.y1, self.x0:self.x1, :3].to(self.dev).permute(2, 0, 1).float() * 255
@@ -478,15 +499,6 @@ class _Matcher:
             self._mask_cache[t] = (self._store_mask(core), self._store_mask(alpha.half()),
                                    None if self.whole else self._store_mask(ring))
         return res
-
-    def white(self, h, w, gen):
-        z = torch.randn(3, h, w, device=self.dev, generator=gen)
-        z0, z1, z2 = z[0], z[1], z[2]
-        return torch.stack((
-            z0 * self._c00,
-            z0 * self._c10 + z1 * self._c11,
-            z0 * self._c20 + z1 * self._c21 + z2 * self._c22,
-        ), dim=0)
 
     def run(self, frames, s, seed, out=None, stats=False, pbar=None, reuse_base_stats=None):
         """Grain the given consecutive frames with settings s. Writes into out if given. With stats, returns the

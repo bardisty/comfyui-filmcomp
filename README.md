@@ -59,13 +59,14 @@ The Comfy Registry's automated scanner occasionally flags FilmComp. Manager allo
 **Try Example 03 first.** It matches a saved render of a red convertible to the 1959 film shot that precedes it. Both clips come with FilmComp.
 
 1. Open **03 Finish a generated shot** under **filmcomp** in the template browser (**comfyui-filmcomp** for Git installs). Or drag the [downloaded workflow JSON](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/03_finish_a_generated_shot.json) onto the canvas. Opening it copies both clips to `ComfyUI/input/`.
-2. Press **Run**. Compare the green previews. Watch the blacks in the grille, the edges of the windshield, and the road moving past the car. [See the passes side by side.](#03-finish-a-generated-shot)
+2. Press **Run**. Compare the green previews about **2.1 seconds in (frame 50)**. H3 starts with the film’s soft final frame, then sharpens the car. Look at the grille and windshield edges once the car is sharp. [See the passes side by side.](#03-finish-a-generated-shot)
 3. Open `ComfyUI/output/filmcomp_examples/`. The **ProRes 422 HQ master** and **H.264 review copy** contain the finished render alone (90 frames at 24 fps). Check grain on the master at full size. **Preview Video** loses fine detail.
 
 | What you have | Where to start |
 | --- | --- |
 | A render alone | [07 Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) with a film stock preset |
 | A render and a shot whose look you want | [03 Match the reference](#03-finish-a-generated-shot) with the two blue video loaders |
+| Several shots that should share a look | [10 Save a reference as a film profile](#10-reuse-a-film-profile) and apply it to each shot |
 | Original footage and a replacement render of that shot | [08 Composite the replacement](#08-composite-a-replacement-render) and keep the original surroundings |
 
 ### Compare Video
@@ -120,6 +121,7 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 | Workflow | What you need beyond FilmComp | Model files | Processing |
 | --- | --- | ---: | --- |
 | [03 Finish a render to match a reference](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
+| [10 Reuse a film profile](#10-reuse-a-film-profile) | **Nothing extra** | None | Local |
 | [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
 | [08 Composite a saved replacement](#08-composite-a-replacement-render) | SAM 3.1 | 1.7 GB | Local |
 | [01 Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3.1 | 1.7 GB | Local |
@@ -195,9 +197,9 @@ This view shows the path from the car masks to **Film Grain Match**. The full wo
 
 [**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/02_continue_a_film_shot_with_h3.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4)
 
-![The end of the 1959 shot cutting into its continuation: the raw H3 render vs. the same frames finished with FilmComp](docs/images/example_continue.webp)
+![The raw H3 continuation on the left and the FilmComp finish on the right, opening at frame 50 and looping back through the cut from the 1959 film.](docs/images/example_continue.webp)
 
-MiniMax H3 generates the next few seconds from the last frame of the 1959 convertible shot. **Match Film Look**, **Match Motion Blur**, and **Film Grain Match** smooth the cut from film into the continuation.
+MiniMax H3 generates the next few seconds from the last frame of the 1959 convertible shot. The comparison opens on frame 50, where the raw grille looks sharp. Watch the loop return to the film to see how **Match Film Look**, **Match Motion Blur**, and **Film Grain Match** smooth the cut into the continuation.
 
 For your own clip, describe what happens next in a sentence or two. MiniMax H3 Pro's **Context-IR Prompt** looks at the clip's last frame and writes the full H3 prompt from your idea, and **Canvas & Timing** sets the render's size from the clip's shape. The writer can't see the rest of the clip, so say which way people, cars, and the camera are moving.
 
@@ -216,7 +218,7 @@ For your own clip, describe what happens next in a sentence or two. MiniMax H3 P
 
 **Match Film Look** raised the black point from 0.023 to 0.032. **Match Film Optics** added 1.6 px of softness and skipped effects it couldn't measure reliably, including halation. Watch the lane markings during playback to judge **Match Motion Blur**. Check the road surface at full size after **Film Grain Match**.
 
-To try the wipe yourself, add [**Compare Video**](#compare-video). Connect `images` from the generated shot’s **Get Video Components** to **A**, `composite` from **Film Grain Match** to **B**, and `fps` from the same **Get Video Components** to `fps`. Run, drag the yellow line across the grille, then switch to **100%** to inspect the pavement.
+To try the wipe yourself, add [**Compare Video**](#compare-video). Connect `images` from the generated shot’s **Get Video Components** to **A**, `composite` from **Film Grain Match** to **B**, and `fps` from the same **Get Video Components** to `fps`. In the advanced controls, set `start_frame` to `50` and `frame_count` to `6` to match the difference screenshot above. Run, drag the yellow line across the grille, then switch to **100%** to inspect the pavement.
 
 <details>
 <summary>How closely did the continuation match the film?</summary>
@@ -360,9 +362,27 @@ Replace a dancer with Santa while keeping the original camera movement. This bui
 
 For a new shot, start with the ground replacement and face exclusions off. Both are set up for this dancer. [Adapt the workflow, export at source resolution, and troubleshoot the face pass.](docs/example-09.md)
 
+### 10 Reuse a film profile
+
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/10_reuse_a_film_profile.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+
+Give several shots the look of one film scan. **Analyze Film** measures the reference once. **Apply Film Profile** checks each new shot to decide how much to adjust its tone, color, optics, and grain.
+
+<img src="docs/images/film_profile.png" width="880" alt="Analyze Film passes the 1959 reference measurements to Apply Film Profile. The reports show the measured grain and the corrections for the generated shot.">
+
+1. Open **10 Reuse a film profile** and press **Run**. The upper branch saves the measurements to `ComfyUI/output/filmcomp_profiles/Convertible 1959.json`. The file contains no footage.
+2. **Compare Video** opens on **frame 50**. Choose **Side by side** and **100%** zoom. Compare the grille bars and windshield edges, then set `grain_strength` to zero and run again to see how the hood changes.
+3. For another shot, refresh ComfyUI, add **Load Film Profile**, and select the saved JSON. Connect `profile` to **Apply Film Profile** and the new frames to `images`. The original film can stay offline.
+
+![Frame 50 in Compare Video at 100% zoom. The raw H3 render on the left has crisp grille bars. The film profile on the right softens the edges and adds grain across the hood.](docs/images/film_profile_compare.png)
+
+**A** is the raw H3 render. **B** has the film profile applied. H3 locked frame 0 to the last frame of the 1959 scan, so both sides start soft. By frame 50, the raw render has sharpened enough to see what the profile changes.
+
+**Apply Film Profile** processes all 90 frames. **Compare Video** previews frames 50 through 61. For a clip with 50 frames or fewer, set its advanced `start_frame` to `0`. To save a master, connect the processed images and the lower **Working Resolution** node’s `fps` and `audio` to **Write Video**. See [profile controls, masks, and measurement limits](docs/nodes.md#film-profiles).
+
 ### Models
 
-[Example 03](#03-finish-a-generated-shot) and [Example 07](#07-add-film-grain-to-a-generated-shot) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
+[Example 03](#03-finish-a-generated-shot), [Example 07](#07-add-film-grain-to-a-generated-shot), and [Example 10](#10-reuse-a-film-profile) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
 
 <details>
 <summary>Show model downloads, sizes, and destination folders</summary>
@@ -504,6 +524,7 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 | <a name="mattes-filmcompmatte"></a>[Mattes](docs/nodes.md#mattes-filmcompmatte) | **Pick Tracked Person** isolates one person. **Detail Strength Mask** controls where refinement applies. **Mask Present** lets a switch skip empty masks. |
 | <a name="compositing-and-finishing"></a><a name="blend-and-repair"></a>[Blend and repair](docs/nodes.md#blend-and-repair) | **Replacement Composite** blends a subject into the shot. **Detail Composite** transfers fine texture. **Frame Patch** repairs a single frame. |
 | <a name="match-tone-optics-and-motion"></a>[Tone, optics, and motion](docs/nodes.md#match-tone-optics-and-motion) | **Match Film Look** adjusts tone and optionally color. **Match Film Optics** handles softness and lens effects. **Match Motion Blur** adds shutter blur. |
+| [Film profiles](docs/nodes.md#film-profiles) | **Analyze Film** measures a reference for **Apply Film Profile**. **Save Film Profile** and **Load Film Profile** carry the measurements between workflows. |
 | <a name="choose-a-grain-node"></a>[Grain](docs/nodes.md#choose-a-grain-node) | Use **Film Grain Match** with a reference or **Film Grain** with a stock preset. Add grain last. |
 | [Output](#output) | **Working Resolution** sets the processing size. **Preview Video** plays a clip. [**Compare Video**](#compare-video) lets you wipe between two versions. **Write Video** saves the deliverables. |
 

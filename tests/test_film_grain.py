@@ -102,8 +102,9 @@ def test_channels_share_the_stocks_correlation():
     assert float(c[0, 1]) == pytest.approx(STOCK["rho"], abs=0.05)
 
 
-def test_black_and_white_grain_is_colorless_at_any_color():
-    n = grain(64, 64, stock=fg.STOCKS["black-and-white, fast"], color=2.0).noise(range(2), 0)
+@pytest.mark.parametrize("name", [s for s in fg.STOCKS if "black-and-white" in s])
+def test_black_and_white_grain_is_colorless_at_any_color(name):
+    n = grain(64, 64, stock=fg.STOCKS[name], color=2.0).noise(range(2), 0)
     assert torch.allclose(n[:, 0], n[:, 1]) and torch.allclose(n[:, 0], n[:, 2])
 
 
@@ -134,6 +135,51 @@ def test_size_keeps_strength_at_the_reference_sampling():
 def test_smaller_gauge_is_grainier():
     stds = [grain(256, 256, gauge=k).std for k in ("8 mm", "16 mm", "35 mm", "65 mm")]
     assert stds == sorted(stds, reverse=True)
+
+
+def test_existing_stock_choices_keep_their_order_and_default():
+    assert fg.FilmGrain.STOCKS[:6] == [
+        "16 mm color, 1950s (measured)", "color negative, fine grain", "color negative, fast",
+        "color reversal", "black-and-white, fine grain", "black-and-white, fast",
+    ]
+
+
+@pytest.mark.parametrize("stock,gauge", [
+    ("65 mm color, fine grain", "65 mm"),
+    ("35 mm color, pushed", "35 mm"),
+    ("Super 16 color, documentary", "Super 16"),
+    ("16 mm black-and-white, newsreel", "16 mm"),
+    ("Super 8 color, home movie", "Super 8"),
+    ("8 mm black-and-white, reversal", "8 mm"),
+])
+def test_preset_uses_its_own_gauge_unless_overridden(cpu_node, stock, gauge):
+    assert stock in cpu_node.STOCKS
+    frames = torch.full((2, 48, 64, 3), 0.4)
+
+    def run(choice):
+        return cpu_node.execute(frames, stock, choice, 1., 1., 1., 1., 1., 17)
+
+    result, report = run(fg.FROM_STOCK)
+    assert stock in report and f"Gauge {gauge}," in report
+    assert torch.equal(result, run(gauge)[0])
+    assert not torch.equal(result[0], result[1])
+    other = "35 mm" if gauge != "35 mm" else "Super 8"
+    changed, report = run(other)
+    assert f"Gauge {other} (overrides {gauge})" in report and not torch.equal(result, changed)
+
+
+def test_presets_change_texture_and_tonal_response_at_the_same_gauge():
+    tones = torch.tensor([0.2, 0.7]).view(2, 1, 1, 1).expand(2, 3, 64, 64)
+
+    def amounts(name):
+        g, _ = fg.stock_grain(name, 64, 64, "cpu", gauge="16 mm")
+        return g.amount(tones, 1., 1., 1.).mean(dim=(1, 2, 3))
+
+    dark, light = amounts("35 mm color, pushed")
+    assert dark > light
+    dark, light = amounts("16 mm black-and-white, newsreel")
+    assert light > dark
+    assert torch.all(amounts("65 mm color, fine grain") < amounts("Super 8 color, home movie"))
 
 
 def test_grain_looks_the_same_at_twice_the_resolution():

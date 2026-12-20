@@ -17,7 +17,7 @@
    "optics": false,
    "motion_blur": true,
    "grain": true,
-   "stock": "16 mm color, 1950s (measured)",
+   "stock": "16 mm black-and-white, newsreel",
    "seed": 17,
    "include_audio": true,
    "filename_prefix": "filmcomp_test/finish_video",

@@ -31,7 +31,7 @@ def finish_controls():
         io.Boolean.Input("grain", default=True, tooltip="Add missing grain after motion blur. Without a "
                          "reference or profile, add the selected stock's grain."),
         io.Combo.Input("stock", options=film_grain.FilmGrain.STOCKS, default=film_grain.FilmGrain.STOCKS[0],
-                       tooltip="Grain preset for a render alone. Ignored when a reference or profile is connected."),
+                       tooltip="Uses the preset's gauge. Ignored with a reference or profile. " + film_grain.STOCK_TIP),
         io.Int.Input("seed", default=0, min=0, max=0xffffffff, advanced=True, control_after_generate=False,
                      tooltip="Seed for grain. Keep it fixed while comparing settings."),
     ]

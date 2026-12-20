@@ -211,6 +211,28 @@ def test_inspection_example_checks_coverage_without_exporting():
             assert n["widgets_values_named"]["frame_count"] == 24
 
 
+def test_grain_preset_comparison_only_changes_the_stock():
+    wf = load(EXAMPLES / "15_compare_grain_presets.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
+    assert {n["type"] for n in nodes.values()} == {
+        "LoadVideo", "FilmCompWorkingResolution", "FilmCompFilmGrain", "FilmCompCompareVideo", "MarkdownNote",
+    }
+    compare = next(n for n in wf["nodes"] if n["type"] == "FilmCompCompareVideo")
+    a, b = (edges[compare["id"], side][0] for side in ("a", "b"))
+    assert nodes[a]["type"] == nodes[b]["type"] == "FilmCompFilmGrain"
+    assert edges[a, "images"] == edges[b, "images"]
+    source, _ = edges[a, "images"]
+    assert nodes[source]["type"] == "FilmCompWorkingResolution"
+    assert nodes[source]["widgets_values"][-2:] == [50, 12]
+    assert edges[compare["id"], "fps"] == (source, 2)
+    assert compare["widgets_values"][1:] == [0, 0, 0]
+    assert [nodes[k]["widgets_values"][0] for k in (a, b)] == ["65 mm color, fine grain", "Super 8 color, home movie"]
+    assert nodes[a]["widgets_values"][1:] == nodes[b]["widgets_values"][1:] == [
+        "from stock", 1, 1, 1, 1, 1, 0, "fixed",
+    ]
+
+
 def test_saved_masks_cover_both_paris_clips():
     path = str(MEDIA / "paris_carriage_masks.webp")
     count = cv2.imcount(path)

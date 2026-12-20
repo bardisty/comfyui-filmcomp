@@ -10,9 +10,8 @@ and partly its own, a little coarser. Its strength follows the brightness of the
 mid-tones, weaker toward black and white) and is capped pixel by pixel where the picture nears black or white, so
 clamping to 0-1 cannot lift the blacks.
 
-One stock preset is fitted to the scanned 16 mm film in examples/media (its grain between frames, on flat, still
-areas); the others are starting points from what is known about those stocks. Grain goes last: anything
-that blurs or resizes the frames afterwards (Match Motion Blur, upscaling) smears it.
+One preset is fitted to the scanned 16 mm film in examples/media using frame differences on flat, still areas.
+The other presets are creative starting points. Apply grain last so later blurring and resizing won't smear it.
 """
 import math
 
@@ -49,7 +48,7 @@ STOCKS = {
     # prints, 1950 and 1959; 1024 px H.264, so the finest grain and some color grain are already lost)
     "16 mm color, 1950s (measured)": dict(sigma=0.0110, nu0=14.5, q=1.6, rho=0.80, chroma_scale=2.0,
                                          gains=(1.04, 0.95, 1.01), tone=(0.44, 0.26, 0.35), gauge="16 mm"),
-    # The rest are not measured: starting points from published stock behavior, relative to the measured one.
+    # Creative presets. Keep the original six names and positions for saved workflows.
     "color negative, fine grain": dict(sigma=0.0055, nu0=26.0, q=1.5, rho=0.70, chroma_scale=1.6,
                                        gains=(1.0, 0.92, 1.12), tone=(0.45, 0.28, 0.45), gauge="35 mm"),
     "color negative, fast": dict(sigma=0.0085, nu0=18.0, q=1.5, rho=0.70, chroma_scale=1.6,
@@ -60,8 +59,24 @@ STOCKS = {
                                         gains=(1.0, 1.0, 1.0), tone=(0.55, 0.30, 0.45), gauge="35 mm"),
     "black-and-white, fast": dict(sigma=0.0130, nu0=16.0, q=1.5, rho=1.0, chroma_scale=1.0,
                                   gains=(1.0, 1.0, 1.0), tone=(0.55, 0.30, 0.50), gauge="35 mm"),
+    # Each gauge has a starting point with its own spectrum and response to brightness.
+    "65 mm color, fine grain": dict(sigma=0.0045, nu0=30.0, q=1.4, rho=0.84, chroma_scale=1.4,
+                                    gains=(1.00, 0.96, 1.04), tone=(0.48, 0.25, 0.25), gauge="65 mm"),
+    "35 mm color, pushed": dict(sigma=0.0140, nu0=12.0, q=1.5, rho=0.58, chroma_scale=2.2,
+                                gains=(1.04, 0.87, 1.18), tone=(0.28, 0.25, 0.38), gauge="35 mm"),
+    "Super 16 color, documentary": dict(sigma=0.0095, nu0=19.0, q=1.5, rho=0.76, chroma_scale=1.7,
+                                        gains=(1.00, 0.94, 1.06), tone=(0.47, 0.30, 0.38), gauge="Super 16"),
+    "16 mm black-and-white, newsreel": dict(sigma=0.0150, nu0=13.0, q=1.6, rho=1.0, chroma_scale=1.0,
+                                            gains=(1.0, 1.0, 1.0), tone=(0.58, 0.26, 0.38), gauge="16 mm"),
+    "Super 8 color, home movie": dict(sigma=0.0135, nu0=15.0, q=1.7, rho=0.73, chroma_scale=1.9,
+                                      gains=(1.04, 0.94, 1.09), tone=(0.36, 0.24, 0.28), gauge="Super 8"),
+    "8 mm black-and-white, reversal": dict(sigma=0.0175, nu0=11.0, q=1.8, rho=1.0, chroma_scale=1.0,
+                                           gains=(1.0, 1.0, 1.0), tone=(0.34, 0.21, 0.24), gauge="8 mm"),
 }
 FROM_STOCK = "from stock"
+STOCK_TIP = ("Try 65 mm for subtle texture, pushed 35 mm for grain in shadows or Super 8 for a coarse home movie. "
+             "Black-and-white presets add neutral grain and preserve the picture's color. "
+             "Only the 1950s preset was measured from the example scans.")
 
 
 def _fast_len(n):
@@ -263,7 +278,10 @@ def _moving_grain(before, after, dev, mask=None, pairs=8):
 def _report(stock, gname, g, strength, mg):
     """The node's report lines. mg: _moving_grain's [2, 3] result, or None when it wasn't measured."""
     sd = 255 * strength * g.std
-    lines = ["Film Grain: %s on %s, %.1f um of film per pixel at %dx%d" % (stock, gname, g.p * 1000, g.w, g.h),
+    gauge = f"Gauge {gname}"
+    if gname != g.stock["gauge"]:
+        gauge += f" (overrides {g.stock['gauge']})"
+    lines = [f"Film Grain: {stock}", f"{gauge}, {g.p * 1000:.1f} µm of film per pixel at {g.w}x{g.h}",
              "Grain std at the stock's peak tone (0-255): %.2f; R/G/B %s; shared between channels %.0f%%"
              % (sd, "/".join("%.2f" % (sd * float(v)) for v in g.gains), 100 * g.rho)]
     shares = _band_shares(g.p, g.nu0, g.stock["q"])
@@ -298,7 +316,8 @@ class FilmGrain(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompFilmGrain",
             display_name="FilmComp: Film Grain",
-            search_aliases=["filmcomp", "grain", "film grain", "add grain", "noise", "film look", "16mm", "35mm"],
+            search_aliases=["filmcomp", "grain", "film grain", "add grain", "noise", "film look", "film stock",
+                            "8mm", "super 8", "16mm", "super 16", "35mm", "65mm"],
             category=CATEGORY,
             **REPORTING,
             description="Adds film grain to a finished shot that has no film to match (use Film Grain Match when it "
@@ -309,15 +328,10 @@ class FilmGrain(io.ComfyNode):
                         "lost in encoding.",
             inputs=[
                 io.Image.Input("images", tooltip="The finished shot."),
-                io.Combo.Input("stock", options=cls.STOCKS, default=cls.STOCKS[0],
-                               tooltip="The kind of film. '16 mm color, 1950s (measured)' is fitted to the scanned "
-                                       "film in FilmComp's examples; the others are starting points from what is "
-                                       "known about those stocks. Black-and-white stocks add colorless grain (they "
-                                       "don't desaturate the picture)."),
+                io.Combo.Input("stock", options=cls.STOCKS, default=cls.STOCKS[0], tooltip=STOCK_TIP),
                 io.Combo.Input("gauge", options=cls.GAUGES, default=FROM_STOCK,
-                               tooltip="Film size the shot was 'shot on'. Smaller film is enlarged more, so its grain "
-                                       "is bigger and stronger: 8 mm is very grainy, 65 mm barely. 'from stock' uses "
-                                       "the stock's usual gauge."),
+                               tooltip="Leave at 'from stock' to use the preset's gauge. Choosing a gauge here "
+                                       "overrides the size in the stock name. Smaller film gives bigger, stronger grain."),
                 io.Float.Input("strength", default=1.0, min=0.0, max=4.0, step=0.01,
                                tooltip="Overall strength of the grain (1 = the stock's)."),
                 io.Float.Input("size", default=1.0, min=0.25, max=4.0, step=0.01,

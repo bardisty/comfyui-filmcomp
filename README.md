@@ -66,7 +66,7 @@ In [Example 11](#11-finish-a-shot-in-one-node), **Finish Shot** gives a generate
 
 | What you have | Where to start |
 | --- | --- |
-| A render alone | [07 Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) with a film stock preset |
+| A render alone | [15 Compare grain presets](#15-compare-grain-presets) or [07 Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) |
 | A render and a shot whose look you want | [11 Finish in one node](#11-finish-a-shot-in-one-node) or [03 Tune each pass separately](#03-finish-a-generated-shot) |
 | A video too long to hold in RAM | [13 Finish a video in chunks](#13-finish-a-video-in-chunks) |
 | A shot that looks too sharp, soft, or grainy | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) |
@@ -131,6 +131,7 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) | **Nothing extra** | None | Local |
 | [13 Finish a video in chunks](#13-finish-a-video-in-chunks) | **Nothing extra** | None | Local |
 | [14 Inspect a repair](#14-inspect-a-repair) | **Nothing extra** | None | Local |
+| [15 Compare grain presets](#15-compare-grain-presets) | **Nothing extra** | None | Local |
 | [03 Tune the finishing passes separately](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
 | [10 Reuse a film profile](#10-reuse-a-film-profile) | **Nothing extra** | None | Local |
 | [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
@@ -363,6 +364,8 @@ Run **Match Motion Blur**, then **Film Grain** with the `16 mm color, 1950s (mea
 
 ![Grain on the same frame at 8, 16, 35, and 65 mm. It is coarsest at 8 mm and barely visible at 65 mm.](docs/images/grain_gauges.webp)
 
+To try two stocks on the same frames before exporting, open [15 Compare grain presets](#15-compare-grain-presets).
+
 ### 08 Composite a replacement render
 
 [**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/08_composite_a_replacement_render.json) &emsp; [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) &emsp; [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4)
@@ -526,9 +529,50 @@ The replacement looks fine in the working image, but the coverage mask would cut
 
 For your own shot, start with just a `mask` to check for empty masks or sudden changes in area. Connect `valid` from **Temporal Clean Plate** to see gaps in red. [See the inputs, colors and flag thresholds.](docs/nodes.md#inspect-repair)
 
+### 15 Compare grain presets
+
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/15_compare_grain_presets.json) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+
+Try any two of the 12 **Film Grain** presets without exporting a video. The example loads frames 50 through 61 of the convertible, after the soft opening. Both nodes use the same images and seed.
+
+1. Press **Run**. In **Compare Video**, choose **Side by side** and **200%**. Shift-drag to the pavement beside the headlight. **A** has fine 65 mm grain. **B** has coarser Super 8 grain.
+2. Play the loop. Hold **A** to see the left version on both sides, then release to see the change. Frame `0` in the viewer is frame 50 of the source.
+3. Change `stock` on either **Film Grain** node and run again. Leave `gauge` at `from stock` to try the complete preset. To compare two stocks at the same film size, set both gauges to `16 mm`.
+
+<img src="docs/images/grain/compare.png" width="760" alt="Compare Video at 200% on source frame 50. The pavement looks smooth with 65 mm grain on the left and has visible Super 8 texture on the right.">
+
+#### Choose a grain preset
+
+These **400%** crops show the same patch of pavement and red fender with each preset's default gauge, strength and size. Click a crop to see it at full size. Black-and-white presets add neutral grain and keep the car red.
+
+| **65 mm color, fine grain** | **35 mm color, pushed** | **Super 16 color, documentary** |
+| --- | --- | --- |
+| [![Smooth pavement next to the headlight.](docs/images/grain/65mm.png)](docs/images/grain/65mm.png) | [![Colored flecks in the shadows around the lamp.](docs/images/grain/35mm.png)](docs/images/grain/35mm.png) | [![Fine texture on the pavement and fender.](docs/images/grain/super16.png)](docs/images/grain/super16.png) |
+| Subtle texture on smooth surfaces | Stronger color grain in shadows | Fine texture across a broad range of tones |
+
+| **16 mm black-and-white, newsreel** | **Super 8 color, home movie** | **8 mm black-and-white, reversal** |
+| --- | --- | --- |
+| [![Coarse neutral texture on the light pavement.](docs/images/grain/newsreel.png)](docs/images/grain/newsreel.png) | [![Soft patches of color on the road and fender.](docs/images/grain/super8.png)](docs/images/grain/super8.png) | [![Broad patches of light and dark on the red fender.](docs/images/grain/reversal.png)](docs/images/grain/reversal.png) |
+| Neutral grain in brighter midtones | Coarse color grain on the pavement | Large, soft grains in darker areas |
+
+<details>
+<summary>See the measured 1950s preset and five more stocks</summary>
+
+| **16 mm color, 1950s (measured)** | **Color negative, fine grain** | **Color negative, fast** |
+| --- | --- | --- |
+| [![The default grain from the 1950s film scans.](docs/images/grain/measured.png)](docs/images/grain/measured.png) | [![Fine grain on the gray pavement.](docs/images/grain/fine.png)](docs/images/grain/fine.png) | [![More visible color grain in the shadows.](docs/images/grain/fast.png)](docs/images/grain/fast.png) |
+
+| **Color reversal** | **Black-and-white, fine grain** | **Black-and-white, fast** |
+| --- | --- | --- |
+| [![Color grain along the dark edge of the headlight.](docs/images/grain/color-reversal.png)](docs/images/grain/color-reversal.png) | [![Light neutral texture on the pavement.](docs/images/grain/bw-fine.png)](docs/images/grain/bw-fine.png) | [![Stronger neutral grain on the road and fender.](docs/images/grain/bw-fast.png)](docs/images/grain/bw-fast.png) |
+
+</details>
+
+Only **16 mm color, 1950s (measured)** was fitted to the bundled film scans. The other presets are creative starting points. [See all 12 stock names and gauges](docs/nodes.md#film-grain-presets) or use your pick in [Example 07](#07-add-film-grain-to-a-generated-shot). **Finish Shot** and **Finish Video** offer the same presets when you leave `reference` and `profile` disconnected.
+
 ### Models
 
-Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), [12](#12-check-a-shot-before-and-after-finishing), [13](#13-finish-a-video-in-chunks), and [14](#14-inspect-a-repair) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
+Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), [12](#12-check-a-shot-before-and-after-finishing), [13](#13-finish-a-video-in-chunks), [14](#14-inspect-a-repair), and [15](#15-compare-grain-presets) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
 
 <details>
 <summary>Show model downloads, sizes, and destination folders</summary>
@@ -558,7 +602,7 @@ Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generat
 
 ### Source footage
 
-- Examples 01, 02, 03, 06, 07, 10, 11, 12, and 13 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
+- Examples 01, 02, 03, 06, 07, 10, 11, 12, 13, and 15 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
 - Examples 04 and 04b use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
 - Examples 05, 08, 08b, and 14 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode and the render in Examples 08, 08b, and 14 use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
@@ -769,7 +813,7 @@ The estimate covers this node's images. The reference and later processing use a
 **Choose and tune a film stock**
 
 - **Film Grain** works in film units, so the same stock and gauge look the same at 1080p and 4K, and a smaller gauge gives bigger, stronger grain (8 mm is very grainy, 65 mm barely). `size` and `strength` adjust from there.
-- Only the `16 mm color, 1950s (measured)` stock is measured. The other stocks are starting points based on how those films behave, so tune them by eye. Black-and-white stocks add colorless grain but don't desaturate the picture.
+- [Compare all 12 presets](#choose-a-grain-preset) on the same frame. Try `35 mm color, pushed` for more grain in the shadows or `16 mm black-and-white, newsreel` for neutral grain in brighter midtones.
 - The measured stock was fitted to 1024 px scans, so its finest detail is extrapolated. If its grain looks too soft on a 4K master, lower `size`.
 
 **Check the encoded master**

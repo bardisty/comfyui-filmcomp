@@ -1,6 +1,6 @@
 // Copies an example's sample footage into ComfyUI's input folder as the example opens, so its Load Video and Load
-// Image nodes find their files on the first run. The pack ships the footage in examples/media/, and ComfyUI serves the
-// pack's examples folder at /api/workflow_templates/<pack folder>/. Each example lists its samples in
+// Image nodes find their files on the first run. ComfyUI serves example_workflows/ at
+// /api/workflow_templates/<pack folder>/. Paths to the sample footage are relative to that folder in
 // extra.filmcomp_samples, one entry per loader node:
 //   {"nodeId": 1, "widget": "file", "file": "media/traffic.mp4"}
 // The file goes straight into input/, and the widget holds its name. An entry is skipped once its widget names
@@ -106,7 +106,7 @@ async function prepareSamples(graph, samples) {
   }
   if (failed.length) {
     toast?.add({ severity: "warn", summary: "FilmComp",
-      detail: `Couldn't copy ${describe(inOrder(failed))} into ComfyUI/input/. The pack has the samples in examples/media/.`,
+      detail: `Couldn't copy ${describe(inOrder(failed))} into ComfyUI/input/. Find the files in FilmComp's example_workflows/media/.`,
       life: 10000 });
   }
 }

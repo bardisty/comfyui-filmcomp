@@ -2,7 +2,7 @@
 
   1. the pack imported cleanly (server log)
   2. every node the pack defines is registered (/object_info)
-  3. every node type the example workflows use exists, apart from frontend-only notes and nodes from other packs
+  3. ComfyUI lists the example workflows and knows their nodes, apart from frontend-only notes and nodes from other packs
      that compat.json lists
   4. the pack's web scripts are served
   5. the smoke prompts in compat.json run and return their text reports
@@ -91,7 +91,17 @@ def main():
 
     external = set(cfg.get("external_nodes", []))
     ext_prefixes = tuple(cfg.get("external_prefixes", []))
-    for wf in sorted((pack / cfg.get("examples_dir", "examples")).glob("*.json")):
+    folder = pack / cfg.get("examples_dir", "example_workflows")
+    workflows = sorted(folder.glob("*.json"))
+    if not workflows:
+        fail(f"No workflow templates found in {folder}")
+    _, body = get(url + "/workflow_templates")
+    listed = json.loads(body).get(name, [])
+    missing = sorted({wf.stem for wf in workflows} - set(listed))
+    if missing:
+        fail(f"ComfyUI did not list these templates under {name}: {', '.join(missing)}")
+    print(f"{len(workflows) - len(missing)} of {len(workflows)} workflow templates listed under {name}")
+    for wf in workflows:
         try:
             types = node_types(json.loads(wf.read_text(encoding="utf-8")))
         except Exception as e:  # noqa: BLE001

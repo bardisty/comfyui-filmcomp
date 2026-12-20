@@ -1,5 +1,5 @@
 """The example workflows' footage reaches ComfyUI/input/ when an example opens: web/samples.js copies the files each
-workflow lists under extra.filmcomp_samples, from the pack's examples/media/. Example 09 mirrors MiniMax H3 Pro's
+workflow lists under extra.filmcomp_samples, from the pack's example_workflows/media/. Example 09 mirrors MiniMax H3 Pro's
 Example 12, and that pack copies its clip, so FilmComp's package leaves the clip out."""
 
 import fnmatch
@@ -11,7 +11,7 @@ import cv2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLES = ROOT / "examples"
+EXAMPLES = ROOT / "example_workflows"
 MEDIA = EXAMPLES / "media"
 KEY = "filmcomp_samples"
 LOADERS = {"LoadVideo": "file", "LoadImage": "image"}  # the widget that names the file
@@ -406,7 +406,7 @@ def test_the_package_ships_exactly_the_listed_footage():
     listed = listed_files()
     shared = {n["widgets_values"][0] for n in loaders(load(EXAMPLES / SHARED))}
     for f in sorted(p.name for p in MEDIA.iterdir()):
-        rel = "examples/media/" + f
+        rel = (MEDIA / f).relative_to(ROOT).as_posix()
         if f in listed:
             assert not comfyignored(rel), f"{rel} is copied by an example but .comfyignore leaves it out of the package"
         elif f in shared:
@@ -424,9 +424,9 @@ def test_the_footage_stays_small():
 
 @pytest.mark.parametrize("rel, ignored", [
     ("docs/images/a.png", True),
-    ("examples/media/dancer_1949.mp4", True),
-    ("examples/media/traffic.mp4", False),
-    ("examples/01_remove_traffic_from_a_film_shot.json", False),
+    ("example_workflows/media/dancer_1949.mp4", True),
+    ("example_workflows/media/traffic.mp4", False),
+    ("example_workflows/01_remove_traffic_from_a_film_shot.json", False),
     ("tests/test_example_samples.py", True),
     ("requirements-dev.txt", True),
     ("requirements.txt", False),

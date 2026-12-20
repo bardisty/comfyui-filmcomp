@@ -58,7 +58,7 @@ The Comfy Registry's automated scanner occasionally flags FilmComp. Manager allo
 
 In [Example 11](#11-finish-a-shot-in-one-node), **Finish Shot** gives a generated shot of a red convertible the look of the 1959 film it continues. Both clips come with FilmComp. No models or API keys are needed.
 
-1. Open **11 Finish a shot in one node** under **filmcomp** in the template browser (**comfyui-filmcomp** for Git installs). Or drag the [downloaded workflow JSON](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/11_finish_a_shot_in_one_node.json) onto the canvas. Opening it copies both clips to `ComfyUI/input/`.
+1. Open **11 Finish a shot in one node** under **filmcomp** in the template browser (**comfyui-filmcomp** for Git installs). Or drag the [downloaded workflow JSON](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/11_finish_a_shot_in_one_node.json) onto the canvas. Opening it copies both clips to `ComfyUI/input/`.
 2. Press **Run**. In **Compare Video**, choose **Side by side** and **100%** zoom. H3 starts on the film’s soft final frame, then sharpens the car. The preview opens on **frame 50** so you can see the crisp grille in **A** and the softer edges and grain in **B**.
 3. Open `ComfyUI/output/filmcomp_examples/`. The **ProRes 422 HQ master** and **H.264 review copy** contain the full finished render (90 frames at 24 fps). Check grain on the master at full size.
 
@@ -123,7 +123,7 @@ For a still, try **Film Grain** or set **Film Grain Match** to `grain per frame`
 
 ## Examples
 
-Open a template or drag its downloaded JSON onto the canvas. Read the **Start here** note on the left. Opening an example copies its [public-domain footage](#source-footage) to `ComfyUI/input/`. Existing files keep their contents. MiniMax H3 Pro supplies the clip for 09.
+Open a template or drag a JSON file from FilmComp's [example_workflows](example_workflows/) folder onto the canvas. Read the **Start here** note on the left. Opening an example copies its [public-domain footage](#source-footage) to `ComfyUI/input/`. Existing files keep their contents. MiniMax H3 Pro supplies the clip for 09.
 
 | Workflow | What you need beyond FilmComp | Model files | Processing |
 | --- | --- | ---: | --- |
@@ -193,7 +193,7 @@ To check one stage, select a preview and choose **Execute to selected output nod
 
 ### 01 Remove traffic from a film shot
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/01_remove_traffic_from_a_film_shot.json) &emsp; [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/traffic.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/01_remove_traffic_from_a_film_shot.json) &emsp; [traffic.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/traffic.mp4)
 
 ![The 1959 shot with passing cars, next to the result with the traffic removed](docs/images/example_traffic.webp)
 
@@ -210,7 +210,7 @@ This view shows the path from the car masks to **Film Grain Match**. The full wo
 
 ### 02 Continue a film shot with MiniMax H3
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/02_continue_a_film_shot_with_h3.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/02_continue_a_film_shot_with_h3.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible.mp4)
 
 ![The raw H3 continuation on the left and the FilmComp finish on the right, opening at frame 50 and looping back through the cut from the 1959 film.](docs/images/example_continue.webp)
 
@@ -225,7 +225,7 @@ For your own clip, describe what happens next in a sentence or two. MiniMax H3 P
 
 ### 03 Finish a generated shot
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/03_finish_a_generated_shot.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/03_finish_a_generated_shot.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible_h3_render.mp4)
 
 Open **03 Finish a generated shot** and press **Run** to adjust the finishing passes individually on the saved continuation from [Example 02](#02-continue-a-film-shot-with-minimax-h3). Read across each row. The first five panels show the same crop of frame 52 as the passes accumulate. The last shows the reference film.
 
@@ -248,7 +248,7 @@ Example 02 used **Match Film Look** for softness. Its 1.9 px blur brought the ra
 
 ### 04 Remove a person and their cast shadow
 
-[**ProPainter workflow**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/04_remove_a_person_and_their_cast_shadow.json) &emsp; [**VOID workflow**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/04b_remove_a_person_and_their_cast_shadow_with_void.json) &emsp; [white_sands_walker.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/white_sands_walker.mp4)
+[**ProPainter workflow**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/04_remove_a_person_and_their_cast_shadow.json) &emsp; [**VOID workflow**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/04b_remove_a_person_and_their_cast_shadow_with_void.json) &emsp; [white_sands_walker.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_walker.mp4)
 
 ![A walker at White Sands, the person and shadow masks, the gaps in the clean plate, and the finished shot of the empty landscape.](docs/images/example_shadow.webp)
 
@@ -272,7 +272,7 @@ For a pan or tracking shot, set `camera` to `moving` and adjust `search_frames`.
 
 #### 04b Fill the gaps with VOID
 
-Open the [**VOID workflow**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/04b_remove_a_person_and_their_cast_shadow_with_void.json), accept the [model downloads](#models) and press **Run**. ComfyUI may prompt for both VOID checkpoints even when refinement is off.
+Open the [**VOID workflow**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/04b_remove_a_person_and_their_cast_shadow_with_void.json), accept the [model downloads](#models) and press **Run**. ComfyUI may prompt for both VOID checkpoints even when refinement is off.
 
 The clip, SAM tracks and clean plate are the same as in 04. VOID sees the whole plate. Group 07 keeps its output only in the gaps marked yellow in group 03 and a narrow feathered border. It skips VOID if the plate is complete and saves the master and review copy in `output/filmcomp_examples/`.
 
@@ -314,7 +314,7 @@ A separate run with just the person mask took 120 s and peaked at 14.5 GiB. It t
 
 ### 05 Replace a person
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/05_replace_a_person.json) &emsp; [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) &emsp; [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/garage_mechanic.jpg) (optional photo)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/05_replace_a_person.json) &emsp; [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/paris_carriage.mp4) &emsp; [garage_mechanic.jpg](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/garage_mechanic.jpg) (optional photo)
 
 ![The 1950 carriage ride with the young man, next to the result with an older man in his place](docs/images/example_replace.webp)
 
@@ -346,7 +346,7 @@ To inspect the tracked head, moving crop, or raw face render, select the corresp
 
 ### 06 Change a sign in a moving shot
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/06_change_a_sign_in_a_moving_shot.json) &emsp; [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/freeway_sign.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/06_change_a_sign_in_a_moving_shot.json) &emsp; [freeway_sign.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/freeway_sign.mp4)
 
 ![The 1959 freeway sign reading Pasadena and Harbor Freeway, next to the result reading Hollywood and Ventura Freeway](docs/images/example_sign.webp)
 
@@ -356,7 +356,7 @@ Change “Pasadena / Harbor Freeway” to “Hollywood / Ventura Freeway” whil
 
 ### 07 Add film grain to a generated shot
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/07_add_film_grain_to_a_generated_shot.json) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/07_add_film_grain_to_a_generated_shot.json) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible_h3_render.mp4)
 
 Run **Match Motion Blur**, then **Film Grain** with the `16 mm color, 1950s (measured)` stock. This uses the same render as [Example 03](#03-finish-a-generated-shot), so you can compare grain from a stock preset with grain measured from the original film. Try a smaller gauge for coarser, stronger grain.
 
@@ -368,7 +368,7 @@ To try two stocks on the same frames before exporting, open [15 Compare grain pr
 
 ### 08 Composite a replacement render
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/08_composite_a_replacement_render.json) &emsp; [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) &emsp; [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/08_composite_a_replacement_render.json) &emsp; [paris_carriage.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/paris_carriage.mp4) &emsp; [paris_carriage_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/paris_carriage_render.mp4)
 
 ![The original 1950 carriage ride, the raw Viggle-Animate render, and the new man composited onto the real film](docs/images/example_composite.webp)
 
@@ -383,7 +383,7 @@ For your own shot, load the original and a frame-for-frame render from Wan Anima
 
 ### 08b Composite with saved masks
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/08b_composite_with_saved_masks.json) &emsp; [Original film](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage.mp4) &emsp; [Replacement render](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_render.mp4) &emsp; [Moving masks](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/paris_carriage_masks.webp)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/08b_composite_with_saved_masks.json) &emsp; [Original film](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/paris_carriage.mp4) &emsp; [Replacement render](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/paris_carriage_render.mp4) &emsp; [Moving masks](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/paris_carriage_masks.webp)
 
 Replace the man in the carriage while keeping the woman and the Paris street from the film. This version includes the three masks tracked in [Example 08](#08-composite-a-replacement-render). **No model downloads, extra node packs, or API keys are required.**
 
@@ -421,9 +421,9 @@ Leave **Film Grain Match** on **Automatic** so it updates the gains when you cha
 
 ### 09 Advanced character replacement with MiniMax H3
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/09_advanced_character_replacement_with_minimax_h3.json) &emsp; [dancer_1949.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/dancer_1949.mp4) &emsp; [Watch the finished composite](docs/images/santa_filmcomp.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/09_advanced_character_replacement_with_minimax_h3.json) &emsp; [dancer_1949.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/dancer_1949.mp4) &emsp; [Watch the finished composite](docs/images/santa_filmcomp.mp4)
 
-![The replacement matte in yellow and the finished Santa](examples/09_advanced_character_replacement_with_minimax_h3.jpg)
+![The replacement matte in yellow and the finished Santa](example_workflows/09_advanced_character_replacement_with_minimax_h3.jpg)
 
 Replace a dancer with Santa while keeping the original camera movement. This builds on [Example 05](#05-replace-a-person) and [Example 08](#08-composite-a-replacement-render). [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film) covers the same workflow's swap and high-resolution settings.
 
@@ -445,7 +445,7 @@ For a new shot, start with the ground replacement and face exclusions off. Both 
 
 ### 10 Reuse a film profile
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/10_reuse_a_film_profile.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/10_reuse_a_film_profile.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible_h3_render.mp4)
 
 Give several shots the look of one film scan. **Analyze Film** measures the reference once. **Apply Film Profile** checks each new shot to decide how much to adjust its tone, color, optics, and grain.
 
@@ -463,7 +463,7 @@ Give several shots the look of one film scan. **Analyze Film** measures the refe
 
 ### 11 Finish a shot in one node
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/11_finish_a_shot_in_one_node.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/11_finish_a_shot_in_one_node.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible_h3_render.mp4)
 
 Run the [bundled example](#quick-start) to see how **Finish Shot** matches tone, color, and optics, adds motion blur to fast movement, then adds grain. Lower `strength` for a lighter finish. To see what each pass does, turn off one switch and run again. Try `optics` first and watch the grille.
 
@@ -481,7 +481,7 @@ See [Finish Shot controls and masks](docs/nodes.md#finish-shot) or [use separate
 
 ### 12 Check a shot before and after finishing
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/12_check_a_shot_before_and_after_finishing.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/12_check_a_shot_before_and_after_finishing.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible_h3_render.mp4)
 
 **Check Shot** suggests which settings to try and passes the frames through unchanged. Open **12 Check a shot before and after finishing** and press **Run**. The two reports compare the raw H3 render and the finished shot to the same 1959 film.
 
@@ -497,7 +497,7 @@ For a quick check in any workflow, connect your frames to `images` and press **R
 
 ### 13 Finish a video in chunks
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/13_finish_a_video_in_chunks.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/13_finish_a_video_in_chunks.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible_h3_render.mp4)
 
 Use **Finish Video** when the whole shot won't fit in RAM. Connect **Load Video** directly. The node reads a few frames at a time and writes one continuous video. It measures the look once, carries motion across each join, and keeps the grain moving.
 
@@ -513,7 +513,7 @@ Use a second **Load Video** for the reference, connect a saved film profile inst
 
 ### 14 Inspect a repair
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/14_inspect_a_repair.json) &emsp; [Footage and saved masks from Example 08b](#08b-composite-with-saved-masks)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/14_inspect_a_repair.json) &emsp; [Footage and saved masks from Example 08b](#08b-composite-with-saved-masks)
 
 The replacement looks fine in the working image, but the coverage mask would cut off part of the man's cap and shirt when you put the repair back on the source. **Inspect Repair** shows where. This example uses bundled files and writes only a temporary preview.
 
@@ -531,7 +531,7 @@ For your own shot, start with just a `mask` to check for empty masks or sudden c
 
 ### 15 Compare grain presets
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/15_compare_grain_presets.json) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/15_compare_grain_presets.json) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/convertible_h3_render.mp4)
 
 Try any two of the 12 **Film Grain** presets without exporting a video. The example loads frames 50 through 61 of the convertible, after the soft opening. Both nodes use the same images and seed.
 

@@ -33,7 +33,9 @@ If you change Python dependencies, update both `requirements.txt` and `[project]
 
 ## Example footage
 
-Each example opens with its footage in place. `web/samples.js` copies the files a workflow lists under `extra.filmcomp_samples` from the pack's `examples/media/` into `ComfyUI/input/`, and never replaces a file that's already there. Each Load Video or Load Image node has one entry, naming the widget that holds the file:
+Put each workflow JSON and its matching JPG thumbnail in `example_workflows/`. Use the same base name for both files so the template browser can pair them.
+
+When an example opens, `web/samples.js` copies the files listed under `extra.filmcomp_samples` from `example_workflows/media/` into `ComfyUI/input/`. It leaves existing files untouched. Give each Load Video or Load Image node one entry. Keep the file path relative to `example_workflows/`.
 
 ```json
 {"nodeId": 1, "widget": "file", "file": "media/traffic.mp4"}
@@ -43,9 +45,9 @@ When you add or change a loader, update its entry. Keep loaders in the top-level
 
 ## Shared example
 
-Example 09 mirrors [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro/blob/main/examples/12_santa_swap_and_film_composite.json). Edit the workflow and media in MiniMax H3 Pro, then run `python .github/scripts/sync_filmcomp_example.py` from that checkout. Add `--check` for a read-only comparison. The script expects sibling checkouts unless you pass `--filmcomp PATH`.
+Example 09 mirrors [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro/blob/main/example_workflows/12_santa_swap_and_film_composite.json). Edit the workflow and media in MiniMax H3 Pro, then run `python .github/scripts/sync_filmcomp_example.py` from that checkout. Add `--check` for a read-only comparison. The script expects sibling checkouts unless you pass `--filmcomp PATH`.
 
-Example 09 lists no files under `extra.filmcomp_samples`. The sync brings MiniMax H3 Pro's own list instead, and that pack copies the clip from its own package, so `.comfyignore` leaves `examples/media/dancer_1949.mp4` out of FilmComp's package. The clip stays in git for the README link.
+Example 09 lists no files under `extra.filmcomp_samples`. The sync brings MiniMax H3 Pro's own list instead, and that pack copies the clip from its own package, so `.comfyignore` leaves `example_workflows/media/dancer_1949.mp4` out of FilmComp's package. The clip stays in git for the README link.
 
 ## Pull requests
 

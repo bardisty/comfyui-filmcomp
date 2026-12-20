@@ -1,7 +1,7 @@
 __pycache__/
 *.pyc
 *.mp4
-!examples/media/*.mp4
+!example_workflows/media/*.mp4
 !docs/images/santa_filmcomp.mp4
 *.png
 !docs/**/*.png

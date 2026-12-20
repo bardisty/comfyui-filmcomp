@@ -13,7 +13,7 @@ from filmcomp import memory, proxy
 
 MIB = 1024**2
 GIB = 1024**3
-MEDIA = Path(__file__).resolve().parents[1] / "examples" / "media"
+MEDIA = Path(__file__).resolve().parents[1] / "example_workflows" / "media"
 RENDER = "convertible_h3_render.mp4"
 
 

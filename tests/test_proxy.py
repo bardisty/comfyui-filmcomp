@@ -199,7 +199,7 @@ def test_range_falls_back_to_counting_if_seek_is_unreliable(numbered, monkeypatc
 
 def test_seek_between_keyframes_with_nonzero_first_timestamp():
     # The film has a nonzero starting PTS. Frame 50 is not a keyframe.
-    path = str(Path(__file__).resolve().parents[1] / "examples/media/convertible.mp4")
+    path = str(Path(__file__).resolve().parents[1] / "example_workflows/media/convertible.mp4")
     full = _decode(path, 96, True, False)[0]
     frames, audio, _, _ = _decode(path, 96, True, False, 50, 12)
     assert torch.equal(frames, full[50:62])

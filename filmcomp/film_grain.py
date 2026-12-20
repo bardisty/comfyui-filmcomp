@@ -10,7 +10,7 @@ and partly its own, a little coarser. Its strength follows the brightness of the
 mid-tones, weaker toward black and white) and is capped pixel by pixel where the picture nears black or white, so
 clamping to 0-1 cannot lift the blacks.
 
-One preset is fitted to the scanned 16 mm film in examples/media using frame differences on flat, still areas.
+One preset is fitted to the scanned 16 mm film in example_workflows/media using frame differences on flat, still areas.
 The other presets are creative starting points. Apply grain last so later blurring and resizing won't smear it.
 """
 import math
@@ -33,9 +33,9 @@ PAD = 32                # least px of extra noise around the frame, so the FFT's
 MAX_PAD = 512           # most (coarse grain at 4K needs a few correlation lengths, which can be hundreds of px)
 MIN_MEASURE = 32        # px: smaller frames are too small for the moving-grain measurement's filters
 WARN_GRAIN = 0.7        # input moving grain (mean abs, 0-255) above which the report warns: scanned film measures
-                        # 0.8-1.4 in examples/media, generated video's codec noise 0.25-0.5
+                        # 0.8-1.4 in example_workflows/media, generated video's codec noise 0.25-0.5
 CUT = (24.0, 12.0, 4.0) # a frame pair whose median luma change (0-255) is over 24, or over 12 and 4x the clip's
-                        # median, is a cut, not one shot: within a shot examples/media measures 1.7-8.3, cuts 54-86
+                        # median, is a cut, not one shot: within a shot example_workflows/media measures 1.7-8.3, cuts 54-86
 
 # Width of film the picture spans, mm (full aperture; Super 35 for 35 mm, 5-perf for 65 mm).
 GAUGES = {"8 mm": 4.5, "Super 8": 5.79, "16 mm": 10.26, "Super 16": 12.52, "35 mm": 24.89, "65 mm": 52.48}
@@ -44,7 +44,7 @@ GAUGES = {"8 mm": 4.5, "Super 8": 5.79, "16 mm": 10.26, "Super 16": 12.52, "35 m
 # that R, G and B have in common. chroma_scale: how much coarser each channel's own grain is. gains: R, G, B strength.
 # tone: (peak, width, floor) of the strength by brightness. gauge: the gauge "from stock" picks.
 STOCKS = {
-    # fitted to examples/media traffic, freeway_sign, paris_carriage and nyhavn_cyclists (Prelinger 16 mm color
+    # fitted to example_workflows/media traffic, freeway_sign, paris_carriage and nyhavn_cyclists (Prelinger 16 mm color
     # prints, 1950 and 1959; 1024 px H.264, so the finest grain and some color grain are already lost)
     "16 mm color, 1950s (measured)": dict(sigma=0.0110, nu0=14.5, q=1.6, rho=0.80, chroma_scale=2.0,
                                          gains=(1.04, 0.95, 1.01), tone=(0.44, 0.26, 0.35), gauge="16 mm"),

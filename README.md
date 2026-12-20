@@ -102,7 +102,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 <details>
 <summary>Resolution, memory, color, and sound</summary>
 
-- **Memory.** Each **Working Resolution** node keeps its selected frames in RAM and reports the size of that image batch. Some workflows keep several copies. Reduce `frame_count` or lower the resolution to 720p or 480p. Examples 03 and 07 load the entire render through **Get Video Components**. In 03, **Working Resolution** affects only the reference.
+- **Memory.** Check **Estimated image RAM** on each **Working Resolution** node before pressing **Run**. [Select fewer frames](#load-a-frame-range) or lower the resolution to reduce the estimate. Leave room for other nodes and cached images. Examples 03 and 07 load the entire render through **Get Video Components**. In 03, **Working Resolution** affects only the reference.
 - **4K delivery.** In 01, 04, 04b, 05, 06, 08, 08b, and 09, [Write Video](#output) can reread the original at export. On a 4K source, the untouched background keeps its 4K detail. The edited region scales up from the working size. Keep the original file available until both exports finish.
 - **Color.** Use sRGB images for the optics and shadow nodes. Convert log or HDR footage to SDR before following these recipes. [Write Video](#video-io) exports BT.709. A 10-bit master can't recover detail lost in an 8-bit source.
 - **Audio.** Connect `audio` to **Write Video**. In 11 take it from the top **Working Resolution**. In 03 and 07 take it from the render's **Get Video Components**. In 01, 05, 06, 08, and 08b take it from the original's **Working Resolution**. These templates leave audio disconnected. Check the duration first because the writer keeps all supplied audio samples.
@@ -665,12 +665,15 @@ See [output formats and alpha handling](docs/nodes.md#output) for ProRes 4444 el
 To try the sharper part of the convertible render in [Example 11](#11-finish-a-shot-in-one-node), skip the soft opening frame and process frames 50 through 61.
 
 1. On **Render resolution**, set `start_frame` to `50` and `frame_count` to `12`. Leave the reference clip as it is.
-2. In **Compare Video**, set the advanced `start_frame` to `0`. The first frame it receives is now source frame 50.
-3. Press **Run**. **Write Video** saves just the 12 selected frames. For sound, connect `audio` from **Render resolution** to **Write Video**.
+2. Check **Estimated image RAM**. At 1024×768, the estimate drops from 810 MiB for all 90 frames to 108 MiB for 12. If a warning appears, try the suggested resolution or frame count.
+3. In **Compare Video**, set the advanced `start_frame` to `0`. The first frame it receives is now source frame 50.
+4. Press **Run**. **Write Video** saves just the 12 selected frames. For sound, connect `audio` from **Render resolution** to **Write Video**.
 
-![Render resolution set to start at frame 50 and load 12 frames. The report shows source frames 50 to 61 and 108 MiB for the working images.](docs/images/working_frame_range.png)
+| Before Run | After Run |
+| --- | --- |
+| ![Render resolution estimates 108 MiB for 12 frames at 1024×768.](docs/images/working_memory.png) | ![Render resolution reports source frames 50 to 61 loaded and 108 MiB for the working images.](docs/images/working_frame_range.png) |
 
-At 1024×768 the render batch uses 108 MiB for 12 frames and 810 MiB for all 90. The reference and later processing use additional memory. Set both range controls on **Render resolution** back to `0` to load the whole shot. [See how to align masks, audio, and source-size exports.](docs/nodes.md#working-resolution)
+The estimate covers this node's images. The reference and later processing use additional RAM. Set both range controls on **Render resolution** back to `0` to load the whole shot. [See how RAM warnings work and how to align masks, audio, and source-size exports.](docs/nodes.md#working-resolution)
 
 ## Tips
 

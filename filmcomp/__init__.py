@@ -7,6 +7,14 @@ from comfy_api.latest import ComfyExtension
 
 
 class FilmCompExtension(ComfyExtension):
+    async def on_load(self):
+        from server import PromptServer
+        from .memory import register_routes
+
+        server = getattr(PromptServer, "instance", None)
+        if server is not None:
+            register_routes(server.routes)
+
     async def get_node_list(self):
         from . import (camera, check, compare, composite, crop, detail, film_grain, finish, grain, look, matte, motion, optics,
                        plate, profile, profile_io, shadow, write)

@@ -1,6 +1,8 @@
 // Every FilmComp node that reports something after a run (crop sizes, fill percentages, grain by tone, warnings)
 // shows it in a read-only box at the bottom of the node, sized to the text, so it can be read without wiring a
 // Preview Any node. Warnings come first in each report.
+import { installMemoryEstimate } from "./working_memory.js";
+
 const { app } = window.comfyAPI.app;
 
 const WIDGET = "report";
@@ -64,7 +66,14 @@ function makeBox() {
   return { box, text, height: 0, message: "" };
 }
 
-function showReport(node, message) {
+function reportLine(line) {
+  const el = document.createElement("div");
+  el.textContent = line || "\u00a0";
+  if (line.startsWith("WARNING")) el.style.color = "var(--p-yellow-400, #f5c542)";
+  return el;
+}
+
+function showReport(node, message, content) {
   let r = boxes.get(node);
   if (!r) {
     r = makeBox();
@@ -80,19 +89,14 @@ function showReport(node, message) {
     boxes.set(node, r);
   }
   r.message = message;
-  // one element per line, so warnings can stand out in color
-  r.text.replaceChildren(...message.split("\n").map((line) => {
-    const el = document.createElement("div");
-    el.textContent = line || " ";
-    if (line.startsWith("WARNING")) el.style.color = "var(--p-yellow-400, #f5c542)";
-    return el;
-  }));
+  if (content) r.text.replaceChildren(content);
+  else r.text.replaceChildren(...message.split("\n").map(reportLine));
   setHeight(r, estimate(node, message));
   r.box.scrollTop = 0;
   fit(node, false);
   // once laid out at its real width, size the box to the text exactly
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (!r.text.isConnected || r.text.offsetHeight === 0) return;
+    if (r.message !== message || !r.text.isConnected || r.text.offsetHeight === 0) return;
     setHeight(r, Math.min(r.text.offsetHeight + PAD, MAX));
     fit(node, true);
   }));
@@ -102,6 +106,7 @@ app.registerExtension({
   name: "FilmComp.Reports",
   async beforeRegisterNodeDef(nodeType, nodeData) {
     if (!nodeData.name?.startsWith("FilmComp")) return;
+    if (nodeData.name === "FilmCompWorkingResolution") installMemoryEstimate(nodeType.prototype, showReport);
     // Check Shot has only sockets. The default width leaves room for barely three words per line.
     if (nodeData.name === "FilmCompCheckShot") {
       const created = nodeType.prototype.onNodeCreated;

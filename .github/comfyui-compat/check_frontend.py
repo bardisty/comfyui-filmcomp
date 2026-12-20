@@ -352,12 +352,31 @@ class Run:
                 arg=frame, timeout=10000)
         viewer.get_by_label("Pause", exact=True).click()
 
+    def check_memory_estimate(self, page, expected):
+        """The estimate must react to a range edit before the workflow has run."""
+        node_id = expected["node"]
+        count = page.evaluate("id => app.rootGraph.getNodeById(id).widgets.find(w => w.name === 'frame_count').value",
+                              node_id)
+        for frames, value in [(count, expected["full"]), (count // 2, expected["half"]), (count, expected["full"])]:
+            page.evaluate("""([id, frames]) => {
+                const node = app.rootGraph.getNodeById(id);
+                const w = node.widgets.find(w => w.name === "frame_count");
+                w.value = frames;
+                w.callback?.(frames, app.canvas, node);
+            }""", [node_id, frames])
+            page.wait_for_function("""([id, expected]) => {
+                const report = app.rootGraph.getNodeById(id).widgets.find(w => w.name === "report");
+                return report?.element?.querySelector(".filmcomp-working-memory")?.textContent.includes(expected);
+            }""", arg=[node_id, value], timeout=10000)
+
     def run_graphs(self, page, mode):
         if self.fe.get("run_smoke_prompts"):
             for item in self.cfg.get("smoke_prompts", []):
                 prompt = json.loads((self.cfg_dir / item["file"]).read_text(encoding="utf-8"))
                 page.evaluate("async ({p, n}) => { await window.app.loadApiJson(p, n); }", {"p": prompt, "n": item["file"]})
                 page.keyboard.press("Escape")
+                if "expect_memory" in item:
+                    self.check_memory_estimate(page, item["expect_memory"])
                 entry = self.queue_current(page, mode, item["file"], item.get("timeout", 300))
                 if entry:
                     self.check_reports_after_run(page, mode, item["file"], entry)

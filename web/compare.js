@@ -78,6 +78,8 @@ class Player {
     this.retain([]);
     this.view.frame?.close();
     this.view.setFrame(null);
+    const invalid = meta && ![meta.count, meta.width, meta.height].every(n => Number.isSafeInteger(n) && n > 0);
+    if (invalid) meta = null;
     if (this.meta?.first !== meta?.first) this.index = 0;
     this.meta = meta;
     const u = this.ui;
@@ -85,7 +87,8 @@ class Player {
     u.empty.hidden = !!meta;
     u.player.hidden = !meta;
     if (!meta) {
-      u.empty.textContent = u.inspection ? "Inspection disabled." : "Comparison disabled.";
+      u.empty.textContent = invalid ? "Invalid preview. Check the frame range and run again." :
+        u.inspection ? "Inspection disabled." : "Comparison disabled.";
       return;
     }
     const { width, height, first, count, fps, framesA, framesB } = meta;
@@ -152,9 +155,12 @@ class Player {
 
   present() {
     const entry = this.cache.get(this.index);
+    if (!entry) return;
     const u = this.ui;
     if (entry.error) {
-      console.warn("[FilmComp] Compare Video", entry.error);
+      console.warn("[FilmComp] Preview unavailable", entry.error);
+      // A cached result from an earlier run can refer to a superseded folder.
+      this.retry++;
       this.load(null);
       u.empty.textContent = "Frame unavailable. Run the node again to refresh the preview.";
       return;
@@ -296,9 +302,9 @@ function bind(u, view, player) {
   for (const type of ["pointerdown", "mousedown", "wheel", "dblclick"]) {
     root.addEventListener(type, e => e.stopPropagation());
   }
+  const handled = new Set();
   root.onkeydown = e => {
-    e.stopPropagation();
-    if (!player.meta || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
+    if (!player.meta || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.tagName === "SELECT") return;
     if (e.key === "ArrowLeft") jump(player.index - 1);
     else if (e.key === "ArrowRight") jump(player.index + 1);
     else if (e.key === " " && e.target.tagName !== "BUTTON") { if (!e.repeat) player.toggle(); }
@@ -307,28 +313,42 @@ function bind(u, view, player) {
       update();
     } else if (e.key === "0") fit();
     else return;
+    handled.add(e.code || e.key);
+    e.stopPropagation();
     e.preventDefault();
   };
   const release = () => { if (view.hold) { view.hold = false; update(); } };
   root.onkeyup = e => {
+    if (!handled.delete(e.code || e.key)) return;
     e.stopPropagation();
     if (e.key.toLowerCase() === "a" || e.key === " ") release();
   };
-  root.onfocusout = e => { if (!root.contains(e.relatedTarget)) release(); };
+  root.onfocusout = e => {
+    if (!root.contains(e.relatedTarget)) {
+      handled.clear();
+      release();
+    }
+  };
   update();
 }
 
 const viewers = new WeakMap();
 
-function mount(node, inspection) {
+function mount(node, name) {
+  const inspection = node.comfyClass === "FilmCompInspectRepair";
   const ui = controls();
   const view = inspection ? new Inspection(ui.canvas) : new Comparison(ui.canvas);
   const player = new Player(ui, view);
   bind(ui, view, player);
-  const widget = node.addDOMWidget("comparison", "filmcomp_compare", ui.root, {
-    serialize: false, hideOnZoom: false, getMinHeight: () => inspection ? 410 : 320,
+  const widget = node.addDOMWidget(name, "filmcomp_compare", ui.root, {
+    hideOnZoom: false, getMinHeight: () => inspection ? 410 : 320,
     getValue: () => "", setValue: () => {},
   });
+  // Two open workflows can have the same node ID. Only the queued prompt
+  // needs a viewer identity, so reopening a workflow gets a fresh one.
+  const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  player.retry = 0;
+  widget.serializeValue = () => id + ":" + player.retry;
   widget.serialize = false;
   const resize = new ResizeObserver(() => view.draw());
   resize.observe(ui.canvas);
@@ -349,11 +369,14 @@ function mount(node, inspection) {
   });
   visible.observe(ui.root);
   viewers.set(node, { player, resize, visible, transform });
-  node.setSize([Math.max(inspection ? 660 : 540, node.size[0]), Math.max(inspection ? 720 : 530, node.size[1])]);
+  return { widget };
 }
 
 app.registerExtension({
   name: "FilmComp.CompareVideo",
+  getCustomWidgets() {
+    return { FILMCOMP_VIEWER: mount };
+  },
   async beforeRegisterNodeDef(nodeType, data) {
     const inspection = data.name === "FilmCompInspectRepair";
     if (!inspection && data.name !== "FilmCompCompareVideo") return;
@@ -361,7 +384,7 @@ app.registerExtension({
     const created = proto.onNodeCreated, executed = proto.onExecuted, removed = proto.onRemoved;
     proto.onNodeCreated = function (...args) {
       const result = created?.apply(this, args);
-      mount(this, inspection);
+      this.setSize([Math.max(inspection ? 660 : 540, this.size[0]), Math.max(inspection ? 720 : 530, this.size[1])]);
       return result;
     };
     proto.onExecuted = function (message) {

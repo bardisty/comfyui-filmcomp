@@ -45,6 +45,7 @@ class Run:
         self.fe = cfg.get("frontend", {})
         self.cfg_dir = Path(args.config).parent
         self.shots = Path(args.shots) if args.shots else None
+        self.test_input = Path(args.test_input_dir) if args.test_input_dir else None
         self.fails = []
         self.errors = []  # (mode, text) from the page
         self.warnings = []  # (mode, text), shown when a report goes missing
@@ -178,6 +179,15 @@ class Run:
                     select("Manual");
                     select("Automatic");
                     if (await state.serializeValue() !== saved) r.problems.push("Remeasure survived a mode switch");
+                    const index = node.widgets.indexOf(choice);
+                    for (const enabled of [true, false]) {
+                      const data = node.serialize();
+                      data.widgets_values[index] = enabled;
+                      if (data.widgets_values_named) data.widgets_values_named.auto_detect = enabled;
+                      node.configure(data);
+                      if (choice.value !== (enabled ? "Measure once" : "Manual"))
+                        r.problems.push("legacy auto_detect did not migrate");
+                    }
                   } catch (e) { r.problems.push("Remeasure threw: " + (e?.message || e)); }
                 }
               }
@@ -203,16 +213,26 @@ class Run:
         samples = set()
         for wf in sorted((self.pack / self.cfg.get("examples_dir", "example_workflows")).glob("*.json")):
             data = json.loads(wf.read_text(encoding="utf-8"))
-            for s in (data.get("extra") or {}).get(self.fe.get("samples_key", "\0")) or []:
+            loaders = (data.get("extra") or {}).get(self.fe.get("samples_key", "\0")) or []
+            for s in loaders:
                 samples.add((wf.name, s["file"].rpartition("/")[2]))
             try:
                 missing = page.evaluate(
-                    """async ({data, name, prefix}) => {
+                    """async ({data, name, prefix, loaders}) => {
                       await window.app.loadGraphData(data, true, true, name);
                       await new Promise(r => setTimeout(r, 300));
                       const reg = window.LiteGraph.registered_node_types;
-                      return window.app.rootGraph.nodes.filter(n => n.type?.startsWith(prefix) && !reg[n.type]).map(n => n.type);
-                    }""", {"data": data, "name": wf.stem, "prefix": prefix})
+                      const nodes = window.app.rootGraph.nodes;
+                      const missing = nodes.filter(n => n.type?.startsWith(prefix) && !reg[n.type]).map(n => n.type);
+                      for (const s of loaders) {
+                        const node = nodes.find(n => String(n.id) === String(s.nodeId));
+                        const widget = node?.widgets?.find(w => w.name === s.widget);
+                        const file = s.file.split("/").pop();
+                        if (widget?.value !== file || !widget.options.values?.includes(file))
+                          missing.push(file + " in loader #" + s.nodeId);
+                      }
+                      return missing;
+                    }""", {"data": data, "name": wf.stem, "prefix": prefix, "loaders": loaders})
             except Exception as e:  # noqa: BLE001
                 self.fail(mode, f"{wf.name} did not open: {e}")
                 continue
@@ -338,6 +358,34 @@ class Run:
             if m == mode and (self.name in text or "Unhandled" in text or "executed" in text):
                 print(f"  [{mode}] {text[:500]}")
 
+    def check_shortcuts(self, viewer, mode):
+        """Catch keys just outside the viewer so testing Run and Save never invokes them."""
+        problems = viewer.evaluate("""root => {
+          const canvas = root.querySelector("canvas");
+          const problems = [];
+          const check = (target, key, modifiers, local) => {
+            for (const type of ["keydown", "keyup"]) {
+              let bubbled = false;
+              const catchKey = e => { bubbled = true; e.stopPropagation(); e.preventDefault(); };
+              const event = new KeyboardEvent(type, {key, ...modifiers, bubbles: true, cancelable: true});
+              root.parentElement.addEventListener(type, catchKey);
+              target.dispatchEvent(event);
+              root.parentElement.removeEventListener(type, catchKey);
+              if (local === bubbled) problems.push(key + " " + type + (local ? " escaped" : " was swallowed"));
+            }
+          };
+          check(canvas, "Enter", {ctrlKey: true}, false);
+          check(canvas, "s", {metaKey: true}, false);
+          check(canvas, "ArrowRight", {altKey: true}, false);
+          check(canvas, "z", {}, false);
+          check(root.querySelector("select"), "ArrowLeft", {}, false);
+          check(canvas, "ArrowRight", {}, true);
+          check(canvas, "ArrowLeft", {}, true);
+          return problems;
+        }""")
+        for problem in problems:
+            self.fail(mode, f"viewer keyboard handling: {problem}")
+
     def check_comparison(self, page, mode, entry, node_id):
         """Read the rendered pixels of the smoke prompt's two solid colors in each canvas layout."""
         output = entry["outputs"].get(str(node_id), {})
@@ -382,6 +430,7 @@ class Run:
                 "n => document.querySelector('.filmcomp-compare output').textContent === n + ' / 3'",
                 arg=frame, timeout=10000)
         viewer.get_by_label("Pause", exact=True).click()
+        self.check_shortcuts(viewer, mode)
 
     def check_inspection(self, page, mode, entry, node_id):
         """A half-opacity mask and three validity frames. Only the last one has a gap."""
@@ -415,6 +464,7 @@ class Run:
         viewer.locator("output", has_text="1 / 2").wait_for(timeout=10000)
         if center() != [255, 255, 255]:
             self.fail(mode, f"Inspect Repair difference is {center()}")
+        self.check_shortcuts(viewer, mode)
 
     def check_memory_estimate(self, page, expected):
         """The estimate must react to a range edit before the workflow has run."""
@@ -478,9 +528,20 @@ class Run:
         if not self.nodes:
             sys.exit(f"no {prefix} nodes are registered; run check_backend.py first")
         modes = self.fe.get("modes", ["classic", "nodes2"])
+        # Only the disposable CI install opts in. Keep pre-existing inputs,
+        # including media installed separately for the API smoke prompts.
+        copies = []
+        if self.test_input:
+            media = self.pack / self.cfg["examples_dir"] / "media"
+            copies = [(src, self.test_input / src.name) for src in media.iterdir()
+                      if src.is_file() and not (self.test_input / src.name).exists()]
         with sync_playwright() as p:
             browser = p.chromium.launch()
             for mode in modes:
+                if mode != modes[0]:
+                    for src, dst in copies:
+                        if dst.is_file() and not dst.is_symlink() and src.read_bytes() == dst.read_bytes():
+                            dst.unlink()
                 since = len(self.errors)
                 try:
                     page = self.open(browser, mode)
@@ -515,6 +576,7 @@ if __name__ == "__main__":
     ap.add_argument("--pack-dir", required=True)
     ap.add_argument("--config", required=True)
     ap.add_argument("--shots")
+    ap.add_argument("--test-input-dir", help="Disposable CI input directory for testing fresh sample copies per layout")
     ap.add_argument("--pack-name", help="folder name under custom_nodes, if it differs from --pack-dir")
     a = ap.parse_args()
     Run(a, json.loads(Path(a.config).read_text(encoding="utf-8"))).main()

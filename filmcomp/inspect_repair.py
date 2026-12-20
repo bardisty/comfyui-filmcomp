@@ -4,7 +4,7 @@ import numpy as np
 
 from comfy_api.latest import io
 
-from .compare import _pixels, _save_preview
+from .compare import _fingerprint, _pixels, _publish, _save_preview, _validate_preview, _viewer_input
 from .ops import REPORTING, _frames
 
 
@@ -32,8 +32,6 @@ def _inputs(mask, original, repaired, coverage, valid, first, count):
     n = max(lengths) if lengths else max(len(x) for x in inputs.values() if x is not None)
     if not 0 <= first < n:
         raise ValueError(f"Inspect Repair: start_frame must be between 0 and {n - 1}.")
-    if count < 0:
-        raise ValueError("Inspect Repair: frame_count must be zero or greater.")
     count = min(n - first, count or n)
     return {k: _frames(x, first + count, "Inspect Repair", k) for k, x in inputs.items() if x is not None}, count
 
@@ -154,9 +152,15 @@ class InspectRepair(io.ComfyNode):
                              "width. Measurements always use the input resolution. 0 keeps the original size."),
                 io.Boolean.Input("enabled", optional=True, force_input=True, default=True,
                                  tooltip="Disable inspection to skip all preview inputs."),
+                _viewer_input(),
             ],
-            outputs=[io.String.Output(display_name="report")], is_output_node=True, **REPORTING,
+            outputs=[io.String.Output(display_name="report")], hidden=[io.Hidden.unique_id],
+            is_output_node=True, **REPORTING,
         )
+
+    @classmethod
+    def fingerprint_inputs(cls, comparison=None, **kwargs):
+        return _fingerprint(cls, comparison, kwargs)
 
     @classmethod
     def check_lazy_status(cls, enabled=True, **kwargs):
@@ -166,9 +170,10 @@ class InspectRepair(io.ComfyNode):
 
     @classmethod
     def execute(cls, mask, original=None, repaired=None, coverage=None, valid=None, fps=24.0, change_threshold=2,
-                start_frame=0, frame_count=0, max_width=0, enabled=True):
+                start_frame=0, frame_count=0, max_width=0, enabled=True, comparison=None):
         if not enabled:
             return io.NodeOutput("Inspection disabled.", ui={"filmcomp_compare": (None,), "text": ("Inspection disabled.",)})
+        _validate_preview("Inspect Repair", fps, frame_count, max_width)
         inputs, count = _inputs(mask, original, repaired, coverage, valid, start_frame, frame_count)
         h, w = inputs["mask"].shape[1:]
         width = min(max_width or w, w)
@@ -182,7 +187,8 @@ class InspectRepair(io.ComfyNode):
 
         folder = _save_preview("Inspect Repair", "filmcomp_inspect_", render, count, w * h)
         report = _report(stats, start_frame, inputs, change_threshold)
-        result = dict(subfolder=folder, width=width, height=height, fps=fps, count=count, first=start_frame,
+        _publish(cls, comparison, folder, count)
+        result = dict(subfolder=folder.name, width=width, height=height, fps=fps, count=count, first=start_frame,
                       resized=width != w, inspection=dict(stats=stats, inputs=list(inputs), pixels=w * h))
         return io.NodeOutput(report, ui={"filmcomp_compare": (result,), "text": (report,)})
 

@@ -1,4 +1,7 @@
 """Compare Video preserves corresponding frames and keeps previews out of the output directory."""
+from collections import OrderedDict
+from types import SimpleNamespace
+
 import cv2
 import numpy as np
 import pytest
@@ -6,6 +9,7 @@ import torch
 
 from filmcomp import compare
 from filmcomp.compare import CompareVideo
+from filmcomp.inspect_repair import InspectRepair
 
 
 @pytest.fixture
@@ -82,3 +86,71 @@ def test_partial_run_is_removed_on_error(render, tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="encode"):
         render(clip, clip)
     assert not list(tmp_path.iterdir())
+
+
+@pytest.fixture(params=[CompareVideo, InspectRepair])
+def viewer(request, tmp_path, monkeypatch):
+    node = request.param
+    monkeypatch.setattr(compare, "_previews", OrderedDict())
+    monkeypatch.setattr(node, "hidden", SimpleNamespace(unique_id="5"))
+    monkeypatch.setattr(compare.folder_paths, "get_temp_directory", lambda: str(tmp_path))
+    monkeypatch.setattr(compare.io, "NodeOutput", lambda *args, ui: ui["filmcomp_compare"][0])
+    frames = torch.rand(3, 12, 16, 3)
+    inputs = (frames, frames) if node is CompareVideo else (frames[..., 0],)
+
+    def run(**kwargs):
+        meta = node.execute(*inputs, **kwargs)
+        return tmp_path / meta["subfolder"]
+
+    return node.fingerprint_inputs, run
+
+
+@pytest.mark.parametrize("key,value", [("frame_count", -3), ("max_width", -1), ("fps", 0), ("fps", float("nan"))])
+def test_invalid_linked_controls_do_not_write_a_preview(viewer, tmp_path, key, value):
+    _, run = viewer
+    with pytest.raises(ValueError, match=key):
+        run(**{key: value})
+    assert not list(tmp_path.iterdir())
+
+
+def test_only_replace_a_viewers_own_complete_preview(viewer, monkeypatch):
+    fingerprint, run = viewer
+    token = fingerprint(comparison="first:0")
+    old = run(comparison="first:0")
+    other = run(comparison="second:0")
+    assert token == fingerprint(comparison="first:0")
+    with monkeypatch.context() as patch:
+        patch.setattr(cv2, "imencode", lambda *args: (False, None))
+        with pytest.raises(RuntimeError, match="encode"):
+            run(comparison="first:0")
+    assert (old / "2.png").exists() and other.is_dir()
+    fresh = run(comparison="first:1")
+    assert fresh.is_dir() and other.is_dir() and not old.exists()
+    assert fingerprint(comparison="first:1") != token
+
+
+def test_cached_preview_recovers_after_cleanup_and_control_changes(viewer):
+    fingerprint, run = viewer
+    initial = fingerprint()
+    old = run()
+    assert fingerprint() == initial
+    (old / "1.png").unlink()
+    restored = fingerprint()
+    assert restored != initial
+    fresh = run()
+    assert fingerprint() == restored and not old.exists()
+    scaled = fingerprint(max_width=8)
+    run(max_width=8)
+    assert not fresh.exists() and fingerprint(max_width=8) == scaled
+    assert fingerprint() not in (initial, restored, scaled)
+
+
+def test_least_recently_used_preview_is_retired(viewer, monkeypatch, tmp_path):
+    fingerprint, run = viewer
+    monkeypatch.setattr(compare, "_MAX_VIEWERS", 2)
+    keep = run(comparison="left")
+    retired = run(comparison="right")
+    fingerprint(comparison="left")
+    newest = run(comparison="new")
+    assert set(tmp_path.iterdir()) == {keep, newest}
+    assert not retired.exists()

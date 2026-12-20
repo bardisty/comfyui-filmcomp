@@ -1,7 +1,13 @@
 """A temporary, frame-accurate A/B viewer. One PNG carries both pictures and the optional mask."""
+from collections import OrderedDict
+from dataclasses import dataclass, field
+import math
+import os
 from pathlib import Path
 import shutil
 import tempfile
+from threading import Lock
+from uuid import uuid4
 
 import cv2
 import numpy as np
@@ -12,6 +18,89 @@ import folder_paths
 from comfy_api.latest import io
 
 from .ops import REPORTING, _frames, _map_pool
+
+
+def _viewer_input():
+    return io.Custom("FILMCOMP_VIEWER").Input("comparison", optional=True, extra_dict={"socketless": True})
+
+
+def _validate_preview(node, fps, frame_count, max_width):
+    if frame_count < 0:
+        raise ValueError(f"{node}: frame_count must be zero or greater.")
+    if max_width < 0:
+        raise ValueError(f"{node}: max_width must be zero or greater.")
+    if not math.isfinite(fps) or fps <= 0:
+        raise ValueError(f"{node}: fps must be positive and finite.")
+
+
+# The browser gives each mounted viewer a separate identity. API prompts can
+# omit it and use the ComfyUI node ID. Neither value is ever used as a path.
+_previews = OrderedDict()
+_lock = Lock()
+_MAX_VIEWERS = 64
+
+
+@dataclass
+class _Preview:
+    token: str = field(default_factory=lambda: uuid4().hex)
+    published: str | None = None
+    controls: dict | None = None
+    directory: Path | None = None
+    count: int = 0
+
+    def complete(self):
+        try:
+            files = set(os.listdir(self.directory))
+        except OSError:
+            return False
+        return all(f"{i}.png" in files for i in range(self.count))
+
+
+def _preview(cls, comparison):
+    uid = getattr(cls.hidden, "unique_id", None)
+    if uid is None:
+        return None
+    key = (folder_paths.get_temp_directory(), cls.__name__, uid, (comparison or "").partition(":")[0])
+    if key in _previews:
+        _previews.move_to_end(key)
+    else:
+        _previews[key] = _Preview()
+        if len(_previews) > _MAX_VIEWERS:
+            _, oldest = _previews.popitem(last=False)
+            if oldest.directory:
+                shutil.rmtree(oldest.directory, ignore_errors=True)
+    return _previews[key]
+
+
+def _fingerprint(cls, comparison, inputs):
+    # ComfyUI supplies constants here, with None in place of linked tensors.
+    controls = {k: v for k, v in inputs.items() if isinstance(v, (int, float, bool, str))}
+    with _lock:
+        preview = _preview(cls, comparison)
+        if preview is None:
+            return float("nan")
+        # Returning to a previous range must not replay its deleted folder.
+        if controls != preview.controls or (preview.directory and not preview.complete()):
+            preview.token = uuid4().hex
+            preview.controls = controls
+        return preview.token
+
+
+def _publish(cls, comparison, directory, count):
+    with _lock:
+        preview = _preview(cls, comparison)
+        if preview is None:
+            return
+        previous = preview.directory
+        # Changed upstream images can replace a set under identical controls.
+        # Retire that cache key too, without invalidating every subsequent Run.
+        current = preview.token
+        if preview.published == current:
+            preview.token = uuid4().hex
+        preview.published = current
+        preview.directory, preview.count = directory, count
+    if previous:
+        shutil.rmtree(previous, ignore_errors=True)
 
 
 def _pixels(frame, width, height, mask=False):
@@ -51,7 +140,7 @@ def _save_preview(node, prefix, render, count, pixels):
     except BaseException:
         shutil.rmtree(directory, ignore_errors=True)
         raise
-    return directory.name
+    return directory
 
 
 def _save_pairs(a, b, mask, first, count, width, height):
@@ -90,9 +179,14 @@ class CompareVideo(io.ComfyNode):
                              tooltip="0 keeps native pixels. A smaller width reduces disk use and playback bandwidth."),
                 io.Boolean.Input("enabled", optional=True, force_input=True, default=True,
                                  tooltip="When off, skip both image branches and the mask."),
+                _viewer_input(),
             ],
-            outputs=[], is_output_node=True, **REPORTING,
+            outputs=[], hidden=[io.Hidden.unique_id], is_output_node=True, **REPORTING,
         )
+
+    @classmethod
+    def fingerprint_inputs(cls, comparison=None, **kwargs):
+        return _fingerprint(cls, comparison, kwargs)
 
     @classmethod
     def check_lazy_status(cls, enabled=True, **kwargs):
@@ -101,9 +195,11 @@ class CompareVideo(io.ComfyNode):
         return [k for k in ("a", "b", "mask") if k in kwargs and kwargs[k] is None]
 
     @classmethod
-    def execute(cls, a, b, fps=24.0, start_frame=0, frame_count=0, max_width=0, mask=None, enabled=True) -> io.NodeOutput:
+    def execute(cls, a, b, fps=24.0, start_frame=0, frame_count=0, max_width=0, mask=None, enabled=True,
+                comparison=None) -> io.NodeOutput:
         if not enabled:
             return io.NodeOutput(ui={"filmcomp_compare": (None,)})
+        _validate_preview("Compare Video", fps, frame_count, max_width)
         for name, clip in (("A", a), ("B", b)):
             if clip.ndim != 4 or clip.shape[-1] not in (1, 3, 4) or min(clip.shape) < 1:
                 raise ValueError(f"Compare Video: {name} needs a nonempty batch of grayscale, RGB or RGBA frames.")
@@ -123,9 +219,10 @@ class CompareVideo(io.ComfyNode):
         width = min(max_width or w, w)
         height = max(1, round(h * width / w))
         folder = _save_pairs(a, b, mask, start_frame, count, width, height)
+        _publish(cls, comparison, folder, count)
 
         result = {
-            "subfolder": folder, "width": width, "height": height, "fps": fps, "count": count,
+            "subfolder": folder.name, "width": width, "height": height, "fps": fps, "count": count,
             "first": start_frame, "framesA": na, "framesB": nb, "mask": mask is not None, "resized": width != w,
         }
         return io.NodeOutput(ui={"filmcomp_compare": (result,)})

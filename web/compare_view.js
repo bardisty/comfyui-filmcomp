@@ -1,5 +1,8 @@
 // Work in source pixels. Only the final display is scaled, including when the node canvas is zoomed.
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+// Match the B label and transport controls in compare.css.
+export const maskColor = [255, 212, 64];
+const guideColor = `rgb(${maskColor.join(",")})`;
 
 export function surface(width, height, read = false) {
   const canvas = document.createElement("canvas");
@@ -61,9 +64,9 @@ export class Comparison {
       const d = image.data;
       for (let i = 0; i < d.length; i += 4) {
         d[i + 3] = d[i] / 2;
-        d[i] = 255;
-        d[i + 1] = 212;
-        d[i + 2] = 0;
+        d[i] = maskColor[0];
+        d[i + 1] = maskColor[1];
+        d[i + 2] = maskColor[2];
       }
       c.putImageData(image, 0, 0);
       this.tint = c.canvas;
@@ -153,14 +156,14 @@ export class Comparison {
       picture(this.mode, 0);
     }
     if (this.wipe && !this.hold) {
-      ctx.fillStyle = "#ffd400";
+      ctx.fillStyle = guideColor;
       const line = Math.max(1, Math.round(devicePixelRatio));
       if (vertical) ctx.fillRect(split, 0, line, H);
       else ctx.fillRect(0, split, W, line);
     }
     if (this.box) {
       const [a, b] = this.box;
-      ctx.strokeStyle = "#ffd400";
+      ctx.strokeStyle = guideColor;
       ctx.lineWidth = 2 * devicePixelRatio;
       ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
     }

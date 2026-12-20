@@ -1,5 +1,5 @@
 <h1 id="top" align="center">
-  <img src="docs/images/social_preview.png" width="880" alt="FilmComp — Film compositing nodes for ComfyUI">
+  <img src="docs/images/masthead.webp" width="880" alt="FilmComp — Compositing and finishing for ComfyUI. A wipe reveals the empty road beneath the outline of a red Mustang.">
 </h1>
 
 <p align="center">
@@ -13,9 +13,9 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-**FilmComp** brings film compositing and finishing to ComfyUI. Remove traffic, replace a performer while keeping the original background, or give a generated shot the color, lens softness, motion blur, and grain of a film scan. Export a 10-bit master and a review copy in one pass.
+**FilmComp** brings compositing and finishing to ComfyUI. Remove passing cars, replace a performer while keeping the original background, or match a generated shot to the color, lens softness, motion blur, and grain of your footage.
 
-Use individual nodes with digital footage, scans, or renders from any video model. [Match a reference](#quick-start) or [add grain from a preset](#07-add-film-grain-to-a-generated-shot) locally with **no model downloads or API keys**.
+Use individual nodes with digital footage, film scans, or renders from any video model. [Match a reference](#quick-start) or [try a grain preset](#07-add-film-grain-to-a-generated-shot) with the included clips, **no model downloads or API keys required**. Export a 10-bit master and a review copy in one pass.
 
 <p align="center">
   <img src="docs/images/before_after.webp" alt="Two before-and-after wipes from 1959 freeway footage. Passing cars disappear on the left. A generated continuation takes on the film’s look on the right."><br>

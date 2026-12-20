@@ -86,6 +86,23 @@ def test_footage_goes_through_working_resolution(path):
         assert targets == {"FilmCompWorkingResolution"}, f"{node['widgets_values'][0]} feeds {targets}"
 
 
+def test_film_profile_compares_the_sharper_part_of_the_render():
+    wf = load(EXAMPLES / "10_reuse_a_film_profile.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
+    compare = next(n for n in wf["nodes"] if n["type"] == "FilmCompCompareVideo")
+    raw, slot = edges[compare["id"], "a"]
+    applied, output = edges[compare["id"], "b"]
+    # Trimming before applying the profile changes its measurements and resets the viewer's frame numbers.
+    assert nodes[raw]["type"] == "FilmCompWorkingResolution" and slot == 0
+    loader, _ = edges[raw, "video"]
+    assert nodes[loader]["widgets_values"][0] == "convertible_h3_render.mp4"
+    assert nodes[applied]["type"] == "FilmCompApplyFilmProfile" and output == 0
+    assert edges[applied, "images"] == (raw, slot)
+    values = compare["widgets_values_named"]
+    assert [values["start_frame"], values["frame_count"]] == compare["widgets_values"][1:3] == [50, 12]
+
+
 # The examples that keep the original film around what they change
 KEEPS_FILM = ("01", "04", "05", "06", "08")
 

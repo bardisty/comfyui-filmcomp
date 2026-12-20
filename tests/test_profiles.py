@@ -245,6 +245,30 @@ def test_load_checks_contents_and_invalidates_cache(tmp_path):
         LoadFilmProfile.execute(filename)
 
 
+def test_profile_menu_distinguishes_an_empty_folder_from_an_invalid_one(tmp_path):
+    LoadFilmProfile.define_schema()
+    assert profile_io.io.Combo.Input.call_args.kwargs["options"] == [profile_io.EMPTY]
+    (tmp_path / profile_io.FOLDER).touch()
+    LoadFilmProfile.define_schema()
+    assert profile_io.io.Combo.Input.call_args.kwargs["options"] == [profile_io.UNAVAILABLE]
+
+
+@pytest.mark.parametrize("error", [ValueError("linked folder"), PermissionError("denied")])
+def test_bad_profile_folder_does_not_break_node_registration(monkeypatch, error):
+    def unavailable():
+        raise error
+
+    monkeypatch.setattr(profile_io, "_directory", unavailable)
+    LoadFilmProfile.define_schema()
+    assert profile_io.io.Combo.Input.call_args.kwargs["options"] == [profile_io.UNAVAILABLE]
+    with pytest.raises(ValueError, match="regular folder"):
+        LoadFilmProfile.execute(profile_io.UNAVAILABLE)
+    with pytest.raises(type(error), match=str(error)):
+        LoadFilmProfile.execute("existing.json")
+    with pytest.raises(type(error), match=str(error)):
+        SaveFilmProfile.execute(AnalyzeFilm.execute(ramp(), "off")[0], "film")
+
+
 @pytest.mark.parametrize("name", ["", "../other", "dir/file", r"dir\file", "C:other", "con", "file.png"])
 def test_names_stay_inside_profile_directory(name):
     p, _ = AnalyzeFilm.execute(ramp(), "off")

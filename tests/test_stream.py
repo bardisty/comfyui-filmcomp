@@ -1,6 +1,8 @@
 """A chunk boundary must not become a shot boundary, even when a chunk holds just one frame."""
 from fractions import Fraction
 import json
+import os
+import subprocess
 from types import SimpleNamespace
 
 import av
@@ -102,6 +104,14 @@ def test_stock_grain_and_short_clips_match_finish_shot(render, stock):
         torch.testing.assert_close(collect(clip, 2, None, strength=1., stock=stock), expected, atol=2e-6, rtol=0)
 
 
+def test_narrow_video_skips_motion_for_the_whole_shot(tmp_path):
+    path = str(tmp_path / "narrow.mkv")
+    write._write(path, torch.rand(4, 32, 2048, 3), "24/1", "FFV1 10-bit, lossless (.mkv, archive)")
+    _, report = stream.FinishVideo.execute(video(path), chunk_size=1, grain=False, filename_prefix="test",
+                                           format=write.REVIEW)
+    assert "too small for optical flow" in report and "180-degree shutter" not in report
+
+
 @pytest.mark.parametrize("start,count,frames", [(0, 0, 15), (3, 7, 7), (13, 8, 2)])
 def test_both_encoders_keep_frames_audio_and_rate(render, tmp_path, start, count, frames, monkeypatch):
     updates = []
@@ -129,6 +139,55 @@ def test_both_encoders_keep_frames_audio_and_rate(render, tmp_path, start, count
     with av.open(str(tmp_path / path)) as c:
         got = np.concatenate([f.to_ndarray() for f in c.decode(audio=0)], axis=1)
     assert np.array_equal(got, (audio["waveform"][0].numpy() * 32767).round().astype("<i2"))
+
+
+@pytest.mark.parametrize("fmt", [fmt for fmt, spec in write.FORMATS.items() if "alpha" not in spec])
+def test_surround_audio_keeps_all_channels_in_master_and_review(tmp_path, fmt):
+    path = str(tmp_path / "surround.mp4")
+    frames = torch.rand(8, 64, 96, 3)
+    wave = torch.rand(1, 6, 16384, generator=torch.Generator().manual_seed(42)) - 0.5
+    # Standard ComfyUI AUDIO has no speaker labels. A six-channel waveform defaults to 5.1.
+    write._write(path, frames, "24/1", write.REVIEW, {"waveform": wave, "sample_rate": 48000})
+    master, _ = stream.FinishVideo.execute(video(path), format=fmt, chunk_size=2, start_frame=1, frame_count=4,
+                                           filename_prefix="test", strength=0)
+    for name in [master] + ([] if fmt == write.REVIEW else ["test_00001_review.mp4"]):
+        with av.open(str(tmp_path / name)) as c:
+            parts = list(c.decode(audio=0))
+            assert parts[0].layout.name == "5.1"
+            assert sum(part.samples for part in parts) == 8000
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows file permission inheritance")
+def test_staged_outputs_inherit_the_same_permissions_as_direct_writes(tmp_path, render):
+    def inherited(path):
+        return subprocess.check_output(["icacls", str(path)]).count(b"(I)")
+
+    direct = tmp_path / "direct.json"
+    direct.touch()
+    expected = inherited(direct)
+    if not expected:
+        pytest.skip("The test directory has no inheritable permissions")
+    stream.FinishVideo.execute(video(render), strength=0, filename_prefix="test")
+    for suffix in [".mov", "review.mp4", ".json"]:
+        assert inherited(tmp_path / ("test_00001_" + suffix)) == expected
+
+
+@pytest.mark.parametrize("resolution", ["source", "1080p"])
+def test_odd_reference_is_measured_but_an_odd_render_is_refused(tmp_path, render, resolution):
+    path = str(tmp_path / "odd.mov")
+    with av.open(path, "w") as container:
+        codec = container.add_stream("png", rate=24)
+        codec.codec_context.width, codec.codec_context.height = 97, 65
+        codec.codec_context.pix_fmt = "rgb24"
+        for i in range(3):
+            frame = av.VideoFrame.from_ndarray(np.full((65, 97, 3), 90 + i, dtype=np.uint8), format="rgb24")
+            container.mux(codec.encode(frame))
+        container.mux(codec.encode())
+    _, report = stream.FinishVideo.execute(video(render), reference=video(path), working_resolution=resolution,
+                                           filename_prefix="test", motion_blur=False, grain=False)
+    assert "Measured the reference across 3 frames" in report and "144 x 96" in report
+    with pytest.raises(ValueError, match="render.*97x65.*even dimensions"):
+        stream.FinishVideo.execute(video(path), working_resolution=resolution, filename_prefix="odd")
 
 
 def test_reference_export_and_saved_profile(render, film, tmp_path):

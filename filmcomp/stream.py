@@ -7,7 +7,8 @@ import json
 import math
 import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
+import shutil
+from uuid import uuid4
 
 import numpy as np
 import torch
@@ -19,7 +20,7 @@ from comfy_api.latest import io, ui
 
 from . import film_grain, profile as profiles, profile_grain, proxy, write
 from .finish import _frame_count, finish_controls
-from .motion import MatchMotionBlur
+from .motion import MatchMotionBlur, _flow_scale
 from .profile_io import FilmProfile, validate
 
 
@@ -53,7 +54,7 @@ class _Clip:
         return self.shape[0]
 
     @classmethod
-    def scan(cls, video, resolution, start=0, count=0):
+    def scan(cls, video, resolution, start=0, count=0, *, reference=False):
         path = proxy._video_path(video, "Finish Video")
         stamp = proxy._stamp(path)
         # Count decoded frames, even when the container omits the count or has a stale index.
@@ -68,8 +69,9 @@ class _Clip:
                         w, h = h, w
                     if resolution != "source":
                         w, h = proxy._size(w, h, int(resolution[:-1]), True)
-                    if w % 2 or h % 2:
-                        raise ValueError("Finish Video: choose a smaller resolution or crop to even dimensions.")
+                    if not reference and (w % 2 or h % 2):
+                        raise ValueError(f"Finish Video: the render is {w}x{h}. Choose a smaller resolution or "
+                                         "crop the render to even dimensions.")
                 n += 1
         if not n:
             raise ValueError("Finish Video: start_frame is past the last frame.")
@@ -179,9 +181,13 @@ def _fit(clip, profile, strength, tone, color, optics, motion_blur, grain, stock
     elif tone or color or optics:
         lines.append("Tone, color and optics need a reference or profile.")
     if motion_blur:
-        clip = replace(clip, motion=len(clip) >= 3)
-        lines.append("Motion blur with a 180-degree shutter." if clip.motion else
-                     "Motion blur skipped. It needs at least 3 frames.")
+        if len(clip) < 3:
+            lines.append("Motion blur skipped. It needs at least 3 frames.")
+        elif _flow_scale(*clip.shape[1:3]) is None:
+            lines.append("Motion blur skipped. Frames are too small for optical flow.")
+        else:
+            clip = replace(clip, motion=True)
+            lines.append("Motion blur with a 180-degree shutter.")
     if not grain:
         return clip, None
     if profile is None:
@@ -209,6 +215,18 @@ def _fit(clip, profile, strength, tone, color, optics, motion_blur, grain, stock
     return clip, add_grain
 
 
+@contextmanager
+def _staging(output):
+    # Recent Python versions give TemporaryDirectory a private ACL on Windows.
+    # A rename keeps that ACL, so inherit the output folder's permissions here.
+    root = Path(output) / f".filmcomp-{uuid4().hex}"
+    root.mkdir(mode=0o777 if os.name == "nt" else 0o700)
+    try:
+        yield root
+    finally:
+        shutil.rmtree(root)
+
+
 def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, prompt, status):
     n, h, w = clip.shape[:3]
     rate = f"{clip.rate.numerator}/{clip.rate.denominator}"
@@ -234,14 +252,13 @@ def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, pr
             status(f"Chunk {index} of {total} complete. {_frame_count(n - done)} remaining.")
 
     # A cancelled or failed encode must not leave a partial master or review at the final path.
-    with TemporaryDirectory(dir=full) as staging:
-        root = Path(staging)
+    with _staging(full) as root:
         with closing(chunks()) as frames, closing(sound) as audio:
             write._encode("Finish Video", str(root / master), frames, w, h, rate, write.FORMATS[fmt],
                           audio_parts=audio, review=str(root / review) if review else None)
         (root / (base + ".json")).write_text(json.dumps(side, indent=1, ensure_ascii=False, default=str), encoding="utf8")
         comfy.model_management.throw_exception_if_processing_interrupted()
-        paths = list(root.iterdir())
+        paths = [root / filename for filename in (master, review, base + ".json") if filename]
         if any((Path(full) / path.name).exists() for path in paths):
             raise FileExistsError("Finish Video: an output appeared during export. Run again with a new prefix.")
         for path in paths:
@@ -313,7 +330,7 @@ class FinishVideo(io.ComfyNode):
             lines.insert(0, f"WARNING: Requested {frame_count} frames. Only {_frame_count(n)} available.")
         if reference is not None and strength and any((tone, color, optics, grain)):
             status("Measuring the reference.")
-            film = _Clip.scan(reference, working_resolution)
+            film = _Clip.scan(reference, working_resolution, reference=True)
             with film.samples() as samples:
                 profile = profiles._measure_reference(samples, "auto" if grain else "off", tone=tone, color=color,
                                                       lens=optics, render_edge=max(h, w))

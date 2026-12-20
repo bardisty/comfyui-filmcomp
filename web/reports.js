@@ -113,6 +113,16 @@ app.registerExtension({
   async beforeRegisterNodeDef(nodeType, nodeData) {
     if (!nodeData.name?.startsWith("FilmComp")) return;
     if (nodeData.name === "FilmCompWorkingResolution") installMemoryEstimate(nodeType.prototype, showReport);
+    // The classic canvas adds a video player after the first export. Its serialize
+    // flag excludes it from the workflow, but prompts check options.serialize.
+    // Sending an extra input on the next Run would write the same file again.
+    if (["FilmCompWriteVideo", "FilmCompFinishVideo", "FilmCompPreviewVideo"].includes(nodeData.name)) {
+      const add = nodeType.prototype.addDOMWidget;
+      nodeType.prototype.addDOMWidget = function (name, type, element, options, ...rest) {
+        if (name === "video-preview") options = { ...options, serialize: false };
+        return add.call(this, name, type, element, options, ...rest);
+      };
+    }
     // Check Shot has only sockets. The default width leaves room for barely three words per line.
     if (nodeData.name === "FilmCompCheckShot") {
       const created = nodeType.prototype.onNodeCreated;

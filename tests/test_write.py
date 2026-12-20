@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import torch
 
-from filmcomp import write
+from filmcomp import proxy, write
 from filmcomp.write import FORMATS, _write
 
 N, H, W = 12, 64, 96
@@ -46,6 +46,31 @@ def test_every_format_keeps_frames_rate_tags_and_audio(tmp_path, fmt):
     assert len(frames) == N
     assert a.codec_context.name == spec["audio"][0] and a.codec_context.channels == 2
     assert got == samples
+
+
+@pytest.mark.parametrize("layout", ["quad", "5.1(side)", "7.1"])
+def test_working_resolution_preserves_speaker_positions_and_samples(tmp_path, layout):
+    fmt = next(iter(FORMATS))
+    images = torch.rand(4, H, W, 3)
+    audio = _audio(6000, len(av.AudioLayout(layout).channels))
+    source, result = str(tmp_path / "source.mov"), str(tmp_path / "result.mov")
+    _write(source, images, RATE, fmt, dict(audio, channel_layout=layout))
+    _, decoded, *_ = proxy._decode(source, H, True, False)
+    assert decoded["channel_layout"] == layout
+    _write(result, images, RATE, fmt, decoded)
+    with av.open(result) as c:
+        frames = list(c.decode(audio=0))
+        assert frames[0].layout.name == layout
+        pcm = np.concatenate([f.to_ndarray() for f in frames], axis=1)
+    expected = (decoded["waveform"][0].T * 32767).round().short().numpy()
+    np.testing.assert_array_equal(pcm.reshape(expected.shape), expected)
+
+
+def test_layout_must_match_waveform_before_encoding(tmp_path):
+    with pytest.raises(ValueError, match="5.1.*2-channel"):
+        _write(str(tmp_path / "bad.mov"), torch.rand(2, H, W, 3), RATE, next(iter(FORMATS)),
+               dict(_audio(1024), channel_layout="5.1"))
+    assert not list(tmp_path.iterdir())
 
 
 def _ffv1_planes(path, images, frames=None):
@@ -91,6 +116,17 @@ def test_odd_size_is_refused(tmp_path):
 def test_encoder_errors_name_the_node(tmp_path):
     with pytest.raises(RuntimeError, match="Write Video: couldn't write"):
         _write(str(tmp_path / "missing" / "shot.mov"), torch.rand(2, H, W, 3), RATE, next(iter(FORMATS)))
+
+
+@pytest.mark.parametrize("failed", ["master.mov", "review.mp4"])
+def test_dual_encoder_names_the_file_that_failed(tmp_path, failed):
+    def path(name):
+        return str((tmp_path / "missing" if name == failed else tmp_path) / name)
+
+    frames = [np.zeros((N, H, W, 3), dtype="<u2")]
+    with pytest.raises(RuntimeError, match=f"Finish Video: couldn't write {re.escape(failed)}:"):
+        write._encode("Finish Video", path("master.mov"), frames, W, H, RATE, next(iter(FORMATS.values())),
+                      review=path("review.mp4"))
 
 
 def test_preview_requests_only_connected_inputs_when_enabled(monkeypatch):

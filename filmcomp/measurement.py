@@ -36,7 +36,10 @@ def mode(value):
 
 
 def fingerprint(auto_detect, measurement_state):
-    # A one-shot request needs a fresh executed event, even for an identical cached prompt.
+    # Button clicks already have distinct input signatures. Keep explicit Measure
+    # once, linked Boolean and legacy ! prompts working without a request ID.
+    if auto_detect == ONCE and _read(measurement_state)[1]:
+        return None
     if auto_detect is True or auto_detect == ONCE or (auto_detect == AUTOMATIC and _forced(measurement_state)):
         return float("nan")
     return None
@@ -59,16 +62,19 @@ def _identity(tensor):
 
 
 def _read(state):
+    """Return the previous measurement and whether this prompt requests a new one."""
     if not isinstance(state, str) or len(state) > 4096:
-        return None
+        return None, False
     try:
         data = json.loads(state.removeprefix("!"))
     except (ValueError, RecursionError):
-        return None
-    if (isinstance(data, dict) and data.get("version") == 1 and isinstance(data.get("inputs"), dict)
-            and isinstance(data.get("values"), dict)):
-        return data
-    return None
+        return None, False
+    if not isinstance(data, dict):
+        return None, False
+    requested = type(data.get("request")) is int
+    if data.get("version") == 1 and isinstance(data.get("inputs"), dict) and isinstance(data.get("values"), dict):
+        return data, requested
+    return None, requested
 
 
 class Measurement:
@@ -77,7 +83,7 @@ class Measurement:
     def __init__(self, choice, state, values, **inputs):
         self.mode = mode(choice)
         self.legacy = isinstance(choice, bool)
-        saved = _read(state)
+        saved, requested = _read(state)
         self.inputs = {}
         self.changed = []
         self.adjusted = False
@@ -91,7 +97,7 @@ class Measurement:
                 self.changed = [k for k, v in self.inputs.items() if saved["inputs"].get(k) != v]
                 self.adjusted = saved["values"] != values
         self.measure = self.mode == ONCE or (self.mode == AUTOMATIC and (
-            _forced(state) or not saved or self.inputs != saved["inputs"] or self.adjusted))
+            requested or _forced(state) or not saved or self.inputs != saved["inputs"] or self.adjusted))
         self.reused = bool(saved and not self.measure and not self.adjusted)
 
     def result(self, lines, detected):

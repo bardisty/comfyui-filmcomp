@@ -76,6 +76,29 @@ def test_forced_auto_and_automatic_edits_calibrate_again(shot):
     assert shot["red_shift"] == 0
 
 
+@pytest.mark.parametrize("mode", ["Automatic", "Measure once"])
+def test_button_request_is_cacheable_after_failure_or_bypass(shot, monkeypatch, mode):
+    measure(shot)
+    saved = shot["measurement_state"]
+    request = json.dumps(dict(json.loads(saved), request=12))
+    shot.update(auto_detect=mode, measurement_state=request)
+    for node in (optics.MatchFilmOptics, grain.FilmGrainMatch):
+        assert node.fingerprint_inputs(**shot) is None
+        assert node.fingerprint_inputs(auto_detect=mode, measurement_state='{"request":13}') is None
+    shot.update(strength=0)
+    assert "filmcomp_detected" not in optics.MatchFilmOptics.execute(**shot)
+    shot.update(strength=1)
+    monkeypatch.setattr(optics, "_measure", lambda *args: (None,) * 6)
+    ui = optics.MatchFilmOptics.execute(**shot)
+    assert ui["filmcomp_measurement"][0]["failed"]
+    assert "filmcomp_detected" not in ui
+    # A new request forces measurement even with matching saved inputs and controls.
+    monkeypatch.setattr(optics, "_measure", lambda *args: (0.0,) * 6)
+    shot.update(measurement_state=json.dumps(dict(json.loads(saved), request=13)))
+    measure(shot)
+    assert shot["measurement_state"] == saved
+
+
 def test_once_then_manual_keeps_adjustments_and_detects_a_changed_shot(shot, monkeypatch):
     shot["auto_detect"] = "Measure once"
     measure(shot)

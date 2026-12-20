@@ -32,6 +32,12 @@ function fit(node, exact) {
     return;
   }
   const size = node.computeSize();
+  // Inspect Repair also has a resizable player. Keep the height the user chose for it.
+  if (node.type === "FilmCompInspectRepair") {
+    exact = false;
+    // Classic leaves an extra widget row between the player and its report.
+    boxes.get(node).box.style.translate = "0 -15px";
+  }
   node.setSize([Math.max(node.size[0], size[0]), exact ? size[1] : Math.max(node.size[1], size[1])]);
   node.setDirtyCanvas?.(true, true);
 }

@@ -72,6 +72,7 @@ In [Example 11](#11-finish-a-shot-in-one-node), **Finish Shot** gives a generate
 | A shot that looks too sharp, soft, or grainy | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) |
 | Several shots that should share a look | [10 Save a reference as a film profile](#10-reuse-a-film-profile) and apply it to each shot |
 | A replacement render and masks, or just the bundled samples | [08b Composite with saved masks](#08b-composite-with-saved-masks) |
+| A mask or a repair to check before export | [14 Inspect a repair](#14-inspect-a-repair) |
 | Original footage and a replacement render that needs masks | [08 Track the people and composite the replacement](#08-composite-a-replacement-render) |
 
 ### Compare Video
@@ -93,6 +94,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 | --- | --- |
 | **Check Shot**, **Finish Shot**, **Finish Video**, **Match Film Look**, **Match Film Optics**, or **Film Grain Match** on a whole shot | No. Choose a reference with similar lighting and subject matter. Its length and resolution can differ. Examples 03, 11, 12, and 13 use 92 reference frames for a 90-frame render. |
 | **Replacement Composite** | Yes. Match the framing, first frame, and timing. The node resizes the render to the original and stops at the shorter clip. |
+| **Inspect Repair** | Yes. Use the same size, timing, and camera position for both images and every mask. Check a stabilized edit before restoring camera motion. |
 | **Film Grain Match** with `region` connected | Yes. Use the same size and timing. Outside the region the node takes pixels from `film`, so connect the repaired background there to keep earlier edits. |
 | **Detail Composite** | Yes. Paste a refined crop back into the shot before transferring detail. |
 
@@ -128,6 +130,7 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 | [11 Finish a shot in one node](#11-finish-a-shot-in-one-node) | **Nothing extra** | None | Local |
 | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) | **Nothing extra** | None | Local |
 | [13 Finish a video in chunks](#13-finish-a-video-in-chunks) | **Nothing extra** | None | Local |
+| [14 Inspect a repair](#14-inspect-a-repair) | **Nothing extra** | None | Local |
 | [03 Tune the finishing passes separately](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
 | [10 Reuse a film profile](#10-reuse-a-film-profile) | **Nothing extra** | None | Local |
 | [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
@@ -392,6 +395,8 @@ Replace the man in the carriage while keeping the woman and the Paris street fro
 
 **Compare Video** previews the first 24 frames. **Write Video** saves all 124 frames as a ProRes master and an H.264 review copy in `ComfyUI/output/filmcomp_examples/`. For a faster test, set both **Working Resolution** nodes to `480p`.
 
+[Example 14](#14-inspect-a-repair) uses the same shot to show how to catch a coverage mask that cuts into the replacement.
+
 <details>
 <summary>Use masks from another tool</summary>
 
@@ -503,9 +508,27 @@ The full 1024×768 render takes 810 MiB as an image batch. Here the working wind
 
 Use a second **Load Video** for the reference, connect a saved film profile instead, or leave both empty for motion blur and stock grain. For a mask or an image batch you can edit further, use [Finish Shot](#11-finish-a-shot-in-one-node).
 
+### 14 Inspect a repair
+
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/14_inspect_a_repair.json) &emsp; [Footage and saved masks from Example 08b](#08b-composite-with-saved-masks)
+
+The replacement looks fine in the working image, but the coverage mask would cut off part of the man's cap and shirt when you put the repair back on the source. **Inspect Repair** shows where. This example uses bundled files and writes only a temporary preview.
+
+1. Open **14 Inspect a repair** and press **Run**. In group 03, look for the pink rim around the man. On frame 0, **10,881 pixels** fall outside coverage.
+2. Click **Next flag** to step through the affected frames. Click **Focus** to zoom in, then choose **Edges** to see the yellow mask outline and turquoise coverage boundary without the tint.
+3. Switch back to **Overlay**. Change `expand` on **Grow Mask** from `-8` to `24` and run again. All 24 frames now show zero pixels outside coverage. Only the coverage mask changed. The composite stayed the same.
+
+| Too tight (`-8`) | Room for the soft edge (`24`) |
+| --- | --- |
+| [![Pink marks the part of the cap beyond the coverage boundary.](docs/images/inspect_coverage_tight.png)](docs/images/inspect_coverage_tight.png) | [![The turquoise coverage outline now surrounds the yellow mask with room to spare.](docs/images/inspect_coverage_fixed.png)](docs/images/inspect_coverage_fixed.png) |
+
+<img src="docs/images/inspect_repair.png" width="600" alt="Inspect Repair in ComfyUI showing the mask, outside pixel count, Next flag button and report for all 24 frames.">
+
+For your own shot, start with just a `mask` to check for empty masks or sudden changes in area. Connect `valid` from **Temporal Clean Plate** to see gaps in red. [See the inputs, colors and flag thresholds.](docs/nodes.md#inspect-repair)
+
 ### Models
 
-Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), [12](#12-check-a-shot-before-and-after-finishing), and [13](#13-finish-a-video-in-chunks) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
+Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), [12](#12-check-a-shot-before-and-after-finishing), [13](#13-finish-a-video-in-chunks), and [14](#14-inspect-a-repair) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
 
 <details>
 <summary>Show model downloads, sizes, and destination folders</summary>
@@ -537,8 +560,8 @@ Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generat
 
 - Examples 01, 02, 03, 06, 07, 10, 11, 12, and 13 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
 - Examples 04 and 04b use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
-- Examples 05, 08, and 08b use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
-- Example 05's photo mode and the render in Examples 08 and 08b use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
+- Examples 05, 08, 08b, and 14 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
+- Example 05's photo mode and the render in Examples 08, 08b, and 14 use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 - Example 09 uses [*Exercise and Health*](https://archive.org/details/Exercise1949) (Coronet, 1949) from the Prelinger Archives.
 
 All five sources are in the public domain.
@@ -559,6 +582,8 @@ All five sources are in the public domain.
 ### Which mask goes where?
 
 Connect a mask to **Preview Video** to see its selected area in yellow. In a grayscale view, white selects the area and black leaves it out. Use a single mask for a fixed area or one per frame for a moving subject.
+
+To check whether the export area includes the whole repair, connect the edit mask to `mask` and the export mask to `coverage` on [**Inspect Repair**](#14-inspect-a-repair). Pink marks anything that extends past the boundary.
 
 The first row shows the three masks that [Example 08](#08-composite-a-replacement-render) tracks and [Example 08b](#08b-composite-with-saved-masks) loads from disk. The second shows how the output matte from **Replacement Composite** guides finishing and export.
 
@@ -665,6 +690,7 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 | [Check Shot](docs/nodes.md#check-shot) | Find possible cuts, clipping, frozen grain, and existing motion blur. Compare sharpness and grain against film or a saved profile. |
 | [Finish Shot](docs/nodes.md#finish-shot) | Match a reference or film profile, add motion blur, and finish with grain. With a render alone, choose a stock preset. |
 | [Finish Video](docs/nodes.md#finish-video) | Finish a long video file in chunks and save one continuous master and review copy. |
+| [Inspect Repair](docs/nodes.md#inspect-repair) | Check mask edges, find gaps in a clean plate, and jump to frames with changes outside the intended area. |
 | [Film profiles](docs/nodes.md#film-profiles) | **Analyze Film** measures a reference for **Apply Film Profile** or **Finish Shot**. **Save Film Profile** and **Load Film Profile** carry the measurements between workflows. |
 | <a name="choose-a-grain-node"></a>[Grain](docs/nodes.md#choose-a-grain-node) | Use **Film Grain Match** with a reference or **Film Grain** with a stock preset. Add grain last. |
 | [Output](#output) | **Working Resolution** sets the processing size. **Preview Video** plays a clip. [**Compare Video**](#compare-video) lets you wipe between two versions. **Write Video** saves the deliverables. |

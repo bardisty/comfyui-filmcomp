@@ -14,10 +14,11 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Check Shot](#check-shot) | Inspect a shot and get suggestions before or after finishing. |
 | [Finish Shot](#finish-shot) | Finish a render in one node with a reference, a film profile, or a grain preset. |
 | [Finish Video](#finish-video) | Finish and export a long shot in chunks. |
+| [Inspect Repair](#inspect-repair) | Review a mask, clean-plate gaps, and changes outside the repair area. |
 | [Film profiles](#film-profiles) | Measure one scan and reuse its look across shots or workflows. |
 | [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
-Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Check Shot**, **Finish Shot**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
+Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Check Shot**, **Finish Shot**, **Inspect Repair**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
 
 ## Camera (`FilmComp/Camera`)
 
@@ -250,6 +251,7 @@ Find these nodes under `FilmComp/Write`.
 - [**Finish Video**](#finish-video) reads a file directly and writes the finished shot in chunks.
 - **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
 - [**Compare Video**](#compare-video) plays two versions in sync. Drag a wipe across the frame or see which pixels changed.
+- [**Inspect Repair**](#inspect-repair) checks mask edges and jumps to frames that need a closer look.
 - **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy alongside the master. The JSON sidecar includes the workflow prompt and seeds unless ComfyUI runs with `--disable-metadata`.
 
 | Delivery | Format | Bit depth | Container |
@@ -315,6 +317,29 @@ The estimate covers this node's working images at 12 bytes per pixel per frame (
 **Sound.** Connect `audio` and `fps` from the selected clip to **Write Video**. A range includes only the corresponding audio samples. Write Video keeps all supplied samples, so check the audio duration if a later step shortens the batch.
 
 **Source-size export.** Enable `deliver_at_source_resolution` and connect `source` and `coverage` to **Write Video**. Both the master and review copy start at the selected source frame. The writer rereads larger originals one frame at a time and keeps the film outside the coverage mask. For a stabilized mask, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](../README.md#06-change-a-sign-in-a-moving-shot) with one.
+
+### Inspect Repair
+
+Connect the edit `mask` and press **Run**. **Mask only** shows the soft matte in grayscale. The readout tracks its share of the frame as you scrub. Add the inputs below for more checks, or try [Example 14](../README.md#14-inspect-a-repair) with a deliberately tight export mask.
+
+| What to connect | What to look for |
+| --- | --- |
+| `original` or `repaired` | **Overlay** tints the selected area yellow on the image. With both connected, the repair is the backdrop. Hold **A** to see the original. |
+| Both images | **Vertical wipe**, **Side by side** and **Difference** compare before and after. Pink in **Overlay** marks changed pixels outside the mask. |
+| `coverage` | Connect the area you plan to send to **Write Video**. Its turquoise outline becomes the boundary for the pink warnings. The node checks the mask against coverage even without images. With both images it also checks changed pixels. Each outside pixel counts once. |
+| `valid` from **Temporal Clean Plate** | Red marks missing or partly recovered background anywhere in the frame where `valid` is below `0.99`. Stripes mark pixels that also fall outside the boundary and trigger a pink warning. |
+
+Use **Edges** to see the outlines without the fill or warnings. The yellow line follows the mask at 50% opacity. **Mask only** and **Coverage only** show the feathering. The area percentages and outside checks count pixels above 1% opacity so they include soft edges beyond the yellow line.
+
+**Next flag** and the previous flag button wrap through the selected range. They stop on gaps, outside pixels, empty masks and abrupt changes in mask area. An **Area jump** means the mask more than doubled or fell below half its previous size between two adjacent nonempty frames. An empty mask can be correct when a subject leaves the shot.
+
+Choose **Flags only** to isolate red and pink pixels on black. **Focus** zooms to those pixels, or to the mask if there are none. Double-click to fit the frame again. The [Compare Video playback and zoom shortcuts](#compare-video) work here too. The `report` lists affected frame ranges. The node leaves the repair untouched and stores previews in ComfyUI's temporary directory.
+
+**Check alignment first.** Use the same resolution, frame timing and camera coordinates for every input. For a stabilized mask, compare the stabilized images before restoring the camera move. One still holds for the shot. Animated inputs must cover the selected range. A longer mask track can extend past the render.
+
+**If the whole frame turns pink**, check the two images before applying grain or a full-frame grade. By default a change greater than 2 levels in any RGB channel counts, on a 0–255 scale. Alpha is ignored. Adjust `change_threshold` to ignore small differences. If the repair includes a shadow or background cleanup, include that area in `coverage` too.
+
+Set `fps` for playback. Advanced `start_frame` counts from zero in the input batch and `frame_count` of `0` checks the rest. Set `max_width` to limit preview size or leave it at `0` for full detail. Counts use the input pixels before resizing or converting to an 8-bit preview. Set `enabled` to false to skip the inspection and its input branches.
 
 ### Compare Video
 

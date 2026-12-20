@@ -16,11 +16,11 @@ class FilmCompExtension(ComfyExtension):
             register_routes(server.routes)
 
     async def get_node_list(self):
-        from . import (camera, check, compare, composite, crop, detail, film_grain, finish, grain, look, matte, motion, optics,
-                       plate, profile, profile_io, shadow, stream, write)
+        from . import (camera, check, compare, composite, crop, detail, film_grain, finish, grain, inspect_repair, look,
+                       matte, motion, optics, plate, profile, profile_io, shadow, stream, write)
         return [*camera.NODES, *composite.NODES, *detail.NODES, *crop.NODES, *matte.NODES, *plate.NODES, *shadow.NODES,
                 *grain.NODES, *film_grain.NODES, *look.NODES, *optics.NODES, *motion.NODES, *write.NODES, *compare.NODES,
-                *profile.NODES, *profile_io.NODES, *finish.NODES, *check.NODES, *stream.NODES]
+                *profile.NODES, *profile_io.NODES, *finish.NODES, *check.NODES, *stream.NODES, *inspect_repair.NODES]
 
 
 async def comfy_entrypoint() -> FilmCompExtension:

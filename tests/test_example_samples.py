@@ -106,6 +106,9 @@ def test_footage_goes_through_working_resolution(path):
         if node["type"] != "LoadVideo" or (path.stem[:2], node["widgets_values"][0]) in FULL_SIZE:
             continue
         targets = {types[link[3]] for link in wf["links"] if link[1] == node["id"]}
+        if path.stem[:2] == "13":
+            assert targets == {"FilmCompFinishVideo"}  # reads bounded windows directly from the file
+            continue
         assert targets == {"FilmCompWorkingResolution"}, f"{node['widgets_values'][0]} feeds {targets}"
 
 
@@ -173,6 +176,20 @@ def test_check_shot_compares_both_reports_to_the_same_film():
     assert edges[compare["id"], "fps"] == (edges[finish, "images"][0], 2)
     values = compare["widgets_values_named"]
     assert [values["start_frame"], values["frame_count"]] == compare["widgets_values"][1:3] == [50, 12]
+
+
+def test_chunked_example_streams_both_files_and_exports_the_whole_render():
+    wf = load(EXAMPLES / "13_finish_a_video_in_chunks.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    assert {n["type"] for n in nodes.values()} == {"LoadVideo", "FilmCompFinishVideo", "MarkdownNote"}
+    finish = next(n for n in nodes.values() if n["type"] == "FilmCompFinishVideo")
+    sources = {finish["inputs"][slot]["name"]: nodes[src]["widgets_values"][0]
+               for _, src, _, dst, slot, _ in wf["links"] if dst == finish["id"]}
+    assert sources == {"video": "convertible_h3_render.mp4", "reference": "convertible.mp4"}
+    values = finish["widgets_values_named"]
+    assert list(values.values()) == finish["widgets_values"]
+    assert values["chunk_size"] == 8 and values["start_frame"] == values["frame_count"] == 0
+    assert values["review_copy"] and values["include_audio"]
 
 
 def test_saved_masks_cover_both_paris_clips():

@@ -68,6 +68,7 @@ In [Example 11](#11-finish-a-shot-in-one-node), **Finish Shot** gives a generate
 | --- | --- |
 | A render alone | [07 Add grain and motion blur](#07-add-film-grain-to-a-generated-shot) with a film stock preset |
 | A render and a shot whose look you want | [11 Finish in one node](#11-finish-a-shot-in-one-node) or [03 Tune each pass separately](#03-finish-a-generated-shot) |
+| A video too long to hold in RAM | [13 Finish a video in chunks](#13-finish-a-video-in-chunks) |
 | A shot that looks too sharp, soft, or grainy | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) |
 | Several shots that should share a look | [10 Save a reference as a film profile](#10-reuse-a-film-profile) and apply it to each shot |
 | A replacement render and masks, or just the bundled samples | [08b Composite with saved masks](#08b-composite-with-saved-masks) |
@@ -90,7 +91,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 
 | Operation | Do the two clips need to line up? |
 | --- | --- |
-| **Check Shot**, **Finish Shot**, **Match Film Look**, **Match Film Optics**, or **Film Grain Match** on a whole shot | No. Choose a reference with similar lighting and subject matter. Its length and resolution can differ. Examples 03, 11, and 12 use 92 reference frames for a 90-frame render. |
+| **Check Shot**, **Finish Shot**, **Finish Video**, **Match Film Look**, **Match Film Optics**, or **Film Grain Match** on a whole shot | No. Choose a reference with similar lighting and subject matter. Its length and resolution can differ. Examples 03, 11, 12, and 13 use 92 reference frames for a 90-frame render. |
 | **Replacement Composite** | Yes. Match the framing, first frame, and timing. The node resizes the render to the original and stops at the shorter clip. |
 | **Film Grain Match** with `region` connected | Yes. Use the same size and timing. Outside the region the node takes pixels from `film`, so connect the repaired background there to keep earlier edits. |
 | **Detail Composite** | Yes. Paste a refined crop back into the shot before transferring detail. |
@@ -102,7 +103,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 <details>
 <summary>Resolution, memory, color, and sound</summary>
 
-- **Memory.** Check **Estimated image RAM** on each **Working Resolution** node before pressing **Run**. [Select fewer frames](#load-a-frame-range) or lower the resolution to reduce the estimate. Leave room for other nodes and cached images. Examples 03 and 07 load the entire render through **Get Video Components**. In 03, **Working Resolution** affects only the reference.
+- **Memory.** Check **Estimated image RAM** on each **Working Resolution** node before pressing **Run**. [Select fewer frames](#load-a-frame-range) or lower the resolution to reduce the estimate. To finish the entire shot in smaller batches, use [Finish Video](#13-finish-a-video-in-chunks). Leave room for other nodes and cached images. Examples 03 and 07 load the entire render through **Get Video Components**. In 03, **Working Resolution** affects only the reference.
 - **4K delivery.** In 01, 04, 04b, 05, 06, 08, 08b, and 09, [Write Video](#output) can reread the original at export. On a 4K source, the untouched background keeps its 4K detail. The edited region scales up from the working size. Keep the original file available until both exports finish.
 - **Color.** Use sRGB images for the optics and shadow nodes. Convert log or HDR footage to SDR before following these recipes. [Write Video](#video-io) exports BT.709. A 10-bit master can't recover detail lost in an 8-bit source.
 - **Audio.** Connect `audio` to **Write Video**. In 11 take it from the top **Working Resolution**. In 03 and 07 take it from the render's **Get Video Components**. In 01, 05, 06, 08, and 08b take it from the original's **Working Resolution**. These templates leave audio disconnected. Check the duration first because the writer keeps all supplied audio samples.
@@ -126,6 +127,7 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 | --- | --- | ---: | --- |
 | [11 Finish a shot in one node](#11-finish-a-shot-in-one-node) | **Nothing extra** | None | Local |
 | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) | **Nothing extra** | None | Local |
+| [13 Finish a video in chunks](#13-finish-a-video-in-chunks) | **Nothing extra** | None | Local |
 | [03 Tune the finishing passes separately](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
 | [10 Reuse a film profile](#10-reuse-a-film-profile) | **Nothing extra** | None | Local |
 | [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
@@ -485,9 +487,25 @@ Both reports cover the full shot. Only the preview uses frames 50 through 61. Fo
 
 For a quick check in any workflow, connect your frames to `images` and press **Run**. The node can flag possible cuts, crushed blacks, clipped highlights, frozen grain, and existing motion blur. Connect a film clip to `reference` or a saved look to `profile` to compare sharpness and grain. [How to read the warnings](docs/nodes.md#check-shot).
 
+### 13 Finish a video in chunks
+
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/13_finish_a_video_in_chunks.json) &emsp; [convertible.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible.mp4) &emsp; [convertible_h3_render.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/examples/media/convertible_h3_render.mp4)
+
+Use **Finish Video** when the whole shot won't fit in RAM. Connect **Load Video** directly. The node reads a few frames at a time and writes one continuous video. It measures the look once, carries motion across each join, and keeps the grain moving.
+
+1. Open **13 Finish a video in chunks** and press **Run**. The example processes 90 frames in groups of 8 and saves a ProRes master, an H.264 review copy, and a settings file in `output/filmcomp_examples`.
+2. Play the review around two seconds. Frames 47 and 48 fall on opposite sides of a chunk boundary. Watch the grille and the grain on the hood.
+3. For your own shot, replace the top clip and set `chunk_size` to `0` for automatic sizing. Leave `frame_count` at `0` to export through the end. The render supplies the audio.
+
+<img src="docs/images/finish_video.png" width="780" alt="Two Load Video nodes feed Finish Video. The report shows 90 frames exported in 12 chunks with the finished convertible at frame 50.">
+
+The full 1024×768 render takes 810 MiB as an image batch. Here the working window holds 8 frames plus 2 neighbors for motion blur, or 90 MiB. Measurements, temporary copies, and encoding use additional memory. [See how automatic sizing works.](docs/nodes.md#finish-video)
+
+Use a second **Load Video** for the reference, connect a saved film profile instead, or leave both empty for motion blur and stock grain. For a mask or an image batch you can edit further, use [Finish Shot](#11-finish-a-shot-in-one-node).
+
 ### Models
 
-Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), and [12](#12-check-a-shot-before-and-after-finishing) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
+Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), [12](#12-check-a-shot-before-and-after-finishing), and [13](#13-finish-a-video-in-chunks) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
 
 <details>
 <summary>Show model downloads, sizes, and destination folders</summary>
@@ -517,7 +535,7 @@ Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generat
 
 ### Source footage
 
-- Examples 01, 02, 03, 06, 07, 10, 11, and 12 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
+- Examples 01, 02, 03, 06, 07, 10, 11, 12, and 13 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
 - Examples 04 and 04b use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
 - Examples 05, 08, and 08b use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode and the render in Examples 08 and 08b use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
@@ -646,6 +664,7 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 | <a name="match-tone-optics-and-motion"></a>[Tone, optics, and motion](docs/nodes.md#match-tone-optics-and-motion) | **Match Film Look** adjusts tone and optionally color. **Match Film Optics** handles softness and lens effects. **Match Motion Blur** adds shutter blur. |
 | [Check Shot](docs/nodes.md#check-shot) | Find possible cuts, clipping, frozen grain, and existing motion blur. Compare sharpness and grain against film or a saved profile. |
 | [Finish Shot](docs/nodes.md#finish-shot) | Match a reference or film profile, add motion blur, and finish with grain. With a render alone, choose a stock preset. |
+| [Finish Video](docs/nodes.md#finish-video) | Finish a long video file in chunks and save one continuous master and review copy. |
 | [Film profiles](docs/nodes.md#film-profiles) | **Analyze Film** measures a reference for **Apply Film Profile** or **Finish Shot**. **Save Film Profile** and **Load Film Profile** carry the measurements between workflows. |
 | <a name="choose-a-grain-node"></a>[Grain](docs/nodes.md#choose-a-grain-node) | Use **Film Grain Match** with a reference or **Film Grain** with a stock preset. Add grain last. |
 | [Output](#output) | **Working Resolution** sets the processing size. **Preview Video** plays a clip. [**Compare Video**](#compare-video) lets you wipe between two versions. **Write Video** saves the deliverables. |

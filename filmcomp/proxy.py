@@ -94,20 +94,20 @@ def _seek(container, stream, target, rate):
 
 
 @contextmanager
-def _video(path, start_frame):
+def _video(path, start_frame, node="Working Resolution"):
     """Use the same frame origin for working images and every source-size encode."""
     with ExitStack() as stack:
         container = stack.enter_context(av.open(path))
         if not container.streams.video:
-            raise ValueError("Working Resolution: choose a file with a video stream.")
+            raise ValueError(f"{node}: choose a file with a video stream.")
         video = container.streams.video[0]
         rate = video.average_rate or video.guessed_rate
         if not rate:
-            raise ValueError("Working Resolution: the clip has no frame rate.")
+            raise ValueError(f"{node}: the clip has no frame rate.")
         decoded = container.decode(video=0)
         first = next(decoded, None)
         if first is None:
-            raise ValueError("Working Resolution: no video frames decoded.")
+            raise ValueError(f"{node}: no video frames decoded.")
         origin = _time(first)
         frames = None
         if start_frame and origin is not None and video.time_base:
@@ -123,11 +123,11 @@ def _video(path, start_frame):
             for i in range(start_frame):
                 comfy.model_management.throw_exception_if_processing_interrupted()
                 if next(frames, None) is None:
-                    raise ValueError(f"Working Resolution: start_frame must be between 0 and {i - 1}.")
+                    raise ValueError(f"{node}: start_frame must be between 0 and {i - 1}.")
         yield frames, rate, origin, bool(container.streams.audio)
 
 
-def _audio(path, origin, rate, start_frame, stop_frame):
+def _audio_parts(path, origin, rate, start_frame, stop_frame):
     """Keep only the requested samples. Decode from the audio origin to preserve codec priming and track offsets."""
     with av.open(path) as container:
         frames = container.decode(audio=0)
@@ -140,12 +140,14 @@ def _audio(path, origin, rate, start_frame, stop_frame):
         # Round absolute boundaries so adjacent selections share exactly one cut point.
         start = round(start_frame * sr / rate)
         stop = round(stop_frame * sr / rate) if stop_frame is not None else None
-        if stop is not None and offset >= stop:
-            # The selection lies entirely in the silence before a delayed audio track.
-            silence = torch.zeros(1, len(first.layout.channels), stop - start, device="cpu", dtype=torch.float32)
-            return {"waveform": silence, "sample_rate": sr}
+        # A delayed track can start after the entire selection. Bound silence just like decoded audio.
+        gap = (offset if stop is None else min(offset, stop)) - start
+        while gap > 0:
+            comfy.model_management.throw_exception_if_processing_interrupted()
+            length = min(gap, 8192)
+            yield sr, np.zeros((len(first.layout.channels), length), dtype=np.float32)
+            gap -= length
         resampler = av.AudioResampler(format="fltp")
-        sound = []
         pos = offset
         for frame in chain((first,), frames, (None,)):
             if stop is not None and pos >= stop:
@@ -156,14 +158,17 @@ def _audio(path, origin, rate, start_frame, stop_frame):
                 if end > start and (stop is None or pos < stop):
                     lo = max(0, start - pos)
                     hi = stop - pos if stop is not None else None
-                    sound.append(part.to_ndarray()[:, lo:hi])
+                    yield sr, part.to_ndarray()[:, lo:hi]
                 pos = end
-        if not sound:
-            return None
-        wave = np.concatenate(sound, axis=1)
-        if offset > start:
-            wave = np.pad(wave, ((0, 0), (offset - start, 0)))
-        return {"waveform": torch.from_numpy(wave)[None], "sample_rate": sr}
+
+
+def _audio(path, origin, rate, start_frame, stop_frame):
+    sound = []
+    for sr, part in _audio_parts(path, origin, rate, start_frame, stop_frame):
+        sound.append(part)
+    if not sound:
+        return None
+    return {"waveform": torch.from_numpy(np.concatenate(sound, axis=1))[None], "sample_rate": sr}
 
 
 def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):
@@ -198,6 +203,14 @@ def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):
     return images, audio, float(rate), source
 
 
+def _video_path(video, node):
+    if hasattr(video, "get_active_trim_window") and video.get_active_trim_window() == (0.0, 0.0):
+        path = video.get_stream_source()
+        if isinstance(path, (str, os.PathLike)):
+            return os.fspath(path)
+    raise ValueError(f"{node}: connect an untrimmed file directly from Load Video.")
+
+
 class WorkingResolution(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -229,12 +242,8 @@ class WorkingResolution(io.ComfyNode):
     @classmethod
     def execute(cls, video, working_resolution, prevent_upscaling, deliver_at_source_resolution,
                 start_frame=0, frame_count=0):
-        if not hasattr(video, "get_active_trim_window") or video.get_active_trim_window() != (0.0, 0.0):
-            raise ValueError("Working Resolution: connect an untrimmed file directly from Load Video.")
-        path = video.get_stream_source()
-        if not isinstance(path, (str, os.PathLike)):
-            raise ValueError("Working Resolution: connect an untrimmed file directly from Load Video.")
-        result = _decode(os.fspath(path), int(working_resolution[:-1]), prevent_upscaling, deliver_at_source_resolution,
+        path = _video_path(video, "Working Resolution")
+        result = _decode(path, int(working_resolution[:-1]), prevent_upscaling, deliver_at_source_resolution,
                          start_frame, frame_count)
         src = result[-1]
         delivery = src.size if src.native else src.working

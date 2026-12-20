@@ -18,6 +18,25 @@ def _frame_count(n):
     return "1 frame" if n == 1 else f"{n} frames"
 
 
+def finish_controls():
+    return [
+        io.Float.Input("strength", default=1.0, min=0.0, max=1.0, step=0.01,
+                       tooltip="Blend the finished shot with the input. Zero bypasses every pass."),
+        io.Boolean.Input("tone", default=True, tooltip="Match black and white points to the reference or profile."),
+        io.Boolean.Input("color", default=True, tooltip="Match color cast and saturation at half strength."),
+        io.Boolean.Input("optics", default=True, tooltip="Match softness and lens effects supported by the "
+                         "measurements. Already soft footage stays soft."),
+        io.Boolean.Input("motion_blur", default=True, tooltip="Apply a 180-degree shutter to fast motion in "
+                         "the render. Requires at least three frames. Turn off for unrelated images."),
+        io.Boolean.Input("grain", default=True, tooltip="Add missing grain after motion blur. Without a "
+                         "reference or profile, add the selected stock's grain."),
+        io.Combo.Input("stock", options=film_grain.FilmGrain.STOCKS, default=film_grain.FilmGrain.STOCKS[0],
+                       tooltip="Grain preset for a render alone. Ignored when a reference or profile is connected."),
+        io.Int.Input("seed", default=0, min=0, max=0xffffffff, advanced=True, control_after_generate=False,
+                     tooltip="Seed for grain. Keep it fixed while comparing settings."),
+    ]
+
+
 class FinishShot(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -34,20 +53,7 @@ class FinishShot(io.ComfyNode):
                                   "Film Profile. Leave reference disconnected."),
                 io.Mask.Input("mask", optional=True, tooltip="White applies the finish, black keeps the input. Use a "
                               "single mask or one per frame. Measurements use the whole shot."),
-                io.Float.Input("strength", default=1.0, min=0.0, max=1.0, step=0.01,
-                               tooltip="Blend the finished shot with the input. Zero bypasses every pass."),
-                io.Boolean.Input("tone", default=True, tooltip="Match black and white points to the reference or profile."),
-                io.Boolean.Input("color", default=True, tooltip="Match color cast and saturation at half strength."),
-                io.Boolean.Input("optics", default=True, tooltip="Match softness and lens effects supported by the "
-                                 "measurements. Already soft footage stays soft."),
-                io.Boolean.Input("motion_blur", default=True, tooltip="Apply a 180-degree shutter to fast motion in "
-                                 "the render. Requires at least three frames. Turn off for unrelated images."),
-                io.Boolean.Input("grain", default=True, tooltip="Add missing grain after motion blur. Without a "
-                                 "reference or profile, add the selected stock's grain."),
-                io.Combo.Input("stock", options=film_grain.FilmGrain.STOCKS, default=film_grain.FilmGrain.STOCKS[0],
-                               tooltip="Grain preset for images alone. Ignored when a reference or profile is connected."),
-                io.Int.Input("seed", default=0, min=0, max=0xffffffff, advanced=True, control_after_generate=False,
-                             tooltip="Seed for grain. Keep it fixed while comparing settings."),
+                *finish_controls(),
             ],
             outputs=[io.Image.Output(display_name="images"), io.String.Output(display_name="report")], **REPORTING,
         )

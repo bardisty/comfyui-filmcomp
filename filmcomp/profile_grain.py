@@ -8,7 +8,7 @@ import comfy.model_management
 import comfy.utils
 
 from .grain import BANDS, CLIP_HI, CLIP_LO, MAD, _Filters, _GrainBasis, _resample, _sinc_taps
-from .ops import _max_square
+from .ops import _max_square, _read_frames
 
 # Store a few scales so a smaller render doesn't inherit high frequencies lost on downsampling.
 MAX_EDGE = 2048
@@ -31,18 +31,19 @@ def _measure(images, edge, moving, filters):
     indices = torch.linspace(0, n - 1, min(n, 8)).round().long().tolist()
     samples = [[] for _ in TONES]
 
-    def frame(i):
-        x = images[i, ..., :3].to(filters.dev).float().movedim(-1, 0)
+    def frame(image):
+        x = image[..., :3].to(filters.dev).float().movedim(-1, 0)
         if x.shape[1:] != size:
             x = F.interpolate(x[None], size=size, mode="area")[0]
         return x * 255
 
     for i in indices:
         comfy.model_management.throw_exception_if_processing_interrupted()
-        x = frame(i)
+        pair = _read_frames(images, i, 2 if moving else 1)
+        x = frame(pair[0])
         scene = residual = x
         if moving:
-            other = frame(i + 1)
+            other = frame(pair[1])
             scene = (x + other) / 2
             residual = (x - other) / math.sqrt(2)
             motion = filters.blur(residual.abs().mean(0, keepdim=True), 2)[0]
@@ -123,21 +124,21 @@ def _target(scales, edge, dev):
     return a.lerp(_levels(small, dev), weight), (large if weight < 0.5 else small)["correlation"]
 
 
-def add_missing(images, scales, moving, strength, seed):
-    """Add only the missing variance to a private, graded batch. One fit per shot avoids grain pumping."""
+def fit_missing(images, scales, moving, strength, seed):
+    """Fit once per shot. Each call to the returned function advances the same grain sequence."""
     dev = torch.device(comfy.model_management.get_torch_device())
     filters = _Filters(dev)
     h, w = images.shape[1:3]
     edge = min(max(h, w), scales[0]["edge"])
     size = _size(images, edge)
     if min(size) < 16:
-        return "WARNING: Grain skipped. The working area is too small."
+        return None, "WARNING: Grain skipped. The working area is too small."
     target, corr = _target(scales, edge, dev)
     moving = moving and len(images) > 1
     measured = _measure(images, edge, moving, filters)
     want = (target.square() - _levels(measured, dev).square()).clamp_min(0)
     if want.max().item() < 1e-6:
-        return "Grain unchanged. No measurable deficit."
+        return None, "Grain unchanged. No measurable deficit."
     basis = _GrainBasis(filters, torch.tensor(corr, dtype=torch.float32, device=dev))
     # [tone, channel, size]. Blend amplitudes continuously over brightness.
     amps = torch.stack([basis._solve_nnls(row) for row in want]).sqrt()
@@ -145,10 +146,10 @@ def add_missing(images, scales, moving, strength, seed):
     if size != (h, w):
         up = [tuple(t.to(dev) for t in _sinc_taps(a, b)) for a, b in zip(size, (h, w))]
     gen = torch.Generator(device=dev).manual_seed(seed)
-    progress = comfy.utils.ProgressBar(len(images))
-    for i in range(len(images)):
+
+    def apply(image):
         comfy.model_management.throw_exception_if_processing_interrupted()
-        src = images[i, ..., :3].to(dev).float().movedim(-1, 0)
+        src = image[..., :3].to(dev).float().movedim(-1, 0)
         lum = filters.blur(src.mean(0, keepdim=True), 3)
         t = (lum * 3 - 0.5).clamp(0, 2)
         noise = torch.zeros_like(src)
@@ -165,8 +166,18 @@ def add_missing(images, scales, moving, strength, seed):
         # Keep three standard deviations of headroom at the black and white points.
         room = torch.minimum(src, 1 - src).clamp_min(0)
         noise *= (room / (3 * noise.std((1, 2), keepdim=True).clamp_min(1e-7))).clamp_max(1)
-        images[i, ..., :3] = (src + noise).clamp(0, 1).movedim(0, -1).to(images)
-        progress.update(1)
+        image[..., :3] = (src + noise).clamp(0, 1).movedim(0, -1).to(image)
+
     method = "moving" if moving else "per frame"
     note = " No reliable render grain measurement. Used the full target." if measured is None else ""
-    return f"Grain ({method}, {edge} px long edge) at {strength:.0%}, seed {seed}." + note
+    return apply, f"Grain ({method}, {edge} px long edge) at {strength:.0%}, seed {seed}." + note
+
+
+def add_missing(images, scales, moving, strength, seed):
+    apply, report = fit_missing(images, scales, moving, strength, seed)
+    if apply is not None:
+        progress = comfy.utils.ProgressBar(len(images))
+        for image in images:
+            apply(image)
+            progress.update(1)
+    return report

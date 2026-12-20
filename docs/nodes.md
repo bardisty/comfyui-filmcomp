@@ -13,6 +13,7 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Compositing and finishing](#compositing-and-finishing) | Blend a replacement, patch a frame, or match color, optics, motion blur, and grain. |
 | [Check Shot](#check-shot) | Inspect a shot and get suggestions before or after finishing. |
 | [Finish Shot](#finish-shot) | Finish a render in one node with a reference, a film profile, or a grain preset. |
+| [Finish Video](#finish-video) | Finish and export a long shot in chunks. |
 | [Film profiles](#film-profiles) | Measure one scan and reuse its look across shots or workflows. |
 | [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
@@ -246,6 +247,7 @@ Both nodes live under `FilmComp/Grain` and report grain in the same units. On th
 Find these nodes under `FilmComp/Write`.
 
 - [**Working Resolution**](#working-resolution) loads a whole clip or a frame range at the chosen short edge. It outputs frames, matching audio, frame rate, and a source reference.
+- [**Finish Video**](#finish-video) reads a file directly and writes the finished shot in chunks.
 - **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
 - [**Compare Video**](#compare-video) plays two versions in sync. Drag a wipe across the frame or see which pixels changed.
 - **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy alongside the master. The JSON sidecar includes the workflow prompt and seeds unless ComfyUI runs with `--disable-metadata`.
@@ -265,6 +267,27 @@ For **ProRes 4444**, connect the matte from **Restore Camera Move** or another m
 <img src="images/nodes_output.webp" width="782" alt="Working Resolution, Write Video, and Preview Video in ComfyUI">
 
 </details>
+
+### Finish Video
+
+Connect an untrimmed, constant-frame-rate file from **Load Video** to `video`. Use one continuous shot per run. The node finishes and writes the file directly, then returns its relative `path` and a text `report`. [Example 13](../README.md#13-finish-a-video-in-chunks) includes both clips.
+
+| Control | How to use it |
+| --- | --- |
+| `chunk_size` | Frames to process together. Start with 0 to choose from available system RAM. To reduce memory further, try 4, 2, or 1. |
+| `start_frame`, `frame_count` | Select the total range to export. Frames count from zero. A count of 0 runs to the end. Leave both at 0 for the whole video. |
+| `working_resolution` | Cap the short edge for processing and export. Smaller inputs keep their size. Choose **source** to keep the original dimensions on larger files. |
+| `reference`, `profile` | Connect a second **Load Video** or a film profile. The node samples the entire reference independently of the render range. With both disconnected, it can apply motion blur and stock grain. |
+| `include_audio` | Keep the render's audio for the selected range. An untrimmed export keeps the original audio tail. |
+| `format`, `review_copy` | Choose ProRes 422 HQ, H.264, or FFV1. Enable the review copy to write an H.264 preview alongside ProRes or FFV1. |
+
+**What happens during Run.** The node counts frames, samples the shot to fit the enabled passes, then writes both files in one pass. It reports completed chunks and remaining frames. Counting and sampling take extra time. Keep the files available until the export finishes.
+
+The [Finish Shot controls](#finish-shot) work the same way here. Motion blur uses the adjacent frames across each join. Grain follows one seeded sequence for the selected range. Changing `chunk_size` keeps the same sample positions. Changing the range can change the measured look.
+
+**Memory.** Automatic sizing allows up to a quarter of currently available system RAM, capped at 1 GiB, for the image windows. It chooses between 1 and 64 frames. Measurement samples, codecs, optical flow, and GPU work need additional memory. If a single frame still needs too much memory, lower `working_resolution`.
+
+For masks, compositing, or further processing in the graph, use **Working Resolution** and **Finish Shot**. Only the operations inside **Finish Video** run in chunks.
 
 ### Working Resolution
 

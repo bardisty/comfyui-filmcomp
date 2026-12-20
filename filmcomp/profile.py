@@ -143,18 +143,19 @@ class AnalyzeFilm(io.ComfyNode):
         return io.NodeOutput(profile, report, ui={"text": (report,)})
 
 
-def _batches(images):
+def _batches(images, *, progress=True):
     # The color pass holds several RGB intermediates. Keep at most one 4K frame in flight.
     step = max(1, min(BATCH, 8_000_000 // (images.shape[1] * images.shape[2])))
-    progress = comfy.utils.ProgressBar(len(images))
+    bar = comfy.utils.ProgressBar(len(images)) if progress else None
     for i in range(0, len(images), step):
         comfy.model_management.throw_exception_if_processing_interrupted()
         batch = images[i:i + step, ..., :3]
         yield batch
-        progress.update(len(batch))
+        if bar is not None:
+            bar.update(len(batch))
 
 
-def _grade(images, profile, tone_strength, color_strength, lines):
+def _grade_fit(images, profile, tone_strength, color_strength, lines):
     lut = color = None
     if not tone_strength and not color_strength:
         return
@@ -173,25 +174,38 @@ def _grade(images, profile, tone_strength, color_strength, lines):
     if color is None and lut is None:
         return
     dev = sample.device
-    del sample
-    for batch in _batches(images):
+
+    def apply(batch):
         src = batch.to(dev).float()
         x = look.MatchFilmLook._grade(src, lut, tone_strength) if lut is not None else src
         if color is not None:
             x = look._apply_color(x, *color, src)
         batch.copy_(x.clamp(0, 1))
 
+    return apply
+
+
+def _grade(images, profile, tone_strength, color_strength, lines):
+    apply = _grade_fit(images, profile, tone_strength, color_strength, lines)
+    if apply is not None:
+        for batch in _batches(images):
+            apply(batch)
+
+
+def _apply_lens(images, settings, strength, *, progress=True):
+    if settings == optics._Optics():
+        return
+    dev = comfy.model_management.get_torch_device()
+    for batch in _batches(images, progress=progress):
+        src = batch.to(dev).float()
+        result = optics._apply_torch(src.movedim(-1, 1), settings).movedim(1, -1)
+        batch.copy_(src.lerp(result, strength))
+
 
 def _lens(images, profile, strength, lines):
     settings, info = _lens_fit(images, profile)
     lines.extend(info)
-    if settings == optics._Optics():
-        return
-    dev = comfy.model_management.get_torch_device()
-    for batch in _batches(images):
-        src = batch.to(dev).float()
-        result = optics._apply_torch(src.movedim(-1, 1), settings).movedim(1, -1)
-        batch.copy_(src.lerp(result, strength))
+    _apply_lens(images, settings, strength)
 
 
 def _grain(images, profile, strength, seed):

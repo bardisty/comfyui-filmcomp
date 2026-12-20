@@ -199,7 +199,8 @@ def stock_grain(stock, h, w, dev, gauge=FROM_STOCK, size=1.0, color=1.0):
     return _Grain(st, h, w, GAUGES[gname], size, color, dev), gname
 
 
-def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chunk=None, pbar=None, *, inplace=False):
+def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chunk=None, pbar=None, *, inplace=False,
+              offset=0):
     """Add grain to RGB in chunks. Only reuse storage for a private batch, as in Finish Shot."""
     n = images.shape[0]
     out = images[..., :3] if inplace else torch.empty_like(images[..., :3])
@@ -210,7 +211,8 @@ def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chu
         a = grain.amount(x.movedim(-1, 1), strength, shadows, highlights)
         if mask is not None:
             a = a * mask[s:e].to(grain.dev).float().clamp(0, 1)[:, None]
-        y = torch.addcmul(x, grain.noise(range(s, e), seed).movedim(1, -1), a.movedim(1, -1)).clamp_(0, 1)
+        noise = grain.noise(range(offset + s, offset + e), seed)
+        y = torch.addcmul(x, noise.movedim(1, -1), a.movedim(1, -1)).clamp_(0, 1)
         out[s:e] = y.to(out.device, out.dtype)
         if pbar is not None:
             pbar.update(e - s)

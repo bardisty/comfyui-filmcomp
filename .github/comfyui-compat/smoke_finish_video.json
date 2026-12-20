@@ -1,0 +1,28 @@
+{
+ "1": {
+  "class_type": "LoadVideo",
+  "inputs": {"file": "dancer_1949.mp4"}
+ },
+ "2": {
+  "class_type": "FilmCompFinishVideo",
+  "inputs": {
+   "video": ["1", 0],
+   "working_resolution": "360p",
+   "chunk_size": 3,
+   "start_frame": 50,
+   "frame_count": 7,
+   "strength": 1,
+   "tone": false,
+   "color": false,
+   "optics": false,
+   "motion_blur": true,
+   "grain": true,
+   "stock": "16 mm color, 1950s (measured)",
+   "seed": 17,
+   "include_audio": true,
+   "filename_prefix": "filmcomp_test/finish_video",
+   "format": "ProRes 422 HQ, 10-bit (.mov, master)",
+   "review_copy": true
+  }
+ }
+}

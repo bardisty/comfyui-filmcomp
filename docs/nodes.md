@@ -305,7 +305,7 @@ For **ProRes 4444**, connect the matte from **Restore Camera Move** or another m
 
 ### Finish Video
 
-Connect an untrimmed, constant-frame-rate file from **Load Video** to `video`. Use one continuous shot per run. The node finishes and writes the file directly, then returns its relative `path` and a text `report`. [Example 13](../README.md#13-finish-a-video-in-chunks) includes both clips.
+Connect an untrimmed file from **Load Video** to `video`. Use one continuous shot per run. The node finishes and writes the file directly, then returns its relative `path` and a text `report`. [Example 13](../README.md#13-finish-a-video-in-chunks) includes both clips. For phone footage and screen recordings, check [variable frame rate](#variable-frame-rate).
 
 | Control | How to use it |
 | --- | --- |
@@ -318,6 +318,8 @@ Connect an untrimmed, constant-frame-rate file from **Load Video** to `video`. U
 
 **What happens during Run.** The node counts frames, samples the shot to fit the enabled passes, then writes both files in one pass. It reports completed chunks and remaining frames. Counting and sampling take extra time. Keep the files available until the export finishes.
 
+**Recovering a finished export.** If Windows briefly locks a file, **Finish Video** retries the move automatically. If a file still cannot move, the error gives the path to a `.filmcomp-...` folder and lists any files left in the output folder. Close any app holding the files open, then move the master, review copy, and JSON file together to a free location. You can use the finished files without running the workflow again.
+
 The [Finish Shot controls](#finish-shot) work the same way here. Motion blur uses the adjacent frames across each join. Grain follows one seeded sequence for the selected range. Changing `chunk_size` keeps the same sample positions. Changing the range can change the measured look.
 
 **Memory.** Automatic sizing allows up to a quarter of currently available system RAM, capped at 1 GiB, for the image windows. It chooses between 1 and 64 frames. Measurement samples, codecs, optical flow, and GPU work need additional memory. If a single frame still needs too much memory, lower `working_resolution`.
@@ -326,7 +328,7 @@ For masks, compositing, or further processing in the graph, use **Working Resolu
 
 ### Working Resolution
 
-Connect an untrimmed, constant-frame-rate file directly from **Load Video**. Choose the range here so the images, audio, and source reference all start at the same point. [Try frames 50 through 61 in Example 11.](../README.md#load-a-frame-range)
+Connect an untrimmed file directly from **Load Video**. Choose the range here so the images, audio, and source reference all start at the same point. [Try frames 50 through 61 in Example 11.](../README.md#load-a-frame-range)
 
 | Control | What it selects |
 | --- | --- |
@@ -352,6 +354,12 @@ The estimate covers this node's working images at 12 bytes per pixel per frame (
 **Write Video** and **Finish Video** keep multichannel audio. They use the source speaker layout when available and supported by the codec. For audio without speaker labels, FilmComp uses FFmpeg's default layout for the channel count, such as 5.1 for six channels.
 
 **Source-size export.** Enable `deliver_at_source_resolution` and connect `source` and `coverage` to **Write Video**. Both the master and review copy start at the selected source frame. The writer rereads larger originals one frame at a time and keeps the film outside the coverage mask. For a stabilized mask, connect the camera `track` too. Include the ground mask and its switch if you replaced the ground. See [Example 04](../README.md#04-remove-a-person-and-their-cast-shadow) for the wiring without a track, and [Example 06](../README.md#06-change-a-sign-in-a-moving-shot) with one.
+
+#### Variable frame rate
+
+**Working Resolution** and **Finish Video** count from the beginning of the file in playback order. A late start can take longer to load. Skipped frames stay out of the image batch. Later passes use the recorded timestamps to find the same frames again.
+
+If the rate varies, the report shows the average fps for the selection. FilmComp keeps every selected frame once and cuts audio from the first selected timestamp up to the next frame after the selection. The output spaces the frames evenly, so motion can shift relative to sound within the shot. For precise lip sync, convert to a constant frame rate before choosing the range. If timestamps are missing or out of order, the report warns that audio cuts use the file's stated rate.
 
 ### Inspect Repair
 

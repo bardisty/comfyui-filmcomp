@@ -166,15 +166,15 @@ def test_adjacent_ranges_do_not_duplicate_or_drop_audio(numbered):
 def test_range_respects_audio_track_offset(numbered, delay):
     # Use the same samples with video starting earlier or later than audio.
     origin, rate = Fraction(-delay, 48000), Fraction(30000, 1001)
-    full = proxy._audio(numbered, origin, rate, 0, None)["waveform"]
-    selected = proxy._audio(numbered, origin, rate, 1, 5)["waveform"]
+    full = proxy._audio(numbered, origin, 0, None)["waveform"]
+    selected = proxy._audio(numbered, origin, 1 / rate, 5 / rate)["waveform"]
     assert torch.equal(selected, full[:, :, round(48000 / rate):round(5 * 48000 / rate)])
     if delay > 0:
         assert torch.count_nonzero(selected[..., :delay - round(48000 / rate)]) == 0
-        silent = proxy._audio(numbered, origin, rate, 0, 1)["waveform"]
+        silent = proxy._audio(numbered, origin, 0, 1 / rate)["waveform"]
         assert torch.equal(silent, full[:, :, :round(48000 / rate)])
     else:
-        assert proxy._audio(numbered, origin, rate, 11, 12) is None
+        assert proxy._audio(numbered, origin, 11 / rate, 12 / rate) is None
 
 
 def test_range_does_not_convert_unselected_frames(numbered, monkeypatch):
@@ -191,19 +191,40 @@ def test_range_does_not_convert_unselected_frames(numbered, monkeypatch):
 
 
 def test_range_falls_back_to_counting_if_seek_is_unreliable(numbered, monkeypatch):
-    full = _decode(numbered, 32, True, True)[0]
+    selected, _, _, source = _decode(numbered, 64, True, True, 3, 4)
     monkeypatch.setattr(proxy, "_seek", lambda *args: None)
-    selected = _decode(numbered, 32, True, True, 3, 4)[0]
-    assert torch.equal(selected, full[3:7])
+    with proxy._reread(numbered, source.start_frame, source.start_pts) as frames:
+        first = proxy._rgb(next(frames), source.size)
+    np.testing.assert_array_equal(first, (selected[0].numpy() * 65535).round())
 
 
 def test_seek_between_keyframes_with_nonzero_first_timestamp():
     # The film has a nonzero starting PTS. Frame 50 is not a keyframe.
     path = str(Path(__file__).resolve().parents[1] / "example_workflows/media/convertible.mp4")
     full = _decode(path, 96, True, False)[0]
-    frames, audio, _, _ = _decode(path, 96, True, False, 50, 12)
+    frames, audio, _, source = _decode(path, 96, True, False, 50, 12)
     assert torch.equal(frames, full[50:62])
     assert audio is None
+    with proxy._reread(path, 50, source.start_pts) as decoded:
+        first = proxy._rgb(next(decoded), source.working)
+    np.testing.assert_array_equal(first, (frames[0].numpy() * 65535).round())
+
+
+@pytest.mark.parametrize("pts", [None, 40, 20])
+def test_unreliable_timestamps_disable_seeking_and_keep_frame_order(pts):
+    frames = [SimpleNamespace(pts=t, time_base=Fraction(1, 1000)) for t in (0, 40, pts, 120)]
+    timing = proxy._Timeline(Fraction(25), True)
+    assert list(timing.select(frames, 1, 2, "test")) == frames[1:3]
+    assert timing.target(0) is None and "WARNING" in timing.warning
+    assert (timing.start, timing.stop) == (Fraction(1, 25), Fraction(3, 25))
+
+
+def test_last_frame_hold_counts_toward_the_selected_duration():
+    frames = [SimpleNamespace(pts=t, time_base=Fraction(1, 1000), duration=d)
+              for t, d in [(0, 40), (40, 40), (80, 120)]]
+    timing = proxy._Timeline(Fraction(25), True)
+    assert list(timing.select(frames, 1, 2, "test")) == frames[1:]
+    assert timing.rate == Fraction(25, 2) and timing.stop == Fraction(1, 5)
 
 
 @pytest.mark.parametrize("start,count", [(-1, 3), (0, -1), (12, 1), (100, 0)])

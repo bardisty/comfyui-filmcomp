@@ -163,6 +163,7 @@ The `images` output passes through the original frames, including alpha. The `re
 | Finding | What to check |
 | --- | --- |
 | Possible cut | Inspect the listed frame and the frame before it. Numbers start at 0. A suspected cut in either clip skips the combined measurements. Split the shots and run again. Rapid camera moves can resemble cuts, and gradual dissolves can slip through. |
+| Very dark frames can hide cuts | Step through the darkest part of the named clip. Check Shot adjusts sensitivity to the brightness of each pair of frames, but ignores very small changes near black to avoid mistaking noise for a cut. This note alone leaves the other measurements enabled. |
 | Possible crushed blacks or clipped highlights | The report names the worst frame when at least 2% of sampled pixels fall within one 8-bit luma level of black or white, or beyond. Check the original before grading. Black bars and bright skies can trigger this warning. |
 | Sharper or softer than the reference | A smaller edge softness value means sharper edges. If the render is sharper, try `optics` in **Finish Shot**. If it is softer, check focus or reduce any blur already applied. |
 | More or less grain | Compare the shared brightness ranges listed in the report. Enable `grain` in **Finish Shot** to add missing grain. If there is too much, lower the strength of an earlier grain pass. |

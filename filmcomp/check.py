@@ -17,12 +17,13 @@ from .profile_io import CATEGORY, FilmProfile, validate
 
 
 def _scan(images, name, warnings, notes, progress):
-    """Check every transition. Keep only one thumbnail and one change score per transition."""
+    """Return suspected cut frames and whether darkness limited the check."""
     h, w = images.shape[1:3]
     step = max(1, math.ceil(max(h, w) / 384))
     black = white = (0., 0)
     previous = None
     changes = [0.]
+    levels = []
     for i, frame in enumerate(images):
         comfy.model_management.throw_exception_if_processing_interrupted()
         rgb = frame[::step, ::step, :3].detach().cpu().float().numpy()
@@ -35,24 +36,39 @@ def _scan(images, name, warnings, notes, progress):
         if bright > white[0]:
             white = bright, i
         thumb = cv2.resize(rgb, (48, 32), interpolation=cv2.INTER_AREA)
+        # The upper quartile tracks exposure without letting a few lights in
+        # an otherwise dark scene set the threshold for the whole picture.
+        levels.append(float(np.percentile(thumb.max(axis=2), 75)))
         if previous is not None:
             # A change over most of the picture matters more than a small moving object.
             changes.append(float(np.median(np.abs(thumb - previous).max(axis=2))))
         previous = thumb
         progress.update(1)
 
-    # A spike above both neighboring changes discounts steady pans, fades and one-frame flashes.
     changes.append(0.)
-    cuts = [i for i in range(1, len(images)) if changes[i] > max(0.12, 2 * changes[i - 1], 2 * changes[i + 1])]
+    cuts = []
+    limited = False
+    for i in range(1, len(images)):
+        # Use the brighter frame. Keep the daylight threshold and a floor of
+        # about eight 8-bit levels for noise near black.
+        threshold = min(0.12, 0.2 * max(levels[i - 1], levels[i]))
+        if threshold < 0.03:
+            threshold = 0.03
+            limited = True
+        # Compare raw changes to discount steady pans, fades and one-frame flashes.
+        if changes[i] > max(threshold, 2 * changes[i - 1], 2 * changes[i + 1]):
+            cuts.append(i)
     if cuts:
         frames = ", ".join(map(str, cuts[:6])) + (" and more" if len(cuts) > 6 else "")
         where = "frame" if len(cuts) == 1 else "frames"
         warnings.append(f"Possible cut in {name} at {where} {frames}. Inspect the transition and split before matching.")
+    elif limited:
+        notes.append(f"Very dark frames in the {name} can hide cuts. Step through the darkest sections to check.")
     for (amount, index), label in [(black, "crushed blacks"), (white, "clipped highlights")]:
         if amount >= 0.02:
             warnings.append(f"Possible {label} in {name} frame {index} ({amount:.1%}). Check levels before matching.")
     notes.append(f"{name.capitalize()} coverage up to {black[0]:.1%} near black and {white[0]:.1%} near white.")
-    return cuts
+    return cuts, limited
 
 
 def _directional_blur(a, b, dis):
@@ -251,8 +267,11 @@ class CheckShot(io.ComfyNode):
 
         warnings, notes = [], []
         progress = comfy.utils.ProgressBar(n + (len(reference) if reference is not None else 0) + 3)
-        cuts = _scan(images, "shot", warnings, notes, progress)
-        ref_cuts = _scan(reference, "reference", warnings, notes, progress) if reference is not None else []
+        cuts, limited = _scan(images, "shot", warnings, notes, progress)
+        ref_cuts, ref_limited = [], False
+        if reference is not None:
+            ref_cuts, ref_limited = _scan(reference, "reference", warnings, notes, progress)
+        header = f"{n} frame{'s' if n != 1 else ''} at {w} x {h}."
         if cuts or ref_cuts:
             notes.append("Skipped shot-wide measurements because a cut can mix different scenes.")
             progress.update(3)
@@ -263,15 +282,13 @@ class CheckShot(io.ComfyNode):
             progress.update(1)
             _motion(images, warnings, notes)
             progress.update(1)
-            if reference is None and profile is None:
-                notes.append("Connect a reference or profile to compare sharpness and grain.")
-        header = f"{n} frame{'s' if n != 1 else ''} at {w} x {h}."
-        if not (cuts or ref_cuts):
             if reference is not None:
                 header += " Shot vs reference."
             elif profile is not None:
                 header += " Shot vs film profile."
-            if n > 1:
+            else:
+                notes.append("Connect a reference or profile to compare sharpness and grain.")
+            if n > 1 and not (limited or ref_limited):
                 header += " No obvious cuts."
         lines = ["WARNING: " + message for message in warnings] or ["No warnings from the available checks."]
         report = "\n".join([*lines, "", header, *notes])

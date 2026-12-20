@@ -146,6 +146,8 @@ Open a template or drag its downloaded JSON onto the canvas. Read the **Start he
 
 The **Model files** column gives the total size of each workflow's weights, rounded to the nearest 0.1 GB. You can reuse weights across examples. The totals include ProPainter's 199 MB first-run download in 04 and face refinement in 05 and 09. Add 10.6 GB for local prompts or 11.2 GB for VOID refinement.
 
+Choosing between 04 and 04b? [Compare ProPainter and VOID on the same 60 frames at White Sands](#white-sands-benchmark).
+
 <details>
 <summary>Runtime and peak memory on an RTX 5080</summary>
 
@@ -160,7 +162,7 @@ The **Model files** column gives the total size of each workflow's weights, roun
 
 These peaks include other programs on the GPU. They describe one setup and can't establish minimum VRAM requirements. Clip length, resolution, and cache settings also affect memory use. A dash means no measurement was recorded.
 
-Examples 01, 03, 07, and 08 ran separately in ComfyUI 0.49.3 on Windows with an RTX 5080 (16 GiB). Each run started with an empty node cache and included the bundled 1024×768 clips, previews, master, and review copy. Timing excludes startup. RAM is the process's peak working set. The benchmark sampled total GPU memory every 0.6 seconds. About 3 GiB was already in use at the start. See the [White Sands benchmark](docs/white-sands.md) for 04 and 04b.
+Examples 01, 03, 07, and 08 ran separately in ComfyUI 0.49.3 on Windows with an RTX 5080 (16 GiB). Each run started with an empty node cache and included the bundled 1024×768 clips, previews, master, and review copy. Timing excludes startup. RAM is the process's peak working set. The benchmark sampled total GPU memory every 0.6 seconds. About 3 GiB was already in use at the start. See [how the benchmark works](#how-the-benchmark-works) for 04 and 04b.
 
 Earlier runs of 02, 05 (with face refinement), and 06 took 130 s, 436 s, and 330 s respectively. Time for 09 varies with the face pass.
 
@@ -274,9 +276,35 @@ For your own clip, match **VOID working size** in group 04 to the shot's aspect 
 
 #### White Sands benchmark
 
-<a name="how-the-benchmark-works"></a>
+Both workflows removed the walker and shadow. On this 60-frame shot, **FilmComp + ProPainter took about a third of the time** and preserved the ridge about as well as FilmComp + VOID.
 
-On the same 60 frames, **ProPainter** took 48 seconds and peaked at 8.8 GiB of GPU memory. **VOID** took 146 seconds and peaked at 15.1 GiB. Both preserved the ridge about equally well when **Temporal Clean Plate** recovered the visible background first. [Compare the four repairs and see how the benchmark measures ridge error.](docs/white-sands.md)
+| Workflow | Time | Peak GPU memory |
+| --- | ---: | ---: |
+| [04 FilmComp + ProPainter](#04-remove-a-person-and-their-cast-shadow) | 48 s | 8.8 GiB |
+| [04b FilmComp + VOID, first pass](#04b-fill-the-gaps-with-void) | 146 s | 15.1 GiB |
+
+**Watch the notch in the ridge and the shrubs below it.** Compare each column from top to bottom. The top row fills the entire mask. In the bottom row, **Temporal Clean Plate** recovers 74% of the masked area from nearby frames, leaving only the gaps to fill. All four repairs use the same person and shadow masks, grown by 42 pixels.
+
+![Four animated crops of the White Sands repair. ProPainter is on the left and VOID on the right. The ridge and shrubs stay more defined with FilmComp in the bottom row.](docs/images/example_shadow_four_way.webp)
+
+**Ridge error** measures how closely the repair matches the ridge when the walker moves out of the way. Lower is better. On this shot, recovering the background first reduced ridge error by 79% for ProPainter and 70% for VOID.
+
+| Ridge error | ProPainter | VOID, first pass |
+| --- | ---: | ---: |
+| Fill the entire mask (top row) | 2.21 | 1.79 |
+| Recover the background first (bottom row) | **0.47** | **0.54** |
+
+##### How the benchmark works
+
+**Image quality.** For each ridge pixel covered by the grown mask, the benchmark compares its repaired brightness with its average brightness in frames where it was visible. Every run uses the same locations, each visible in at least four frames. The score is the mean absolute difference in 8-bit luma levels. It excludes sand that stayed in shadow throughout the shot.
+
+**Timing.** The table reports one run per workflow in ComfyUI 0.49.3 on an RTX 5080 with 16 GiB of VRAM. Both runs tracked the person and shadow, built the clean plate, filled gaps at 640×360 and wrote a 1600×900 ProRes master and H.264 review copy. Only the SAM checkpoint and its two text prompts were cached. Peak GPU memory includes all programs on the GPU, sampled every 0.6 seconds.
+
+**VOID settings and refinement.** The first pass used 30 steps, CFG 6 and seed 43. A repeat with the VOID models and prompts cached took 134 s. With the first pass cached, refinement and export took 112 s. Ridge error changed from 0.54 to 0.55.
+
+**Smaller masks.** Without a clean plate or mask growth, VOID's first pass scored 1.41 with the person and shadow masks and 1.43 with the person mask alone. VOID removed the long shadow even with just the person mask. The FilmComp workflows track the shadow separately to keep shadowed sand out of the clean plate.
+
+A separate run with just the person mask took 120 s and peaked at 14.5 GiB. It tracked one subject and saved only a 640×360 MP4, so its time isn't directly comparable to the two master exports.
 
 ### 05 Replace a person
 

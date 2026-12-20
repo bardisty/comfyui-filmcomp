@@ -135,7 +135,7 @@ class _Timeline:
                 raise ValueError(f"{node}: no video frames decoded.")
             raise ValueError(f"{node}: start_frame {start} is past the last frame.")
         if not valid:
-            self.pts.clear()
+            del self.pts[:]  # array.clear() is unavailable on Python 3.10 through 3.12.
             self.warning = ("WARNING: Frame timestamps are missing or out of order. "
                             "Audio timing uses the file's stated frame rate.")
         if variable and valid:

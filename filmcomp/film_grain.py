@@ -193,11 +193,16 @@ def _chunk(hp, wp):
     return int(max(1, min(16, 12_000_000 // (hp * wp))))
 
 
-def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chunk=None, pbar=None):
-    """images [N, H, W, C] (CPU) -> new [N, H, W, 3] with grain. mask [N, H, W] or None scales it. The sum is done
-    in the frames' own [H, W, C] layout, so the result goes back to the CPU without another copy."""
+def stock_grain(stock, h, w, dev, gauge=FROM_STOCK, size=1.0, color=1.0):
+    st = STOCKS[stock]
+    gname = st["gauge"] if gauge == FROM_STOCK else gauge
+    return _Grain(st, h, w, GAUGES[gname], size, color, dev), gname
+
+
+def add_grain(images, grain, seed, strength, shadows, highlights, mask=None, chunk=None, pbar=None, *, inplace=False):
+    """Add grain to RGB in chunks. Only reuse storage for a private batch, as in Finish Shot."""
     n = images.shape[0]
-    out = torch.empty_like(images[..., :3])
+    out = images[..., :3] if inplace else torch.empty_like(images[..., :3])
     step = chunk or _chunk(grain.hp, grain.wp)
     for s in range(0, n, step):
         e = min(n, s + step)
@@ -340,9 +345,7 @@ class FilmGrain(io.ComfyNode):
         if images.shape[-1] == 1:                          # a gray batch: grain it as RGB
             images = images.expand(-1, -1, -1, 3)
         n, h, w = images.shape[:3]
-        st = STOCKS[stock]
-        gname = st["gauge"] if gauge == FROM_STOCK else gauge
-        g = _Grain(st, h, w, GAUGES[gname], size, color, dev)
+        g, gname = stock_grain(stock, h, w, dev, gauge, size, color)
         if mask is not None:
             # resize the mask's own frames, then repeat a single one (resizing after repeating copies it n times)
             mask = mask[None] if mask.dim() == 2 else mask

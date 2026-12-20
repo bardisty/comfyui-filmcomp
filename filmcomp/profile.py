@@ -94,6 +94,30 @@ def _summary(p):
     return "\n".join(lines)
 
 
+def _measure_reference(film, grain_mode, *, tone=True, color=True, lens=True):
+    """Analyze Film requests every field. Finish Shot only needs the enabled passes."""
+    n, h, w = film.shape[:3]
+    if grain_mode == "auto":
+        grain_mode = "moving" if n > 1 else "per frame"
+    progress = comfy.utils.ProgressBar(3)
+    data = {"format": FORMAT, "version": VERSION, "width": w, "height": h, "frames": n, "grain_mode": grain_mode}
+    if tone or color:
+        sample = look._sample(film).clamp(0, 1)
+        if tone:
+            data["tone"] = look._tone_points(look._luma(sample).clamp(0, 1))
+        if color:
+            data["color"] = _palette(sample)
+        del sample
+    progress.update(1)
+    if lens:
+        edge = min(max(h, w), profile_grain.MAX_EDGE)
+        data["optics"] = dict(zip(OPTICS, optics._measure(film, edge)))
+    progress.update(1)
+    data["grain"] = [] if grain_mode == "off" else profile_grain.measure_scales(film, grain_mode == "moving")
+    progress.update(1)
+    return data
+
+
 class AnalyzeFilm(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -101,7 +125,7 @@ class AnalyzeFilm(io.ComfyNode):
             node_id="FilmCompAnalyzeFilm", display_name="FilmComp: Analyze Film", category=CATEGORY,
             search_aliases=["filmcomp", "measure reference", "create film profile", "analyse film"],
             description="Measure the tone, color, optics and grain of one sRGB reference shot. Connect the profile "
-                        "to Apply Film Profile or Save Film Profile. The profile contains no source frames.",
+                        "to Finish Shot, Apply Film Profile or Save Film Profile. The profile contains no source frames.",
             inputs=[
                 io.Image.Input("film", tooltip="One continuous film shot. Similar subject matter and lighting work best."),
                 io.Combo.Input("grain_mode", options=["auto", "per frame", "off"], default="auto",
@@ -114,22 +138,8 @@ class AnalyzeFilm(io.ComfyNode):
     @classmethod
     def execute(cls, film, grain_mode="auto"):
         _check(film, "Analyze Film")
-        n, h, w = film.shape[:3]
-        if grain_mode == "auto":
-            grain_mode = "moving" if n > 1 else "per frame"
-        progress = comfy.utils.ProgressBar(3)
-        sample = look._sample(film).clamp(0, 1)
-        profile = {"format": FORMAT, "version": VERSION, "width": w, "height": h, "frames": n,
-                   "tone": look._tone_points(look._luma(sample).clamp(0, 1)), "color": _palette(sample),
-                   "grain_mode": grain_mode}
-        del sample
-        progress.update(1)
-        edge = min(max(h, w), profile_grain.MAX_EDGE)
-        profile["optics"] = dict(zip(OPTICS, optics._measure(film, edge)))
-        progress.update(1)
-        profile["grain"] = [] if grain_mode == "off" else profile_grain.measure_scales(film, grain_mode == "moving")
+        profile = _measure_reference(film, grain_mode)
         report = _summary(validate(profile))
-        progress.update(1)
         return io.NodeOutput(profile, report, ui={"text": (report,)})
 
 
@@ -184,12 +194,31 @@ def _lens(images, profile, strength, lines):
         batch.copy_(src.lerp(result, strength))
 
 
+def _grain(images, profile, strength, seed):
+    if not profile["grain"]:
+        return "Grain skipped. No grain data in the profile."
+    return profile_grain.add_missing(images, profile["grain"], profile["grain_mode"] == "moving", strength, seed)
+
+
+def _mix(images, out, strength, mask):
+    """Blend the finished RGB once, preserving the original alpha and soft mask edges."""
+    if strength == 1 and mask is None:
+        return
+    h, w = images.shape[1:3]
+    for i in range(0, len(images), BATCH):
+        mix = strength
+        if mask is not None:
+            mix = _mask_resize(mask[i:i + BATCH].float(), h, w).clamp(0, 1)[..., None].to(images) * strength
+        batch = out[i:i + BATCH, ..., :3]
+        batch.copy_(torch.lerp(images[i:i + BATCH, ..., :3], batch, mix))
+
+
 class ApplyFilmProfile(io.ComfyNode):
     @classmethod
     def define_schema(cls):
         return io.Schema(
             node_id="FilmCompApplyFilmProfile", display_name="FilmComp: Apply Film Profile", category=CATEGORY,
-            search_aliases=["filmcomp", "finish shot", "match profile", "apply film look"],
+            search_aliases=["filmcomp", "match profile", "apply film look"],
             description="Match a new shot to a measured profile. Fits tone and color to the shot, adds missing optics "
                         "and grain, then blends the result through the optional mask. Keeps the original size and length.",
             inputs=[
@@ -229,18 +258,8 @@ class ApplyFilmProfile(io.ComfyNode):
         if optics_strength:
             _lens(out, profile, optics_strength, lines)
         if grain_strength:
-            if profile["grain"]:
-                lines.append(profile_grain.add_missing(out, profile["grain"], profile["grain_mode"] == "moving",
-                                                       grain_strength, seed))
-            else:
-                lines.append("Grain skipped. No grain data in the profile.")
-        if strength != 1 or mask is not None:
-            for i in range(0, n, BATCH):
-                mix = strength
-                if mask is not None:
-                    mix = _mask_resize(mask[i:i + BATCH].float(), h, w).clamp(0, 1)[..., None].to(images) * strength
-                batch = out[i:i + BATCH, ..., :3]
-                batch.copy_(torch.lerp(images[i:i + BATCH, ..., :3], batch, mix))
+            lines.append(_grain(out, profile, grain_strength, seed))
+        _mix(images, out, strength, mask)
         text = "\n".join(lines)
         return io.NodeOutput(out, text, ui={"text": (text,)})
 

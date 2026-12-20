@@ -1,8 +1,8 @@
 # kept in git for the README and the examples, but left out of the registry package
 docs/
 # Example 09's clip: MiniMax H3 Pro ships it and copies it into input/ (09 mirrors its Example 12). The rest of
-# examples/media/ ships, and web/samples.js copies each example's footage into input/ as it opens.
-examples/media/dancer_1949.mp4
+# example_workflows/media/ ships, and web/samples.js copies each example's footage into input/ as it opens.
+example_workflows/media/dancer_1949.mp4
 .github/
 tests/
 requirements-dev.txt

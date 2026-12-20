@@ -585,7 +585,7 @@ def test_the_shipped_convertible_car_keeps_about_the_overall_gain(run, start):
     import torch
 
     def frames(name):
-        path = os.path.join(os.path.dirname(__file__), "..", "examples", "media", name)
+        path = os.path.join(os.path.dirname(__file__), "..", "example_workflows", "media", name)
         with av.open(path) as clip:
             x = torch.stack([torch.from_numpy(f.to_ndarray(format="rgb24")).float() / 255
                              for i, f in enumerate(clip.decode(video=0)) if i % 8 == start])
@@ -606,7 +606,7 @@ def test_a_muted_render_gets_the_limit_in_every_hue(k):
     import os
     import av
     import torch
-    path = os.path.join(os.path.dirname(__file__), "..", "examples", "media", "traffic.mp4")
+    path = os.path.join(os.path.dirname(__file__), "..", "example_workflows", "media", "traffic.mp4")
     with av.open(path) as clip:
         frames = [torch.from_numpy(f.to_ndarray(format="rgb24")).float() / 255 for f in clip.decode(video=0)]
     film = torch.stack([frames[i] for i in torch.linspace(0, len(frames) - 1, 12).round().long().tolist()])

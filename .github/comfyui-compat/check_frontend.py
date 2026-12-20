@@ -170,7 +170,7 @@ class Run:
     def check_examples_load(self, page, mode):
         prefix = self.cfg.get("node_prefix", "\0")
         samples = set()
-        for wf in sorted((self.pack / self.cfg.get("examples_dir", "examples")).glob("*.json")):
+        for wf in sorted((self.pack / self.cfg.get("examples_dir", "example_workflows")).glob("*.json")):
             data = json.loads(wf.read_text(encoding="utf-8"))
             for s in (data.get("extra") or {}).get(self.fe.get("samples_key", "\0")) or []:
                 samples.add((wf.name, s["file"].rpartition("/")[2]))
@@ -420,7 +420,7 @@ class Run:
                     self.shot(page, f"{mode}-{Path(item['file']).stem}")
                     print(f"[{mode}] {item['file']} ran through the frontend")
         for name in self.fe.get("run_examples", []):
-            wf = self.pack / self.cfg.get("examples_dir", "examples") / name
+            wf = self.pack / self.cfg.get("examples_dir", "example_workflows") / name
             page.evaluate("async ({d, n}) => { await window.app.loadGraphData(d, true, true, n); }",
                           {"d": json.loads(wf.read_text(encoding="utf-8")), "n": wf.stem})
             page.keyboard.press("Escape")

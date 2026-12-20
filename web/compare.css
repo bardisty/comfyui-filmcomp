@@ -87,6 +87,32 @@
   font-size: 12px;
 }
 .filmcomp-compare:fullscreen { border-radius: 0; width: 100vw; height: 100vh; }
+.fc-inspection .fc-player { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.fc-inspection:not(.fc-pair) .fc-tag,
+.fc-inspection:is([data-mode="overlay"], [data-mode="edges"], [data-mode="flags"], [data-mode="matte"], [data-mode="coverage"]) .fc-tag { display: none; }
+.fc-findings {
+  display: flex;
+  align-items: center;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  background: #1b1e24;
+  padding: 5px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.fc-findings [data-stat]::before {
+  content: "";
+  display: inline-block;
+  height: 9px;
+  width: 9px;
+  border-radius: 2px;
+  background: var(--mark);
+  margin-right: 5px;
+}
+.fc-findings strong { color: var(--gold); }
+.fc-findings strong:empty { display: none; }
+.fc-findings button { height: 25px; }
+.fc-findings button:first-of-type { font-size: 17px; margin-right: -8px; }
 @container (width < 420px) {
   .filmcomp-compare .fc-bar { gap: 3px; padding: 4px; font-size: 12px; }
   .filmcomp-compare button, .filmcomp-compare select { padding-inline: 4px; }

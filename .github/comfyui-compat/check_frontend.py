@@ -352,6 +352,39 @@ class Run:
                 arg=frame, timeout=10000)
         viewer.get_by_label("Pause", exact=True).click()
 
+    def check_inspection(self, page, mode, entry, node_id):
+        """A half-opacity mask and three validity frames. Only the last one has a gap."""
+        output = entry["outputs"].get(str(node_id), {})
+        page.evaluate("""({id, output}) => {
+          const node = window.app.rootGraph.getNodeById(id);
+          window.app.canvas.ds.scale = 1;
+          window.app.canvas.centerOnNode(node);
+          if (window.__compat.executed[id]?.early) node.onExecuted(output);
+        }""", {"id": node_id, "output": output})
+        viewer = page.locator(".fc-inspection")
+        viewer.locator("output", has_text="0 / 2").wait_for(timeout=10000)
+
+        def center():
+            return viewer.locator("canvas").evaluate("""c => Array.from(c.getContext("2d").getImageData(
+              c.width / 2, c.height / 2, 1, 1).data).slice(0, 3)""")
+
+        view = viewer.get_by_label("Inspection view")
+        view.select_option("matte")
+        if center() != [128, 128, 128]:
+            self.fail(mode, f"Inspect Repair lost the soft mask, got {center()}")
+        view.select_option("flags")
+        if center() != [0, 0, 0]:
+            self.fail(mode, "Inspect Repair flagged a valid frame")
+        viewer.get_by_label("Next flagged frame").click()
+        viewer.locator("output", has_text="2 / 2").wait_for(timeout=10000)
+        if center() != [255, 96, 68]:
+            self.fail(mode, f"Inspect Repair missed the gap, got {center()}")
+        view.select_option("difference")
+        viewer.get_by_label("Previous frame", exact=True).click()
+        viewer.locator("output", has_text="1 / 2").wait_for(timeout=10000)
+        if center() != [255, 255, 255]:
+            self.fail(mode, f"Inspect Repair difference is {center()}")
+
     def check_memory_estimate(self, page, expected):
         """The estimate must react to a range edit before the workflow has run."""
         node_id = expected["node"]
@@ -382,6 +415,8 @@ class Run:
                     self.check_reports_after_run(page, mode, item["file"], entry)
                     if "expect_compare" in item:
                         self.check_comparison(page, mode, entry, item["expect_compare"])
+                    if "expect_inspection" in item:
+                        self.check_inspection(page, mode, entry, item["expect_inspection"])
                     self.shot(page, f"{mode}-{Path(item['file']).stem}")
                     print(f"[{mode}] {item['file']} ran through the frontend")
         for name in self.fe.get("run_examples", []):

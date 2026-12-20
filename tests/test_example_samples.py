@@ -192,6 +192,25 @@ def test_chunked_example_streams_both_files_and_exports_the_whole_render():
     assert values["review_copy"] and values["include_audio"]
 
 
+def test_inspection_example_checks_coverage_without_exporting():
+    wf = load(EXAMPLES / "14_inspect_a_repair.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
+    by_type = {n["type"]: k for k, n in nodes.items()}
+    assert set(by_type) == {"LoadVideo", "FilmCompWorkingResolution", "LoadImage", "ImageToMask",
+                            "FilmCompReplacementComposite", "GrowMask", "FilmCompInspectRepair", "MarkdownNote"}
+    inspector, composite = by_type["FilmCompInspectRepair"], by_type["FilmCompReplacementComposite"]
+    grow = by_type["GrowMask"]
+    assert edges[inspector, "original"] == edges[composite, "original"]
+    assert edges[inspector, "repaired"] == (composite, 0)
+    assert edges[inspector, "mask"] == edges[grow, "mask"] == (composite, 1)
+    assert edges[inspector, "coverage"] == (grow, 0)
+    assert nodes[grow]["widgets_values_named"]["expand"] == -8
+    for n in nodes.values():
+        if n["type"] == "FilmCompWorkingResolution":
+            assert n["widgets_values_named"]["frame_count"] == 24
+
+
 def test_saved_masks_cover_both_paris_clips():
     path = str(MEDIA / "paris_carriage_masks.webp")
     count = cv2.imcount(path)

@@ -1,0 +1,1457 @@
+{
+ "id": "9bcdca9a-23cf-4576-9ebc-c6af650ea238",
+ "revision": 0,
+ "last_node_id": 18,
+ "last_link_id": 16,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "LoadVideo",
+   "pos": [
+    610,
+    120
+   ],
+   "size": [
+    350,
+    350
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "file",
+     "name": "file",
+     "type": "COMBO",
+     "widget": {
+      "name": "file"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VIDEO",
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "title": "Original film",
+   "widgets_values": [
+    "paris_carriage.mp4",
+    "image"
+   ],
+   "widgets_values_named": {
+    "file": "paris_carriage.mp4",
+    "upload": "image"
+   },
+   "color": "#223544",
+   "bgcolor": "#2c4557"
+  },
+  {
+   "id": 2,
+   "type": "FilmCompWorkingResolution",
+   "pos": [
+    1050,
+    145
+   ],
+   "size": [
+    390,
+    310
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompWorkingResolution",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "video",
+     "name": "video",
+     "type": "VIDEO",
+     "link": 1
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "widget": {
+      "name": "working_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "prevent_upscaling",
+     "name": "prevent_upscaling",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "prevent_upscaling"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deliver_at_source_resolution",
+     "name": "deliver_at_source_resolution",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "deliver_at_source_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "start_frame",
+     "name": "start_frame",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "start_frame"
+     }
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "frame_count"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      6,
+      14
+     ]
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "type": "AUDIO",
+     "links": null
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "links": [
+      13
+     ]
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "FILMCOMP_SOURCE",
+     "links": null
+    }
+   ],
+   "title": "Original film",
+   "widgets_values": [
+    "1080p",
+    true,
+    false,
+    0,
+    24
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "prevent_upscaling": true,
+    "deliver_at_source_resolution": false,
+    "start_frame": 0,
+    "frame_count": 24
+   }
+  },
+  {
+   "id": 3,
+   "type": "LoadVideo",
+   "pos": [
+    610,
+    560
+   ],
+   "size": [
+    350,
+    350
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadVideo",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "file",
+     "name": "file",
+     "type": "COMBO",
+     "widget": {
+      "name": "file"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VIDEO",
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "title": "Replacement render",
+   "widgets_values": [
+    "paris_carriage_render.mp4",
+    "image"
+   ],
+   "widgets_values_named": {
+    "file": "paris_carriage_render.mp4",
+    "upload": "image"
+   },
+   "color": "#223544",
+   "bgcolor": "#2c4557"
+  },
+  {
+   "id": 4,
+   "type": "FilmCompWorkingResolution",
+   "pos": [
+    1050,
+    575
+   ],
+   "size": [
+    390,
+    310
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompWorkingResolution",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "video",
+     "name": "video",
+     "type": "VIDEO",
+     "link": 2
+    },
+    {
+     "localized_name": "working_resolution",
+     "name": "working_resolution",
+     "type": "COMBO",
+     "widget": {
+      "name": "working_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "prevent_upscaling",
+     "name": "prevent_upscaling",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "prevent_upscaling"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "deliver_at_source_resolution",
+     "name": "deliver_at_source_resolution",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "deliver_at_source_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "start_frame",
+     "name": "start_frame",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "start_frame"
+     }
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "frame_count"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": [
+      7
+     ]
+    },
+    {
+     "localized_name": "audio",
+     "name": "audio",
+     "type": "AUDIO",
+     "links": null
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "links": null
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "FILMCOMP_SOURCE",
+     "links": null
+    }
+   ],
+   "title": "Replacement render",
+   "widgets_values": [
+    "1080p",
+    true,
+    false,
+    0,
+    24
+   ],
+   "widgets_values_named": {
+    "working_resolution": "1080p",
+    "prevent_upscaling": true,
+    "deliver_at_source_resolution": false,
+    "start_frame": 0,
+    "frame_count": 24
+   }
+  },
+  {
+   "id": 5,
+   "type": "LoadImage",
+   "pos": [
+    610,
+    1000
+   ],
+   "size": [
+    350,
+    365
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "LoadImage",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "COMBO",
+     "widget": {
+      "name": "image"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "IMAGE",
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": null
+    }
+   ],
+   "title": "Three moving masks (animated WebP)",
+   "widgets_values": [
+    "paris_carriage_masks.webp",
+    "image"
+   ],
+   "widgets_values_named": {
+    "image": "paris_carriage_masks.webp",
+    "upload": "image"
+   },
+   "color": "#223544",
+   "bgcolor": "#2c4557"
+  },
+  {
+   "type": "ImageToMask",
+   "flags": {},
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "ImageToMask",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "link": 3
+    },
+    {
+     "localized_name": "channel",
+     "name": "channel",
+     "type": "COMBO",
+     "widget": {
+      "name": "channel"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": [
+      8
+     ]
+    }
+   ],
+   "widgets_values": [
+    "red"
+   ],
+   "widgets_values_named": {
+    "channel": "red"
+   },
+   "id": 6,
+   "title": "Original man (original_mask)",
+   "pos": [
+    1050,
+    995
+   ],
+   "size": [
+    390,
+    85
+   ],
+   "order": 5
+  },
+  {
+   "type": "ImageToMask",
+   "flags": {},
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "ImageToMask",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "link": 4
+    },
+    {
+     "localized_name": "channel",
+     "name": "channel",
+     "type": "COMBO",
+     "widget": {
+      "name": "channel"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": [
+      9
+     ]
+    }
+   ],
+   "widgets_values": [
+    "green"
+   ],
+   "widgets_values_named": {
+    "channel": "green"
+   },
+   "id": 7,
+   "title": "New man (generated_mask)",
+   "pos": [
+    1050,
+    1155
+   ],
+   "size": [
+    390,
+    85
+   ],
+   "order": 6
+  },
+  {
+   "type": "ImageToMask",
+   "flags": {},
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "ImageToMask",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "link": 5
+    },
+    {
+     "localized_name": "channel",
+     "name": "channel",
+     "type": "COMBO",
+     "widget": {
+      "name": "channel"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": [
+      10
+     ]
+    }
+   ],
+   "widgets_values": [
+    "blue"
+   ],
+   "widgets_values_named": {
+    "channel": "blue"
+   },
+   "id": 8,
+   "title": "Woman to keep (exclude_mask)",
+   "pos": [
+    1050,
+    1315
+   ],
+   "size": [
+    390,
+    85
+   ],
+   "order": 7
+  },
+  {
+   "id": 9,
+   "type": "FilmCompReplacementComposite",
+   "pos": [
+    1600,
+    130
+   ],
+   "size": [
+    440,
+    1035
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "showAdvanced": true,
+   "properties": {
+    "Node name for S&R": "FilmCompReplacementComposite",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "original",
+     "name": "original",
+     "type": "IMAGE",
+     "link": 6
+    },
+    {
+     "localized_name": "generated",
+     "name": "generated",
+     "type": "IMAGE",
+     "link": 7
+    },
+    {
+     "localized_name": "original_mask",
+     "name": "original_mask",
+     "type": "MASK",
+     "link": 8
+    },
+    {
+     "localized_name": "local_match",
+     "name": "local_match",
+     "type": "INT",
+     "widget": {
+      "name": "local_match"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "original_grow",
+     "name": "original_grow",
+     "type": "INT",
+     "widget": {
+      "name": "original_grow"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "grow",
+     "name": "grow",
+     "type": "INT",
+     "widget": {
+      "name": "grow"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "feather",
+     "name": "feather",
+     "type": "INT",
+     "widget": {
+      "name": "feather"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "search_radius",
+     "name": "search_radius",
+     "type": "INT",
+     "widget": {
+      "name": "search_radius"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "matte",
+     "name": "matte",
+     "type": "COMBO",
+     "widget": {
+      "name": "matte"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "temporal_radius",
+     "name": "temporal_radius",
+     "type": "INT",
+     "widget": {
+      "name": "temporal_radius"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "snap_paste",
+     "name": "snap_paste",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "snap_paste"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "shrink",
+     "name": "shrink",
+     "type": "INT",
+     "widget": {
+      "name": "shrink"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "tone_lock",
+     "name": "tone_lock",
+     "type": "FLOAT",
+     "widget": {
+      "name": "tone_lock"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "match_smoothing",
+     "name": "match_smoothing",
+     "type": "INT",
+     "widget": {
+      "name": "match_smoothing"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "color_match",
+     "name": "color_match",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "color_match"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "grain",
+     "name": "grain",
+     "type": "FLOAT",
+     "widget": {
+      "name": "grain"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "edge",
+     "name": "edge",
+     "type": "COMBO",
+     "widget": {
+      "name": "edge"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "edge_blur",
+     "name": "edge_blur",
+     "type": "FLOAT",
+     "widget": {
+      "name": "edge_blur"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "edge_radius",
+     "name": "edge_radius",
+     "type": "INT",
+     "widget": {
+      "name": "edge_radius"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "remnant_cleanup",
+     "name": "remnant_cleanup",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "remnant_cleanup"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "detail_match",
+     "name": "detail_match",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "detail_match"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "soften",
+     "name": "soften",
+     "type": "FLOAT",
+     "widget": {
+      "name": "soften"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "single_person",
+     "name": "single_person",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "single_person"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "seed",
+     "name": "seed",
+     "type": "INT",
+     "widget": {
+      "name": "seed"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "generated_mask",
+     "name": "generated_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 9
+    },
+    {
+     "localized_name": "original_props_mask",
+     "name": "original_props_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "exclude_mask",
+     "name": "exclude_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 10
+    },
+    {
+     "localized_name": "clean_plate",
+     "name": "clean_plate",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "localized_name": "clean_plate_valid",
+     "name": "clean_plate_valid",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "limit_mask",
+     "name": "limit_mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "revealed_background",
+     "name": "revealed_background",
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "revealed_background"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "reveal_search",
+     "name": "reveal_search",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "reveal_search"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "reveal_frames",
+     "name": "reveal_frames",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "reveal_frames"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "black_match",
+     "name": "black_match",
+     "shape": 7,
+     "type": "FLOAT",
+     "widget": {
+      "name": "black_match"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "holdout_frames",
+     "name": "holdout_frames",
+     "shape": 7,
+     "type": "STRING",
+     "widget": {
+      "name": "holdout_frames"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "holdout_fade",
+     "name": "holdout_fade",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "holdout_fade"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "composite",
+     "name": "composite",
+     "type": "IMAGE",
+     "links": [
+      15
+     ]
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "links": [
+      11,
+      12
+     ]
+    }
+   ],
+   "title": "Replacement Composite",
+   "widgets_values": [
+    32,
+    6,
+    12,
+    10,
+    160,
+    "per frame",
+    1,
+    false,
+    0,
+    0,
+    4,
+    true,
+    0,
+    "snap to the render",
+    1,
+    12,
+    true,
+    true,
+    0,
+    true,
+    0,
+    "fixed",
+    "render",
+    48,
+    2,
+    0,
+    "",
+    2
+   ],
+   "widgets_values_named": {
+    "local_match": 32,
+    "original_grow": 6,
+    "grow": 12,
+    "feather": 10,
+    "search_radius": 160,
+    "matte": "per frame",
+    "temporal_radius": 1,
+    "snap_paste": false,
+    "shrink": 0,
+    "tone_lock": 0,
+    "match_smoothing": 4,
+    "color_match": true,
+    "grain": 0,
+    "edge": "snap to the render",
+    "edge_blur": 1,
+    "edge_radius": 12,
+    "remnant_cleanup": true,
+    "detail_match": true,
+    "soften": 0,
+    "single_person": true,
+    "seed": 0,
+    "control_after_generate": "fixed",
+    "revealed_background": "render",
+    "reveal_search": 48,
+    "reveal_frames": 2,
+    "black_match": 0,
+    "holdout_frames": "",
+    "holdout_fade": 2
+   }
+  },
+  {
+   "id": 12,
+   "type": "GrowMask",
+   "pos": [
+    2160,
+    125
+   ],
+   "size": [
+    370,
+    130
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GrowMask",
+    "cnr_id": "comfy-core"
+   },
+   "inputs": [
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "link": 11
+    },
+    {
+     "localized_name": "expand",
+     "name": "expand",
+     "type": "INT",
+     "widget": {
+      "name": "expand"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "tapered_corners",
+     "name": "tapered_corners",
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "tapered_corners"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MASK",
+     "name": "MASK",
+     "type": "MASK",
+     "links": [
+      16
+     ]
+    }
+   ],
+   "title": "Grow Mask for export coverage",
+   "widgets_values": [
+    -8,
+    true
+   ],
+   "widgets_values_named": {
+    "expand": -8,
+    "tapered_corners": true
+   }
+  },
+  {
+   "id": 14,
+   "type": "FilmCompInspectRepair",
+   "pos": [
+    2650,
+    125
+   ],
+   "size": [
+    800,
+    1040
+   ],
+   "flags": {},
+   "order": 10,
+   "mode": 0,
+   "showAdvanced": false,
+   "properties": {
+    "Node name for S&R": "FilmCompInspectRepair",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "link": 12
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "link": 13,
+     "widget": {
+      "name": "fps"
+     }
+    },
+    {
+     "localized_name": "change_threshold",
+     "name": "change_threshold",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "change_threshold"
+     }
+    },
+    {
+     "localized_name": "start_frame",
+     "name": "start_frame",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "start_frame"
+     }
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "frame_count"
+     }
+    },
+    {
+     "localized_name": "max_width",
+     "name": "max_width",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "max_width"
+     }
+    },
+    {
+     "localized_name": "original",
+     "name": "original",
+     "type": "IMAGE",
+     "link": 14,
+     "shape": 7
+    },
+    {
+     "localized_name": "repaired",
+     "name": "repaired",
+     "type": "IMAGE",
+     "link": 15,
+     "shape": 7
+    },
+    {
+     "localized_name": "coverage",
+     "name": "coverage",
+     "type": "MASK",
+     "link": 16,
+     "shape": 7
+    },
+    {
+     "localized_name": "valid",
+     "name": "valid",
+     "type": "MASK",
+     "link": null,
+     "shape": 7
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "type": "BOOLEAN",
+     "link": null,
+     "shape": 7
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "report",
+     "name": "report",
+     "type": "STRING",
+     "links": null
+    }
+   ],
+   "widgets_values": [
+    24,
+    2,
+    0,
+    0,
+    0
+   ],
+   "widgets_values_named": {
+    "fps": 24,
+    "change_threshold": 2,
+    "start_frame": 0,
+    "frame_count": 0,
+    "max_width": 0
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
+  },
+  {
+   "id": 15,
+   "type": "MarkdownNote",
+   "pos": [
+    50,
+    120
+   ],
+   "size": [
+    475,
+    540
+   ],
+   "flags": {},
+   "order": 11,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {},
+   "inputs": [],
+   "outputs": [],
+   "title": "Start here",
+   "widgets_values": [
+    "## Find a clipped repair\n\nThe man in the carriage has been replaced. The export mask is deliberately too tight.\n\n### 1. Press Run\n\nThe first 24 frames use bundled masks and footage. No models needed. The viewer uses temporary files.\n\n### 2. Look for pink\n\nIn group 03, **Inspect Repair** shows the edit in yellow. Pink marks pixels outside the turquoise coverage outline. Press **Focus** to inspect the cap and shirt.\n\n### 3. Fix the coverage\n\nChange **expand** on **Grow Mask** from **-8** to **24**, then run again. The pink rim should disappear. The composite itself stays the same."
+   ],
+   "widgets_values_named": {
+    "text": "## Find a clipped repair\n\nThe man in the carriage has been replaced. The export mask is deliberately too tight.\n\n### 1. Press Run\n\nThe first 24 frames use bundled masks and footage. No models needed. The viewer uses temporary files.\n\n### 2. Look for pink\n\nIn group 03, **Inspect Repair** shows the edit in yellow. Pink marks pixels outside the turquoise coverage outline. Press **Focus** to inspect the cap and shirt.\n\n### 3. Fix the coverage\n\nChange **expand** on **Grow Mask** from **-8** to **24**, then run again. The pink rim should disappear. The composite itself stays the same."
+   },
+   "color": "#432",
+   "bgcolor": "#653"
+  },
+  {
+   "id": 16,
+   "type": "MarkdownNote",
+   "pos": [
+    50,
+    850
+   ],
+   "size": [
+    475,
+    490
+   ],
+   "flags": {},
+   "order": 12,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {},
+   "inputs": [],
+   "outputs": [],
+   "title": "Bring your own masks",
+   "widgets_values": [
+    "The three masks come from the animated WebP. Red selects the original man, green selects his replacement, and blue protects the woman.\n\nFor your own footage, keep the masks, original and repair on the same canvas. Send the intended repair area to **mask** and the export area to **coverage**.\n\nUse Example 08b for the full composite, finishing and export."
+   ],
+   "widgets_values_named": {
+    "text": "The three masks come from the animated WebP. Red selects the original man, green selects his replacement, and blue protects the woman.\n\nFor your own footage, keep the masks, original and repair on the same canvas. Send the intended repair area to **mask** and the export area to **coverage**.\n\nUse Example 08b for the full composite, finishing and export."
+   },
+   "color": "#432",
+   "bgcolor": "#653"
+  },
+  {
+   "id": 18,
+   "type": "MarkdownNote",
+   "pos": [
+    2160,
+    365
+   ],
+   "size": [
+    370,
+    475
+   ],
+   "flags": {},
+   "order": 13,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {},
+   "inputs": [],
+   "outputs": [],
+   "title": "Inspect the edges",
+   "widgets_values": [
+    "**Mask only** shows the soft matte in grayscale. **Edges** reveals the two outlines without a tint. **Flags only** isolates pixels to review.\n\nUse **Next flag** to jump to the next flagged frame. Hold **A** to see the original. Double-click the picture to fit it again.\n\n**Difference** shows every change, even inside coverage. The woman and street should stay dark."
+   ],
+   "widgets_values_named": {
+    "text": "**Mask only** shows the soft matte in grayscale. **Edges** reveals the two outlines without a tint. **Flags only** isolates pixels to review.\n\nUse **Next flag** to jump to the next flagged frame. Hold **A** to see the original. Double-click the picture to fit it again.\n\n**Difference** shows every change, even inside coverage. The woman and street should stay dark."
+   },
+   "color": "#432",
+   "bgcolor": "#653"
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   2,
+   0,
+   "VIDEO"
+  ],
+  [
+   2,
+   3,
+   0,
+   4,
+   0,
+   "VIDEO"
+  ],
+  [
+   3,
+   5,
+   0,
+   6,
+   0,
+   "IMAGE"
+  ],
+  [
+   4,
+   5,
+   0,
+   7,
+   0,
+   "IMAGE"
+  ],
+  [
+   5,
+   5,
+   0,
+   8,
+   0,
+   "IMAGE"
+  ],
+  [
+   6,
+   2,
+   0,
+   9,
+   0,
+   "IMAGE"
+  ],
+  [
+   7,
+   4,
+   0,
+   9,
+   1,
+   "IMAGE"
+  ],
+  [
+   8,
+   6,
+   0,
+   9,
+   2,
+   "MASK"
+  ],
+  [
+   9,
+   7,
+   0,
+   9,
+   24,
+   "MASK"
+  ],
+  [
+   10,
+   8,
+   0,
+   9,
+   26,
+   "MASK"
+  ],
+  [
+   11,
+   9,
+   1,
+   12,
+   0,
+   "MASK"
+  ],
+  [
+   12,
+   9,
+   1,
+   14,
+   0,
+   "MASK"
+  ],
+  [
+   13,
+   2,
+   2,
+   14,
+   1,
+   "FLOAT"
+  ],
+  [
+   14,
+   2,
+   0,
+   14,
+   6,
+   "IMAGE"
+  ],
+  [
+   15,
+   9,
+   0,
+   14,
+   7,
+   "IMAGE"
+  ],
+  [
+   16,
+   12,
+   0,
+   14,
+   8,
+   "MASK"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "01 READ FILM, RENDER AND MASKS",
+   "bounding": [
+    0,
+    0,
+    1490,
+    1470
+   ],
+   "color": "#2f5070",
+   "flags": {}
+  },
+  {
+   "id": 2,
+   "title": "02 REPLACE THE MAN",
+   "bounding": [
+    1550,
+    0,
+    535,
+    1470
+   ],
+   "color": "#2f5a4a",
+   "flags": {}
+  },
+  {
+   "id": 3,
+   "title": "03 CHECK THE COVERAGE",
+   "bounding": [
+    2110,
+    0,
+    1400,
+    1470
+   ],
+   "color": "#725b34",
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.65,
+   "offset": [
+    110,
+    110
+   ]
+  },
+  "filmcomp_samples": [
+   {
+    "nodeId": 1,
+    "widget": "file",
+    "file": "media/paris_carriage.mp4"
+   },
+   {
+    "nodeId": 3,
+    "widget": "file",
+    "file": "media/paris_carriage_render.mp4"
+   },
+   {
+    "nodeId": 5,
+    "widget": "image",
+    "file": "media/paris_carriage_masks.webp"
+   }
+  ]
+ },
+ "version": 0.4
+}

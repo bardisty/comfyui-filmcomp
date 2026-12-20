@@ -1,7 +1,7 @@
 // Work in source pixels. Only the final display is scaled, including when the node canvas is zoomed.
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-function surface(width, height, read = false) {
+export function surface(width, height, read = false) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -83,6 +83,13 @@ export class Comparison {
     return this.mode === "vertical" || this.mode === "horizontal";
   }
 
+  picture(ctx, which, dest) {
+    const w = this.width, h = this.height;
+    if (which === "difference") ctx.drawImage(this.difference(), ...dest);
+    else ctx.drawImage(this.frame, which === "b" ? w : 0, 0, w, h, ...dest);
+    if (this.mask) ctx.drawImage(this.overlay(), ...dest);
+  }
+
   point(e) {
     const box = this.canvas.getBoundingClientRect();
     return {
@@ -131,9 +138,7 @@ export class Comparison {
       ctx.beginPath();
       ctx.rect(0, 0, clip && vertical ? split : pane, clip && !vertical ? split : H);
       ctx.clip();
-      if (which === "difference") ctx.drawImage(this.difference(), ...dest);
-      else ctx.drawImage(this.frame, which === "b" ? w : 0, 0, w, h, ...dest);
-      if (this.mask) ctx.drawImage(this.overlay(), ...dest);
+      this.picture(ctx, which, dest);
       ctx.restore();
     };
     if (side) {

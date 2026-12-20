@@ -1,4 +1,5 @@
 import { Comparison } from "./compare_view.js";
+import { Inspection } from "./inspect_repair.js";
 
 const { app } = window.comfyAPI.app;
 const { api } = window.comfyAPI.api;
@@ -84,11 +85,12 @@ class Player {
     u.empty.hidden = !!meta;
     u.player.hidden = !meta;
     if (!meta) {
-      u.empty.textContent = "Comparison disabled.";
+      u.empty.textContent = u.inspection ? "Inspection disabled." : "Comparison disabled.";
       return;
     }
     const { width, height, first, count, fps, framesA, framesB } = meta;
-    this.lookahead = Math.max(1, Math.min(4, Math.floor(32e6 / (width * height * (meta.mask ? 12 : 8)))));
+    this.lookahead = Math.max(1, Math.min(4, Math.floor(32e6 / (width * height * (meta.mask || meta.inspection ? 12 : 8)))));
+    this.view.configure?.(meta);
     u.mask.hidden = !meta.mask;
     if (!meta.mask) {
       this.view.mask = false;
@@ -98,6 +100,7 @@ class Player {
     u.scrub.max = first + count - 1;
     for (const control of [u.prev, u.play, u.next, u.scrub]) control.disabled = count === 1;
     const detail = [`${width} × ${height}${meta.resized ? " scaled" : ""}`, `${fps} fps`, `${count} frame${count === 1 ? "" : "s"}`];
+    if (meta.inspection) detail.push(`${this.view.flags.length} flagged`);
     if (framesA !== framesB) {
       if (Math.min(framesA, framesB) === 1) detail.push(`${framesA === 1 ? "A" : "B"} held`);
       else detail.push(`A ${framesA} / B ${framesB} (shorter clip)`);
@@ -153,7 +156,7 @@ class Player {
     if (entry.error) {
       console.warn("[FilmComp] Compare Video", entry.error);
       this.load(null);
-      u.empty.textContent = "Frame unavailable. Run Compare Video again to refresh the preview.";
+      u.empty.textContent = "Frame unavailable. Run the node again to refresh the preview.";
       return;
     }
     u.wait.hidden = !!entry.image || (this.playing && !!this.view.frame);
@@ -162,7 +165,7 @@ class Player {
       // On short loops the previous pair can still be in the look-ahead window.
       const previous = this.view.frame;
       if (previous && !Array.from(this.cache.values()).some(e => e.image === previous)) previous.close();
-      this.view.setFrame(entry.image, this.meta);
+      this.view.setFrame(entry.image, this.meta, this.index);
     }
     u.counter.textContent = `${this.meta.first + this.index} / ${u.scrub.max}`;
     u.zoom.value = this.view.scale ? String(this.view.scale) : "0";
@@ -219,6 +222,7 @@ function bind(u, view, player) {
     player.pause();
     player.seek(index);
   }
+  view.connect?.(u, jump);
   const fit = () => {
     u.zoom.value = "0";
     view.zoom(0);
@@ -298,7 +302,7 @@ function bind(u, view, player) {
     if (e.key === "ArrowLeft") jump(player.index - 1);
     else if (e.key === "ArrowRight") jump(player.index + 1);
     else if (e.key === " " && e.target.tagName !== "BUTTON") { if (!e.repeat) player.toggle(); }
-    else if (e.key.toLowerCase() === "a" || (e.target === u.hold && e.key === " ")) {
+    else if (!u.hold.hidden && (e.key.toLowerCase() === "a" || (e.target === u.hold && e.key === " "))) {
       view.hold = true;
       update();
     } else if (e.key === "0") fit();
@@ -316,13 +320,13 @@ function bind(u, view, player) {
 
 const viewers = new WeakMap();
 
-function mount(node) {
+function mount(node, inspection) {
   const ui = controls();
-  const view = new Comparison(ui.canvas);
+  const view = inspection ? new Inspection(ui.canvas) : new Comparison(ui.canvas);
   const player = new Player(ui, view);
   bind(ui, view, player);
   const widget = node.addDOMWidget("comparison", "filmcomp_compare", ui.root, {
-    serialize: false, hideOnZoom: false, getMinHeight: () => 320,
+    serialize: false, hideOnZoom: false, getMinHeight: () => inspection ? 410 : 320,
     getValue: () => "", setValue: () => {},
   });
   widget.serialize = false;
@@ -345,18 +349,19 @@ function mount(node) {
   });
   visible.observe(ui.root);
   viewers.set(node, { player, resize, visible, transform });
-  node.setSize([Math.max(540, node.size[0]), Math.max(530, node.size[1])]);
+  node.setSize([Math.max(inspection ? 660 : 540, node.size[0]), Math.max(inspection ? 720 : 530, node.size[1])]);
 }
 
 app.registerExtension({
   name: "FilmComp.CompareVideo",
   async beforeRegisterNodeDef(nodeType, data) {
-    if (data.name !== "FilmCompCompareVideo") return;
+    const inspection = data.name === "FilmCompInspectRepair";
+    if (!inspection && data.name !== "FilmCompCompareVideo") return;
     const proto = nodeType.prototype;
     const created = proto.onNodeCreated, executed = proto.onExecuted, removed = proto.onRemoved;
     proto.onNodeCreated = function (...args) {
       const result = created?.apply(this, args);
-      mount(this);
+      mount(this, inspection);
       return result;
     };
     proto.onExecuted = function (message) {

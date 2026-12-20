@@ -275,7 +275,17 @@ Connect an untrimmed, constant-frame-rate file directly from **Load Video**. Cho
 | `start_frame` | First frame to include, counting from zero. The output batch always starts at frame 0. |
 | `frame_count` | Number of frames to load. Set it to 0 to continue through the end. Leave both controls at 0 to load the whole file. |
 
-If fewer frames remain than requested, the node loads the available frames and reports the shorter range. A start beyond the last frame stops the run. The report shows the RAM occupied by the output image batch. Reduce the count or working resolution to use less memory. Each batch stays in RAM, and downstream nodes can make additional copies.
+If fewer frames remain than requested, the node loads the available frames and reports the shorter range. A start beyond the last frame stops the run.
+
+**Before Run.** With **Load Video** connected directly, **Estimated image RAM** updates when you change the file, range, resolution, or `prevent_upscaling`. The node reads the video header. **About** means the frame count comes from duration and frame rate. If the length is unknown, set a positive `frame_count` to see an upper limit labeled **Up to**. The estimate is unavailable if you connect another node to the filename, size, or range controls.
+
+The estimate covers this node's working images at 12 bytes per pixel per frame (three 32-bit color channels). **Available** shows system RAM available on the machine running ComfyUI. Click **↻** to refresh it. Leave space for audio, reference clips, cached results, and later nodes. The estimate excludes GPU workloads.
+
+**RAM warning.** The decoder temporarily holds a 16-bit copy of the frames, adding up to 50% to the batch size. If the combined size reaches available RAM, the node suggests a lower resolution or a shorter batch. Each suggestion aims to keep the output images within half the available RAM. The node leaves your settings unchanged.
+
+![A 1,200-frame batch at 1080p needs 27.81 GiB with 12.49 GiB available. Working Resolution suggests 480p or a frame count of 269.](images/working_memory_warning.png)
+
+**After Run.** The report replaces the estimate with the actual source range, image batch size, and delivery dimensions.
 
 **Alignment.** For a replacement, select the same moment and duration in the film and render. Apply the same cut to any animated masks loaded separately. For example, in [08b](../README.md#08b-composite-with-saved-masks), use **Image From Batch** on the loaded mask images before separating the color channels. A single mask can still cover the whole selection. Downstream frame numbers, including **Compare Video**'s `start_frame`, count from the start of the selection.
 

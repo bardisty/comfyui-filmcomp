@@ -17,6 +17,7 @@ from .camera import _margins, _native_frame, _pixel_scale, _shifted, _warp
 from .ops import REPORTING
 
 Source = io.Custom("FILMCOMP_SOURCE")
+RESOLUTIONS = ["360p", "480p", "540p", "720p", "1080p"]
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,11 @@ def _size(w, h, edge, prevent):
         return w, h
     scale = edge / min(w, h)
     return tuple(max(2, 2 * round(d * scale / 2)) for d in (w, h))
+
+
+def _memory_size(nbytes):
+    mib = nbytes / (1024 * 1024)
+    return f"{mib:.1f} MiB" if mib < 1024 else f"{mib / 1024:.2f} GiB"
 
 
 def _rotation(frame):
@@ -203,8 +209,9 @@ class WorkingResolution(io.ComfyNode):
             search_aliases=["trim video", "frame range", "load video", "proxy"],
             inputs=[
                 io.Video.Input("video", tooltip="One untrimmed file from Load Video."),
-                io.Combo.Input("working_resolution", options=["360p", "480p", "540p", "720p", "1080p"],
-                               default="720p", tooltip="Short edge in pixels. Lower this to reduce memory use."),
+                io.Combo.Input("working_resolution", options=RESOLUTIONS, default="720p",
+                               tooltip="Short edge in pixels. The RAM estimate covers this node's image batch. "
+                                       "Decoding and later nodes need additional memory."),
                 io.Boolean.Input("prevent_upscaling", default=True, tooltip="Keep smaller clips at their original size."),
                 io.Boolean.Input("deliver_at_source_resolution", default=True,
                                  tooltip="Write Video rereads the file frame by frame for the master and review."),
@@ -231,8 +238,7 @@ class WorkingResolution(io.ComfyNode):
                          start_frame, frame_count)
         src = result[-1]
         delivery = src.size if src.native else src.working
-        mib = result[0].nbytes / (1024 * 1024)
-        memory = f"{mib:.1f} MiB" if mib < 1024 else f"{mib / 1024:.2f} GiB"
+        memory = _memory_size(result[0].nbytes)
         span = (f"Source frame {start_frame}." if src.count == 1 else
                 f"Source frames {start_frame} to {start_frame + src.count - 1} ({src.count} loaded).")
         report = (f"{span}\nWorking %dx%d ({memory}).\nSource %dx%d, delivery %dx%d."

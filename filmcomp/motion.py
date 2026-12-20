@@ -89,13 +89,22 @@ class MatchMotionBlur(io.ComfyNode):
 
     @classmethod
     def execute(cls, images, shutter, samples, min_motion, mask=None) -> io.NodeOutput:
-        dev = comfy.model_management.get_torch_device()
-        n, H, W = images.shape[0], images.shape[1], images.shape[2]
+        n = len(images)
         mask = _frames(mask, n, "Match Motion Blur", "mask")
         if n < 3 or shutter <= 0:
             why = "shutter is 0" if shutter <= 0 else "fewer than 3 frames"
             return io.NodeOutput(images, "nothing to do: " + why, ui=ui.PreviewText("Nothing to do: %s." % why))
+        out, text = cls.blur(images, shutter, samples, min_motion, mask)
+        return io.NodeOutput(out, text, ui=ui.PreviewText(text))
+
+    @staticmethod
+    def blur(images, shutter, samples, min_motion, mask=None, *, inplace=False):
+        """Blur a shot of at least three frames, with an optional mask already matched to its length."""
+        dev = comfy.model_management.get_torch_device()
+        n, H, W = images.shape[:3]
         scale = min(1.0, 960.0 / W)
+        if round(min(H, W) * scale) < 12:
+            return images, "Motion blur skipped. Frames are too small for optical flow."
         small = _map_pool(lambda t: _gray_small(images[t], scale), range(n))
         tls = threading.local()
 
@@ -121,7 +130,9 @@ class MatchMotionBlur(io.ComfyNode):
         sample_chunk = max(1, min(samples, (256 << 20) // max(1, H * W * 3 * 4)))
         static_mask = (mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0))
         cached_mask = (_mask_resize(mask[0:1].float(), H, W)[0].to(dev).clamp(0, 1) if static_mask else None)
-        out = images.clone()
+        # All flow inputs are already in small. Finish Shot owns a private batch and can reuse each
+        # frame's storage once its motion samples have been taken.
+        out = images if inplace else images.clone()
         moved, peak = [], 0.0
         pbar = comfy.utils.ProgressBar(n)
         flows = {}
@@ -170,7 +181,7 @@ class MatchMotionBlur(io.ComfyNode):
         text = ("Motion blur, shutter %.2f: %d of %d frames have motion above %.1f px; up to %.0f%% of a frame "
                 "blurred; fast moves reach %.1f px per frame (99th percentile), a blur of %.1f px" % (
                     shutter, len(moved), n, min_motion, 100 * max(moved or [0]), peak, peak * shutter))
-        return io.NodeOutput(out, text, ui=ui.PreviewText(text))
+        return out, text
 
 
 NODES = [MatchMotionBlur]

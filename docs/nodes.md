@@ -11,10 +11,11 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Cropping](#cropping-filmcompcrop) | Fit a moving subject or fixed region to a model's canvas and paste it back. |
 | [Mattes](#mattes-filmcompmatte) | Isolate one person, control refinement, or skip a pass when the subject is absent. |
 | [Compositing and finishing](#compositing-and-finishing) | Blend a replacement, patch a frame, or match color, optics, motion blur, and grain. |
+| [Finish Shot](#finish-shot) | Finish a render in one node with a reference, a film profile, or a grain preset. |
 | [Film profiles](#film-profiles) | Measure one scan and reuse its look across shots or workflows. |
 | [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
-Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
+Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Finish Shot**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
 
 ## Camera (`FilmComp/Camera`)
 
@@ -126,16 +127,40 @@ For black-and-white scans, `monochrome_print` applies a single tint sampled from
 
 </details>
 
+### Finish Shot
+
+Find **Finish Shot** under `FilmComp/Grade`. Connect one continuous sRGB shot to `images`. The output keeps its frame count, dimensions, and alpha. Try [Example 11](../README.md#11-finish-a-shot-in-one-node) to compare the result with the original.
+
+Choose one source for the look. Connecting both `reference` and `profile` raises an error.
+
+- **Reference.** Connect a film clip or still to `reference`. Pick similar lighting and subject matter. The clips can differ in length and size. Only the enabled passes take measurements.
+- **Profile.** Connect **Analyze Film** or **Load Film Profile** to `profile`. Finish Shot uses those measurements and fits the corrections to the new render.
+- **Images alone.** Leave both inputs empty. Only motion blur and grain run. Choose a `stock` to add grain at the preset's usual gauge. This adds grain even if the render already has texture.
+
+The switches run in the order below. Turn off any pass the render already has.
+
+| Switch | What it does |
+| --- | --- |
+| `tone` | Matches black and white points while protecting the midtones. |
+| `color` | Matches color cast and saturation at half strength. Turn this off to keep the render's palette. |
+| `optics` | Adds missing softness and lens effects where both shots provide reliable measurements. It cannot sharpen a soft render. |
+| `motion_blur` | Follows movement in the render with a 180-degree shutter, nine samples, and a 2 px per frame motion threshold. Skips shots shorter than three frames. Turn it off for batches of unrelated stills. |
+| `grain` | With a reference or profile, adds only the missing grain after motion blur. A reference clip uses moving grain and a still uses spatial grain. With either input connected, the stock preset is ignored, even if the report says grain was skipped. |
+
+**Strength and mask.** At `strength` 1 the full finish applies. At 0 the node passes the input through. Connect a single `mask` or one per frame. White applies the finish and black keeps the original. Measurements use the whole shot. The node blends the finished RGB once, so a gray edge at 50% and strength 0.6 applies 30% of the finish. Keep the advanced `seed` fixed when comparing changes.
+
+Read `report` for measured changes and skipped effects. For control over individual matching strengths, use [Apply Film Profile](#film-profiles). For a different shutter or film gauge, use [separate passes](../README.md#finish-a-generated-shot).
+
 ### Film profiles
 
 Find all four nodes under `FilmComp/Grade`. Try [Example 10](../README.md#10-reuse-a-film-profile) with the two bundled convertible clips.
 
 | Node | How to use it |
 | --- | --- |
-| **Analyze Film** | Connect a continuous shot to `film`. The `profile` output carries the reference measurements. Connect it to several **Apply Film Profile** nodes to finish multiple shots in one workflow. |
+| **Analyze Film** | Connect a continuous shot to `film`. The `profile` output carries the reference measurements. Connect it to several **Apply Film Profile** or **Finish Shot** nodes to finish multiple shots in one workflow. |
 | **Apply Film Profile** | Connect the new frames to `images` and a `FILM_PROFILE` to `profile`. The output keeps the input dimensions, frame count and alpha. The report describes the corrections for this shot. |
 | **Save Film Profile** | Connect the profile, enter a name without a path or extension, and run. The node writes `output/filmcomp_profiles/<name>.json`. If the name exists, it adds a number. The `path` output gives the actual filename relative to the output directory. |
-| **Load Film Profile** | Refresh ComfyUI and choose a saved file. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh. Connect the loaded profile directly to **Apply Film Profile**. |
+| **Load Film Profile** | Refresh ComfyUI and choose a saved file. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh. Connect the loaded profile directly to **Apply Film Profile** or **Finish Shot**. |
 
 **Choosing a reference.** Use display-referred sRGB footage with similar lighting and subject matter. The clips can have different lengths, frame rates, and resolutions. A cut or a large exposure change can skew the measurements. The profile stores numbers only, so the source footage can stay offline after saving.
 
@@ -150,7 +175,7 @@ Find all four nodes under `FilmComp/Grade`. Try [Example 10](../README.md#10-reu
 
 **Grain measurement.** In **Analyze Film**, `auto` measures the differences between neighboring frames in still areas. A single image uses spatial measurements. Choose `per frame` to include frozen texture, or `off` to omit grain. On small images, spatial measurements can mistake picture detail for grain. Check the report for missing samples. The node interpolates between measured tones and uses the nearest measured amount at the ends. If no tones are reliable, Apply skips grain.
 
-Optics and grain analysis use a long edge of up to 2048 pixels. Larger outputs keep their dimensions, with grain scaled to the picture. Grain finer than the analysis resolution can be lost. Profiles fit a shot as a whole. For a grain match around an individual repair, use **Film Grain Match** with `region`. Motion blur depends on movement in the new shot, so use **Match Motion Blur** separately before adding grain.
+Optics and grain analysis use a long edge of up to 2048 pixels. Larger outputs keep their dimensions, with grain scaled to the picture. Grain finer than the analysis resolution can be lost. Profiles fit a shot as a whole. For a grain match around an individual repair, use **Film Grain Match** with `region`. Motion blur depends on movement in the new shot. **Finish Shot** measures that motion before adding grain. For a custom shutter, use **Match Motion Blur** separately before the grain pass.
 
 ### Choose a grain node
 

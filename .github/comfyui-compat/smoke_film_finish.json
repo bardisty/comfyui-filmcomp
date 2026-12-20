@@ -156,6 +156,34 @@
   "class_type": "PreviewImage",
   "inputs": {"images": ["14", 0]}
  },
+ "16": {
+  "class_type": "FilmCompFinishShot",
+  "inputs": {
+   "images": ["2", 0], "reference": ["8", 0], "mask": ["11", 0],
+   "strength": 0.75, "tone": true, "color": true, "optics": true, "motion_blur": true, "grain": true,
+   "stock": "16 mm color, 1950s (measured)", "seed": 17
+  }
+ },
+ "17": {
+  "class_type": "FilmCompFinishShot",
+  "inputs": {
+   "images": ["16", 0], "profile": ["13", 0],
+   "strength": 1.0, "tone": true, "color": false, "optics": false, "motion_blur": false, "grain": true,
+   "stock": "16 mm color, 1950s (measured)", "seed": 17
+  }
+ },
+ "18": {
+  "class_type": "FilmCompFinishShot",
+  "inputs": {
+   "images": ["17", 0],
+   "strength": 1.0, "tone": true, "color": true, "optics": true, "motion_blur": true, "grain": true,
+   "stock": "color negative, fine grain", "seed": 17
+  }
+ },
+ "19": {
+  "class_type": "PreviewImage",
+  "inputs": {"images": ["18", 0]}
+ },
  "9": {
   "class_type": "PreviewImage",
   "inputs": {

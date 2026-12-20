@@ -105,6 +105,31 @@ def test_film_profile_compares_the_sharper_part_of_the_render():
     assert [values["start_frame"], values["frame_count"]] == compare["widgets_values"][1:3] == [50, 12]
 
 
+def test_finish_shot_compares_a_range_and_writes_the_full_shot():
+    wf = load(EXAMPLES / "11_finish_a_shot_in_one_node.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
+    assert {n["type"] for n in nodes.values()} == {
+        "LoadVideo", "FilmCompWorkingResolution", "FilmCompFinishShot", "FilmCompCompareVideo",
+        "FilmCompWriteVideo", "MarkdownNote",
+    }
+    by_type = {n["type"]: k for k, n in nodes.items()}
+    finish = by_type["FilmCompFinishShot"]
+    compare = by_type["FilmCompCompareVideo"]
+    write = by_type["FilmCompWriteVideo"]
+    for name, file in [("images", "convertible_h3_render.mp4"), ("reference", "convertible.mp4")]:
+        working, slot = edges[finish, name]
+        assert nodes[working]["type"] == "FilmCompWorkingResolution" and slot == 0
+        loader, _ = edges[working, "video"]
+        assert nodes[loader]["widgets_values"][0] == file
+    raw, _ = edges[finish, "images"]
+    assert edges[compare, "a"] == (raw, 0)
+    assert edges[compare, "b"] == edges[write, "images"] == (finish, 0)
+    assert edges[compare, "fps"] == edges[write, "fps"] == (raw, 2)
+    values = nodes[compare]["widgets_values_named"]
+    assert [values["start_frame"], values["frame_count"]] == nodes[compare]["widgets_values"][1:3] == [50, 12]
+
+
 def test_saved_masks_cover_both_paris_clips():
     path = str(MEDIA / "paris_carriage_masks.webp")
     count = cv2.imcount(path)

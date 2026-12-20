@@ -401,7 +401,7 @@ Connect the **before** and **after** `IMAGE` batches to **A** and **B**. Set `fp
 <details>
 <summary>Read the difference view in Example 03</summary>
 
-Here **A** is the original render and **B** is the finished shot. At **4×** gain the bright outlines show where the passes changed the grille and windshield edges. Look at the fine speckles on the hood to see the added grain. Step forward to check that it moves.
+Here **A** is the original render and **B** is the finished ProRes master. At **4×** gain the bright outlines show where the passes changed the grille and windshield edges. Look at the fine speckles on the hood to see the added grain. Step forward to check that it moves.
 
 <img src="images/compare_difference.png" width="630" alt="Frame 50 at 100% zoom and 4× difference gain, with bright edges on the grille and fine grain on the hood.">
 

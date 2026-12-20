@@ -1,14 +1,16 @@
 .filmcomp-compare {
+  --ink: #091615;
   --gold: #ffd440;
-  --edge: #3c4047;
+  --edge: #42504f;
+  --control: #202d2c;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #15171b;
-  color: #f4f4f2;
+  background: var(--ink);
+  color: #f5f4ed;
   border-radius: 7px;
   font: 13px/1.25 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -28,7 +30,8 @@
   place-content: center;
   padding-inline: 24px;
   text-align: center;
-  color: #c4c7cf;
+  color: #ced7d5;
+  text-wrap: balance;
 }
 .filmcomp-compare .fc-bar {
   display: flex;
@@ -45,7 +48,7 @@
   justify-content: center;
   height: 30px;
   min-width: 30px;
-  background: #24272e;
+  background: var(--control);
   border: 1px solid var(--edge);
   border-radius: 5px;
   padding: 0 7px;
@@ -54,15 +57,21 @@
 }
 .filmcomp-compare button svg { stroke: currentColor; stroke-width: 2; fill: none; stroke-linejoin: round; }
 .filmcomp-compare button:disabled { opacity: .4; cursor: default; }
-.filmcomp-compare button:hover:enabled, .filmcomp-compare select:hover { background: #383b43; }
-.filmcomp-compare button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.filmcomp-compare button:hover:enabled, .filmcomp-compare select:hover { background: #344443; }
+.filmcomp-compare button:active:enabled { background: var(--ink); border-color: var(--gold); }
+.filmcomp-compare button[aria-pressed="true"]:enabled {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+}
 .filmcomp-compare button[data-id="play"] { color: var(--gold); }
 .filmcomp-compare button[data-id="hold"] { touch-action: none; }
 .filmcomp-compare :focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.filmcomp-compare button[aria-pressed="true"]:focus-visible { outline-color: var(--ink); outline-offset: -4px; }
 .filmcomp-compare .fc-grow, .filmcomp-compare input { flex: 1 1 0; }
 .filmcomp-compare input { min-width: 60px; margin: 0 6px; accent-color: var(--gold); cursor: pointer; }
 .filmcomp-compare output { padding-inline: 3px; white-space: nowrap; }
-.filmcomp-compare .fc-screen { position: relative; overflow: hidden; background: #08090b; }
+.filmcomp-compare .fc-screen { position: relative; overflow: hidden; background: #090909; }
 .filmcomp-compare canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .filmcomp-compare .fc-tag, .filmcomp-compare .fc-wait {
   position: absolute;
@@ -71,18 +80,19 @@
   border-radius: 4px;
   pointer-events: none;
   font-weight: 600;
-  background: #08090bc9;
+  background: var(--ink);
+  color: #fff3da;
 }
 .filmcomp-compare .fc-wait { left: 50%; transform: translateX(-50%); }
 .filmcomp-compare .fc-a { left: 9px; }
-.filmcomp-compare .fc-b { right: 9px; background: var(--gold); color: #131418; }
+.filmcomp-compare .fc-b { right: 9px; background: var(--gold); color: var(--ink); }
 .filmcomp-compare[data-mode="horizontal"] .fc-b { top: auto; bottom: 9px; }
 .filmcomp-compare[data-mode="a"] .fc-b, .filmcomp-compare[data-mode="b"] .fc-a,
 .filmcomp-compare[data-mode="difference"] .fc-tag { display: none; }
 .filmcomp-compare .fc-info {
   text-align: center;
   white-space: pre-wrap;
-  color: #b8bbc3;
+  color: #b9c7c4;
   padding: 0 5px 7px;
   font-size: 12px;
 }
@@ -95,7 +105,7 @@
   align-items: center;
   gap: 5px 12px;
   flex-wrap: wrap;
-  background: #1b1e24;
+  background: #152221;
   padding: 5px 8px;
   font-size: 12px;
   border-bottom: 1px solid var(--edge);

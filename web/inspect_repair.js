@@ -1,7 +1,7 @@
-import { Comparison, surface } from "./compare_view.js";
+import { Comparison, maskColor, surface } from "./compare_view.js";
 
 const colors = {
-  mask: [255, 212, 64], coverage: [65, 232, 203], gaps: [255, 96, 68], outside: [255, 110, 210],
+  mask: maskColor, coverage: [65, 232, 203], gaps: [255, 96, 68], outside: [255, 110, 210],
 };
 
 // The last tile carries the mask, coverage and two flag bits. The first tiles, if present,

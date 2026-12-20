@@ -1,6 +1,9 @@
 """Decode working frames and retain a file reference for streaming source-size delivery."""
 
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from fractions import Fraction
+from itertools import chain, islice
 import os
 
 import av
@@ -8,6 +11,7 @@ import cv2
 import numpy as np
 import torch
 
+import comfy.model_management
 from comfy_api.latest import io, ui
 from .camera import _margins, _native_frame, _pixel_scale, _shifted, _warp
 from .ops import REPORTING
@@ -23,6 +27,8 @@ class PlateSource:
     working: tuple
     count: int
     native: bool
+    start_frame: int = 0
+    to_end: bool = True
 
 
 def _stamp(path):
@@ -54,59 +60,136 @@ def _rgb(frame, size):
     return np.rot90(rgb, k)
 
 
-def _decode(path, edge, prevent, native):
-    stamp = _stamp(path)
-    frames, sound = [], []
-    with av.open(path) as container:
+def _time(frame):
+    return frame.pts * frame.time_base if frame.pts is not None and frame.time_base else None
+
+
+def _seek(container, stream, target, rate):
+    """Seek back to a keyframe, then verify the requested CFR frame in presentation order."""
+    tick = Fraction(stream.time_base)
+    half_frame = Fraction(1, 2) / rate
+    try:
+        container.seek(target // tick, stream=stream)
+        frames = container.decode(video=0)
+        for frame in frames:
+            comfy.model_management.throw_exception_if_processing_interrupted()
+            timestamp = _time(frame)
+            if timestamp is None:
+                break
+            # Containers such as Matroska round frame timestamps to milliseconds.
+            error = abs(timestamp - target)
+            if error <= tick and error < half_frame:
+                return chain((frame,), frames)
+            if timestamp > target:
+                break
+    except av.FFmpegError:
+        pass
+    return None
+
+
+@contextmanager
+def _video(path, start_frame):
+    """Use the same frame origin for working images and every source-size encode."""
+    with ExitStack() as stack:
+        container = stack.enter_context(av.open(path))
         if not container.streams.video:
             raise ValueError("Working Resolution: choose a file with a video stream.")
         video = container.streams.video[0]
         rate = video.average_rate or video.guessed_rate
         if not rate:
             raise ValueError("Working Resolution: the clip has no frame rate.")
-        streams = [video]
-        if container.streams.audio:
-            streams.append(container.streams.audio[0])
-        audio_start = video_start = None
-        resampler = av.AudioResampler(format="fltp")
-        for packet in container.demux(*streams):
-            for frame in packet.decode():
-                if isinstance(frame, av.AudioFrame):
-                    if audio_start is None:
-                        audio_start = frame.time
-                    sound.extend(f.to_ndarray() for f in resampler.resample(frame))
-                    sr = frame.sample_rate
-                    continue
-                if not frames:
-                    video_start = frame.time
-                    size = (frame.width, frame.height)
-                    if _rotation(frame) % 2:
-                        size = size[::-1]
-                    working = _size(*size, edge, prevent)
-                    if any(d % 2 for d in (size if native else working)):
-                        raise ValueError("Working Resolution: delivery requires even dimensions. Crop the clip first.")
-                frames.append(_rgb(frame, working))
-        if not frames:
+        decoded = container.decode(video=0)
+        first = next(decoded, None)
+        if first is None:
             raise ValueError("Working Resolution: no video frames decoded.")
-        audio = None
-        if sound:
-            sound.extend(f.to_ndarray() for f in resampler.resample(None))
-            wave = np.concatenate(sound, axis=1)
-            if audio_start is not None and video_start is not None:
-                offset = round((audio_start - video_start) * sr)
-                if offset > 0:
-                    wave = np.pad(wave, ((0, 0), (offset, 0)))
-                elif offset < 0:
-                    wave = wave[:, -offset:]
-            if wave.shape[1]:
-                audio = {"waveform": torch.from_numpy(wave)[None], "sample_rate": sr}
-    # Container frame counts can be missing or wrong. Release packed frames as we fill the float batch.
+        origin = _time(first)
+        frames = None
+        if start_frame and origin is not None and video.time_base:
+            frames = _seek(container, video, origin + start_frame / rate, rate)
+            if frames is None:
+                # A failed seek leaves the demuxer in an unknown position.
+                decoded = stack.enter_context(av.open(path)).decode(video=0)
+        else:
+            decoded = chain((first,), decoded)
+        if frames is None:
+            # Count decoded frames if the timestamp or index is missing or unreliable.
+            frames = decoded
+            for i in range(start_frame):
+                comfy.model_management.throw_exception_if_processing_interrupted()
+                if next(frames, None) is None:
+                    raise ValueError(f"Working Resolution: start_frame must be between 0 and {i - 1}.")
+        yield frames, rate, origin, bool(container.streams.audio)
+
+
+def _audio(path, origin, rate, start_frame, stop_frame):
+    """Keep only the requested samples. Decode from the audio origin to preserve codec priming and track offsets."""
+    with av.open(path) as container:
+        frames = container.decode(audio=0)
+        first = next(frames, None)
+        if first is None:
+            return None
+        sr = first.sample_rate
+        audio_start = _time(first)
+        offset = round((audio_start - origin) * sr) if origin is not None and audio_start is not None else 0
+        # Round absolute boundaries so adjacent selections share exactly one cut point.
+        start = round(start_frame * sr / rate)
+        stop = round(stop_frame * sr / rate) if stop_frame is not None else None
+        if stop is not None and offset >= stop:
+            # The selection lies entirely in the silence before a delayed audio track.
+            silence = torch.zeros(1, len(first.layout.channels), stop - start, device="cpu", dtype=torch.float32)
+            return {"waveform": silence, "sample_rate": sr}
+        resampler = av.AudioResampler(format="fltp")
+        sound = []
+        pos = offset
+        for frame in chain((first,), frames, (None,)):
+            if stop is not None and pos >= stop:
+                break
+            comfy.model_management.throw_exception_if_processing_interrupted()
+            for part in resampler.resample(frame):
+                end = pos + part.samples
+                if end > start and (stop is None or pos < stop):
+                    lo = max(0, start - pos)
+                    hi = stop - pos if stop is not None else None
+                    sound.append(part.to_ndarray()[:, lo:hi])
+                pos = end
+        if not sound:
+            return None
+        wave = np.concatenate(sound, axis=1)
+        if offset > start:
+            wave = np.pad(wave, ((0, 0), (offset - start, 0)))
+        return {"waveform": torch.from_numpy(wave)[None], "sample_rate": sr}
+
+
+def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):
+    if start_frame < 0 or frame_count < 0:
+        raise ValueError("Working Resolution: start_frame and frame_count must be zero or greater.")
+    stamp = _stamp(path)
+    frames = []
+    with _video(path, start_frame) as (decoded, rate, origin, has_audio):
+        for frame in islice(decoded, frame_count or None):
+            comfy.model_management.throw_exception_if_processing_interrupted()
+            if not frames:
+                size = (frame.width, frame.height)
+                if _rotation(frame) % 2:
+                    size = size[::-1]
+                working = _size(*size, edge, prevent)
+                if any(d % 2 for d in (size if native else working)):
+                    raise ValueError("Working Resolution: delivery requires even dimensions. Crop the clip first.")
+            frames.append(_rgb(frame, working))
+    if not frames:
+        raise ValueError(f"Working Resolution: start_frame {start_frame} is past the last frame.")
+    # Container frame counts can be missing or wrong. Release packed frames as the float batch fills.
     count = len(frames)
     images = torch.empty((count, working[1], working[0], 3), dtype=torch.float32, device="cpu")
     for i in reversed(range(count)):
         rgb = frames.pop()
         np.divide(rgb, np.float32(np.iinfo(rgb.dtype).max), out=images[i].numpy())
-    return images, audio, float(rate), PlateSource(path, stamp, size, working, count, native)
+    # An untrimmed load keeps the original audio tail, as in older workflows.
+    stop = start_frame + count if start_frame or frame_count else None
+    audio = _audio(path, origin, rate, start_frame, stop) if has_audio else None
+    source = PlateSource(path, stamp, size, working, count, native, start_frame,
+                         to_end=frame_count == 0 or count < frame_count)
+    return images, audio, float(rate), source
 
 
 class WorkingResolution(io.ComfyNode):
@@ -115,8 +198,9 @@ class WorkingResolution(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompWorkingResolution", display_name="FilmComp: Working Resolution",
             category="FilmComp/Write",
-            description="Decode a short, constant-frame-rate file at working size. Connect source to Write Video "
-                        "to composite the finished area over the original frames at export.",
+            description="Load a whole clip or a frame range at working size. Use a constant frame rate. Connect "
+                        "source to Write Video to composite the finished area over the same original frames at export.",
+            search_aliases=["trim video", "frame range", "load video", "proxy"],
             inputs=[
                 io.Video.Input("video", tooltip="One untrimmed file from Load Video."),
                 io.Combo.Input("working_resolution", options=["360p", "480p", "540p", "720p", "1080p"],
@@ -124,6 +208,11 @@ class WorkingResolution(io.ComfyNode):
                 io.Boolean.Input("prevent_upscaling", default=True, tooltip="Keep smaller clips at their original size."),
                 io.Boolean.Input("deliver_at_source_resolution", default=True,
                                  tooltip="Write Video rereads the file frame by frame for the master and review."),
+                io.Int.Input("start_frame", default=0, min=0, optional=True,
+                             tooltip="First source frame to load, counting from 0. The output batch starts at 0."),
+                io.Int.Input("frame_count", default=0, min=0, optional=True,
+                             tooltip="Load this many frames and the matching audio. 0 loads through the end. "
+                                     "Use a smaller count to reduce RAM usage."),
             ],
             outputs=[io.Image.Output(display_name="images"), io.Audio.Output(display_name="audio"),
                      io.Float.Output(display_name="fps"), Source.Output(display_name="source")],
@@ -131,17 +220,25 @@ class WorkingResolution(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, video, working_resolution, prevent_upscaling, deliver_at_source_resolution):
+    def execute(cls, video, working_resolution, prevent_upscaling, deliver_at_source_resolution,
+                start_frame=0, frame_count=0):
         if not hasattr(video, "get_active_trim_window") or video.get_active_trim_window() != (0.0, 0.0):
             raise ValueError("Working Resolution: connect an untrimmed file directly from Load Video.")
         path = video.get_stream_source()
         if not isinstance(path, (str, os.PathLike)):
             raise ValueError("Working Resolution: connect an untrimmed file directly from Load Video.")
-        result = _decode(os.fspath(path), int(working_resolution[:-1]), prevent_upscaling, deliver_at_source_resolution)
+        result = _decode(os.fspath(path), int(working_resolution[:-1]), prevent_upscaling, deliver_at_source_resolution,
+                         start_frame, frame_count)
         src = result[-1]
         delivery = src.size if src.native else src.working
-        report = (f"{src.count} frames. Source %dx%d, working %dx%d, delivery %dx%d."
-                  % (*src.size, *src.working, *delivery))
+        mib = result[0].nbytes / (1024 * 1024)
+        memory = f"{mib:.1f} MiB" if mib < 1024 else f"{mib / 1024:.2f} GiB"
+        span = (f"Source frame {start_frame}." if src.count == 1 else
+                f"Source frames {start_frame} to {start_frame + src.count - 1} ({src.count} loaded).")
+        report = (f"{span}\nWorking %dx%d ({memory}).\nSource %dx%d, delivery %dx%d."
+                  % (*src.working, *src.size, *delivery))
+        if frame_count > src.count:
+            report = f"WARNING: Requested {frame_count} frames. Only {src.count} remain.\n" + report
         return io.NodeOutput(*result, ui=ui.PreviewText(report))
 
 
@@ -231,13 +328,9 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
         if _stamp(source.path) != source.stamp:
             raise ValueError("Write Video: source file changed. Reload the clip.")
         edge = _frame_edge((pw, ph), scale, (w, h)) if alpha else None
-        with av.open(source.path) as container:
+        with _video(source.path, source.start_frame) as (decoded, _, _, _):
             count = 0
-            for t, frame in enumerate(container.decode(video=0)):
-                if t == n:
-                    if n == source.count:
-                        raise ValueError("Write Video: unexpected extra source frames.")
-                    break
+            for t, frame in enumerate(islice(decoded, n)):
                 count += 1
                 raw = _rgb(frame, source.size)
                 plate = raw.astype(np.float32)
@@ -257,5 +350,7 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                 del plate, raw, rgb
             if count != n:
                 raise ValueError("Write Video: source ended early.")
+            if source.to_end and n == source.count and next(decoded, None) is not None:
+                raise ValueError("Write Video: unexpected extra source frames.")
     chunks.cut = cut
     return chunks

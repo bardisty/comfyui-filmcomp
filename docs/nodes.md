@@ -11,11 +11,12 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Cropping](#cropping-filmcompcrop) | Fit a moving subject or fixed region to a model's canvas and paste it back. |
 | [Mattes](#mattes-filmcompmatte) | Isolate one person, control refinement, or skip a pass when the subject is absent. |
 | [Compositing and finishing](#compositing-and-finishing) | Blend a replacement, patch a frame, or match color, optics, motion blur, and grain. |
+| [Check Shot](#check-shot) | Inspect a shot and get suggestions before or after finishing. |
 | [Finish Shot](#finish-shot) | Finish a render in one node with a reference, a film profile, or a grain preset. |
 | [Film profiles](#film-profiles) | Measure one scan and reuse its look across shots or workflows. |
 | [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
-Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Finish Shot**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
+Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Check Shot**, **Finish Shot**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
 
 ## Camera (`FilmComp/Camera`)
 
@@ -126,6 +127,34 @@ The node limits cast changes to about 15 codes per band and saturation scaling t
 For black-and-white scans, `monochrome_print` applies a single tint sampled from the reference midtones while preserving graded luminance. It ignores `color_strength`.
 
 </details>
+
+### Check Shot
+
+Find **Check Shot** under `FilmComp/Grade`. Connect a continuous sRGB shot to `images` and press **Run**. The node works with all outputs disconnected. You can also place it before or after [Finish Shot](#finish-shot) as in [Example 12](../README.md#12-check-a-shot-before-and-after-finishing).
+
+- **Images alone.** Check for abrupt cuts, clipped levels, fixed texture, and signs of existing motion blur. The report gives absolute edge softness and grain readings where measurable.
+- **With a reference.** Connect a film clip or still to `reference`. The report compares the shot with the film, listing the shot's measurement first. Choose similar lighting and subject matter. The clips can have different lengths and dimensions.
+- **With a film profile.** Leave `reference` empty and connect **Analyze Film** or **Load Film Profile** to `profile`. A profile holds measurements only. Cut and clipping checks still run on the shot.
+
+The `images` output passes through the original frames, including alpha. The `report` string contains the same text shown on the node. The `has_warnings` boolean is true when a warning appears, including a warning about insufficient evidence. It can drive a switch in a larger workflow.
+
+| Finding | What to check |
+| --- | --- |
+| Possible cut | Inspect the listed frame and the frame before it. Numbers start at 0. A suspected cut in either clip skips the combined measurements. Split the shots and run again. Rapid camera moves can resemble cuts, and gradual dissolves can slip through. |
+| Possible crushed blacks or clipped highlights | The report names the worst frame when at least 2% of sampled pixels fall within one 8-bit luma level of black or white, or beyond. Check the original before grading. Black bars and bright skies can trigger this warning. |
+| Sharper or softer than the reference | A smaller edge softness value means sharper edges. If the render is sharper, try `optics` in **Finish Shot**. If it is softer, check focus or reduce any blur already applied. |
+| More or less grain | Compare the shared brightness ranges listed in the report. Enable `grain` in **Finish Shot** to add missing grain. If there is too much, lower the strength of an earlier grain pass. |
+| Possible frozen grain | Fine texture changes very little between frames. Step through a flat area at 100% in **Compare Video**. Fixed picture detail can look like frozen grain. |
+| Possible existing motion blur | Moving detail looks softer along its direction of travel across multiple frame pairs. Disable `motion_blur` in **Finish Shot** and compare playback. A fast object alone does not trigger this warning. |
+| Too few consistent edges or grain samples | Try a larger image or a longer excerpt from the same shot. Sharpness needs distinct edges. Grain needs flat areas away from black and white. An unavailable measurement says nothing about how closely the shots match. |
+
+**Measurement limits.** Check Shot scans a grid on every frame for clipping and compares adjacent thumbnails for sudden changes. Sharpness, grain, and motion use up to eight sampled frames or pairs each. Motion tests need at least three frames and trackable movement. Slow, subtle, or brief blur can go undetected.
+
+**Reading the numbers.** Each comparison uses a common long edge up to 2048 px. Edge softness must differ by more than 0.2 px and 20% of the larger value to trigger a warning. Grain must differ by more than 0.15 of an 8-bit level and 30% of the reference value. These margins allow for small differences between shots.
+
+Video comparisons measure grain that changes between frames. A still or a per-frame profile uses spatial grain, which can include picture detail. A still cannot be compared to a moving-grain profile. For saved profiles, the node uses the largest stored grain scale that fits the shot. The grain value averages the measured RGB deviations across three grain sizes and the available shared brightness ranges.
+
+Use the warnings to choose what to inspect. Check Shot leaves the settings and footage untouched.
 
 ### Finish Shot
 

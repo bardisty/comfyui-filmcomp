@@ -43,6 +43,7 @@ def test_passthrough_preserves_rgb_alpha_and_inputs():
     out, report, warned = CheckShot.execute(rgba, reference=ref)
     assert out is rgba and torch.equal(before, rgba) and torch.equal(scan, ref)
     assert not warned and "Edge softness" in report and "Moving grain" in report
+    assert "No obvious cuts" in report
     assert CheckShot.execute(rgb, reference=ref)[1] == report
 
 
@@ -106,28 +107,60 @@ def test_peak_clipping_includes_frame_numbers_but_ignores_small_glints():
 
 
 @pytest.mark.parametrize("in_reference", [False, True])
-def test_cut_between_sampled_frames_prevents_pooled_measurements(in_reference, monkeypatch):
-    clip = torch.full((37, 48, 64, 3), 0.3)
-    clip[14:] = 0.75
+@pytest.mark.parametrize("gain", [1., 0.35])
+def test_cut_between_sampled_frames_prevents_pooled_measurements(in_reference, gain, monkeypatch):
+    clip = torch.full((37, 48, 64, 3), 0.25 * gain)
+    clip[14:] = 0.5 * gain
+    clip[:, :4] = 0.95  # A small bright light stays in the shot.
     monkeypatch.setattr(check.optics, "_measure", lambda *args: pytest.fail("pooled a cut"))
     images, ref = (chart(), clip) if in_reference else (clip, None)
     out, report, warned = CheckShot.execute(images, reference=ref)
     label = "reference" if in_reference else "shot"
     assert warned and f"cut in {label} at frame 14" in report
-    assert out is images and "Skipped shot-wide" in report
+    assert out is images and "Skipped shot-wide" in report and "No obvious cuts" not in report
 
 
-def test_color_cut_changes_hue_at_constant_luminance():
+@pytest.mark.parametrize("gain", [1., 0.25])
+def test_color_cut_changes_hue_at_constant_luminance(gain):
     clip = torch.full((6, 64, 80, 3), 0.5)
     clip[3:, ..., 0] += 0.35
     clip[3:, ..., 1] -= 0.35 * 0.2126 / 0.7152
-    assert "cut in shot at frame 3" in CheckShot.execute(clip)[1]
+    assert "cut in shot at frame 3" in CheckShot.execute(clip * gain)[1]
 
 
-def test_flash_and_gradual_fade_do_not_split_the_shot():
+@pytest.mark.parametrize("gain", [1., 0.35])
+def test_flash_and_gradual_fade_do_not_split_the_shot(gain):
     clip = torch.linspace(0.25, 0.75, 12).view(-1, 1, 1, 1).expand(-1, 64, 64, 3).clone()
     clip[4] = 0.95
-    assert "Possible cut" not in CheckShot.execute(clip)[1]
+    assert "Possible cut" not in CheckShot.execute(clip * gain)[1]
+
+
+def test_cut_sensitivity_follows_local_brightness():
+    # The same change is small in the bright scene and large in the dark one.
+    levels = [0.7, 0.7, 0.78, 0.78, 0.06, 0.06, 0.14, 0.14]
+    clip = torch.tensor(levels).view(-1, 1, 1, 1).expand(-1, 48, 64, 3)
+    report = CheckShot.execute(clip)[1]
+    assert "Possible cut in shot at frames 4, 6." in report
+
+
+def test_dark_pan_does_not_split_the_shot():
+    rng = torch.Generator().manual_seed(119)
+    film = 0.02 + 0.25 * torch.rand((64, 160, 3), generator=rng)
+    pan = torch.stack([film[:, i:i + 96] for i in range(0, 65, 8)])
+    assert "Possible cut" not in CheckShot.execute(pan)[1]
+
+
+@pytest.mark.parametrize("in_reference", [False, True])
+def test_near_black_noise_limits_cut_check_without_skipping_measurements(in_reference):
+    rng = torch.Generator().manual_seed(77)
+    dark = 0.02 + 0.01 * torch.rand((8, 64, 96, 3), generator=rng)
+    dark[4:] += 4 / 255
+    images, ref = (chart(), dark) if in_reference else (dark, None)
+    _, report, _ = CheckShot.execute(images, reference=ref)
+    label = "reference" if in_reference else "shot"
+    assert f"Very dark frames in the {label} can hide cuts" in report
+    assert "Possible cut" not in report and "No obvious cuts" not in report
+    assert "Skipped shot-wide" not in report
 
 
 def test_motion_blur_requires_directional_loss_of_detail_in_moving_regions():

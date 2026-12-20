@@ -95,7 +95,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 | **Film Grain Match** with `region` connected | Yes. Use the same size and timing. Outside the region the node takes pixels from `film`, so connect the repaired background there to keep earlier edits. |
 | **Detail Composite** | Yes. Paste a refined crop back into the shot before transferring detail. |
 
-**When you change shots**, turn `auto_detect` back on in **Match Film Optics** and **Film Grain Match**. After a successful measurement each node writes the values into its controls and switches detection off so you can tune them. Check the reports for skipped measurements.
+**When you change shots**, leave **Match Film Optics** and **Film Grain Match** on **Automatic**. To get a starting point for tuning by eye, choose **Measure once**. [See how measurement modes work.](#measurement-modes)
 
 **Already have masks?** Connect aligned ComfyUI `MASK` outputs directly to **Replacement Composite**. The [mask guide](#which-mask-goes-where) shows how to protect bystanders and keep the whole repair at export.
 
@@ -377,7 +377,7 @@ The sample packs all three masks into one lossless animated WebP. **Load Image**
 | Green | `generated_mask` | The new man in the render |
 | Blue | `exclude_mask` | The woman to keep from the film |
 
-Turn `auto_detect` back on in **Film Grain Match** when you change the footage or working resolution.
+Leave **Film Grain Match** on **Automatic** so it updates the gains when you change the footage, mask, or working resolution.
 
 </details>
 
@@ -502,6 +502,7 @@ All five sources are in the public domain.
 | Goal | Order of operations |
 | --- | --- |
 | [Choose the right mask](#which-mask-goes-where) | Select the subjects → protect bystanders → check the edit and export masks |
+| [Tune optics or grain](#measurement-modes) | Measure the shot → adjust the controls → check the result |
 | [Match film optics](#match-film-optics) | Measure the reference → check edges and highlights → adjust the effect |
 | [Replace a person](#replace-a-person) | Track both people → composite → refine the face → finish |
 | [Regenerate a region](#regenerate-a-region-on-a-moving-camera) | Stabilize → clean → crop and regenerate → restore camera motion |
@@ -526,10 +527,24 @@ The first row shows the three masks that [Example 08](#08-composite-a-replacemen
 | `coverage` on **Write Video** | Include every change that must survive a source-size export, including soft edges, cleanup, and shadows. In 08 and 08b, **Grow Mask** adds 24 pixels around the matte. |
 | `cleanup` / `valid` on **Temporal Clean Plate** | `cleanup` shows the contribution from other frames. `valid` also counts untouched background. Black in `valid` marks gaps that still need filling. |
 
+### Measurement modes
+
+**Match Film Optics** and **Film Grain Match** share a **measurement** control. Try both in [Example 03](#03-finish-a-generated-shot).
+
+| Choose | What happens when you press Run |
+| --- | --- |
+| **Automatic** (default) | Measures the first shot and updates the controls when the inputs change. Switch to **Manual** before editing the measured values or the next run will replace your edits. |
+| **Measure once** | Fills in the controls and switches to **Manual** after a successful measurement. Check the report for skipped effects. |
+| **Manual** | Keeps your values. **Adjusted** means you edited a measured value. **Inputs changed** means the settings came from different footage or measurement settings. The report lists what changed. |
+
+![Match Film Optics updated automatically for a new render. Film Grain Match kept the manual gains and flagged the changed render beside Remeasure.](docs/images/measurement_modes.png)
+
+Here the render changed. **Match Film Optics** measured it again. **Film Grain Match** kept the adjusted `mid_gain` of 0.78. To replace those settings, click **Remeasure**, then **Run**. The button waits for the next run, so you can update both nodes before exporting. [See what triggers a measurement and how older workflows open.](docs/nodes.md#measurement-modes)
+
 ### Match film optics
 
 1. Connect the generated or composited frames to **images** and a reference with similar lighting and detail to **film**. Use one continuous take per input, in sRGB. The frames do not need to line up. For lens shifts, use the full camera framing so the center of the image is also the center of the lens.
-2. Run with **auto_detect** on. The node samples up to eight frames from each input, fills in the six controls and switches **auto_detect** off. Adjust the values by eye or turn **auto_detect** back on for a new shot. Read the report for the render and reference estimates, then the correction applied. Pixel estimates use the analysis size in the report. Corrections use output pixels.
+2. Choose **Measure once** and press **Run**. The node samples up to eight frames from each input and fills in six controls. The report shows the render and reference estimates at the analysis size, followed by the correction in output pixels.
 3. Check bright edges, saturated details and the corners at full size. Lower **strength** to mix back the original.
 
 <details>
@@ -547,7 +562,7 @@ The first row shows the three masks that [Example 08](#08-composite-a-replacemen
 | **bloom** | A broad neutral glow around bright highlights. |
 | **halation** | A tighter red-orange glow on the dark side of a bright edge. |
 
-Set a control to zero to disable that effect. With **auto_detect** off, you can disconnect **film**. If detection succeeds for only some effects, the others reset to zero. If none can be measured, the frames and controls stay unchanged and **auto_detect** stays on.
+In **Manual**, you can disconnect **film** and set any effect to zero to disable it. Reconnect **film** before measuring again. If only some effects can be measured, the others reset to zero. If none can be measured, the frames, controls, and mode stay unchanged.
 
 Each effect needs consistent measurements in at least two thirds of the sampled frames in each clip. For fine edges, the node samples tiles at the smaller clip's resolution. Bloom and halation use a wider view capped at 960 pixels on the long edge. Motion blur and focus changes can affect the result. In [Example 03](#03-finish-a-generated-shot), **Match Film Look** handles tone with **soften** at its default of 0. **Match Film Optics** handles edge softness. Run grain last so the blur leaves it intact.
 
@@ -658,7 +673,7 @@ See [output formats and alpha handling](docs/nodes.md#output) for ProRes 4444 el
 
 **Measure the surrounding grain**
 
-- **Film Grain Match**'s `auto_detect` writes its measured values into the node and turns itself off. Start from those numbers, then tune by eye on the encoded video.
+- In **Film Grain Match**, choose **Measure once** to get starting values for the gains and tone levels. Tune by eye on the encoded video.
 - **Film Grain Match** measures grain by brightness in a ring around the region. If your region is much darker or brighter than its immediate surroundings (such as a dark sign against a bright sky), widen `measure_ring` until the report has enough matching tones to compare.
 
 **Choose and tune a film stock**

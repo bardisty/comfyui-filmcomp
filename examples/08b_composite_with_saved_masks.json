@@ -1060,9 +1060,9 @@
      "link": 14
     },
     {
-     "localized_name": "auto_detect",
+     "localized_name": "measurement",
      "name": "auto_detect",
-     "type": "BOOLEAN",
+     "type": "COMBO,BOOLEAN",
      "widget": {
       "name": "auto_detect"
      },
@@ -1227,6 +1227,16 @@
      "shape": 7,
      "type": "MASK",
      "link": 15
+    },
+    {
+     "localized_name": "measurement_state",
+     "name": "measurement_state",
+     "shape": 7,
+     "type": "FILMCOMP_MEASUREMENT",
+     "widget": {
+      "name": "measurement_state"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -1248,7 +1258,7 @@
    ],
    "title": "Film Grain Match inside the matte",
    "widgets_values": [
-    true,
+    "Automatic",
     10,
     1,
     1,
@@ -1266,10 +1276,11 @@
     true,
     200,
     0,
-    "fixed"
+    "fixed",
+    ""
    ],
    "widgets_values_named": {
-    "auto_detect": true,
+    "auto_detect": "Automatic",
     "feather": 10,
     "strength": 1,
     "dark_gain": 1,
@@ -1287,7 +1298,8 @@
     "edge_grain": true,
     "measure_ring": 200,
     "seed": 0,
-    "control_after_generate": "fixed"
+    "control_after_generate": "fixed",
+    "measurement_state": ""
    }
   },
   {
@@ -1641,10 +1653,10 @@
    "outputs": [],
    "title": "Bring your own masks",
    "widgets_values": [
-    "**The sample** stores three masks in one animated WebP. Red marks the original man, green the new man, and blue the woman to keep. Red and green overlap in yellow.\n\n**Your own shot** needs new masks. Connect a separate MASK batch to each of the three mask inputs used here. Match the framing and timing of both clips and supply one mask per frame.\n\nFor grayscale videos, use Load Video → Get Video Components → Convert Image to Mask for each mask. Choose red on all three converters. To track people with SAM 3.1, open Example 08.\n\nTurn `auto_detect` back on in **Film Grain Match** when you change clips or resolution."
+    "**The sample** stores three masks in one animated WebP. Red marks the original man, green the new man, and blue the woman to keep. Red and green overlap in yellow.\n\n**Your own shot** needs new masks. Connect a separate MASK batch to each of the three mask inputs used here. Match the framing and timing of both clips and supply one mask per frame.\n\nFor grayscale videos, use Load Video → Get Video Components → Convert Image to Mask for each mask. Choose red on all three converters. To track people with SAM 3.1, open Example 08.\n\nLeave **Film Grain Match** on **Automatic** when changing clips or resolution. Choose **Manual** to tune the measured values."
    ],
    "widgets_values_named": {
-    "text": "**The sample** stores three masks in one animated WebP. Red marks the original man, green the new man, and blue the woman to keep. Red and green overlap in yellow.\n\n**Your own shot** needs new masks. Connect a separate MASK batch to each of the three mask inputs used here. Match the framing and timing of both clips and supply one mask per frame.\n\nFor grayscale videos, use Load Video → Get Video Components → Convert Image to Mask for each mask. Choose red on all three converters. To track people with SAM 3.1, open Example 08.\n\nTurn `auto_detect` back on in **Film Grain Match** when you change clips or resolution."
+    "text": "**The sample** stores three masks in one animated WebP. Red marks the original man, green the new man, and blue the woman to keep. Red and green overlap in yellow.\n\n**Your own shot** needs new masks. Connect a separate MASK batch to each of the three mask inputs used here. Match the framing and timing of both clips and supply one mask per frame.\n\nFor grayscale videos, use Load Video → Get Video Components → Convert Image to Mask for each mask. Choose red on all three converters. To track people with SAM 3.1, open Example 08.\n\nLeave **Film Grain Match** on **Automatic** when changing clips or resolution. Choose **Manual** to tune the measured values."
    },
    "color": "#432",
    "bgcolor": "#653"

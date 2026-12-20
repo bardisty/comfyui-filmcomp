@@ -55,6 +55,27 @@ def listed_files():
     return {s["file"].removeprefix("media/") for wf in WORKFLOWS for s in load(wf).get("extra", {}).get(KEY, [])}
 
 
+def test_examples_measure_the_users_footage_on_first_run():
+    positions = {"FilmCompMatchFilmOptics": 1, "FilmCompGrainMatch": 0}
+    seen = set()
+    for path in WORKFLOWS:
+        wf = load(path)
+        for graph in [wf, *wf.get("definitions", {}).get("subgraphs", [])]:
+            for node in graph["nodes"]:
+                if node["type"] not in positions:
+                    continue
+                seen.add(node["type"])
+                named, values = node["widgets_values_named"], node["widgets_values"]
+                choice = values[positions[node["type"]]]
+                assert named["auto_detect"] == choice, path.name
+                # Example 09 comes from MiniMax H3 Pro. Its original toggle maps to Measure once.
+                if path.name == SHARED and choice is True:
+                    continue
+                assert choice == "Automatic", path.name
+                assert named["measurement_state"] == values[-1] == "", path.name
+    assert seen == positions.keys()
+
+
 @pytest.mark.parametrize("path", [w for w in WORKFLOWS if w.name != SHARED], ids=lambda p: p.stem[:2])
 def test_every_loader_lists_its_file(path):
     wf = load(path)

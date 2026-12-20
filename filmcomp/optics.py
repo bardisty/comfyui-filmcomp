@@ -11,10 +11,12 @@ import torch.nn.functional as F
 import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
+from . import measurement
 from .ops import BATCH, REPORTING, _frames, _map_pool, _mask_resize
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 _DISTANCE = np.arange(-12, 13, dtype=np.float32)
+_CONTROLS = ("red_shift", "blue_shift", "chroma_softness", "bloom", "halation", "optical_softness")
 
 
 @dataclass(frozen=True)
@@ -469,13 +471,14 @@ def _resolve(
     halation,
     optical_softness=0.0,
     measure_mask=None,
+    reused=False,
 ):
     values = [red_shift, blue_shift, chroma_softness, bloom, halation, optical_softness]
     lines = []
     detected = None
     if auto_detect:
         if film is None:
-            raise ValueError("Match Film Optics: connect film or turn off auto_detect for manual settings.")
+            raise ValueError("Match Film Optics: connect film or choose Manual to use the current settings.")
         size = min(max(images.shape[1:3]), max(film.shape[1:3]))
         source = _measure(images, size, measure_mask)
         target = _measure(film, size, measure_mask)
@@ -483,17 +486,15 @@ def _resolve(
             lines.append("Measuring inside measure_mask on both shots. Include enough edges in each.")
         values = _corrections(source, target, max(images.shape[1:3]) / size)
         if any(a is not None and b is not None for a, b in zip(source, target)):
-            keys = ("red_shift", "blue_shift", "chroma_softness", "bloom", "halation", "optical_softness")
-            detected = dict(zip(keys, values), auto_detect=False)
-            lines.append("Corrections written to controls. Turn auto_detect back on for a new shot.")
+            detected = dict(zip(_CONTROLS, values), auto_detect=False)
         else:
-            lines.append("No reliable measurements. Frames and controls unchanged. auto_detect stays on.")
+            lines.append("WARNING: No reliable edges. Frames unchanged. Try a broader measurement area.")
         lines.append(
             "Edges at %d px long edge. At least two thirds of sampled frames must agree "
             "(up to 8 per shot). Render -> film, then correction." % size
         )
     for i, name in enumerate(("Red shift", "Blue shift", "Chroma softness", "Bloom", "Halation", "Optical softness")):
-        mode = "manual" if values[i] else "off"
+        mode = ("measured" if reused else "manual") if values[i] else "off"
         if auto_detect:
             a, b = source[i], target[i]
             if a is None or b is None:
@@ -528,12 +529,7 @@ class MatchFilmOptics(io.ComfyNode):
                     step=0.01,
                     tooltip="Mix with the original. Zero bypasses analysis and processing.",
                 ),
-                io.Boolean.Input(
-                    "auto_detect",
-                    default=True,
-                    tooltip="Measure the shot, replace the six effect values and switch off for tuning. "
-                    "Unmeasurable effects are set to zero. Turn on again for a new shot.",
-                ),
+                measurement.mode_input(),
                 io.Float.Input(
                     "red_shift",
                     default=0.0,
@@ -592,18 +588,18 @@ class MatchFilmOptics(io.ComfyNode):
                 io.Mask.Input(
                     "measure_mask",
                     optional=True,
-                    tooltip="Auto detection only. Sample edges where this mask exceeds 0.5 on both inputs. "
+                    tooltip="When measuring, sample edges where this mask exceeds 0.5 on both inputs. "
                     "Use a broad region around both subjects, one mask or one per frame. "
                     "Use mask separately to limit the output.",
                 ),
+                measurement.state_input(),
             ],
             outputs=[io.Image.Output(display_name="images"), io.String.Output(display_name="report")],
         )
 
     @classmethod
-    def fingerprint_inputs(cls, auto_detect=False, **kwargs):
-        # Re-enabling detection must trigger a fresh widget update even for a cached shot.
-        return float("nan") if auto_detect else None
+    def fingerprint_inputs(cls, auto_detect=False, measurement_state=None, **kwargs):
+        return measurement.fingerprint(auto_detect, measurement_state)
 
     @classmethod
     def execute(
@@ -620,16 +616,20 @@ class MatchFilmOptics(io.ComfyNode):
         film=None,
         mask=None,
         measure_mask=None,
+        measurement_state=None,
     ) -> io.NodeOutput:
         if strength == 0:
             text = "Match Film Optics bypassed (strength 0)."
             return io.NodeOutput(images, text, ui={"text": (text,)})
         n, h, w = images.shape[:3]
         mask = _frames(mask, n, "Match Film Optics", "mask")
+        controls = dict(zip(_CONTROLS, (red_shift, blue_shift, chroma_softness, bloom, halation, optical_softness)))
+        run = measurement.Measurement(auto_detect, measurement_state, controls, images=images, film=film,
+                                      measure_mask=measure_mask)
         settings, lines, detected = _resolve(
             images,
             film,
-            auto_detect,
+            run.measure,
             red_shift,
             blue_shift,
             chroma_softness,
@@ -637,6 +637,7 @@ class MatchFilmOptics(io.ComfyNode):
             halation,
             optical_softness,
             measure_mask,
+            reused=run.reused,
         )
         out = images
         if settings != _Optics():
@@ -667,10 +668,7 @@ class MatchFilmOptics(io.ComfyNode):
                     out[s:e, ..., 3:] = images[s:e, ..., 3:]
                 progress.update(e - s)
         lines.append("Output mix %.0f%%." % (100 * strength))
-        text = "\n".join(lines)
-        ui_out = {"text": (text,)}
-        if detected:
-            ui_out["filmcomp_detected"] = (detected,)
+        text, ui_out = run.result(lines, detected)
         return io.NodeOutput(out, text, ui=ui_out)
 
 

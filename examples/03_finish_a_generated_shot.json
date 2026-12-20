@@ -315,9 +315,9 @@
      "link": null
     },
     {
-     "localized_name": "auto_detect",
+     "localized_name": "measurement",
      "name": "auto_detect",
-     "type": "BOOLEAN",
+     "type": "COMBO,BOOLEAN",
      "widget": {
       "name": "auto_detect"
      },
@@ -397,6 +397,16 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "measurement_state",
+     "name": "measurement_state",
+     "shape": 7,
+     "type": "FILMCOMP_MEASUREMENT",
+     "widget": {
+      "name": "measurement_state"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -419,23 +429,25 @@
    "title": "Match Film Optics (edges and color)",
    "widgets_values": [
     1,
-    true,
+    "Automatic",
     0,
     0,
     0,
     0,
     0,
-    0
+    0,
+    ""
    ],
    "widgets_values_named": {
     "strength": 1,
-    "auto_detect": true,
+    "auto_detect": "Automatic",
     "red_shift": 0,
     "blue_shift": 0,
     "chroma_softness": 0,
     "bloom": 0,
     "halation": 0,
-    "optical_softness": 0
+    "optical_softness": 0,
+    "measurement_state": ""
    }
   },
   {
@@ -615,9 +627,9 @@
      "link": 12
     },
     {
-     "localized_name": "auto_detect",
+     "localized_name": "measurement",
      "name": "auto_detect",
-     "type": "BOOLEAN",
+     "type": "COMBO,BOOLEAN",
      "widget": {
       "name": "auto_detect"
      },
@@ -782,6 +794,16 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "measurement_state",
+     "name": "measurement_state",
+     "shape": 7,
+     "type": "FILMCOMP_MEASUREMENT",
+     "widget": {
+      "name": "measurement_state"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -802,7 +824,7 @@
    ],
    "title": "Film Grain Match (no region: the whole shot)",
    "widgets_values": [
-    true,
+    "Automatic",
     10,
     1,
     1,
@@ -820,10 +842,11 @@
     true,
     200,
     0,
-    "fixed"
+    "fixed",
+    ""
    ],
    "widgets_values_named": {
-    "auto_detect": true,
+    "auto_detect": "Automatic",
     "feather": 10,
     "strength": 1,
     "dark_gain": 1,
@@ -841,7 +864,8 @@
     "edge_grain": true,
     "measure_ring": 200,
     "seed": 0,
-    "control_after_generate": "fixed"
+    "control_after_generate": "fixed",
+    "measurement_state": ""
    }
   },
   {
@@ -1297,10 +1321,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**Finish the shot**\n\n1. **Match Film Look** sets blacks and highlights. Leave `soften` at 0 so only **Match Film Optics** softens edges.\n2. **Match Film Optics** measures both clips. Leave `measure_mask` open for this full shot. For a local match, connect a mask around the same area in both clips.\n3. **Match Motion Blur** adds shutter blur to fast moves.\n4. **Film Grain Match** adds moving grain last.\n\n**New clip** Turn `auto_detect` back on in both Optics and Grain. Check the reports for skipped measurements."
+    "**Finish the shot**\n\n1. **Match Film Look** sets blacks and highlights. Leave `soften` at 0 so only **Match Film Optics** softens edges.\n2. **Match Film Optics** measures both clips. Leave `measure_mask` open for this full shot. For a local match, connect a mask around the same area in both clips.\n3. **Match Motion Blur** adds shutter blur to fast moves.\n4. **Film Grain Match** adds moving grain last.\n\n**New clip** Leave Optics and Grain on **Automatic**. Choose **Measure once** to measure and switch to **Manual** for tuning. **Remeasure** requests a fresh measurement on the next run."
    ],
    "widgets_values_named": {
-    "text": "**Finish the shot**\n\n1. **Match Film Look** sets blacks and highlights. Leave `soften` at 0 so only **Match Film Optics** softens edges.\n2. **Match Film Optics** measures both clips. Leave `measure_mask` open for this full shot. For a local match, connect a mask around the same area in both clips.\n3. **Match Motion Blur** adds shutter blur to fast moves.\n4. **Film Grain Match** adds moving grain last.\n\n**New clip** Turn `auto_detect` back on in both Optics and Grain. Check the reports for skipped measurements."
+    "text": "**Finish the shot**\n\n1. **Match Film Look** sets blacks and highlights. Leave `soften` at 0 so only **Match Film Optics** softens edges.\n2. **Match Film Optics** measures both clips. Leave `measure_mask` open for this full shot. For a local match, connect a mask around the same area in both clips.\n3. **Match Motion Blur** adds shutter blur to fast moves.\n4. **Film Grain Match** adds moving grain last.\n\n**New clip** Leave Optics and Grain on **Automatic**. Choose **Measure once** to measure and switch to **Manual** for tuning. **Remeasure** requests a fresh measurement on the next run."
    },
    "color": "#432",
    "bgcolor": "#653"

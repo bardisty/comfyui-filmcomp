@@ -62,9 +62,27 @@ def test_default_range_and_unique_runs(render, tmp_path):
     assert pair(tmp_path, one, 0).shape == (4, 16, 3)
 
 
+@pytest.mark.parametrize("swap", [False, True])
+def test_smaller_clip_is_upscaled_to_the_larger(render, tmp_path, swap):
+    # 832x480 against 2016x1152 at a twentieth of the size: the aspect ratios differ by about 1%.
+    small = torch.full((2, 24, 42, 3), 0.6)
+    large = torch.rand(2, 58, 101, 3)
+    a, b = (large, small) if swap else (small, large)
+    meta = render(a, b, mask=torch.ones(24, 42))
+    assert (meta["width"], meta["height"], meta["resized"]) == (101, 58, False)
+    assert meta["scaled"] == {"clip": "B" if swap else "A", "width": 42, "height": 24}
+    left, right, mask = np.split(pair(tmp_path, meta, 0), 3, axis=1)
+    np.testing.assert_array_equal(left if swap else right, (large[0] * 255).round().numpy())
+    assert ((right if swap else left) == 153).all() and (mask == 255).all()
+
+    halved = render(a, b, max_width=50)
+    assert (halved["width"], halved["height"], halved["resized"]) == (50, 29, True)
+    assert render(small, small)["scaled"] is None
+
+
 def test_reject_misaligned_inputs_before_writing(render, tmp_path):
     clip = torch.rand(4, 8, 12, 3)
-    with pytest.raises(ValueError, match="same size"):
+    with pytest.raises(ValueError, match="A is 12×8 and B is 12×6.*same aspect ratio"):
         render(clip, clip[:, :6])
     with pytest.raises(ValueError, match="start_frame"):
         render(clip, clip, start_frame=4)

@@ -108,7 +108,9 @@ def _pixels(frame, width, height, mask=False):
     if not mask:
         x = x[..., :3]
     if x.shape[:2] != (height, width):
-        x = cv2.resize(x, (width, height), interpolation=cv2.INTER_LINEAR if mask else cv2.INTER_AREA)
+        enlarge = x.shape[0] * x.shape[1] < width * height
+        method = cv2.INTER_LINEAR if mask else cv2.INTER_CUBIC if enlarge else cv2.INTER_AREA
+        x = cv2.resize(x, (width, height), interpolation=method)
     # cv2.resize drops a singleton channel. A grayscale frame or mask fills all three channels.
     if x.ndim == 2:
         x = x[..., None]
@@ -168,7 +170,8 @@ class CompareVideo(io.ComfyNode):
                         "8-bit RGB PNGs at the input size. Limit the frame range or width to save disk space.",
             inputs=[
                 io.Image.Input("a", display_name="A", lazy=True, tooltip="Before. A single image holds for every frame."),
-                io.Image.Input("b", display_name="B", lazy=True, tooltip="After. Match A's size and timing."),
+                io.Image.Input("b", display_name="B", lazy=True,
+                               tooltip="After. Match A's timing. A different size is scaled to the larger clip."),
                 io.Mask.Input("mask", optional=True, lazy=True,
                               tooltip="Optional yellow overlay. One mask or one per frame, aligned with the inputs."),
                 io.Float.Input("fps", default=24.0, min=1.0, max=240.0, step=0.001, tooltip="Shared playback rate."),
@@ -203,10 +206,18 @@ class CompareVideo(io.ComfyNode):
         for name, clip in (("A", a), ("B", b)):
             if clip.ndim != 4 or clip.shape[-1] not in (1, 3, 4) or min(clip.shape) < 1:
                 raise ValueError(f"Compare Video: {name} needs a nonempty batch of grayscale, RGB or RGBA frames.")
-        h, w = a.shape[1:3]
-        if b.shape[1:3] != (h, w):
-            raise ValueError(f"Compare Video: A is {w}×{h} and B is {b.shape[2]}×{b.shape[1]}. "
-                             "Resize or crop them to the same size before comparing.")
+        (ha, wa), (hb, wb) = a.shape[1:3], b.shape[1:3]
+        # Model sizes round to multiples of 16 or 32, so an upscale can differ slightly in aspect.
+        # A larger gap means a different crop, and stretching it would misalign the wipe.
+        if abs(wa / ha - wb / hb) > 0.05 * min(wa / ha, wb / hb):
+            raise ValueError(f"Compare Video: A is {wa}×{ha} and B is {wb}×{hb}. "
+                             "Crop them to the same aspect ratio before comparing.")
+        # Show the larger clip at native size and scale the other to match it.
+        h, w = (ha, wa) if wa * ha >= wb * hb else (hb, wb)
+        scaled = None
+        for name, cw, ch in (("A", wa, ha), ("B", wb, hb)):
+            if (cw, ch) != (w, h):
+                scaled = {"clip": name, "width": cw, "height": ch}
         na, nb = len(a), len(b)
         end = max(na, nb) if min(na, nb) == 1 else min(na, nb)
         if not 0 <= start_frame < end:
@@ -224,6 +235,7 @@ class CompareVideo(io.ComfyNode):
         result = {
             "subfolder": folder.name, "width": width, "height": height, "fps": fps, "count": count,
             "first": start_frame, "framesA": na, "framesB": nb, "mask": mask is not None, "resized": width != w,
+            "scaled": scaled,
         }
         return io.NodeOutput(ui={"filmcomp_compare": (result,)})
 

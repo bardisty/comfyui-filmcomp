@@ -109,7 +109,7 @@ Start with a few seconds of one continuous take at a constant frame rate. Use th
 - **Memory.** Check **Estimated image RAM** on each **Working Resolution** node before pressing **Run**. [Select fewer frames](#load-a-frame-range) or lower the resolution to reduce the estimate. To finish the entire shot in smaller batches, use [Finish Video](#13-finish-a-video-in-chunks). Leave room for other nodes and cached images. Examples 03 and 07 load the entire render through **Get Video Components**. In 03, **Working Resolution** affects only the reference.
 - **4K delivery.** In 01, 04, 04b, 05, 06, 08, 08b, and 09, [Write Video](#output) can reread the original at export. On a 4K source, the untouched background keeps its 4K detail. The edited region scales up from the working size. Keep the original file available until both exports finish.
 - **Color.** Use sRGB images for the optics and shadow nodes. Convert log or HDR footage to SDR before following these recipes. [Write Video](#video-io) exports BT.709. A 10-bit master can't recover detail lost in an 8-bit source.
-- **Audio.** Connect `audio` to **Write Video**. In 11 take it from the top **Working Resolution**. In 03 and 07 take it from the render's **Get Video Components**. In 01, 05, 06, 08, and 08b take it from the original's **Working Resolution**. These templates leave audio disconnected. Check the duration first because the writer keeps all supplied audio samples.
+- **Audio.** The examples that repair a film keep its sound. The ones that finish a render, such as 03, 07 and 11, keep the render's. In 02, MiniMax H3 generates the sound. **Write Video** writes every audio sample it gets and warns when the sound runs on after the picture, for example because a model returned fewer frames than the film has.
 
 </details>
 
@@ -456,7 +456,7 @@ Give several shots the look of one film scan. **Analyze Film** measures the refe
 
 **A** is the raw H3 render. **B** has the film profile applied. H3 locked frame 0 to the last frame of the 1959 scan, so both sides start soft. By frame 50, the raw render has sharpened enough to see what the profile changes.
 
-**Apply Film Profile** processes all 90 frames. **Compare Video** previews frames 50 through 61. For a clip with 50 frames or fewer, set its advanced `start_frame` to `0`. To save a master, connect the processed images and the lower **Working Resolution** node’s `fps` and `audio` to **Write Video**. See [profile controls, masks, and measurement limits](docs/nodes.md#film-profiles).
+**Apply Film Profile** processes all 90 frames. **Compare Video** previews frames 50 through 61. To save a master, connect the processed images and the lower **Working Resolution** node’s `fps` and `audio` to **Write Video**. See [profile controls, masks, and measurement limits](docs/nodes.md#film-profiles).
 
 ### 11 Finish a shot in one node
 
@@ -472,7 +472,7 @@ For your own footage, replace the top clip with your render.
 | A saved look from [Example 10](#10-reuse-a-film-profile) | Disconnect `reference` and connect **Load Film Profile** to `profile`. |
 | Just the render | Leave `reference` and `profile` empty. Choose a `stock` for grain. Motion blur still follows the render. |
 
-**Compare Video** previews frames 50 through 61. For a clip of 50 frames or fewer, set its advanced `start_frame` to `0`. **Write Video** exports the whole shot by default, capped at 1080p. To process and save just those 12 frames, [set the range on the render](#load-a-frame-range). To skip export while testing, select **Write Video** and press **Ctrl+M**. Press **Ctrl+M** again to enable export.
+**Compare Video** previews frames 50 through 61. **Write Video** exports the whole shot by default, capped at 1080p. To process and save just those 12 frames, [set the range on the render](#load-a-frame-range). To skip export while testing, select **Write Video** and press **Ctrl+M**. Press **Ctrl+M** again to enable export.
 
 See [Finish Shot controls and masks](docs/nodes.md#finish-shot) or [use separate nodes](#03-finish-a-generated-shot) for finer control. To check the result against the film, try [Example 12](#12-check-a-shot-before-and-after-finishing).
 
@@ -488,7 +488,7 @@ See [Finish Shot controls and masks](docs/nodes.md#finish-shot) or [use separate
 2. **Check B.** With **Finish Shot** enabled, both measurements move closer to the film. Turn off `optics` and run again to bring back the sharpness warning. Restore `optics` and turn off `grain` to isolate the grain warning.
 3. **Look at frame 50.** H3 starts on a soft frame and sharpens the car. In **Compare Video**, choose **Side by side** and **100%** zoom. Inspect the grille and windshield, then play the preview to judge the grain on the hood.
 
-Both reports cover the full shot. Only the preview uses frames 50 through 61. For a clip with 50 frames or fewer, set `start_frame` to `0`. This example writes a temporary comparison and leaves your output folder untouched.
+Both reports cover the full shot. Only the preview uses frames 50 through 61. This example writes a temporary comparison and leaves your output folder untouched.
 
 For a quick check in any workflow, connect your frames to `images` and press **Run**. The node can flag possible cuts, crushed blacks, clipped highlights, frozen grain, and existing motion blur. Connect a film clip to `reference` or a saved look to `profile` to compare sharpness and grain. [How to read the warnings](docs/nodes.md#check-shot).
 
@@ -535,6 +535,8 @@ Try any two of the 12 **Film Grain** presets without exporting a video. The exam
 1. Press **Run**. In **Compare Video**, choose **Side by side** and **200%**. Shift-drag to the pavement beside the headlight. **A** has fine 65 mm grain. **B** has coarser Super 8 grain.
 2. Play the loop. Hold **A** to see the left version on both sides, then release to see the change. Frame `0` in the viewer is frame 50 of the source.
 3. Change `stock` on either **Film Grain** node and run again. Leave `gauge` at `from stock` to try the complete preset. To compare two stocks at the same film size, set both gauges to `16 mm`.
+
+To try your own clip, set `start_frame` on **Working Resolution** to `0` if it has 50 frames or fewer.
 
 <img src="docs/images/grain/compare.png" width="760" alt="Compare Video at 200% on source frame 50. The pavement looks smooth with 65 mm grain on the left and has visible Super 8 texture on the right.">
 
@@ -758,7 +760,9 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 
 ### Output
 
-For a full shot, connect the finished frames and their frame rate to **Write Video**. Connect `audio` separately for sound. The defaults write a 10-bit ProRes 422 HQ master, an H.264 review copy, and a JSON sidecar. The sidecar includes prompts and seeds unless ComfyUI runs with `--disable-metadata`.
+For a full shot, connect the finished frames and their frame rate to **Write Video**. Connect `audio` separately for sound. The defaults write a 10-bit ProRes 422 HQ master, an H.264 review copy, and a JSON sidecar. Drop any of the three on ComfyUI's canvas to open the workflow that made it. The workflow includes your prompts, so turn off `embed_workflow` before you export a video for someone else, and keep the JSON file. Running ComfyUI with `--disable-metadata` leaves the workflow out of all three.
+
+The file has the size of the frames you connect. Set it with `working_resolution` when you load the clip, or choose **source** there to keep the clip's own size.
 
 For a local edit on larger footage, connect `source` from **Working Resolution** and a [coverage mask](#which-mask-goes-where) to **Write Video**. Connect `track` only if that mask is on a stabilized canvas. Compare [04 without a track](#04-remove-a-person-and-their-cast-shadow) and [06 with one](#06-change-a-sign-in-a-moving-shot).
 
@@ -772,8 +776,8 @@ To try the sharper part of the convertible render in [Example 11](#11-finish-a-s
 
 1. On **Render resolution**, set `start_frame` to `50` and `frame_count` to `12`. Leave the reference clip as it is.
 2. Check **Estimated image RAM**. At 1024×768, the estimate drops from 810 MiB for all 90 frames to 108 MiB for 12. If a warning appears, try the suggested resolution or frame count.
-3. In **Compare Video**, set the advanced `start_frame` to `0`. The first frame it receives is now source frame 50.
-4. Press **Run**. **Write Video** saves just the 12 selected frames. For sound, connect `audio` from **Render resolution** to **Write Video**.
+3. Leave **Compare Video** as it is. Its `start_frame` of 50 is past the end of these 12 frames, so the preview starts at the first one, which is source frame 50.
+4. Press **Run**. **Write Video** saves just the 12 selected frames. Their sound comes from the `audio` output of **Render resolution**, which has to reach **Write Video**.
 
 | Before Run | After Run |
 | --- | --- |

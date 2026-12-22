@@ -2,7 +2,7 @@
  "id": "45fa66dd-e135-48b3-967d-ce1efa02eb95",
  "revision": 0,
  "last_node_id": 19,
- "last_link_id": 24,
+ "last_link_id": 25,
  "nodes": [
   {
    "id": 1,
@@ -125,7 +125,9 @@
      "localized_name": "audio",
      "name": "audio",
      "type": "AUDIO",
-     "links": null
+     "links": [
+      25
+     ]
     },
     {
      "localized_name": "fps",
@@ -1431,7 +1433,7 @@
      "name": "audio",
      "shape": 7,
      "type": "AUDIO",
-     "link": null
+     "link": 25
     },
     {
      "localized_name": "source",
@@ -1737,10 +1739,10 @@
    "outputs": [],
    "title": "Preview and export",
    "widgets_values": [
-    "**Compare Video** shows the first 24 pairs. Set `frame_count` to 0 for the full shot. Full-size previews use more temporary disk space.\n\n**Write Video** exports all 124 frames. For shots with sound, connect the original film's `audio` output to this node."
+    "**Compare Video** shows the first 24 pairs. Set `frame_count` to 0 for the full shot. Full-size previews use more temporary disk space.\n\n**Write Video** exports all 124 frames. The sound comes from the original film."
    ],
    "widgets_values_named": {
-    "text": "**Compare Video** shows the first 24 pairs. Set `frame_count` to 0 for the full shot. Full-size previews use more temporary disk space.\n\n**Write Video** exports all 124 frames. For shots with sound, connect the original film's `audio` output to this node."
+    "text": "**Compare Video** shows the first 24 pairs. Set `frame_count` to 0 for the full shot. Full-size previews use more temporary disk space.\n\n**Write Video** exports all 124 frames. The sound comes from the original film."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -1938,6 +1940,14 @@
    14,
    6,
    "MASK"
+  ],
+  [
+   25,
+   2,
+   1,
+   13,
+   5,
+   "AUDIO"
   ]
  ],
  "groups": [

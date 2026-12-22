@@ -1,8 +1,8 @@
 {
  "id": "a9b413af-bfb7-44bf-aebd-b4b9946e8062",
  "revision": 0,
- "last_node_id": 135,
- "last_link_id": 187,
+ "last_node_id": 137,
+ "last_link_id": 189,
  "nodes": [
   {
    "id": 1,
@@ -123,7 +123,9 @@
      "localized_name": "audio",
      "name": "audio",
      "type": "AUDIO",
-     "links": null
+     "links": [
+      188
+     ]
     },
     {
      "localized_name": "fps",
@@ -3724,7 +3726,7 @@
    "type": "FilmCompPasteCrop",
    "pos": [
     9325,
-    3505
+    3630
    ],
    "size": [
     350,
@@ -3790,7 +3792,7 @@
    "type": "GrowMask",
    "pos": [
     9800,
-    3555
+    3705
    ],
    "size": [
     350,
@@ -3858,7 +3860,7 @@
    "type": "ImageCompositeMasked",
    "pos": [
     10275,
-    3480
+    3605
    ],
    "size": [
     350,
@@ -3947,7 +3949,7 @@
    "type": "FilmCompRestoreCameraMove",
    "pos": [
     10750,
-    3680
+    3855
    ],
    "size": [
     350,
@@ -4014,7 +4016,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     11825,
-    3755
+    3905
    ],
    "size": [
     350,
@@ -4086,7 +4088,7 @@
    "type": "FilmCompCompositeToPlate",
    "pos": [
     11225,
-    3430
+    3580
    ],
    "size": [
     475,
@@ -4181,7 +4183,7 @@
    "type": "FilmCompWriteVideo",
    "pos": [
     11825,
-    2955
+    3080
    ],
    "size": [
     350,
@@ -4240,7 +4242,7 @@
      "name": "audio",
      "shape": 7,
      "type": "AUDIO",
-     "link": null
+     "link": 189
     },
     {
      "localized_name": "source",
@@ -5534,7 +5536,7 @@
    "type": "MarkdownNote",
    "pos": [
     8400,
-    3305
+    3430
    ],
    "size": [
     450,
@@ -6588,7 +6590,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3305
+    3430
    ],
    "size": [
     225,
@@ -6626,7 +6628,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3480
+    3605
    ],
    "size": [
     225,
@@ -6664,7 +6666,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3655
+    3780
    ],
    "size": [
     225,
@@ -6702,7 +6704,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3830
+    3955
    ],
    "size": [
     225,
@@ -6740,7 +6742,7 @@
    "type": "GetNode",
    "pos": [
     9800,
-    3305
+    3455
    ],
    "size": [
     225,
@@ -6778,7 +6780,7 @@
    "type": "GetNode",
    "pos": [
     10275,
-    3730
+    3880
    ],
    "size": [
     225,
@@ -6816,7 +6818,7 @@
    "type": "GetNode",
    "pos": [
     10750,
-    3280
+    3430
    ],
    "size": [
     225,
@@ -6854,7 +6856,7 @@
    "type": "GetNode",
    "pos": [
     10750,
-    3455
+    3605
    ],
    "size": [
     225,
@@ -6930,7 +6932,7 @@
    "type": "GetNode",
    "pos": [
     11225,
-    3030
+    3205
    ],
    "size": [
     225,
@@ -6968,7 +6970,7 @@
    "type": "GetNode",
    "pos": [
     11225,
-    3205
+    3380
    ],
    "size": [
     225,
@@ -7082,7 +7084,7 @@
    "type": "GetNode",
    "pos": [
     11225,
-    3805
+    3955
    ],
    "size": [
     225,
@@ -7417,6 +7419,87 @@
    ],
    "widgets_values_named": {
     "Constant": "NEW_SIGN_FRAME"
+   }
+  },
+  {
+   "id": 136,
+   "type": "SetNode",
+   "pos": [
+    1700,
+    630
+   ],
+   "size": [
+    300,
+    75
+   ],
+   "flags": {},
+   "order": 88,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "link": 188
+    }
+   ],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": null
+    }
+   ],
+   "title": "Set_FILM_AUDIO",
+   "widgets_values": [
+    "FILM_AUDIO"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_AUDIO"
+   }
+  },
+  {
+   "id": 137,
+   "type": "GetNode",
+   "pos": [
+    11225,
+    3030
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 56,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": [
+      189
+     ]
+    }
+   ],
+   "title": "Get_FILM_AUDIO",
+   "widgets_values": [
+    "FILM_AUDIO"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_AUDIO"
    }
   }
  ],
@@ -8524,6 +8607,22 @@
    45,
    9,
    "IMAGE"
+  ],
+  [
+   188,
+   2,
+   1,
+   136,
+   0,
+   "AUDIO"
+  ],
+  [
+   189,
+   137,
+   0,
+   55,
+   5,
+   "AUDIO"
   ]
  ],
  "groups": [
@@ -8594,7 +8693,7 @@
     8350,
     2750,
     3875,
-    1525
+    1675
    ],
    "color": "#6a2f2f",
    "flags": {}

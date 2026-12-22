@@ -1,8 +1,8 @@
 {
  "id": "8ef333a5-3a8e-4073-ab1e-a31e5f409656",
  "revision": 0,
- "last_node_id": 180,
- "last_link_id": 254,
+ "last_node_id": 182,
+ "last_link_id": 256,
  "nodes": [
   {
    "id": 1,
@@ -123,7 +123,9 @@
      "localized_name": "audio",
      "name": "audio",
      "type": "AUDIO",
-     "links": null
+     "links": [
+      255
+     ]
     },
     {
      "localized_name": "fps",
@@ -6557,7 +6559,7 @@
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     13150,
-    3055
+    3230
    ],
    "size": [
     350,
@@ -6646,7 +6648,7 @@
    "type": "FilmCompGrainMatch",
    "pos": [
     13700,
-    2930
+    3105
    ],
    "size": [
     350,
@@ -6921,7 +6923,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     14175,
-    3480
+    3605
    ],
    "size": [
     350,
@@ -6993,7 +6995,7 @@
    "type": "GrowMask",
    "pos": [
     13150,
-    2680
+    2855
    ],
    "size": [
     425,
@@ -7058,7 +7060,7 @@
    "type": "FilmCompWriteVideo",
    "pos": [
     14175,
-    2680
+    2780
    ],
    "size": [
     350,
@@ -7117,7 +7119,7 @@
      "name": "audio",
      "shape": 7,
      "type": "AUDIO",
-     "link": null
+     "link": 256
     },
     {
      "localized_name": "source",
@@ -8310,7 +8312,7 @@
    "type": "MarkdownNote",
    "pos": [
     12225,
-    2730
+    2880
    ],
    "size": [
     450,
@@ -10126,7 +10128,7 @@
    "type": "GetNode",
    "pos": [
     12800,
-    2905
+    3055
    ],
    "size": [
     225,
@@ -10164,7 +10166,7 @@
    "type": "GetNode",
    "pos": [
     12800,
-    3080
+    3230
    ],
    "size": [
     225,
@@ -10202,7 +10204,7 @@
    "type": "GetNode",
    "pos": [
     13150,
-    2880
+    3055
    ],
    "size": [
     225,
@@ -10240,7 +10242,7 @@
    "type": "GetNode",
    "pos": [
     13150,
-    3405
+    3580
    ],
    "size": [
     225,
@@ -10316,7 +10318,7 @@
    "type": "GetNode",
    "pos": [
     13700,
-    2705
+    2880
    ],
    "size": [
     225,
@@ -10354,7 +10356,7 @@
    "type": "GetNode",
    "pos": [
     12800,
-    2730
+    2880
    ],
    "size": [
     225,
@@ -10696,7 +10698,7 @@
    "type": "GetNode",
    "pos": [
     13700,
-    3805
+    4055
    ],
    "size": [
     225,
@@ -10803,6 +10805,87 @@
    ],
    "widgets_values_named": {
     "Constant": "REPAINTED_FRAME"
+   }
+  },
+  {
+   "id": 181,
+   "type": "SetNode",
+   "pos": [
+    1700,
+    630
+   ],
+   "size": [
+    300,
+    75
+   ],
+   "flags": {},
+   "order": 116,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "link": 255
+    }
+   ],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": null
+    }
+   ],
+   "title": "Set_FILM_AUDIO",
+   "widgets_values": [
+    "FILM_AUDIO"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_AUDIO"
+   }
+  },
+  {
+   "id": 182,
+   "type": "GetNode",
+   "pos": [
+    13700,
+    2705
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 77,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "GetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": [
+      256
+     ]
+    }
+   ],
+   "title": "Get_FILM_AUDIO",
+   "widgets_values": [
+    "FILM_AUDIO"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_AUDIO"
    }
   }
  ],
@@ -12302,6 +12385,22 @@
    32,
    0,
    "VIDEO"
+  ],
+  [
+   255,
+   2,
+   1,
+   181,
+   0,
+   "AUDIO"
+  ],
+  [
+   256,
+   182,
+   0,
+   84,
+   5,
+   "AUDIO"
   ]
  ],
  "groups": [
@@ -12384,7 +12483,7 @@
     12175,
     2425,
     2400,
-    1575
+    1800
    ],
    "color": "#6a2f2f",
    "flags": {}

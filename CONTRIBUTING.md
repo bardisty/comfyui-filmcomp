@@ -51,6 +51,16 @@ Example 09 mirrors [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfy
 
 Example 09 lists no files under `extra.filmcomp_samples`. The sync brings MiniMax H3 Pro's own list instead, and that pack copies the clip from its own package, so `.comfyignore` leaves `example_workflows/media/dancer_1949.mp4` out of FilmComp's package. The clip stays in git for the README link.
 
+## Color match benchmark
+
+A change to the color match (`filmcomp/look.py`) that fixes one shot can cost another. Compare your branch with `main` and put the tables in the pull request:
+
+```bash
+python benchmarks/color_match.py --against main
+```
+
+It grades crops of the example footage with a known cast and saturation, and measures how close the match gets to the original. It takes a few minutes on the CPU.
+
 ## Pull requests
 
 - Keep PRs focused on one change.

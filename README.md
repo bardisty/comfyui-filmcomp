@@ -584,9 +584,9 @@ Put a generated figure into real footage and bring their shadow along. MiniMax H
 2. In **Compare Video**, drag the divider across the shadow at **200%**. **A** is the raw render. **B** has the film's sand and twigs under the shadow.
 3. Change `strength` on **Shadow Composite** and run again. At `0` the astronaut floats. H3 made the shadow too dark for this scene, and `0.82` brings it close to the walker's real shadow in the original clip.
 
-![A close-up of the shadow. The raw render on the left has a dark blue shadow. On the right, a lighter gray shadow falls over the film's own sand and twigs.](docs/images/example_shadow_transfer_ground.png)
+![A close-up of the shadow. The raw render on the left has a dark blue shadow. On the right, a lighter, softer blue shadow falls over the film's own sand and twigs.](docs/images/example_shadow_transfer_ground.png)
 
-**Shadow Extract** measures how much light the shadow blocks, and **Shadow Composite** darkens the film by that amount. It darkens every color channel equally, so the transferred shadow is neutral. Outdoor shadows often look bluer because the sky lights them.
+**Shadow Extract** measures how much light the shadow blocks, and **Shadow Composite** darkens the film by that amount. Outdoor shadows look blue because the sky still lights them. A `tint` of `1` matches the walker's real shadow in this clip. Set it to `0` for a neutral shadow, such as indoors or under clouds.
 
 For your own shot, lock the camera in both clips and match their framing and length. Track the figure and the shadow as two masks, as [Example 04](#04-remove-a-person-and-their-cast-shadow) does. If the footage already has a shadow in the way, [remove it in the same node](docs/nodes.md#clean-plates-filmcompplate).
 

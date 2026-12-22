@@ -341,6 +341,7 @@ def test_shadow_transfer_takes_only_the_figure_and_shadow_from_the_render():
     assert channel((extract, "shadow_mask")) == "green"
     assert channel((extract, "exclude_mask")) == "red"  # white boots would count as sunlit ground
     assert edges[shadow, "density"] == (extract, 0)
+    assert nodes[shadow]["widgets_values_named"]["tint"] == 1  # the real shadow in this clip is blue
     # The shadowed plate is also the clean plate, or the render's sand would show around the figure.
     assert edges[figure, "original"] == edges[figure, "clean_plate"] == (shadow, 0)
     assert channel((figure, "original_mask")) == channel((figure, "generated_mask")) == "red"

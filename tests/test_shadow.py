@@ -34,6 +34,31 @@ def test_light_preserves_texture_and_color():
     assert not shadow._apply(rgb, m, 2).any()
 
 
+def test_tint_matches_a_real_outdoor_shadow():
+    # Transmitted light in the walker's shadow at White Sands (Example 04), against the clean plate.
+    real = torch.tensor([0.191, 0.224, 0.359])
+    luma = torch.tensor([0.2126, 0.7152, 0.0722])
+    rgb = torch.full((1, 4, 4, 3), 0.8)
+    loss = torch.full((1, 4, 4), 1 - float(real @ luma))
+    light = shadow._linear(shadow._apply(rgb, loss, 1, 1.0)) / shadow._linear(rgb)
+    torch.testing.assert_close(light[0, 0, 0], real, atol=0.006, rtol=0)
+
+
+def test_tint_keeps_the_darkness_and_the_unshadowed_picture():
+    luma = torch.tensor([0.2126, 0.7152, 0.0722])
+    light = torch.linspace(0, 1, 101)
+    for tint in (0.5, 1.0, 2.0):
+        rgb = shadow._tinted(light, tint)
+        assert ((rgb @ luma) - light).abs().max() < 0.015
+        assert rgb[0].count_nonzero() == 0 and torch.equal(rgb[-1], torch.ones(3))
+        assert (rgb[1:-1, 2] > rgb[1:-1, 1]).all() and (rgb[1:-1, 1] > rgb[1:-1, 0]).all()
+    # 0 has to stay the render older workflows had
+    rgb, loss = torch.rand(1, 8, 8, 3), torch.rand(1, 8, 8)
+    loss[:, :4] = 0
+    assert torch.equal(shadow._apply(rgb, loss, 0.7, 0.0), shadow._apply(rgb, loss, 0.7))
+    assert torch.equal(shadow._apply(rgb, loss, 0.7, 1.0)[:, :4], rgb[:, :4])
+
+
 def test_repair_and_validity(monkeypatch):
     monkeypatch.setattr(shadow.comfy.model_management, "get_torch_device", lambda: "cpu")
     monkeypatch.setattr(shadow.io, "NodeOutput", lambda x: x)

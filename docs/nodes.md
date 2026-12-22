@@ -356,7 +356,7 @@ The estimate covers this node's working images at 12 bytes per pixel per frame (
 
 **Alignment.** For a replacement, select the same moment and duration in the film and render. Apply the same cut to any animated masks loaded separately. For example, in [08b](../README.md#08b-composite-with-saved-masks), use **Image From Batch** on the loaded mask images before separating the color channels. A single mask can still cover the whole selection. Downstream frame numbers, including **Compare Video**'s `start_frame`, count from the start of the selection.
 
-**Sound.** Connect `audio` and `fps` from the selected clip to **Write Video**. A range includes only the corresponding audio samples. Write Video keeps all supplied samples, so check the audio duration if a later step shortens the batch.
+**Sound.** Connect `audio` and `fps` from the selected clip to **Write Video**. A range includes only the corresponding audio samples. Write Video keeps all supplied samples, and warns when they outlast the picture because a later step shortened the batch. It also says when the film has sound and none was connected.
 
 **Write Video** and **Finish Video** keep multichannel audio. They use the source speaker layout when available and supported by the codec. For audio without speaker labels, FilmComp uses FFmpeg's default layout for the channel count, such as 5.1 for six channels.
 

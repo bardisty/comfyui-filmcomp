@@ -767,6 +767,8 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 
 For a full shot, connect the finished frames and their frame rate to **Write Video**. Connect `audio` separately for sound. The defaults write a 10-bit ProRes 422 HQ master, an H.264 review copy, and a JSON sidecar. The sidecar includes prompts and seeds unless ComfyUI runs with `--disable-metadata`.
 
+The file has the size of the frames you connect. Set it with `working_resolution` when you load the clip, or choose **source** there to keep the clip's own size.
+
 For a local edit on larger footage, connect `source` from **Working Resolution** and a [coverage mask](#which-mask-goes-where) to **Write Video**. Connect `track` only if that mask is on a stabilized canvas. Compare [04 without a track](#04-remove-a-person-and-their-cast-shadow) and [06 with one](#06-change-a-sign-in-a-moving-shot).
 
 See [output formats and alpha handling](docs/nodes.md#output) for ProRes 4444 elements and FFV1 archives, or [Video I/O](#video-io) for color conversion and frame rates.

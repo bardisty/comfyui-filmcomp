@@ -16,7 +16,7 @@ The numbers below refer to groups on the canvas. Before loading private footage,
 
 - **Working resolution** sets the short edge during decode. At the default 720p, 16:9 footage at 1080p or UHD becomes 1280x720 for tracking, generation and previews. Several frame batches share memory, so try 480p or a shorter take if memory is tight.
 - `prevent_upscaling` keeps smaller clips at their original size. The dancer stays at 640x480.
-- `deliver_at_source_resolution` makes the writer reread larger originals one frame at a time for the master and review copy. The original background stays intact outside the replacement, cleanup and enabled ground mask. Generated regions retain working-size detail. Keep the source available until both files finish writing. Turn this setting off for working-size exports.
+- `deliver_at_source_resolution` needs `source` and `coverage` on the writer, as in this example. It makes the writer reread larger originals one frame at a time for the master and review copy. The original background stays intact outside the replacement, cleanup and enabled ground mask. Generated regions retain working-size detail. Keep the source available until both files finish writing. Turn this setting off for working-size exports.
 
 ## Follow the shot through the workflow
 

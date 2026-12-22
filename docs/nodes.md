@@ -298,6 +298,8 @@ Find these nodes under `FilmComp/Write`.
 | Lossless archive | FFV1 | 10-bit | MKV |
 | Element with matte | ProRes 4444 | 10-bit with alpha | MOV |
 
+**File names.** Set `filename_prefix` to a path under ComfyUI's output folder. For a dated folder, use `%date:yyyy-MM-dd%/shot` or `%year%-%month%-%day%/shot`. In a prompt sent through the API, only the second works. Avoid the time of day, because a name that changes on every run exports the shot again each time. On Windows, the run stops before it starts if the name contains a character Windows doesn't allow, such as a colon.
+
 For **ProRes 4444**, connect the matte from **Restore Camera Move** or another mask source. The writer records straight, full-range alpha in the file and describes it in the sidecar. The color at the element's soft edge is the finished composite, so it carries the plate behind the element. At source resolution, alpha is zero beyond the feathered coverage, where the image comes from the original plate, so keep the matte inside the coverage. Write Video warns when it extends beyond that area. See [Video I/O](../README.md#video-io) for conversion details.
 
 <details>
@@ -336,12 +338,13 @@ Connect an untrimmed file directly from **Load Video**. Choose the range here so
 
 | Control | What it selects |
 | --- | --- |
+| `working_resolution` | Short edge of the loaded frames, and of a whole-shot export. Choose **source** to keep the clip's own size, for example to finish a 4K render. Check the RAM estimate first. |
 | `start_frame` | First frame to include, counting from zero. The output batch always starts at frame 0. |
 | `frame_count` | Number of frames to load. Set it to 0 to continue through the end. Leave both controls at 0 to load the whole file. |
 
 If fewer frames remain than requested, the node loads the available frames and reports the shorter range. A start beyond the last frame stops the run.
 
-**Before Run.** With **Load Video** connected directly, **Estimated image RAM** updates when you change the file, range, resolution, or `prevent_upscaling`. The node reads the video header. **About** means the frame count comes from duration and frame rate. If the length is unknown, set a positive `frame_count` to see an upper limit labeled **Up to**. The estimate is unavailable if you connect another node to the filename, size, or range controls.
+**Before Run.** With **Load Video** connected directly, **Estimated image RAM** updates when you change the file, range, or size settings. The node reads the video header, and warns when a clip has an odd width or height, because the run would stop there. **About** means the frame count comes from duration and frame rate. If the length is unknown, set a positive `frame_count` to see an upper limit labeled **Up to**. The estimate is unavailable if you connect another node to the filename, size, or range controls.
 
 The estimate covers this node's working images at 12 bytes per pixel per frame (three 32-bit color channels). **Available** shows system RAM available on the machine running ComfyUI. Click **↻** to refresh it. Leave space for audio, reference clips, cached results, and later nodes. The estimate excludes GPU workloads.
 
@@ -349,7 +352,7 @@ The estimate covers this node's working images at 12 bytes per pixel per frame (
 
 ![A 1,200-frame batch at 1080p needs 27.81 GiB with 12.49 GiB available. Working Resolution suggests 480p or a frame count of 269.](images/working_memory_warning.png)
 
-**After Run.** The report replaces the estimate with the actual source range, image batch size, and delivery dimensions.
+**After Run.** The report replaces the estimate with the actual source range, image batch size, and export size. When the clip was scaled, it gives two sizes. Finishing the whole shot exports the working size, so raise `working_resolution` for a larger file. A repair with `source` and `coverage` connected to **Write Video** exports at the size of the original film. **Write Video** reports the size, frame count, frame rate, and length of the file it wrote.
 
 **Alignment.** For a replacement, select the same moment and duration in the film and render. Apply the same cut to any animated masks loaded separately. For example, in [08b](../README.md#08b-composite-with-saved-masks), use **Image From Batch** on the loaded mask images before separating the color channels. A single mask can still cover the whole selection. Downstream frame numbers, including **Compare Video**'s `start_frame`, count from the start of the selection.
 

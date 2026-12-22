@@ -279,7 +279,7 @@ def _staging(output, names):
         logging.warning("Finish Video: could not remove empty folder %s: %s", root, exc)
 
 
-def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, prompt, status):
+def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, hidden, embed_workflow, status):
     n, h, w = clip.shape[:3]
     rate = f"{clip.timing.rate.numerator}/{clip.timing.rate.denominator}"
     out_dir = folder_paths.get_output_directory()
@@ -288,7 +288,8 @@ def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, pr
     ext = write.FORMATS[fmt]["ext"]
     master = base + "." + ext
     review = base + "review.mp4" if review_copy and ext != "mp4" else None
-    side = write.sidecar(master, review, n, w, h, rate, fmt, prompt)
+    side = write.sidecar(master, review, n, w, h, rate, fmt, getattr(hidden, "prompt", None),
+                         workflow=write.workflow_of(hidden))
     side.update(start_frame=clip.start, chunk_size=step)
     progress = comfy.utils.ProgressBar(n)
 
@@ -308,7 +309,8 @@ def _export(clip, step, strength, add_grain, sound, prefix, fmt, review_copy, pr
     with _staging(full, [name for name in (review, metadata, master) if name]) as root:
         with closing(chunks()) as frames, closing(sound) as audio:
             write._encode("Finish Video", str(root / master), frames, w, h, rate, write.FORMATS[fmt],
-                          audio_parts=audio, review=str(root / review) if review else None)
+                          audio_parts=audio, review=str(root / review) if review else None,
+                          tags=write.workflow_tags(hidden) if embed_workflow else None)
         (root / metadata).write_text(json.dumps(side, indent=1, ensure_ascii=False, default=str), encoding="utf8")
         comfy.model_management.throw_exception_if_processing_interrupted()
     return os.path.relpath(Path(full) / master, out_dir), review, sub
@@ -343,9 +345,10 @@ class FinishVideo(io.ComfyNode):
                 io.Combo.Input("format", options=[key for key, spec in write.FORMATS.items() if "alpha" not in spec],
                                default=next(iter(write.FORMATS)), tooltip="Master format, with BT.709 color tags."),
                 io.Boolean.Input("review_copy", default=True, tooltip="Also encode an H.264 review in the same pass."),
+                io.Boolean.Input("embed_workflow", default=True, optional=True, tooltip=write.EMBED_TIP),
             ],
             outputs=[io.String.Output(display_name="path"), io.String.Output(display_name="report")],
-            hidden=[io.Hidden.prompt, io.Hidden.unique_id], is_output_node=True,
+            hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo, io.Hidden.unique_id], is_output_node=True,
         )
 
     @classmethod
@@ -356,7 +359,8 @@ class FinishVideo(io.ComfyNode):
     def execute(cls, video, working_resolution="1080p", chunk_size=0, start_frame=0, frame_count=0,
                 strength=1.0, tone=True, color=True, optics=True, motion_blur=True, grain=True,
                 stock=film_grain.FilmGrain.STOCKS[0], seed=0, include_audio=True, filename_prefix="video/finished",
-                format=next(iter(write.FORMATS)), review_copy=True, reference=None, profile=None):
+                format=next(iter(write.FORMATS)), review_copy=True, reference=None, profile=None,
+                embed_workflow=True):
         if reference is not None and profile is not None:
             raise ValueError("Finish Video: connect either reference or profile. Disconnect one to choose the look.")
         if min(start_frame, frame_count, chunk_size) < 0 or chunk_size > 256:
@@ -405,7 +409,7 @@ class FinishVideo(io.ComfyNode):
 
         status(f"Writing {_frame_count(n)}.")
         path, review, sub = _export(clip, step, strength, add_grain, sound(), filename_prefix, format, review_copy,
-                                    getattr(cls.hidden, "prompt", None), status)
+                                    cls.hidden, embed_workflow, status)
         lines.append(f"Saved {path}." + (f" Review copy {review}." if review else ""))
         report = "\n".join(lines)
         result = {"text": (report,)}

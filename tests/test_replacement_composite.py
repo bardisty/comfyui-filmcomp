@@ -195,6 +195,27 @@ def test_remnant_cleanup_removes_what_the_render_kept_of_the_old_person():
     assert left[0] < 0.1 * left[1]
 
 
+def _fine(x):
+    """The strength of the finest detail, as the node measures grain."""
+    return x - ops._blur(x.movedim(-1, 1), 1.2).movedim(1, -1)
+
+
+@pytest.mark.parametrize("sigma", [0.0, 0.6, 1.0])           # white noise to coarse grain
+def test_grain_at_1_matches_the_films(sigma):
+    g = torch.Generator().manual_seed(3)
+    noise = ops._blur(torch.randn(N, 3, H, W, generator=g), sigma).movedim(1, -1)
+    noise *= 0.03 / noise.std()
+    flat = torch.full((N, H, W, 3), 0.45)                    # no texture, so all of the film's fine detail is grain
+    film, render = _put(flat, OLD, RED) + noise, _put(flat, NEW, BLUE)
+    want = float(_fine(noise).std())
+    # the render's own background shows beside the new person, or the clean plate's
+    for plate in (None, flat):
+        out, _, _ = _run(film, render, OLD, NEW, grain=1.0, clean_plate=plate, color_match=False, local_match=0,
+                         detail_match=False)
+        assert float(_fine(out)[PERSON].std()) == pytest.approx(want, rel=0.02)
+        assert float(_fine(out)[REVEALED].std()) == pytest.approx(want, rel=0.06)       # a sixth as many pixels
+
+
 def test_grain_is_repeatable_and_follows_its_setting():
     noise = torch.randn(FILM.shape, generator=torch.Generator().manual_seed(2)) * 0.03
     film = (FILM + noise).clamp(0, 1)

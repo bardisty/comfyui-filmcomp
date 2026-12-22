@@ -213,6 +213,28 @@ def sidecar(path, review, frames, w, h, rate, fmt, prompt, alpha=None):
     return side
 
 
+def _has_sound(path):
+    try:
+        with av.open(path) as c:
+            return bool(c.streams.audio)
+    except (OSError, av.FFmpegError):
+        return False
+
+
+def _sound_note(audio, source, frames, rate):
+    """A line for the report when the sound outlasts the picture, or when the film's sound was left behind."""
+    if audio is None:
+        if source is not None and _has_sound(source.path):
+            return ("\nThe film has sound, but none reached this node, so the file is silent. To keep it, connect audio "
+                    "from Working Resolution.")
+        return ""
+    sound, picture = audio["waveform"].shape[-1] / audio["sample_rate"], frames / rate
+    if sound - picture <= max(2 / rate, 0.1):   # a clip's own sound can end a frame or two after its picture
+        return ""
+    return ("\nWARNING: the sound lasts %.2f s and the picture %.2f s, so the sound runs on after the last frame. Check "
+            "for a step that shortened the shot, such as a model that returned fewer frames." % (sound, picture))
+
+
 class WriteVideo(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -239,7 +261,8 @@ class WriteVideo(io.ComfyNode):
                 io.Boolean.Input("review_copy", default=True,
                                  tooltip="Also write an H.264 copy (same tags) that previews in the browser."),
                 io.Audio.Input("audio", optional=True, tooltip="For a frame range, use audio from the same Working "
-                               "Resolution node as the images. All supplied audio samples are written."),
+                               "Resolution node as the images. All supplied audio samples are written, and the "
+                               "report warns when they outlast the picture."),
                 Source.Input("source", optional=True, tooltip="From Working Resolution. Writes at the source file's size: the "
                              "finished area goes over the original frames, read one at a time. Needs coverage."),
                 CameraTrack.Input("track", optional=True, tooltip="The camera track, when coverage is on its "
@@ -323,6 +346,7 @@ class WriteVideo(io.ComfyNode):
         if unused:
             wrote += ("\nWARNING: the matte is connected, but %s has no alpha, so it isn't written. Choose "
                       "ProRes 4444 to deliver the element with its matte." % format.split(",")[0])
+        wrote += _sound_note(audio, source, images.shape[0], fractions.Fraction(rate))
         if not results:
             return io.NodeOutput(rel, ui=ui.PreviewText(wrote))
         return io.NodeOutput(rel, ui={**ui.PreviewVideo(results).as_dict(), "text": (wrote,)})

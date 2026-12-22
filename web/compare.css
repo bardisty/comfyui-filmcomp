@@ -72,7 +72,9 @@
 .filmcomp-compare input { min-width: 60px; margin: 0 6px; accent-color: var(--gold); cursor: pointer; }
 .filmcomp-compare output { padding-inline: 3px; white-space: nowrap; }
 .filmcomp-compare .fc-screen { position: relative; overflow: hidden; background: #090909; }
-.filmcomp-compare canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* Out of the flow: a canvas is as tall as the last picture drawn on it, which would hold the viewer open when its row
+   shrinks. In Nodes 2.0 the report box then covered the transport. */
+.filmcomp-compare canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .filmcomp-compare .fc-tag, .filmcomp-compare .fc-wait {
   position: absolute;
   top: 9px;

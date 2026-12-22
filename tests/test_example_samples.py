@@ -101,11 +101,26 @@ FULL_SIZE = {("03", "convertible_h3_render.mp4"), ("07", "convertible_h3_render.
 def test_footage_goes_through_working_resolution(path):
     # Keep full-size 4K batches out of the repair workflows.
     wf = load(path)
-    types = {n["id"]: n["type"] for n in wf["nodes"]}
+    nodes = {n["id"]: n for n in wf["nodes"]}
+
+    def fed(source):
+        """The (node type, input name) pairs that a node's outputs reach, through KJNodes' Set and Get nodes."""
+        for link in wf["links"]:
+            if link[1] != source:
+                continue
+            target = nodes[link[3]]
+            if target["type"] == "SetNode":
+                for get in wf["nodes"]:
+                    if get["type"] == "GetNode" and get["widgets_values"][0] == target["widgets_values"][0]:
+                        yield from fed(get["id"])
+            else:
+                yield target["type"], target["inputs"][link[4]]["name"]
+
     for node in wf["nodes"]:
         if node["type"] != "LoadVideo" or (path.stem[:2], node["widgets_values"][0]) in FULL_SIZE:
             continue
-        targets = {types[link[3]] for link in wf["links"] if link[1] == node["id"]}
+        # MiniMax H3 Pro's example_video compares the file with its sample and decodes no batch of frames
+        targets = {kind for kind, name in fed(node["id"]) if name != "example_video"}
         if path.stem[:2] == "13":
             assert targets == {"FilmCompFinishVideo"}  # reads bounded windows directly from the file
             continue

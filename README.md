@@ -145,12 +145,12 @@ Open a template or drag a JSON file from FilmComp's [example_workflows](example_
 | [06 Change a sign](#06-change-a-sign-in-a-moving-shot) | H3, SAM 3.1, KJNodes | 66.0 GB | Local |
 | [02 Generate a continuation](#02-continue-a-film-shot-with-minimax-h3) | H3 | 42.0 GB | Claude by default |
 | [05 Generate a replacement](#05-replace-a-person) | H3, SAM 3.1, Photo Finish, KJNodes | 90.7 GB | Claude by default |
-| [09 Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | H3, SAM 3.1, KJNodes | 90.7 GB | Claude by default |
+| [09 Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | H3, SAM 3.1, KJNodes | 90.7 GB | Local |
 
 > [!IMPORTANT]
-> **By default, 02, 05, and 09 send images to Anthropic and can incur API charges.** To keep footage local, switch every prompt writer to Qwen3-VL 8B **before pressing Run**. Each example explains how. The other examples process footage on your ComfyUI machine.
+> **By default, 02 and 05 send images to Anthropic and can incur API charges.** To keep footage local, switch every prompt writer to Qwen3-VL 8B **before pressing Run**. Each example explains how. The other examples process footage on your ComfyUI machine.
 
-**H3** means the MiniMax H3 models and the [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) node pack (0.9.0 or later). The built-in **SAM 3** nodes use the **SAM 3.1** checkpoint. Install any extra packs first, then accept ComfyUI's model prompts or [download the files manually](#models).
+**H3** means the MiniMax H3 models and the [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) node pack (0.9.0 or later, or 0.12.0 or later for 09). The built-in **SAM 3** nodes use the **SAM 3.1** checkpoint. Install any extra packs first, then accept ComfyUI's model prompts or [download the files manually](#models).
 
 The **Model files** column gives the total size of each workflow's weights, rounded to the nearest 0.1 GB. You can reuse weights across examples. The totals include ProPainter's 199 MB first-run download in 04 and face refinement in 05 and 09. Add 10.6 GB for local prompts or 11.2 GB for VOID refinement.
 
@@ -429,19 +429,14 @@ Leave **Film Grain Match** on **Automatic** so it updates the gains when you cha
 
 Replace a dancer with Santa while keeping the original camera movement. This builds on [Example 05](#05-replace-a-person) and [Example 08](#08-composite-a-replacement-render). [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film) covers the same workflow's swap and high-resolution settings.
 
-**Requires** FilmComp 0.4.0 or later, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, [KJNodes](https://github.com/kijai/ComfyUI-KJNodes), and the [models for Example 09](#models). Restart ComfyUI after updating. Check for the `cleanup` output on **Temporal Clean Plate** in group 08 and the `face_mask` input on **Detail Composite** in group 13.
+**Requires** FilmComp 0.4.0 or later, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.12.0 or later, [KJNodes](https://github.com/kijai/ComfyUI-KJNodes), and the [models for Example 09](#models). Restart ComfyUI after updating. Check for the `cleanup` output on **Temporal Clean Plate** in group 08 and the `face_mask` input on **Detail Composite** in group 13.
 
-> [!IMPORTANT]
-> By default, the prompt writers send sample frames and reference images to **Claude** at Anthropic. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) before running. API charges may apply. To keep the images local, switch both writers to Qwen3-VL before pressing **Run**.
+The clip and all four prompts are included, so the example runs on your machine as supplied, without an API key.
 
-<details>
-<summary>Write prompts locally with Qwen3-VL</summary>
+To replace the dancer with someone else, change the sentence in group 01. Then set `provider` on both prompt writers, in groups 05 and 11, to choose who writes the new prompts.
 
-1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.
-2. In group 05, select **Optional local writer** and press `Ctrl+B` to enable it.
-3. Set `provider` to `local LLM (llm input)` on both prompt writers in groups 05 and 11.
-
-</details>
+- **`local LLM (llm input)`** keeps the images on your machine. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`. Choosing this option turns on its loader.
+- **`claude`** sends your sentence, the repaint, sample frames and the head crop to Anthropic. [Set up credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials) first. Writing the four sample prompts cost about $0.37.
 
 For a new shot, start with the ground replacement and face exclusions off. Both are set up for this dancer. [Adapt the workflow, export at source resolution, and troubleshoot the face pass.](docs/example-09.md)
 

@@ -2,15 +2,15 @@
 
 [Back to Example 09 and its requirements](../README.md#09-advanced-character-replacement-with-minimax-h3) &emsp; [Watch the finished composite](images/santa_filmcomp.mp4)
 
-The numbers below refer to groups on the canvas. Before loading private footage, choose how to write prompts. The default sends images to Claude at Anthropic and can incur charges. [Switch both writers to Qwen3-VL](../README.md#09-advanced-character-replacement-with-minimax-h3) to keep the images local.
+The numbers below refer to groups on the canvas. The included prompts fit only the dancer and Santa. For another shot or character, [choose who writes the prompts](../README.md#09-advanced-character-replacement-with-minimax-h3). Qwen3-VL keeps your footage on your machine. Claude receives images from it and charges for each prompt.
 
 ## Try another shot
 
-1. In 01, load one short, continuous take at a constant frame rate. A mostly static background with small camera shifts works best. Check timing if the clip isn't 24 fps.
+1. In 01, load one short, continuous take at a constant frame rate. A mostly static background with small camera shifts works best. MiniMax H3 needs 24 fps, so convert other clips first. Connect **Load Video**, MiniMax H3 Pro's **Video to 24 fps** and **Save Video** in a new workflow, then load the saved copy here.
 2. Replace the sentence in **Change the character here**. For example, “Turn the man leaning on the tree into a park ranger.”
 3. Pick a clear reference frame, counting from zero. This sets the camera reference, repaint, swap pin, head reference and comparison frame.
 4. Turn off **Replace ground and shadow** and **Use face exclusions** until you've adapted the ground matte in 09 and the frame ranges in 13. Set **Match monochrome print** independently for your footage.
-5. Choose a new output prefix in 16. The template writes to `ComfyUI/output/h3_pro_examples/`.
+5. Name your files in `filename_prefix`, on the red export node in 16 or at the bottom of the **Parameters** tab. The template writes to `ComfyUI/output/h3_pro_examples/`.
 
 ## Working resolution and delivery
 

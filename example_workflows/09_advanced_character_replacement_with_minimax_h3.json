@@ -1,8 +1,8 @@
 {
   "id": "4d496ecb-7d77-4d94-84bb-83ddbecf3f4c",
   "revision": 14,
-  "last_node_id": 955,
-  "last_link_id": 320,
+  "last_node_id": 963,
+  "last_link_id": 329,
   "nodes": [
     {
       "id": 3,
@@ -40,7 +40,8 @@
           "name": "VIDEO",
           "type": "VIDEO",
           "links": [
-            1
+            1,
+            322
           ]
         }
       ],
@@ -162,12 +163,12 @@
       "id": 14,
       "type": "PreviewImage",
       "pos": [
-        7850,
+        8525,
         1830
       ],
       "size": [
-        700,
-        650
+        550,
+        600
       ],
       "flags": {},
       "order": 2,
@@ -193,7 +194,7 @@
           "links": []
         }
       ],
-      "title": "Check: the repainted frame (the reference)",
+      "title": "Repainted frame",
       "color": "#21382b",
       "bgcolor": "#2c4c3a"
     },
@@ -1785,7 +1786,8 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            57
+            57,
+            321
           ]
         }
       ],
@@ -2716,101 +2718,6 @@
       "bgcolor": "#000"
     },
     {
-      "id": 20,
-      "type": "KSamplerSelect",
-      "pos": [
-        1910,
-        4340
-      ],
-      "size": [
-        300,
-        75
-      ],
-      "flags": {},
-      "order": 38,
-      "mode": 0,
-      "showAdvanced": null,
-      "properties": {
-        "Node name for S&R": "KSamplerSelect",
-        "cnr_id": "comfy-core"
-      },
-      "inputs": [
-        {
-          "localized_name": "sampler_name",
-          "name": "sampler_name",
-          "type": "COMBO",
-          "widget": {
-            "name": "sampler_name"
-          },
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "localized_name": "SAMPLER",
-          "name": "SAMPLER",
-          "type": "SAMPLER",
-          "links": [
-            81
-          ]
-        }
-      ],
-      "widgets_values": [
-        "euler"
-      ],
-      "widgets_values_named": {
-        "sampler_name": "euler"
-      }
-    },
-    {
-      "id": 21,
-      "type": "ManualSigmas",
-      "pos": [
-        1860,
-        4480
-      ],
-      "size": [
-        350,
-        100
-      ],
-      "flags": {},
-      "order": 39,
-      "mode": 0,
-      "showAdvanced": null,
-      "properties": {
-        "Node name for S&R": "ManualSigmas",
-        "cnr_id": "comfy-core"
-      },
-      "inputs": [
-        {
-          "localized_name": "sigmas",
-          "name": "sigmas",
-          "type": "STRING",
-          "widget": {
-            "name": "sigmas"
-          },
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "localized_name": "SIGMAS",
-          "name": "SIGMAS",
-          "type": "SIGMAS",
-          "links": [
-            82
-          ]
-        }
-      ],
-      "title": "Sigmas: 6 steps (swap)",
-      "widgets_values": [
-        "1.0, 0.990476, 0.965243, 0.923077, 0.8, 0.631579, 0.0"
-      ],
-      "widgets_values_named": {
-        "sigmas": "1.0, 0.990476, 0.965243, 0.923077, 0.8, 0.631579, 0.0"
-      }
-    },
-    {
       "id": 22,
       "type": "MiniMaxH3ProRemakeHoldSampler",
       "pos": [
@@ -2822,7 +2729,7 @@
         1000
       ],
       "flags": {},
-      "order": 40,
+      "order": 38,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -2931,18 +2838,6 @@
           "link": null
         },
         {
-          "localized_name": "sampler",
-          "name": "sampler",
-          "type": "SAMPLER",
-          "link": 81
-        },
-        {
-          "localized_name": "sigmas",
-          "name": "sigmas",
-          "type": "SIGMAS",
-          "link": 82
-        },
-        {
           "localized_name": "seed",
           "name": "seed",
           "type": "INT",
@@ -2952,20 +2847,20 @@
           "link": null
         },
         {
-          "localized_name": "rerender_window",
-          "name": "rerender_window",
-          "type": "INT",
+          "localized_name": "window_seeds",
+          "name": "window_seeds",
+          "type": "STRING",
           "widget": {
-            "name": "rerender_window"
+            "name": "window_seeds"
           },
           "link": null
         },
         {
-          "localized_name": "rerender_seed",
-          "name": "rerender_seed",
+          "localized_name": "windows_to_render",
+          "name": "windows_to_render",
           "type": "INT",
           "widget": {
-            "name": "rerender_seed"
+            "name": "windows_to_render"
           },
           "link": null
         },
@@ -2995,6 +2890,26 @@
           "name": "ref_4",
           "shape": 7,
           "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "link": 326
+        },
+        {
+          "localized_name": "sampler",
+          "name": "sampler",
+          "shape": 7,
+          "type": "SAMPLER",
+          "link": null
+        },
+        {
+          "localized_name": "sigmas",
+          "name": "sigmas",
+          "shape": 7,
+          "type": "SIGMAS",
           "link": null
         }
       ],
@@ -3032,7 +2947,7 @@
         0.9,
         42,
         "fixed",
-        0,
+        "",
         0
       ],
       "widgets_values_named": {
@@ -3045,8 +2960,8 @@
         "keyframe_until": 0.9,
         "seed": 42,
         "control_after_generate": "fixed",
-        "rerender_window": 0,
-        "rerender_seed": 0
+        "window_seeds": "",
+        "windows_to_render": 0
       },
       "color": "#50321f",
       "bgcolor": "#764723"
@@ -3063,7 +2978,7 @@
         200
       ],
       "flags": {},
-      "order": 41,
+      "order": 39,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -3116,7 +3031,7 @@
         250
       ],
       "flags": {},
-      "order": 42,
+      "order": 40,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -3198,7 +3113,7 @@
         200
       ],
       "flags": {},
-      "order": 43,
+      "order": 41,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -3294,7 +3209,7 @@
         100
       ],
       "flags": {},
-      "order": 44,
+      "order": 42,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -3349,7 +3264,7 @@
         325
       ],
       "flags": {},
-      "order": 45,
+      "order": 43,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -3431,7 +3346,7 @@
         225
       ],
       "flags": {},
-      "order": 46,
+      "order": 44,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -3535,7 +3450,7 @@
         550
       ],
       "flags": {},
-      "order": 47,
+      "order": 45,
       "mode": 0,
       "properties": {
         "Node name for S&R": "FilmCompTemporalCleanPlate",
@@ -3709,7 +3624,7 @@
         875
       ],
       "flags": {},
-      "order": 48,
+      "order": 46,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4121,7 +4036,7 @@
         150
       ],
       "flags": {},
-      "order": 49,
+      "order": 47,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4193,7 +4108,7 @@
         150
       ],
       "flags": {},
-      "order": 50,
+      "order": 48,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4265,7 +4180,7 @@
         225
       ],
       "flags": {},
-      "order": 51,
+      "order": 49,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4349,7 +4264,7 @@
         175
       ],
       "flags": {},
-      "order": 52,
+      "order": 50,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4432,7 +4347,7 @@
         250
       ],
       "flags": {},
-      "order": 53,
+      "order": 51,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4514,7 +4429,7 @@
         125
       ],
       "flags": {},
-      "order": 54,
+      "order": 52,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4576,7 +4491,7 @@
         150
       ],
       "flags": {},
-      "order": 55,
+      "order": 53,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4630,7 +4545,7 @@
         200
       ],
       "flags": {},
-      "order": 56,
+      "order": 54,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4726,7 +4641,7 @@
         100
       ],
       "flags": {},
-      "order": 57,
+      "order": 55,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4780,7 +4695,7 @@
         175
       ],
       "flags": {},
-      "order": 58,
+      "order": 56,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4864,7 +4779,7 @@
         275
       ],
       "flags": {},
-      "order": 59,
+      "order": 57,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -4946,7 +4861,7 @@
         100
       ],
       "flags": {},
-      "order": 60,
+      "order": 58,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5014,7 +4929,7 @@
         200
       ],
       "flags": {},
-      "order": 61,
+      "order": 59,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5069,7 +4984,7 @@
         400
       ],
       "flags": {},
-      "order": 62,
+      "order": 60,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5237,7 +5152,7 @@
         75
       ],
       "flags": {},
-      "order": 63,
+      "order": 61,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5276,7 +5191,7 @@
         250
       ],
       "flags": {},
-      "order": 64,
+      "order": 62,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5348,7 +5263,7 @@
         100
       ],
       "flags": {},
-      "order": 65,
+      "order": 63,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5402,7 +5317,7 @@
         325
       ],
       "flags": {},
-      "order": 66,
+      "order": 64,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5520,7 +5435,7 @@
         250
       ],
       "flags": {},
-      "order": 67,
+      "order": 65,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5593,7 +5508,7 @@
         250
       ],
       "flags": {},
-      "order": 68,
+      "order": 66,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5673,7 +5588,7 @@
         550
       ],
       "flags": {},
-      "order": 69,
+      "order": 67,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5855,7 +5770,7 @@
         350
       ],
       "flags": {},
-      "order": 70,
+      "order": 68,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -5990,7 +5905,7 @@
         100
       ],
       "flags": {},
-      "order": 71,
+      "order": 69,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6042,7 +5957,7 @@
         75
       ],
       "flags": {},
-      "order": 72,
+      "order": 70,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6087,7 +6002,7 @@
         175
       ],
       "flags": {},
-      "order": 73,
+      "order": 71,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6158,7 +6073,7 @@
         75
       ],
       "flags": {},
-      "order": 74,
+      "order": 72,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6204,7 +6119,7 @@
         225
       ],
       "flags": {},
-      "order": 75,
+      "order": 73,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6270,7 +6185,7 @@
         475
       ],
       "flags": {},
-      "order": 76,
+      "order": 74,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6422,7 +6337,7 @@
         125
       ],
       "flags": {},
-      "order": 77,
+      "order": 75,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6484,7 +6399,7 @@
         125
       ],
       "flags": {},
-      "order": 78,
+      "order": 76,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6549,7 +6464,7 @@
         125
       ],
       "flags": {},
-      "order": 79,
+      "order": 77,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6614,7 +6529,7 @@
         100
       ],
       "flags": {},
-      "order": 80,
+      "order": 78,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6673,7 +6588,7 @@
         325
       ],
       "flags": {},
-      "order": 81,
+      "order": 79,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -6762,7 +6677,7 @@
         775
       ],
       "flags": {},
-      "order": 82,
+      "order": 80,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -7024,7 +6939,7 @@
         475
       ],
       "flags": {},
-      "order": 83,
+      "order": 81,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -7155,7 +7070,7 @@
       "widgets_values_named": {
         "value": "Turn the dancer into a man dressed as Santa Claus."
       },
-      "order": 84,
+      "order": 82,
       "pos": [
         850,
         780
@@ -7173,7 +7088,7 @@
         90
       ],
       "flags": {},
-      "order": 85,
+      "order": 83,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -7223,7 +7138,7 @@
         125
       ],
       "flags": {},
-      "order": 86,
+      "order": 84,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -7313,7 +7228,7 @@
       "widgets_values_named": {
         "value": "47-55, 96-105, 149-160, 197-208, 251-265"
       },
-      "order": 87,
+      "order": 85,
       "pos": [
         50,
         13955
@@ -7358,7 +7273,7 @@
       "widgets_values_named": {
         "value": ""
       },
-      "order": 88,
+      "order": 86,
       "pos": [
         50,
         13730
@@ -7376,7 +7291,7 @@
         125
       ],
       "flags": {},
-      "order": 89,
+      "order": 87,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -7460,7 +7375,8 @@
           "name": "STRING",
           "type": "STRING",
           "links": [
-            231
+            231,
+            323
           ]
         }
       ],
@@ -7470,7 +7386,7 @@
       "widgets_values_named": {
         "f_string": "Edit <Picture 1>. {a} Keep the exact pose, gaze, hand positions, framing, light, color palette and texture of the photograph. Preserve the background and everyone else."
       },
-      "order": 90,
+      "order": 88,
       "pos": [
         5300,
         2405
@@ -7481,7 +7397,7 @@
       "id": 603,
       "title": "Frame number to swap pin",
       "size": [
-        375,
+        450,
         150
       ],
       "flags": {},
@@ -7520,10 +7436,10 @@
       "widgets_values_named": {
         "f_string": "{a}"
       },
-      "order": 91,
+      "order": 89,
       "pos": [
-        1100,
-        5520
+        975,
+        5220
       ]
     },
     {
@@ -7570,7 +7486,7 @@
       "widgets_values_named": {
         "f_string": "{a} Show the resulting character throughout, as a continuous close-up. Match the reference identity, expression, lighting and film texture. No transformation on screen."
       },
-      "order": 92,
+      "order": 90,
       "pos": [
         450,
         11430
@@ -7580,15 +7496,15 @@
       "id": 610,
       "type": "CLIPLoader",
       "pos": [
-        655,
-        4680
+        525,
+        4460
       ],
       "size": [
-        350,
+        425,
         125
       ],
       "flags": {},
-      "order": 93,
+      "order": 91,
       "mode": 4,
       "showAdvanced": null,
       "properties": {
@@ -7660,21 +7576,22 @@
       "id": 611,
       "type": "MiniMaxH3ProRemakePrompt",
       "pos": [
-        1660,
+        1580,
         4880
       ],
       "size": [
-        550,
-        775
+        625,
+        950
       ],
       "flags": {},
-      "order": 94,
+      "order": 92,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
         "Node name for S&R": "MiniMaxH3ProRemakePrompt",
         "h3pro_preview_height": 133,
-        "cnr_id": "minimax-h3-pro"
+        "cnr_id": "minimax-h3-pro",
+        "h3pro_example": "12"
       },
       "inputs": [
         {
@@ -7842,6 +7759,24 @@
           "shape": 7,
           "type": "IMAGE",
           "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "link": 325
+        },
+        {
+          "localized_name": "example_video",
+          "name": "example_video",
+          "type": "VIDEO",
+          "link": 327
+        },
+        {
+          "localized_name": "example_edit",
+          "name": "example_edit",
+          "type": "STRING",
+          "link": 328
         }
       ],
       "outputs": [
@@ -7851,7 +7786,8 @@
           "type": "STRING",
           "links": [
             238,
-            248
+            248,
+            324
           ]
         },
         {
@@ -7893,7 +7829,7 @@
           "links": []
         }
       ],
-      "title": "Write the swap from the footage and repaint",
+      "title": "Change: Remake Prompt (swap)",
       "widgets_values": [
         "",
         "swap (people)",
@@ -7901,8 +7837,8 @@
         124,
         39,
         17,
-        "claude",
-        "claude-opus-5-5",
+        "included example prompt",
+        "claude-sonnet-5-6",
         "medium",
         "",
         0,
@@ -7918,8 +7854,8 @@
         "chunk_frames": 124,
         "overlap_frames": 39,
         "hold_frames": 17,
-        "provider": "claude",
-        "claude_model": "claude-opus-5-5",
+        "provider": "included example prompt",
+        "claude_model": "claude-sonnet-5-6",
         "claude_effort": "medium",
         "soundtrack": "",
         "seed": 0,
@@ -7936,14 +7872,14 @@
       "type": "PreviewAny",
       "pos": [
         2350,
-        5370
+        5130
       ],
       "size": [
         550,
-        500
+        725
       ],
       "flags": {},
-      "order": 95,
+      "order": 93,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -7966,7 +7902,7 @@
           "links": []
         }
       ],
-      "title": "Read the generated swap prompt",
+      "title": "Swap prompts (three windows)",
       "widgets_values": [],
       "widgets_values_named": {},
       "color": "#21382b",
@@ -7981,15 +7917,16 @@
       ],
       "size": [
         500,
-        650
+        800
       ],
       "flags": {},
-      "order": 96,
+      "order": 94,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
         "Node name for S&R": "MiniMaxH3ProContextIR",
-        "cnr_id": "minimax-h3-pro"
+        "cnr_id": "minimax-h3-pro",
+        "h3pro_example": "12"
       },
       "inputs": [
         {
@@ -8214,6 +8151,30 @@
           "shape": 7,
           "type": "CLIP",
           "link": 241
+        },
+        {
+          "localized_name": "example_audio",
+          "name": "example_audio",
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "example_video",
+          "name": "example_video",
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "example_caption",
+          "name": "example_caption",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "example_swap",
+          "name": "example_swap",
+          "type": "STRING",
+          "link": 329
         }
       ],
       "outputs": [
@@ -8233,11 +8194,11 @@
           "links": []
         }
       ],
-      "title": "Write the close-up from both references",
+      "title": "Change: Context-IR Prompt (face)",
       "widgets_values": [
         "",
-        "claude",
-        "claude-opus-5-5",
+        "included example prompt",
+        "claude-sonnet-5-6",
         "medium",
         "effects & ambience, no music",
         "",
@@ -8255,8 +8216,8 @@
       ],
       "widgets_values_named": {
         "idea": "",
-        "provider": "claude",
-        "claude_model": "claude-opus-5-5",
+        "provider": "included example prompt",
+        "claude_model": "claude-sonnet-5-6",
         "claude_effort": "medium",
         "sound": "effects & ambience, no music",
         "music": "",
@@ -8287,7 +8248,7 @@
         575
       ],
       "flags": {},
-      "order": 97,
+      "order": 95,
       "mode": 0,
       "showAdvanced": null,
       "properties": {},
@@ -8295,10 +8256,10 @@
       "outputs": [],
       "title": "Start here",
       "widgets_values": [
-        "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Opening the example copies [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/example_workflows/media/dancer_1949.mp4) into `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
+        "## Replace a dancer with Santa\n**Queue the example as supplied.** The clip, three swap prompts and face prompt are included. No API key or local prompt writer is needed. Check **Dependencies** below.\n\n### One sentence drives the shot\n**Change the character here** feeds the repaint in 04, the swap in 05 and the close-up in 11. Read each row from left to right. The green text previews in 05 and 11 start blank and fill as each stage runs.\n\n### Try another character\n1. Try “Turn the dancer into a sailor in a white uniform and cap.”\n2. Choose a writer in 05 and 11. See **Prompt setup** in 05. Turn off **Refine face** to skip 11 and the face pass.\n3. For a new 24 fps shot, choose a clear **Reference frame** counting from zero. See **Shot settings** below.\n4. To name your files, change **filename_prefix** on the red export node in 16 or at the bottom of the **Parameters** tab on the right.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       ],
       "widgets_values_named": {
-        "text": "## Character replacement in film footage\nTrack a performer, replace them and blend the result into the original shot.\n\n### Try the example\n1. Opening the example copies [dancer_1949.mp4](https://github.com/bardisty/comfyui-minimax-h3-pro/raw/main/example_workflows/media/dancer_1949.mp4) into `ComfyUI/input/`. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949.\n2. Check **Dependencies** below and **Prompt setup** in 05. Claude is the default and may incur charges.\n3. Run with the defaults. Read each row from left to right.\n\n### Use your own footage\n1. Load a short, continuous shot with a clear performer and little camera movement.\n2. Edit **Change the character here**. One sentence is enough.\n3. Choose a clear **Reference frame** (count from 0). Review **Shot settings** below.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
+        "text": "## Replace a dancer with Santa\n**Queue the example as supplied.** The clip, three swap prompts and face prompt are included. No API key or local prompt writer is needed. Check **Dependencies** below.\n\n### One sentence drives the shot\n**Change the character here** feeds the repaint in 04, the swap in 05 and the close-up in 11. Read each row from left to right. The green text previews in 05 and 11 start blank and fill as each stage runs.\n\n### Try another character\n1. Try “Turn the dancer into a sailor in a white uniform and cap.”\n2. Choose a writer in 05 and 11. See **Prompt setup** in 05. Turn off **Refine face** to skip 11 and the face pass.\n3. For a new 24 fps shot, choose a clear **Reference frame** counting from zero. See **Shot settings** below.\n4. To name your files, change **filename_prefix** on the red export node in 16 or at the bottom of the **Parameters** tab on the right.\n\n| Node color | What it does |\n| --- | --- |\n| **🔵 Blue** | Adjust these settings for your own shot. |\n| **🟢 Green** | Check temporary previews and comparisons. Toggle with `Ctrl+M`. |\n| **🔴 Red** | Save files to the output folder, including masters and review copies. |\n| **🟠 Orange** | Run the sampler to generate or refine the result. |\n| **⚫ Black** | Load models and weights. |\n| **⚙️ Gray** | Process frames or route data between steps. |\n| **🟤 Brown** | Read setup instructions and troubleshooting tips. |\n\n*MiniMax H3 Pro Example 12 / FilmComp Example 09*"
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -8315,7 +8276,7 @@
         360
       ],
       "flags": {},
-      "order": 98,
+      "order": 96,
       "mode": 0,
       "showAdvanced": null,
       "properties": {},
@@ -8323,10 +8284,10 @@
       "outputs": [],
       "title": "Dependencies",
       "widgets_values": [
-        "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
+        "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (latest) and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\nOpening the example copies [dancer_1949.mp4](https://raw.githubusercontent.com/bardisty/comfyui-minimax-h3-pro/45b8d02eab7fe5263d72586c7e929259d89ca342/example_workflows/media/dancer_1949.mp4) into `ComfyUI/input/` if missing. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949."
       ],
       "widgets_values_named": {
-        "text": "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0+ and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\n**Prompt setup** in 05 explains how to choose Claude or the local writer."
+        "text": "### Node packs\nInstall [FilmComp](https://github.com/bardisty/comfyui-filmcomp) 0.4.0+, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) (latest) and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set/Get. Use a ComfyUI build with SAM 3.1, MiniMax H3 and the bypass LoRA loader.\n\n### Model downloads\nUse ComfyUI’s missing model dialog or download the files below into `ComfyUI/models/`.\n\n| Folder | Files |\n| --- | --- |\n| `checkpoints/` | [SAM 3.1 Multiplex FP16](https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors) |\n| `diffusion_models/` | [H3 Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors) / [H3 FL2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors) / [H3 Ref2VA](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors) (INT8) |\n| `loras/` | [Viggle Remake swap](https://huggingface.co/Viggle/Viggle-Remake/resolve/main/comfyui/viggle_remake_swap_comfyui.safetensors) / [Ref2V Turbo for the face pass](https://huggingface.co/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors) |\n| `text_encoders/` | [Qwen3-VL 32B for H3](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) / [Qwen3-VL 8B for local prompts only](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) |\n| `vae/` | [H3 Image FP16](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) / [H3 Video INT8](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors) / [H3 Audio FP32](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors) |\n\nOpening the example copies [dancer_1949.mp4](https://raw.githubusercontent.com/bardisty/comfyui-minimax-h3-pro/45b8d02eab7fe5263d72586c7e929259d89ca342/example_workflows/media/dancer_1949.mp4) into `ComfyUI/input/` if missing. From [Exercise and Health](https://archive.org/details/Exercise1949), Coronet, 1949."
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -8343,7 +8304,7 @@
         75
       ],
       "flags": {},
-      "order": 99,
+      "order": 97,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8386,7 +8347,7 @@
         100
       ],
       "flags": {},
-      "order": 100,
+      "order": 98,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8424,7 +8385,7 @@
         75
       ],
       "flags": {},
-      "order": 101,
+      "order": 99,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8467,7 +8428,7 @@
         100
       ],
       "flags": {},
-      "order": 102,
+      "order": 100,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8505,7 +8466,7 @@
         100
       ],
       "flags": {},
-      "order": 103,
+      "order": 101,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8543,7 +8504,7 @@
         75
       ],
       "flags": {},
-      "order": 104,
+      "order": 102,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8586,7 +8547,7 @@
         100
       ],
       "flags": {},
-      "order": 105,
+      "order": 103,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8624,7 +8585,7 @@
         100
       ],
       "flags": {},
-      "order": 106,
+      "order": 104,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8638,7 +8599,8 @@
           "name": "FLOAT",
           "type": "FLOAT",
           "links": [
-            15
+            15,
+            326
           ]
         }
       ],
@@ -8662,7 +8624,7 @@
         100
       ],
       "flags": {},
-      "order": 107,
+      "order": 105,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8700,7 +8662,7 @@
         100
       ],
       "flags": {},
-      "order": 108,
+      "order": 106,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8738,7 +8700,7 @@
         100
       ],
       "flags": {},
-      "order": 109,
+      "order": 107,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8776,7 +8738,7 @@
         75
       ],
       "flags": {},
-      "order": 110,
+      "order": 108,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8819,7 +8781,7 @@
         100
       ],
       "flags": {},
-      "order": 111,
+      "order": 109,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8857,7 +8819,7 @@
         100
       ],
       "flags": {},
-      "order": 112,
+      "order": 110,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8895,7 +8857,7 @@
         75
       ],
       "flags": {},
-      "order": 113,
+      "order": 111,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8938,7 +8900,7 @@
         100
       ],
       "flags": {},
-      "order": 114,
+      "order": 112,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -8976,7 +8938,7 @@
         75
       ],
       "flags": {},
-      "order": 115,
+      "order": 113,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9019,7 +8981,7 @@
         100
       ],
       "flags": {},
-      "order": 116,
+      "order": 114,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9057,7 +9019,7 @@
         100
       ],
       "flags": {},
-      "order": 117,
+      "order": 115,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9095,7 +9057,7 @@
         100
       ],
       "flags": {},
-      "order": 118,
+      "order": 116,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9133,7 +9095,7 @@
         75
       ],
       "flags": {},
-      "order": 119,
+      "order": 117,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9176,7 +9138,7 @@
         100
       ],
       "flags": {},
-      "order": 120,
+      "order": 118,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9214,7 +9176,7 @@
         75
       ],
       "flags": {},
-      "order": 121,
+      "order": 119,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9257,7 +9219,7 @@
         100
       ],
       "flags": {},
-      "order": 122,
+      "order": 120,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9295,7 +9257,7 @@
         75
       ],
       "flags": {},
-      "order": 123,
+      "order": 121,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9338,7 +9300,7 @@
         100
       ],
       "flags": {},
-      "order": 124,
+      "order": 122,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9376,7 +9338,7 @@
         100
       ],
       "flags": {},
-      "order": 125,
+      "order": 123,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9414,7 +9376,7 @@
         100
       ],
       "flags": {},
-      "order": 126,
+      "order": 124,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9452,7 +9414,7 @@
         100
       ],
       "flags": {},
-      "order": 127,
+      "order": 125,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9490,7 +9452,7 @@
         75
       ],
       "flags": {},
-      "order": 128,
+      "order": 126,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9533,7 +9495,7 @@
         100
       ],
       "flags": {},
-      "order": 129,
+      "order": 127,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9571,7 +9533,7 @@
         75
       ],
       "flags": {},
-      "order": 130,
+      "order": 128,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9614,7 +9576,7 @@
         100
       ],
       "flags": {},
-      "order": 131,
+      "order": 129,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9652,7 +9614,7 @@
         75
       ],
       "flags": {},
-      "order": 132,
+      "order": 130,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9695,7 +9657,7 @@
         100
       ],
       "flags": {},
-      "order": 133,
+      "order": 131,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9733,7 +9695,7 @@
         75
       ],
       "flags": {},
-      "order": 134,
+      "order": 132,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9776,7 +9738,7 @@
         100
       ],
       "flags": {},
-      "order": 135,
+      "order": 133,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9814,7 +9776,7 @@
         75
       ],
       "flags": {},
-      "order": 136,
+      "order": 134,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9857,7 +9819,7 @@
         75
       ],
       "flags": {},
-      "order": 137,
+      "order": 135,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9900,7 +9862,7 @@
         100
       ],
       "flags": {},
-      "order": 138,
+      "order": 136,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9938,7 +9900,7 @@
         75
       ],
       "flags": {},
-      "order": 139,
+      "order": 137,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -9981,7 +9943,7 @@
         100
       ],
       "flags": {},
-      "order": 140,
+      "order": 138,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10012,14 +9974,14 @@
       "type": "GetNode",
       "pos": [
         1960,
-        4650
+        4340
       ],
       "size": [
         250,
         100
       ],
       "flags": {},
-      "order": 141,
+      "order": 139,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10057,7 +10019,7 @@
         100
       ],
       "flags": {},
-      "order": 142,
+      "order": 140,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10095,7 +10057,7 @@
         75
       ],
       "flags": {},
-      "order": 143,
+      "order": 141,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10138,7 +10100,7 @@
         100
       ],
       "flags": {},
-      "order": 144,
+      "order": 142,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10176,7 +10138,7 @@
         100
       ],
       "flags": {},
-      "order": 145,
+      "order": 143,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10214,7 +10176,7 @@
         75
       ],
       "flags": {},
-      "order": 146,
+      "order": 144,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10257,7 +10219,7 @@
         100
       ],
       "flags": {},
-      "order": 147,
+      "order": 145,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10295,7 +10257,7 @@
         75
       ],
       "flags": {},
-      "order": 148,
+      "order": 146,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10338,7 +10300,7 @@
         100
       ],
       "flags": {},
-      "order": 149,
+      "order": 147,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10376,7 +10338,7 @@
         100
       ],
       "flags": {},
-      "order": 150,
+      "order": 148,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10414,7 +10376,7 @@
         75
       ],
       "flags": {},
-      "order": 151,
+      "order": 149,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10457,7 +10419,7 @@
         100
       ],
       "flags": {},
-      "order": 152,
+      "order": 150,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10495,7 +10457,7 @@
         100
       ],
       "flags": {},
-      "order": 153,
+      "order": 151,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10533,7 +10495,7 @@
         100
       ],
       "flags": {},
-      "order": 154,
+      "order": 152,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10571,7 +10533,7 @@
         100
       ],
       "flags": {},
-      "order": 155,
+      "order": 153,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10609,7 +10571,7 @@
         75
       ],
       "flags": {},
-      "order": 156,
+      "order": 154,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10652,7 +10614,7 @@
         100
       ],
       "flags": {},
-      "order": 157,
+      "order": 155,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10690,7 +10652,7 @@
         100
       ],
       "flags": {},
-      "order": 158,
+      "order": 156,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10728,7 +10690,7 @@
         75
       ],
       "flags": {},
-      "order": 159,
+      "order": 157,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10771,7 +10733,7 @@
         100
       ],
       "flags": {},
-      "order": 160,
+      "order": 158,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10809,7 +10771,7 @@
         75
       ],
       "flags": {},
-      "order": 161,
+      "order": 159,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10852,7 +10814,7 @@
         100
       ],
       "flags": {},
-      "order": 162,
+      "order": 160,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10890,7 +10852,7 @@
         75
       ],
       "flags": {},
-      "order": 163,
+      "order": 161,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10933,7 +10895,7 @@
         100
       ],
       "flags": {},
-      "order": 164,
+      "order": 162,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -10971,7 +10933,7 @@
         100
       ],
       "flags": {},
-      "order": 165,
+      "order": 163,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11009,7 +10971,7 @@
         75
       ],
       "flags": {},
-      "order": 166,
+      "order": 164,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11052,7 +11014,7 @@
         100
       ],
       "flags": {},
-      "order": 167,
+      "order": 165,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11090,7 +11052,7 @@
         100
       ],
       "flags": {},
-      "order": 168,
+      "order": 166,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11128,7 +11090,7 @@
         75
       ],
       "flags": {},
-      "order": 169,
+      "order": 167,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11171,7 +11133,7 @@
         100
       ],
       "flags": {},
-      "order": 170,
+      "order": 168,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11209,7 +11171,7 @@
         75
       ],
       "flags": {},
-      "order": 171,
+      "order": 169,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11252,7 +11214,7 @@
         75
       ],
       "flags": {},
-      "order": 172,
+      "order": 170,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11295,7 +11257,7 @@
         100
       ],
       "flags": {},
-      "order": 173,
+      "order": 171,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11333,7 +11295,7 @@
         100
       ],
       "flags": {},
-      "order": 174,
+      "order": 172,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11371,7 +11333,7 @@
         100
       ],
       "flags": {},
-      "order": 175,
+      "order": 173,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11409,7 +11371,7 @@
         100
       ],
       "flags": {},
-      "order": 176,
+      "order": 174,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11447,7 +11409,7 @@
         100
       ],
       "flags": {},
-      "order": 177,
+      "order": 175,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11485,7 +11447,7 @@
         100
       ],
       "flags": {},
-      "order": 178,
+      "order": 176,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11523,7 +11485,7 @@
         75
       ],
       "flags": {},
-      "order": 179,
+      "order": 177,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11566,7 +11528,7 @@
         100
       ],
       "flags": {},
-      "order": 180,
+      "order": 178,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11604,7 +11566,7 @@
         75
       ],
       "flags": {},
-      "order": 181,
+      "order": 179,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11647,7 +11609,7 @@
         100
       ],
       "flags": {},
-      "order": 182,
+      "order": 180,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11685,7 +11647,7 @@
         75
       ],
       "flags": {},
-      "order": 183,
+      "order": 181,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11728,7 +11690,7 @@
         100
       ],
       "flags": {},
-      "order": 184,
+      "order": 182,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11766,7 +11728,7 @@
         75
       ],
       "flags": {},
-      "order": 185,
+      "order": 183,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11809,7 +11771,7 @@
         100
       ],
       "flags": {},
-      "order": 186,
+      "order": 184,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11847,7 +11809,7 @@
         100
       ],
       "flags": {},
-      "order": 187,
+      "order": 185,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11885,7 +11847,7 @@
         75
       ],
       "flags": {},
-      "order": 188,
+      "order": 186,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11928,7 +11890,7 @@
         100
       ],
       "flags": {},
-      "order": 189,
+      "order": 187,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -11966,7 +11928,7 @@
         100
       ],
       "flags": {},
-      "order": 190,
+      "order": 188,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12004,7 +11966,7 @@
         100
       ],
       "flags": {},
-      "order": 191,
+      "order": 189,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12042,7 +12004,7 @@
         100
       ],
       "flags": {},
-      "order": 192,
+      "order": 190,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12080,7 +12042,7 @@
         100
       ],
       "flags": {},
-      "order": 193,
+      "order": 191,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12118,7 +12080,7 @@
         100
       ],
       "flags": {},
-      "order": 194,
+      "order": 192,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12156,7 +12118,7 @@
         75
       ],
       "flags": {},
-      "order": 195,
+      "order": 193,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12199,7 +12161,7 @@
         100
       ],
       "flags": {},
-      "order": 196,
+      "order": 194,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12237,7 +12199,7 @@
         100
       ],
       "flags": {},
-      "order": 197,
+      "order": 195,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12275,7 +12237,7 @@
         100
       ],
       "flags": {},
-      "order": 198,
+      "order": 196,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12313,7 +12275,7 @@
         75
       ],
       "flags": {},
-      "order": 199,
+      "order": 197,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12356,7 +12318,7 @@
         100
       ],
       "flags": {},
-      "order": 200,
+      "order": 198,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12394,7 +12356,7 @@
         100
       ],
       "flags": {},
-      "order": 201,
+      "order": 199,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12432,7 +12394,7 @@
         75
       ],
       "flags": {},
-      "order": 202,
+      "order": 200,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12475,7 +12437,7 @@
         100
       ],
       "flags": {},
-      "order": 203,
+      "order": 201,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12513,7 +12475,7 @@
         75
       ],
       "flags": {},
-      "order": 204,
+      "order": 202,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12556,7 +12518,7 @@
         100
       ],
       "flags": {},
-      "order": 205,
+      "order": 203,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12594,7 +12556,7 @@
         100
       ],
       "flags": {},
-      "order": 206,
+      "order": 204,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12632,7 +12594,7 @@
         100
       ],
       "flags": {},
-      "order": 207,
+      "order": 205,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12670,7 +12632,7 @@
         100
       ],
       "flags": {},
-      "order": 208,
+      "order": 206,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12708,7 +12670,7 @@
         100
       ],
       "flags": {},
-      "order": 209,
+      "order": 207,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12746,7 +12708,7 @@
         100
       ],
       "flags": {},
-      "order": 210,
+      "order": 208,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12784,7 +12746,7 @@
         75
       ],
       "flags": {},
-      "order": 211,
+      "order": 209,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12827,7 +12789,7 @@
         100
       ],
       "flags": {},
-      "order": 212,
+      "order": 210,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12865,7 +12827,7 @@
         75
       ],
       "flags": {},
-      "order": 213,
+      "order": 211,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12908,7 +12870,7 @@
         100
       ],
       "flags": {},
-      "order": 214,
+      "order": 212,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12946,7 +12908,7 @@
         100
       ],
       "flags": {},
-      "order": 215,
+      "order": 213,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -12984,7 +12946,7 @@
         75
       ],
       "flags": {},
-      "order": 216,
+      "order": 214,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13027,7 +12989,7 @@
         100
       ],
       "flags": {},
-      "order": 217,
+      "order": 215,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13065,7 +13027,7 @@
         100
       ],
       "flags": {},
-      "order": 218,
+      "order": 216,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13097,14 +13059,14 @@
       "type": "SetNode",
       "pos": [
         1450,
-        605
+        650
       ],
       "size": [
         250,
         75
       ],
       "flags": {},
-      "order": 219,
+      "order": 217,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13147,7 +13109,7 @@
         100
       ],
       "flags": {},
-      "order": 220,
+      "order": 218,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13186,7 +13148,7 @@
         100
       ],
       "flags": {},
-      "order": 221,
+      "order": 219,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13224,7 +13186,7 @@
         75
       ],
       "flags": {},
-      "order": 222,
+      "order": 220,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13267,7 +13229,7 @@
         100
       ],
       "flags": {},
-      "order": 223,
+      "order": 221,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13305,7 +13267,7 @@
         100
       ],
       "flags": {},
-      "order": 224,
+      "order": 222,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13343,7 +13305,7 @@
         100
       ],
       "flags": {},
-      "order": 225,
+      "order": 223,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13381,7 +13343,7 @@
         100
       ],
       "flags": {},
-      "order": 226,
+      "order": 224,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13419,7 +13381,7 @@
         75
       ],
       "flags": {},
-      "order": 227,
+      "order": 225,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13462,7 +13424,7 @@
         100
       ],
       "flags": {},
-      "order": 228,
+      "order": 226,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13500,7 +13462,7 @@
         100
       ],
       "flags": {},
-      "order": 229,
+      "order": 227,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13538,7 +13500,7 @@
         100
       ],
       "flags": {},
-      "order": 230,
+      "order": 228,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13576,7 +13538,7 @@
         75
       ],
       "flags": {},
-      "order": 231,
+      "order": 229,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13619,7 +13581,7 @@
         100
       ],
       "flags": {},
-      "order": 232,
+      "order": 230,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13657,7 +13619,7 @@
         100
       ],
       "flags": {},
-      "order": 233,
+      "order": 231,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13695,7 +13657,7 @@
         100
       ],
       "flags": {},
-      "order": 234,
+      "order": 232,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13733,7 +13695,7 @@
         100
       ],
       "flags": {},
-      "order": 235,
+      "order": 233,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13771,7 +13733,7 @@
         100
       ],
       "flags": {},
-      "order": 236,
+      "order": 234,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13809,7 +13771,7 @@
         100
       ],
       "flags": {},
-      "order": 237,
+      "order": 235,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13847,7 +13809,7 @@
         100
       ],
       "flags": {},
-      "order": 238,
+      "order": 236,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13885,7 +13847,7 @@
         100
       ],
       "flags": {},
-      "order": 239,
+      "order": 237,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13923,7 +13885,7 @@
         75
       ],
       "flags": {},
-      "order": 240,
+      "order": 238,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13966,7 +13928,7 @@
         100
       ],
       "flags": {},
-      "order": 241,
+      "order": 239,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -13996,15 +13958,15 @@
       "id": 851,
       "type": "GetNode",
       "pos": [
-        650,
-        5550
+        525,
+        5260
       ],
       "size": [
         250,
         100
       ],
       "flags": {},
-      "order": 242,
+      "order": 240,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14042,7 +14004,7 @@
         100
       ],
       "flags": {},
-      "order": 243,
+      "order": 241,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14072,15 +14034,15 @@
       "id": 853,
       "type": "GetNode",
       "pos": [
-        1220,
-        5350
+        1130,
+        4720
       ],
       "size": [
         250,
         100
       ],
       "flags": {},
-      "order": 244,
+      "order": 242,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14110,15 +14072,15 @@
       "id": 854,
       "type": "GetNode",
       "pos": [
-        1220,
-        4980
+        1130,
+        4880
       ],
       "size": [
         250,
         100
       ],
       "flags": {},
-      "order": 245,
+      "order": 243,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14148,15 +14110,15 @@
       "id": 855,
       "type": "GetNode",
       "pos": [
-        1220,
-        5160
+        1130,
+        5040
       ],
       "size": [
         250,
         100
       ],
       "flags": {},
-      "order": 246,
+      "order": 244,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14186,15 +14148,15 @@
       "id": 856,
       "type": "SetNode",
       "pos": [
-        1150,
-        4680
+        1130,
+        4460
       ],
       "size": [
         250,
         75
       ],
       "flags": {},
-      "order": 247,
+      "order": 245,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14229,15 +14191,15 @@
       "id": 857,
       "type": "GetNode",
       "pos": [
-        1220,
-        4800
+        1130,
+        5430
       ],
       "size": [
         250,
         100
       ],
       "flags": {},
-      "order": 248,
+      "order": 246,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14275,7 +14237,7 @@
         100
       ],
       "flags": {},
-      "order": 249,
+      "order": 247,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14313,7 +14275,7 @@
         100
       ],
       "flags": {},
-      "order": 250,
+      "order": 248,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14351,7 +14313,7 @@
         100
       ],
       "flags": {},
-      "order": 251,
+      "order": 249,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14389,7 +14351,7 @@
         100
       ],
       "flags": {},
-      "order": 252,
+      "order": 250,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14427,7 +14389,7 @@
         100
       ],
       "flags": {},
-      "order": 253,
+      "order": 251,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14465,7 +14427,7 @@
         90
       ],
       "flags": {},
-      "order": 254,
+      "order": 252,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14515,7 +14477,7 @@
         75
       ],
       "flags": {},
-      "order": 255,
+      "order": 253,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14558,7 +14520,7 @@
         90
       ],
       "flags": {},
-      "order": 256,
+      "order": 254,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14608,7 +14570,7 @@
         75
       ],
       "flags": {},
-      "order": 257,
+      "order": 255,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14643,15 +14605,15 @@
       "id": 877,
       "type": "MarkdownNote",
       "pos": [
-        650,
-        4070
+        525,
+        3550
       ],
       "size": [
-        850,
-        200
+        975,
+        750
       ],
       "flags": {},
-      "order": 258,
+      "order": 256,
       "mode": 0,
       "showAdvanced": null,
       "properties": {},
@@ -14659,10 +14621,10 @@
       "outputs": [],
       "title": "Prompt setup",
       "widgets_values": [
-        "### Claude API (default)\nSet `ANTHROPIC_API_KEY` before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials).\n\n**Privacy and cost**  The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n### Local LLM\n1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.\n2. Select **Optional local writer** below and press `Ctrl+B` to enable it.\n3. In **05** and **11**, set each prompt writer’s `provider` to `local LLM (llm input)`."
+        "## Prompt setup\n\n**For Santa, leave both providers on included example prompt.** The text ships with the pack. Queue to read the three **Swap prompts** below and the **Face prompt** in 11. A line with three hyphens separates the overlapping parts of the dance.\n\n### Change the character in 01\n\nOne sentence is enough. Try “Turn the dancer into a sailor in a white uniform and cap.” In 04, compare **Original frame** and **Repainted frame**. The sailor should match the dancer's pose. To check the repaint first, turn **enabled** off on **Remake Prompt** and turn it back on for the swap.\n\n### Choose a writer for your change\n\nSet **provider** on **Remake Prompt** in 05 and **Context-IR Prompt** in 11. If **Refine face** is off, only 05 runs.\n\n- **Local LLM (llm input)** keeps your footage private. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`. Choosing it in **provider** turns on **Optional local writer** below. Keep the 32B encoder for H3.\n- **Claude** needs [credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials). Anthropic receives your text, the repaint, a sheet of frames per window and the head crop for the face pass. Writing the four sample prompts cost about $0.37.\n\nTo edit the full prompts by hand, disconnect **idea** on the relevant writer and paste its preview there. Keep all three parts of the swap together, including the separator lines. For a new swap, also update the face prompt or turn off **Refine face**."
       ],
       "widgets_values_named": {
-        "text": "### Claude API (default)\nSet `ANTHROPIC_API_KEY` before starting ComfyUI or use [another supported credential](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials).\n\n**Privacy and cost**  The writers in 05 and 11 send sample frames and reference images to Anthropic. API charges may apply.\n\n### Local LLM\n1. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`.\n2. Select **Optional local writer** below and press `Ctrl+B` to enable it.\n3. In **05** and **11**, set each prompt writer’s `provider` to `local LLM (llm input)`."
+        "text": "## Prompt setup\n\n**For Santa, leave both providers on included example prompt.** The text ships with the pack. Queue to read the three **Swap prompts** below and the **Face prompt** in 11. A line with three hyphens separates the overlapping parts of the dance.\n\n### Change the character in 01\n\nOne sentence is enough. Try “Turn the dancer into a sailor in a white uniform and cap.” In 04, compare **Original frame** and **Repainted frame**. The sailor should match the dancer's pose. To check the repaint first, turn **enabled** off on **Remake Prompt** and turn it back on for the swap.\n\n### Choose a writer for your change\n\nSet **provider** on **Remake Prompt** in 05 and **Context-IR Prompt** in 11. If **Refine face** is off, only 05 runs.\n\n- **Local LLM (llm input)** keeps your footage private. Put [Qwen3-VL 8B](https://huggingface.co/Comfy-Org/Boogu-Image/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors) in `ComfyUI/models/text_encoders/`. Choosing it in **provider** turns on **Optional local writer** below. Keep the 32B encoder for H3.\n- **Claude** needs [credentials](https://github.com/bardisty/comfyui-minimax-h3-pro#credentials). Anthropic receives your text, the repaint, a sheet of frames per window and the head crop for the face pass. Writing the four sample prompts cost about $0.37.\n\nTo edit the full prompts by hand, disconnect **idea** on the relevant writer and paste its preview there. Keep all three parts of the swap together, including the separator lines. For a new swap, also update the face prompt or turn off **Refine face**."
       },
       "color": "#302219",
       "bgcolor": "#3c3023"
@@ -14679,7 +14641,7 @@
         650
       ],
       "flags": {},
-      "order": 259,
+      "order": 257,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14702,7 +14664,7 @@
           "links": []
         }
       ],
-      "title": "Read the generated face prompt",
+      "title": "Face prompt",
       "widgets_values": [],
       "widgets_values_named": {},
       "color": "#21382b",
@@ -14720,7 +14682,7 @@
         100
       ],
       "flags": {},
-      "order": 260,
+      "order": 258,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14758,7 +14720,7 @@
         100
       ],
       "flags": {},
-      "order": 261,
+      "order": 259,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14796,7 +14758,7 @@
         100
       ],
       "flags": {},
-      "order": 262,
+      "order": 260,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14834,7 +14796,7 @@
         150
       ],
       "flags": {},
-      "order": 263,
+      "order": 261,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14888,7 +14850,7 @@
         200
       ],
       "flags": {},
-      "order": 264,
+      "order": 262,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -14984,7 +14946,7 @@
         100
       ],
       "flags": {},
-      "order": 265,
+      "order": 263,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15038,7 +15000,7 @@
         75
       ],
       "flags": {},
-      "order": 266,
+      "order": 264,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15081,7 +15043,7 @@
         100
       ],
       "flags": {},
-      "order": 267,
+      "order": 265,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15119,7 +15081,7 @@
         75
       ],
       "flags": {},
-      "order": 268,
+      "order": 266,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15162,7 +15124,7 @@
         75
       ],
       "flags": {},
-      "order": 269,
+      "order": 267,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15205,7 +15167,7 @@
         90
       ],
       "flags": {},
-      "order": 270,
+      "order": 268,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15243,7 +15205,7 @@
         90
       ],
       "flags": {},
-      "order": 271,
+      "order": 269,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15281,7 +15243,7 @@
         500
       ],
       "flags": {},
-      "order": 272,
+      "order": 270,
       "mode": 2,
       "showAdvanced": null,
       "properties": {
@@ -15353,7 +15315,7 @@
         90
       ],
       "flags": {},
-      "order": 273,
+      "order": 271,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15391,7 +15353,7 @@
         90
       ],
       "flags": {},
-      "order": 274,
+      "order": 272,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15429,7 +15391,7 @@
         90
       ],
       "flags": {},
-      "order": 275,
+      "order": 273,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15467,7 +15429,7 @@
         500
       ],
       "flags": {},
-      "order": 276,
+      "order": 274,
       "mode": 2,
       "showAdvanced": null,
       "properties": {
@@ -15539,7 +15501,7 @@
         90
       ],
       "flags": {},
-      "order": 277,
+      "order": 275,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15577,7 +15539,7 @@
         100
       ],
       "flags": {},
-      "order": 278,
+      "order": 276,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15615,7 +15577,7 @@
         500
       ],
       "flags": {},
-      "order": 279,
+      "order": 277,
       "mode": 2,
       "showAdvanced": null,
       "properties": {
@@ -15687,7 +15649,7 @@
         100
       ],
       "flags": {},
-      "order": 280,
+      "order": 278,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15725,7 +15687,7 @@
         100
       ],
       "flags": {},
-      "order": 281,
+      "order": 279,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15763,7 +15725,7 @@
         75
       ],
       "flags": {},
-      "order": 282,
+      "order": 280,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15802,7 +15764,7 @@
         500
       ],
       "flags": {},
-      "order": 283,
+      "order": 281,
       "mode": 2,
       "showAdvanced": null,
       "properties": {
@@ -15874,7 +15836,7 @@
         100
       ],
       "flags": {},
-      "order": 284,
+      "order": 282,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15912,7 +15874,7 @@
         200
       ],
       "flags": {},
-      "order": 285,
+      "order": 283,
       "mode": 0,
       "showAdvanced": null,
       "properties": {},
@@ -15940,7 +15902,7 @@
         100
       ],
       "flags": {},
-      "order": 286,
+      "order": 284,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -15978,7 +15940,7 @@
         500
       ],
       "flags": {},
-      "order": 287,
+      "order": 285,
       "mode": 2,
       "showAdvanced": null,
       "properties": {
@@ -16050,7 +16012,7 @@
         100
       ],
       "flags": {},
-      "order": 288,
+      "order": 286,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16149,7 +16111,7 @@
         "spacing_color": "black"
       },
       "id": 908,
-      "order": 289,
+      "order": 287,
       "pos": [
         4200,
         11480
@@ -16173,7 +16135,7 @@
         100
       ],
       "flags": {},
-      "order": 290,
+      "order": 288,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16211,7 +16173,7 @@
         100
       ],
       "flags": {},
-      "order": 291,
+      "order": 289,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16249,7 +16211,7 @@
         500
       ],
       "flags": {},
-      "order": 292,
+      "order": 290,
       "mode": 2,
       "showAdvanced": null,
       "properties": {
@@ -16321,7 +16283,7 @@
         100
       ],
       "flags": {},
-      "order": 293,
+      "order": 291,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16359,7 +16321,7 @@
         75
       ],
       "flags": {},
-      "order": 294,
+      "order": 292,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16402,7 +16364,7 @@
         100
       ],
       "flags": {},
-      "order": 295,
+      "order": 293,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16440,7 +16402,7 @@
         75
       ],
       "flags": {},
-      "order": 296,
+      "order": 294,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16479,7 +16441,7 @@
         500
       ],
       "flags": {},
-      "order": 297,
+      "order": 295,
       "mode": 2,
       "showAdvanced": null,
       "properties": {
@@ -16551,7 +16513,7 @@
         100
       ],
       "flags": {},
-      "order": 298,
+      "order": 296,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16589,7 +16551,7 @@
         100
       ],
       "flags": {},
-      "order": 299,
+      "order": 297,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16627,7 +16589,7 @@
         500
       ],
       "flags": {},
-      "order": 300,
+      "order": 298,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16692,7 +16654,7 @@
         100
       ],
       "flags": {},
-      "order": 301,
+      "order": 299,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16730,7 +16692,7 @@
         75
       ],
       "flags": {},
-      "order": 302,
+      "order": 300,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16773,7 +16735,7 @@
         75
       ],
       "flags": {},
-      "order": 303,
+      "order": 301,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16816,7 +16778,7 @@
         100
       ],
       "flags": {},
-      "order": 304,
+      "order": 302,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16854,7 +16816,7 @@
         500
       ],
       "flags": {},
-      "order": 305,
+      "order": 303,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16919,7 +16881,7 @@
         100
       ],
       "flags": {},
-      "order": 306,
+      "order": 304,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16957,7 +16919,7 @@
         100
       ],
       "flags": {},
-      "order": 307,
+      "order": 305,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -16995,7 +16957,7 @@
         100
       ],
       "flags": {},
-      "order": 308,
+      "order": 306,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17033,7 +16995,7 @@
         500
       ],
       "flags": {},
-      "order": 309,
+      "order": 307,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17098,7 +17060,7 @@
         100
       ],
       "flags": {},
-      "order": 310,
+      "order": 308,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17136,7 +17098,7 @@
         100
       ],
       "flags": {},
-      "order": 311,
+      "order": 309,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17174,7 +17136,7 @@
         100
       ],
       "flags": {},
-      "order": 312,
+      "order": 310,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17212,7 +17174,7 @@
         500
       ],
       "flags": {},
-      "order": 313,
+      "order": 311,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17277,7 +17239,7 @@
         100
       ],
       "flags": {},
-      "order": 314,
+      "order": 312,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17315,7 +17277,7 @@
         205
       ],
       "flags": {},
-      "order": 315,
+      "order": 313,
       "mode": 0,
       "showAdvanced": null,
       "properties": {},
@@ -17343,7 +17305,7 @@
         235
       ],
       "flags": {},
-      "order": 316,
+      "order": 314,
       "mode": 0,
       "showAdvanced": null,
       "properties": {},
@@ -17371,7 +17333,7 @@
         75
       ],
       "flags": {},
-      "order": 317,
+      "order": 315,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17414,7 +17376,7 @@
         75
       ],
       "flags": {},
-      "order": 318,
+      "order": 316,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17457,7 +17419,7 @@
         75
       ],
       "flags": {},
-      "order": 319,
+      "order": 317,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17500,7 +17462,7 @@
         100
       ],
       "flags": {},
-      "order": 320,
+      "order": 318,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17538,7 +17500,7 @@
         100
       ],
       "flags": {},
-      "order": 321,
+      "order": 319,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17576,7 +17538,7 @@
         100
       ],
       "flags": {},
-      "order": 322,
+      "order": 320,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17614,7 +17576,7 @@
         100
       ],
       "flags": {},
-      "order": 323,
+      "order": 321,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17652,7 +17614,7 @@
         100
       ],
       "flags": {},
-      "order": 324,
+      "order": 322,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17690,7 +17652,7 @@
         100
       ],
       "flags": {},
-      "order": 325,
+      "order": 323,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17728,7 +17690,7 @@
         255
       ],
       "flags": {},
-      "order": 326,
+      "order": 324,
       "mode": 0,
       "showAdvanced": null,
       "properties": {},
@@ -17756,7 +17718,7 @@
         90
       ],
       "flags": {},
-      "order": 327,
+      "order": 325,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17794,7 +17756,7 @@
         90
       ],
       "flags": {},
-      "order": 328,
+      "order": 326,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17832,7 +17794,7 @@
         90
       ],
       "flags": {},
-      "order": 329,
+      "order": 327,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17870,7 +17832,7 @@
         90
       ],
       "flags": {},
-      "order": 330,
+      "order": 328,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17908,7 +17870,7 @@
         90
       ],
       "flags": {},
-      "order": 331,
+      "order": 329,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17946,7 +17908,7 @@
         90
       ],
       "flags": {},
-      "order": 332,
+      "order": 330,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -17984,7 +17946,7 @@
         90
       ],
       "flags": {},
-      "order": 333,
+      "order": 331,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -18022,7 +17984,7 @@
         125
       ],
       "flags": {},
-      "order": 334,
+      "order": 332,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -18111,7 +18073,7 @@
       "widgets_values_named": {
         "value": "Face refinement disabled."
       },
-      "order": 335,
+      "order": 333,
       "pos": [
         1025,
         11855
@@ -18129,7 +18091,7 @@
         90
       ],
       "flags": {},
-      "order": 336,
+      "order": 334,
       "mode": 0,
       "showAdvanced": null,
       "properties": {
@@ -18153,6 +18115,326 @@
       ],
       "widgets_values_named": {
         "Constant": "FACE_ON"
+      }
+    },
+    {
+      "id": 956,
+      "type": "PreviewImage",
+      "pos": [
+        7850,
+        1830
+      ],
+      "size": [
+        550,
+        600
+      ],
+      "flags": {},
+      "order": 335,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 321
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "title": "Original frame",
+      "color": "#21382b",
+      "bgcolor": "#2c4c3a"
+    },
+    {
+      "id": 957,
+      "type": "SetNode",
+      "pos": [
+        1300,
+        505
+      ],
+      "size": [
+        300,
+        75
+      ],
+      "flags": {},
+      "order": 336,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "SOURCE_CLIP",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "link": 322
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": []
+        }
+      ],
+      "title": "Set_SOURCE_CLIP",
+      "widgets_values": [
+        "SOURCE_CLIP"
+      ],
+      "widgets_values_named": {
+        "Constant": "SOURCE_CLIP"
+      }
+    },
+    {
+      "id": 958,
+      "type": "SetNode",
+      "pos": [
+        5825,
+        2605
+      ],
+      "size": [
+        300,
+        75
+      ],
+      "flags": {},
+      "order": 337,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "REPAINT_TEXT",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "link": 323
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "title": "Set_REPAINT_TEXT",
+      "widgets_values": [
+        "REPAINT_TEXT"
+      ],
+      "widgets_values_named": {
+        "Constant": "REPAINT_TEXT"
+      }
+    },
+    {
+      "id": 959,
+      "type": "SetNode",
+      "pos": [
+        2350,
+        4930
+      ],
+      "size": [
+        300,
+        75
+      ],
+      "flags": {},
+      "order": 338,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "SWAP_PROMPT",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "link": 324
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "title": "Set_SWAP_PROMPT",
+      "widgets_values": [
+        "SWAP_PROMPT"
+      ],
+      "widgets_values_named": {
+        "Constant": "SWAP_PROMPT"
+      }
+    },
+    {
+      "id": 960,
+      "type": "GetNode",
+      "pos": [
+        1130,
+        5590
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "flags": {},
+      "order": 339,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "FLOAT",
+          "type": "FLOAT",
+          "links": [
+            325
+          ]
+        }
+      ],
+      "title": "Get_FPS",
+      "widgets_values": [
+        "FPS"
+      ],
+      "widgets_values_named": {
+        "Constant": "FPS"
+      }
+    },
+    {
+      "id": 961,
+      "type": "GetNode",
+      "pos": [
+        1080,
+        5750
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "flags": {},
+      "order": 340,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            327
+          ]
+        }
+      ],
+      "title": "Get_SOURCE_CLIP",
+      "widgets_values": [
+        "SOURCE_CLIP"
+      ],
+      "widgets_values_named": {
+        "Constant": "SOURCE_CLIP"
+      }
+    },
+    {
+      "id": 962,
+      "type": "GetNode",
+      "pos": [
+        525,
+        5750
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "flags": {},
+      "order": 341,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            328
+          ]
+        }
+      ],
+      "title": "Get_REPAINT_TEXT",
+      "widgets_values": [
+        "REPAINT_TEXT"
+      ],
+      "widgets_values_named": {
+        "Constant": "REPAINT_TEXT"
+      }
+    },
+    {
+      "id": 963,
+      "type": "GetNode",
+      "pos": [
+        550,
+        10380
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "flags": {},
+      "order": 342,
+      "mode": 0,
+      "showAdvanced": null,
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "cnr_id": "comfyui-kjnodes"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            329
+          ]
+        }
+      ],
+      "title": "Get_SWAP_PROMPT",
+      "widgets_values": [
+        "SWAP_PROMPT"
+      ],
+      "widgets_values_named": {
+        "Constant": "SWAP_PROMPT"
       }
     }
   ],
@@ -18790,27 +19072,11 @@
       "IMAGE"
     ],
     [
-      81,
-      20,
-      0,
-      22,
-      13,
-      "SAMPLER"
-    ],
-    [
-      82,
-      21,
-      0,
-      22,
-      14,
-      "SIGMAS"
-    ],
-    [
       83,
       748,
       0,
       22,
-      18,
+      16,
       "AUDIO"
     ],
     [
@@ -20668,6 +20934,78 @@
       878,
       0,
       "STRING"
+    ],
+    [
+      321,
+      5,
+      0,
+      956,
+      0,
+      "IMAGE"
+    ],
+    [
+      322,
+      3,
+      0,
+      957,
+      0,
+      "VIDEO"
+    ],
+    [
+      323,
+      602,
+      0,
+      958,
+      0,
+      "STRING"
+    ],
+    [
+      324,
+      611,
+      0,
+      959,
+      0,
+      "STRING"
+    ],
+    [
+      325,
+      960,
+      0,
+      611,
+      20,
+      "FLOAT"
+    ],
+    [
+      326,
+      710,
+      0,
+      22,
+      20,
+      "FLOAT"
+    ],
+    [
+      327,
+      961,
+      0,
+      611,
+      21,
+      "VIDEO"
+    ],
+    [
+      328,
+      962,
+      0,
+      611,
+      22,
+      "STRING"
+    ],
+    [
+      329,
+      963,
+      0,
+      613,
+      31,
+      "STRING"
     ]
   ],
   "groups": [
@@ -20713,7 +21051,7 @@
       "bounding": [
         4175,
         1525,
-        4425,
+        4950,
         1275
       ],
       "color": "#396759",
@@ -20721,7 +21059,7 @@
     },
     {
       "id": 5,
-      "title": "05  Prepare the swap and write its prompt",
+      "title": "05  Prepare the swap and check its prompts",
       "bounding": [
         0,
         3100,
@@ -20793,7 +21131,7 @@
     },
     {
       "id": 11,
-      "title": "11  Write the face prompt and encode the crop",
+      "title": "11  Check the face prompt and encode the crop",
       "bounding": [
         0,
         10025,
@@ -20965,6 +21303,10 @@
         {
           "nodeId": "613",
           "widgetName": "provider"
+        },
+        {
+          "nodeId": "92",
+          "widgetName": "filename_prefix"
         }
       ]
     },

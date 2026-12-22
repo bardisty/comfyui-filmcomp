@@ -14,6 +14,7 @@ from contextlib import ExitStack, contextmanager
 import fractions
 import json
 import os
+import re
 
 import av
 import av.filter
@@ -55,6 +56,23 @@ TAGS = "colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
 # Set on every encoder, as the ffmpeg program set them: the BT.709 tags, progressive, and automatic threads
 ENCODER = {"color_primaries": "bt709", "color_trc": "bt709", "colorspace": "bt709", "color_range": "tv",
            "field_order": "progressive", "threads": "auto"}
+
+
+WINDOWS = os.name == "nt"
+PREFIX_TIP = ("Path under ComfyUI's output folder; a counter and the extension are added. For a dated folder, use "
+              "%date:yyyy-MM-dd%/shot or %year%-%month%-%day%/shot.")
+
+
+def prefix_error(prefix):
+    """Why Windows can't use this filename_prefix, or None. A colon after the drive letter doesn't fail there: it stores
+    the video in a hidden stream of an empty file, and the save counter never sees it, so the next run overwrites it."""
+    if not WINDOWS or not isinstance(prefix, str):   # a linked prefix isn't known until the node runs
+        return None
+    bad = sorted(set(re.findall(r'[<>:"|?*]', re.sub(r"^[A-Za-z]:(?=[\\/])", "", prefix))))
+    if not bad:
+        return None
+    return ("filename_prefix contains %s, which Windows doesn't allow in file names. ComfyUI's page fills in "
+            "%%date:yyyy-MM-dd%% when you press Run. In an API prompt, use %%year%%-%%month%%-%%day%%." % " ".join(bad))
 
 
 def frame_rate(fps):
@@ -230,8 +248,7 @@ class WriteVideo(io.ComfyNode):
                 io.Image.Input("images", tooltip="The finished frames, at full precision."),
                 io.Float.Input("fps", default=23.976, min=1.0, max=240.0, step=0.001, force_input=True,
                                tooltip="From Working Resolution or Get Video Components. 23.976 is written as exactly 24000/1001."),
-                io.String.Input("filename_prefix", default="video/shot",
-                                tooltip="Path under ComfyUI's output folder; a counter and the extension are added."),
+                io.String.Input("filename_prefix", default="video/shot", tooltip=PREFIX_TIP),
                 io.Combo.Input("format", options=list(FORMATS), default=list(FORMATS)[0],
                                tooltip="ProRes for a master to cut back into the film, H.264 to review (tuned "
                                        "to keep film grain), FFV1 to archive losslessly, ProRes 4444 for an element "
@@ -264,6 +281,10 @@ class WriteVideo(io.ComfyNode):
         )
 
     @classmethod
+    def validate_inputs(cls, filename_prefix=None):
+        return prefix_error(filename_prefix) or True
+
+    @classmethod
     def check_lazy_status(cls, source=None, replace_ground=False, ground_mask=None, **kwargs):
         if source and source.native and source.size != source.working and replace_ground and ground_mask is None:
             return ["ground_mask"]
@@ -290,6 +311,8 @@ class WriteVideo(io.ComfyNode):
                 _encode("Write Video", filename, chunks(with_alpha), w, h, rate, FORMATS[fmt],
                         "rgba64le" if with_alpha else "rgb48le", audio=audio)
 
+        if error := prefix_error(filename_prefix):
+            raise ValueError("Write Video: " + error)
         full, name, counter, sub, _ = folder_paths.get_save_image_path(filename_prefix, out_dir, w, h)
         rate = frame_rate(fps)
         ext = FORMATS[format]["ext"]

@@ -339,7 +339,7 @@ class FinishVideo(io.ComfyNode):
                 io.Int.Input("frame_count", default=0, min=0, tooltip="Total frames to export. 0 runs to the end."),
                 *finish_controls(),
                 io.Boolean.Input("include_audio", default=True, tooltip="Keep audio from the selected render range."),
-                io.String.Input("filename_prefix", default="video/finished", tooltip="Under ComfyUI's output folder."),
+                io.String.Input("filename_prefix", default="video/finished", tooltip=write.PREFIX_TIP),
                 io.Combo.Input("format", options=[key for key, spec in write.FORMATS.items() if "alpha" not in spec],
                                default=next(iter(write.FORMATS)), tooltip="Master format, with BT.709 color tags."),
                 io.Boolean.Input("review_copy", default=True, tooltip="Also encode an H.264 review in the same pass."),
@@ -347,6 +347,10 @@ class FinishVideo(io.ComfyNode):
             outputs=[io.String.Output(display_name="path"), io.String.Output(display_name="report")],
             hidden=[io.Hidden.prompt, io.Hidden.unique_id], is_output_node=True,
         )
+
+    @classmethod
+    def validate_inputs(cls, filename_prefix=None):
+        return write.prefix_error(filename_prefix) or True
 
     @classmethod
     def execute(cls, video, working_resolution="1080p", chunk_size=0, start_frame=0, frame_count=0,
@@ -357,6 +361,8 @@ class FinishVideo(io.ComfyNode):
             raise ValueError("Finish Video: connect either reference or profile. Disconnect one to choose the look.")
         if min(start_frame, frame_count, chunk_size) < 0 or chunk_size > 256:
             raise ValueError("Finish Video: use a nonnegative range and a chunk_size from 0 to 256.")
+        if error := write.prefix_error(filename_prefix):
+            raise ValueError("Finish Video: " + error)
         if profile is not None:
             validate(profile)
         node_id = getattr(cls.hidden, "unique_id", None)

@@ -298,6 +298,8 @@ Find these nodes under `FilmComp/Write`.
 | Lossless archive | FFV1 | 10-bit | MKV |
 | Element with matte | ProRes 4444 | 10-bit with alpha | MOV |
 
+**File names.** Set `filename_prefix` to a path under ComfyUI's output folder. For a dated folder, use `%date:yyyy-MM-dd%/shot` or `%year%-%month%-%day%/shot`. In a prompt sent through the API, only the second works. Avoid the time of day, because a name that changes on every run exports the shot again each time. On Windows, the run stops before it starts if the name contains a character Windows doesn't allow, such as a colon.
+
 For **ProRes 4444**, connect the matte from **Restore Camera Move** or another mask source. The writer records straight, full-range alpha in the file and describes it in the sidecar. The color at the element's soft edge is the finished composite, so it carries the plate behind the element. At source resolution, alpha is zero beyond the feathered coverage, where the image comes from the original plate, so keep the matte inside the coverage. Write Video warns when it extends beyond that area. See [Video I/O](../README.md#video-io) for conversion details.
 
 <details>

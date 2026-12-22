@@ -138,6 +138,20 @@ def _print_tint(film):
 
 COLOR_BANDS = 8            # luma bands the color cast is measured in
 CAST_LIMIT = 0.06          # longest cast correction per band, as an RGB offset (about 15 8-bit codes)
+# The cast is found by moving the render's colors over the film's until the two share the most (_shared_cast). Moves of
+# up to CAST_SEARCH 8-bit codes are tried, on colors blurred by CAST_BLUR codes for grain. Each code of distance costs
+# CAST_COST of the most any move shares, so of two moves that share about as much, the shorter one wins. A band leans on
+# its neighbors (CAST_NEIGHBORS) and on all bands together (CAST_ALL): a cast changes slowly from shadows to highlights,
+# and one band alone may hold little that both clips show. When all of that shares less than CAST_SHARED, of the 1 a
+# band can share, the clips have no colors in common within reach, as with a heavily tinted film.
+CAST_SEARCH = 40
+CAST_BLUR = 2.0
+CAST_COST = 0.02
+CAST_NEIGHBORS = 0.5
+CAST_ALL = 1.0
+CAST_SHARED = 0.1
+COMMON_LEAST = 0.2         # a color is one both clips show from this much of the most common shared color
+CHROMA_CELLS = 240         # _chroma_shares counts colors in cells of one 8-bit code, this many to each side of neutral
 SATURATION_RANGE = (0.5, 1.25)
 # Saturation is also measured per hue band of each pixel's chroma deviation, centered on these hues. Six bands, one per
 # primary and secondary color, keep thousands of pixels in each band of a busy shot.
@@ -176,6 +190,104 @@ def _chroma_bands(rgb, y):
             v = c[m].median(dim=0).values
             med[b], ok[b] = v - _luma(v), True   # per-channel medians can carry luma: keep only the color
     return med, ok
+
+
+def _chroma_axes():
+    """[2, 3]: two perpendicular directions in RGB that carry no luma. They span all chroma vectors."""
+    n = torch.tensor(LUMA) / torch.tensor(LUMA).norm()
+    u = torch.tensor([1.0, 0.0, -1.0])
+    u = u - (u @ n) * n
+    u = u / u.norm()
+    return torch.stack((u, torch.linalg.cross(n, u)))
+
+
+def _chroma_shares(rgb, y):
+    """The colors of each luma band's mid-tones: [bands, cells, cells], the share of the band's pixels in each cell of
+    chroma along _chroma_axes, and [bands], each band's share of all mid-tone pixels. On the CPU, so that every device
+    finds the same cast."""
+    mid = (y > 0.05) & (y < 0.95)
+    size = 2 * CHROMA_CELLS + 1
+    at = ((rgb - y[:, None])[mid] @ _chroma_axes().T.to(rgb)).cpu() * 255
+    at = at.clamp(-CHROMA_CELLS, CHROMA_CELLS - 0.001) + CHROMA_CELLS
+    cell = at.floor()
+    part, cell = at - cell, cell.long()
+    band = _band_index(y[mid]).cpu()
+    counts = torch.zeros(COLOR_BANDS * size * size)
+    for i in (0, 1):      # a pixel counts toward the four cells around it, by how close it is to each
+        for j in (0, 1):
+            weight = (part[:, 0] if i else 1 - part[:, 0]) * (part[:, 1] if j else 1 - part[:, 1])
+            counts.index_add_(0, (band * size + cell[:, 0] + i) * size + cell[:, 1] + j, weight)
+    counts = counts.view(COLOR_BANDS, size, size)
+    total = counts.sum((1, 2))
+    return counts / total.clamp(min=1)[:, None, None], total / total.sum().clamp(min=1)
+
+
+def _shared_cast(film, render, both, f_median, r_median):
+    """How far the film's colors sit from the render's in each luma band of `both` [bands], from their _chroma_shares:
+    the film's and the render's color of one thing that both show, each [bands, 3], whose difference is the cast. That
+    thing is what the film's median sits on, if the render shows it. Without colors in common within reach, they are the
+    two medians.
+
+    A difference of medians is a cast only when both medians sit on the same thing. With red over a third of the film
+    and two thirds of the render, one sits on the gray and the other on the red. What two clips share doesn't depend on
+    how much of the frame a color covers: with no cast, the gray and the red both coincide where they are, and any move
+    loses one of them."""
+    step, keep = 2, 2 * CAST_SEARCH      # every second cell is enough after the blur, and far colors decide nothing
+    r = math.ceil(3 * CAST_BLUR)
+    k = torch.exp(-0.5 * (torch.arange(-r, r + 1.0) / CAST_BLUR) ** 2)
+    k = k / k.sum()
+
+    def near(shares):
+        a, b = CHROMA_CELLS - keep - r, CHROMA_CELLS + keep + r + 1
+        v = shares[:, None, a:b, a:b]
+        return step * step * F.conv2d(F.conv2d(v, k[None, None, :, None]), k[None, None, None])[:, 0, ::step, ::step]
+
+    (f, f_tones), (r_, r_tones) = film, render
+    n = CAST_SEARCH // step
+    f, moved = near(f), F.pad(near(r_), (n, n, n, n))
+    size = f.shape[-1]
+    # own[band, i, j]: what the two clips share after the render's colors move by i - n and j - n steps
+    own = torch.stack([torch.minimum(f[:, :, None], moved[:, 2 * n - i:2 * n - i + size].unfold(2, size, 1).flip(2))
+                       .sum((1, 3)) for i in range(2 * n + 1)], 1) * both[:, None, None]
+    tones = torch.minimum(f_tones, r_tones) * both
+    shared = own + CAST_ALL * (own * tones[:, None, None]).sum(0) / tones.sum().clamp(min=1e-6)
+    shared[1:] += CAST_NEIGHBORS * own[:-1]
+    shared[:-1] += CAST_NEIGHBORS * own[1:]
+    moves = step * torch.arange(-n, n + 1.0)
+    cost = CAST_COST * (moves[:, None] ** 2 + moves ** 2).sqrt()
+
+    def peak(v, i):
+        """How far the peak at i sits from it, in steps, from a parabola through it and its neighbors."""
+        if i in (0, len(v) - 1):
+            return 0.0
+        a, b, c = v[i - 1:i + 2].tolist()
+        bend = a - 2 * b + c
+        return min(max(0.5 * (a - c) / bend, -1.0), 1.0) if bend < 0 else 0.0
+
+    axes = _chroma_axes()
+    f_color, r_color = 255 * f_median.cpu() @ axes.T, 255 * r_median.cpu() @ axes.T
+    cells = step * torch.arange(size) - keep
+    for b in torch.nonzero(both).flatten().tolist():
+        most = float(shared[b].max())
+        if most < CAST_SHARED:
+            continue
+        i, j = divmod(int((shared[b] / most - cost).argmax()), len(moves))
+        cast = torch.stack((moves[i], moves[j])) + step * torch.tensor([peak(shared[b, :, j], i), peak(shared[b, i], j)])
+        here, there = f[b], moved[b, 2 * n - i:2 * n - i + size, 2 * n - j:2 * n - j + size]
+        together = torch.minimum(here, there)
+        common = (together >= COMMON_LEAST * together.max()) & (together > 0)
+        away = (cells[:, None] - f_color[b, 0]) ** 2 + (cells - f_color[b, 1]) ** 2
+        if not common.flatten()[away.argmin()]:
+            # The render shows little of what the film's median sits on. Take the nearest color that is a cluster of the
+            # film's own and is in the render too, not one where the edges of two different colors overlap.
+            common &= (here == F.max_pool2d(here[None], 5, 1, 2)[0]) & (there >= 0.5 * here)
+            if not common.any():
+                f_color[b] = r_color[b] + cast
+                continue
+            i, j = divmod(int(away.masked_fill(~common, math.inf).argmin()), size)
+            f_color[b] = step * torch.tensor([i + peak(here[:, j], i), j + peak(here[i], j)]) - keep
+        r_color[b] = f_color[b] - cast
+    return f_color @ axes / 255, r_color @ axes / 255
 
 
 def _fill_bands(v, ok):
@@ -256,10 +368,10 @@ def _hue_levels(v, count):
     return v[:count][((1 - levels) * (count - 1)).round().long()]
 
 
-def _hue_gains(f, fy, fm, r, ry, rm, full, floors):
+def _hue_gains(reference, render, full, floors):
     """Saturation gain per hue band, before strength; whether the gain applied sits at the end of SATURATION_RANGE; and
-    the share of the clips' mid-tone pixels the band was measured on (0 when it takes the overall gain). `floors` are
-    the film's and the render's _hue_floor.
+    the share of the clips' mid-tone pixels the band was measured on (0 when it takes the overall gain). `reference`
+    and `render` are the two clips' _hue_bands and `floors` their _hue_floor.
 
     A band's own gain k is the one its colored pixels agree on: at each HUE_LEVELS percentile, the film's pixel over
     the render's should read k. Percentiles of the colored pixels don't depend on how much of the frame the hue covers,
@@ -271,7 +383,20 @@ def _hue_gains(f, fy, fm, r, ry, rm, full, floors):
     under the subject), wins; near-ties go to the one nearest the overall gain. A band either clip shows too little of
     takes the overall gain, and a thinly shown one leans toward it: the clips needn't show the same things in every
     hue."""
-    return _fit_hues(_hue_bands(f, fy, fm), _hue_bands(r, ry, rm), full, floors)
+    gains, limited, shares = [], [], []
+    for tried in _try_gains(reference, render, floors):
+        if not tried:
+            gains.append(full)
+            limited.append(False)
+            shares.append(0.0)
+            continue
+        best = min(v[0] for v in tried)
+        _, raw, share, _, _ = min((v for v in tried if v[0] <= best + HUE_TIE), key=lambda v: abs(v[1] - full))
+        own = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
+        gains.append(full * (own / full) ** (share / (share + HUE_SHARE)))
+        limited.append(own != raw and abs(gains[-1] - own) < 0.005)   # the gain applied is at the range's end
+        shares.append(share)
+    return gains, limited, shares
 
 
 def _try_gains(reference, render, floors):
@@ -319,23 +444,6 @@ def _overall_gain(reference, render, floors):
     return mean(gains), mean(f_levels), mean(r_levels)
 
 
-def _fit_hues(reference, render, full, floors):
-    gains, limited, shares = [], [], []
-    for tried in _try_gains(reference, render, floors):
-        if not tried:
-            gains.append(full)
-            limited.append(False)
-            shares.append(0.0)
-            continue
-        best = min(v[0] for v in tried)
-        _, raw, share, _, _ = min((v for v in tried if v[0] <= best + HUE_TIE), key=lambda v: abs(v[1] - full))
-        own = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
-        gains.append(full * (own / full) ** (share / (share + HUE_SHARE)))
-        limited.append(own != raw and abs(gains[-1] - own) < 0.005)   # the gain applied is at the range's end
-        shares.append(share)
-    return gains, limited, shares
-
-
 def _color_match(film, rend, strength):
     """Per-tone color cast and saturation to move the render toward the film: (base, cast, gain per hue band) or None,
     and info.
@@ -345,40 +453,41 @@ def _color_match(film, rend, strength):
     f = film.reshape(-1, 3)[::7]
     fy = _luma(f).clamp(0, 1)
     fm, fok = _chroma_bands(f, fy)
-    filled = _fill_bands(fm, fok)
-    floors = _hue_floor(film), _hue_floor(rend)
-
-    def overall(r, ry, rm):
-        return _overall_gain(_hue_bands(f, fy, filled), _hue_bands(r, ry, rm), floors)
-
-    def hues(r, ry, rm, full):
-        return _hue_gains(f, fy, filled, r, ry, rm, full, floors)
-
-    return _match_palette(fm, fok, _spread(f, fy, filled), rend, strength, overall, hues)
+    return _match_palette(fm, fok, _spread(f, fy, _fill_bands(fm, fok)), _hue_floor(film), _chroma_shares(f, fy),
+                          lambda base: _hue_bands(f, fy, base), rend, strength)
 
 
-def _match_palette(fm, fok, f_sp, rend, strength, overall, hue_gains):
-    """Fit the render to the reference's cast and saturation after the tone pass."""
+def _match_palette(fm, fok, f_sp, f_floor, f_shares, f_hues, rend, strength):
+    """Fit the render to the reference's cast and saturation after the tone pass. The reference comes as its
+    _chroma_bands, _spread, _hue_floor and _chroma_shares, and a function that gives its _hue_bands around a base color
+    per band. A version 1 profile has no _chroma_shares: its cast is the difference of the two clips' medians."""
     r = rend.reshape(-1, 3)[::7]
     ry = _luma(r).clamp(0, 1)
     rm, rok = _chroma_bands(r, ry)
     both = fok & rok
     if not both.any():
         return None, "no tones in common, color unchanged"
-    cast = _fill_bands(fm - rm, both)
+    # Saturation is measured from a base color per band, which has to be the same thing in both clips
+    f_base, r_base = fm, rm
+    if f_shares is not None:
+        f_base, r_base = (v.to(fm) for v in _shared_cast(f_shares, _chroma_shares(r, ry), both, fm, rm))
+    cast = _fill_bands(f_base - r_base, both)
     norm = cast.norm(dim=1, keepdim=True)
     limited = bool((norm > CAST_LIMIT).any())
     cast = cast * (CAST_LIMIT / norm.clamp(min=CAST_LIMIT)) * strength
-    rm = _fill_bands(rm, rok)
-    r_sp = _spread(r, ry, rm)
+    r_sp = _spread(r, ry, _fill_bands(rm, rok))
+    base = _fill_bands(r_base, rok)
     measured = f_sp is not None and r_sp is not None
     raw = f_sp / r_sp if measured and r_sp > 1e-4 else 1.0
-    fitted = overall(r, ry, rm) if measured else None
+    if measured:
+        floors = f_floor, _hue_floor(rend)
+        f_bands, r_bands = f_hues(_fill_bands(f_base, fok)), _hue_bands(r, ry, base)
+    fitted = _overall_gain(f_bands, r_bands, floors) if measured else None
     if fitted is not None:   # otherwise the clips show too little color for a fit, and the spreads are all there is
         raw, f_sp, r_sp = fitted
     full = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
     gain = 1 + strength * (full - 1)
-    hues, hue_limited, hue_shares = (hue_gains(r, ry, rm, full) if measured else
+    hues, hue_limited, hue_shares = (_hue_gains(f_bands, r_bands, full, floors) if measured else
                                      ([full] * len(HUE_NAMES), [False] * len(HUE_NAMES), [0.0] * len(HUE_NAMES)))
     hues = [1 + strength * (g - 1) for g in hues]
     cast_curve = _band_curve(cast)
@@ -393,7 +502,7 @@ def _match_palette(fm, fok, f_sp, rend, strength, overall, hue_gains):
         saturation = "saturation unchanged (too few mid-tones to measure)"
     info = "shadows %+.1f %+.1f %+.1f, mids %+.1f %+.1f %+.1f, highlights %+.1f %+.1f %+.1f (8-bit RGB)%s; %s" % (
         *(255 * cast_curve[at]).flatten().tolist(), ", cast limited" if limited else "", saturation)
-    return (_band_curve(rm), cast_curve, torch.tensor(hues, device=cast_curve.device),
+    return (_band_curve(base), cast_curve, torch.tensor(hues, device=cast_curve.device),
             torch.tensor(hue_shares, device=cast_curve.device)), info
 
 

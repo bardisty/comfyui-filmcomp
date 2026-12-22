@@ -7,7 +7,7 @@ from comfy_api.latest import io
 
 from . import look, optics, profile_grain
 from .ops import BATCH, REPORTING, _frames, _mask_resize
-from .profile_io import CATEGORY, FORMAT, OPTICS, VERSION, FilmProfile, validate
+from .profile_io import CATEGORY, COLOR_SAMPLES, COLOR_STEPS, FORMAT, OPTICS, VERSION, FilmProfile, validate
 
 
 def _check(images, name):
@@ -19,36 +19,62 @@ def _palette(sample):
     rgb = sample.reshape(-1, 3)[::7]
     y = look._luma(rgb).clamp(0, 1)
     cast, valid = look._chroma_bands(rgb, y)
-    filled = look._fill_bands(cast, valid)
-    bands, total = look._hue_bands(rgb, y, filled)
-    # Quantiles of chroma magnitude, never RGB pixels. Keep relative hue populations
-    # so the existing matcher can discount colors that barely occur in either shot.
-    hues = []
-    for band in bands:
-        count = round(2048 * len(band) / max(total, 1))
-        if count:
-            idx = torch.linspace(0, len(band) - 1, count, device=band.device).round().long()
-            hues.append([round(v, 6) for v in band[idx].tolist()])
-        else:
-            hues.append([])
-    return {"cast": cast.tolist(), "valid": valid.tolist(), "spread": look._spread(rgb, y, filled),
-            "floor": look._hue_floor(sample), "hues": hues}
+    colors, tones = _sample_colors(rgb, y)
+    return {"cast": cast.tolist(), "valid": valid.tolist(),
+            "spread": look._spread(rgb, y, look._fill_bands(cast, valid)), "floor": look._hue_floor(sample),
+            "colors": colors, "tones": tones}
+
+
+def _sample_colors(rgb, y):
+    """The colors of each luma band's mid-tones, evenly sampled in order of color, so that a rare color keeps its share:
+    per band up to COLOR_SAMPLES of them, as chroma along look._chroma_axes in COLOR_STEPS per 8-bit code. Only how
+    often a color occurs, never where. And each band's share of the mid-tones."""
+    mid = (y > 0.05) & (y < 0.95)
+    band = look._band_index(y[mid]).cpu()
+    at = ((rgb - y[:, None])[mid] @ look._chroma_axes().T.to(rgb)).cpu() * 255
+    limit = 255 * COLOR_STEPS
+    at = (at * COLOR_STEPS).round().long().clamp(-limit, limit)
+    colors = []
+    for b in range(look.COLOR_BANDS):
+        order = torch.sort((at[band == b] @ torch.tensor([2 * limit + 1, 1]))).values
+        if len(order) > COLOR_SAMPLES:
+            order = order[torch.linspace(0, len(order) - 1, COLOR_SAMPLES).round().long()]
+        u = torch.div(order + limit, 2 * limit + 1, rounding_mode="floor")
+        colors.append([u.tolist(), (order - u * (2 * limit + 1)).tolist()])
+    return colors, (torch.bincount(band, minlength=look.COLOR_BANDS) / max(len(band), 1)).tolist()
+
+
+def _sampled_colors(palette, dev):
+    """A profile's colors as look._match_palette takes them: _chroma_shares, and _hue_bands around any base color."""
+    chroma = [torch.tensor(c, dtype=torch.float32).T @ look._chroma_axes() / (255 * COLOR_STEPS)
+              for c in palette["colors"]]
+    tones = palette["tones"]
+
+    def pixels(counts):
+        """Pixels of these colors, in the middle of each band's luma: so many per band."""
+        rgb, y = [], []
+        for b, (c, count) in enumerate(zip(chroma, counts)):
+            if len(c) and count:
+                luma = (b + 0.5) / look.COLOR_BANDS
+                rgb.append(luma + c[torch.linspace(0, len(c) - 1, count).round().long()])
+                y.append(torch.full((count,), luma))
+        return (torch.cat(rgb), torch.cat(y)) if rgb else (torch.zeros(0, 3), torch.zeros(0))
+
+    shares = look._chroma_shares(*pixels([len(c) for c in chroma]))[0]
+    rgb, y = (v.to(dev) for v in pixels([round(20000 * t) for t in tones]))
+    return (shares, torch.tensor(tones)), lambda base: look._hue_bands(rgb, y, base)
 
 
 def _color_fit(palette, render, strength):
     dev = render.device
-    bands = [torch.tensor(b, device=dev, dtype=torch.float32) for b in palette["hues"]]
-    reference, floors = (bands, sum(map(len, bands))), (palette["floor"], look._hue_floor(render))
-
-    def overall(r, ry, rm):
-        return look._overall_gain(reference, look._hue_bands(r, ry, rm), floors)
-
-    def hues(r, ry, rm, full):
-        return look._fit_hues(reference, look._hue_bands(r, ry, rm), full, floors)
-
+    if "colors" in palette:
+        shares, hues = _sampled_colors(palette, dev)
+    else:       # version 1: the deviations from the medians in "cast", per hue
+        bands = [torch.tensor(b, device=dev, dtype=torch.float32) for b in palette["hues"]]
+        shares, hues = None, lambda base: (bands, sum(map(len, bands)))
     return look._match_palette(torch.tensor(palette["cast"], device=dev, dtype=torch.float32),
-                               torch.tensor(palette["valid"]), palette["spread"], render, strength,
-                               overall, hues)
+                               torch.tensor(palette["valid"]), palette["spread"], palette["floor"], shares, hues,
+                               render, strength)
 
 
 def _lens_fit(images, profile):

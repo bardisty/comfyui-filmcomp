@@ -123,7 +123,9 @@ Increase `inset` to protect a wider rim. Reduce `radius` to transfer finer textu
 
 **Match Film Look** applies `color_strength` after the tone curve. The default `0` leaves color alone. Raise it toward `1` to match the reference's color cast across eight brightness bands, and its saturation in each of six hues, from reds to magentas. For a hue present in only one clip, the node uses the overall saturation change and blends it into the neighboring hues. The report's `Color:` line shows the correction.
 
-On the Paris shot, the render's highlights were about 25 code values warmer than the film's on an 8-bit scale, and the colors spread 1.8 times as far. At `1`, mean chroma (CbCr) fell from 12.9 to 7.8, close to the film's 7.1. The woman's teal dress already matched closely. Adjusting each hue separately kept its chroma at 15.0 against the film's 15.6. Applying one saturation change to every hue left it at 11.3.
+On the Paris shot, the render's highlights were about 25 code values warmer than the film's on an 8-bit scale, and the colors spread 1.8 times as far. At `1`, mean chroma (CbCr) fell from 14.5 to 8.2, close to the film's 7.2. The woman's teal dress already matched closely. Adjusting each hue separately kept its chroma at 17.1 against the film's 19.8. Applying one saturation change to every hue left it at 14.8.
+
+The cast comes from the colors that both clips show. A red wall or a blue sky can fill much more of one clip than of the other without being read as a cast. In a brightness band where one clip shows only the wall and the other only gray, the node can't tell the two apart and may still correct for it. Lower `color_strength` if that happens.
 
 The node limits cast changes to about 15 codes per band and saturation scaling to 0.5–1.25×. It blends between shared tones and fades the correction outside the range both clips contain. Clipped whites stay neutral and luma stays fixed.
 
@@ -215,6 +217,8 @@ Find all four nodes under `FilmComp/Grade`. Try [Example 10](../README.md#10-reu
 | **Load Film Profile** | Refresh ComfyUI and choose a saved file. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh. Connect the loaded profile directly to **Apply Film Profile**, **Finish Shot**, or **Finish Video**. |
 
 If the file menu says **Check output/filmcomp_profiles**, make sure ComfyUI can read that folder. Use a regular directory for `filmcomp_profiles`. Symbolic links and Windows junctions are unsupported.
+
+Profiles saved by FilmComp 0.10 or earlier still load, and their results barely change. They can still read a large colored surface as a color cast. Run **Analyze Film** on the reference again and save a new profile to fix that. Older versions of FilmComp can't read the new files.
 
 **Choosing a reference.** Use display-referred sRGB footage with similar lighting and subject matter. The clips can have different lengths, frame rates, and resolutions. A cut or a large exposure change can skew the measurements. The profile stores numbers only, so the source footage can stay offline after saving.
 

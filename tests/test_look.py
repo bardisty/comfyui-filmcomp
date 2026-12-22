@@ -310,7 +310,7 @@ def test_a_hue_only_the_render_shows_gets_the_overall_gain(run, monkeypatch):
     color = next(line for line in text.splitlines() if line.startswith("Color: "))
     assert re.search(r"; by hue: red x\d\.\d\d, green x\d\.\d\d$", color)   # red and green have their own gain, cyan doesn't
     real = look._hue_gains
-    monkeypatch.setattr(look, "_hue_gains", lambda *args: ([args[6]] * len(look.HUE_NAMES),
+    monkeypatch.setattr(look, "_hue_gains", lambda *args: ([args[2]] * len(look.HUE_NAMES),
                                                             [False] * len(look.HUE_NAMES),
                                                             [0.0] * len(look.HUE_NAMES)))
     overall = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
@@ -368,7 +368,8 @@ def _own_hue_gains(film, render, measured=False):
     f, r = film.reshape(-1, 3)[::7], render.reshape(-1, 3)[::7]
     fy, ry = look._luma(f).clamp(0, 1), look._luma(r).clamp(0, 1)
     fm, rm = look._fill_bands(*look._chroma_bands(f, fy)), look._fill_bands(*look._chroma_bands(r, ry))
-    gains, _, done = look._hue_gains(f, fy, fm, r, ry, rm, 1.0, (look._hue_floor(film), look._hue_floor(render)))
+    gains, _, done = look._hue_gains(look._hue_bands(f, fy, fm), look._hue_bands(r, ry, rm), 1.0,
+                                     (look._hue_floor(film), look._hue_floor(render)))
     return (gains, done) if measured else gains
 
 
@@ -392,6 +393,45 @@ def test_the_overall_saturation_does_not_follow_how_much_is_colored(run, share):
     gain, film_chroma, render_chroma = (statistics.median(v) for v in zip(*seen))
     assert gain == pytest.approx(0.7, abs=0.05)
     assert film_chroma / render_chroma == pytest.approx(gain, abs=0.05)   # the chroma it shows explains the gain
+
+
+def _wall(share, seed, warm=0.0, n=4, h=96, w=128):
+    """Gray from dark to light with the same red over `share` of the width and a little grain, and where the red is."""
+    import torch
+    g = torch.Generator().manual_seed(seed)
+    x = torch.linspace(0.2, 0.8, h)[None, :, None, None].expand(n, h, w, 3) + 0
+    red = torch.arange(w) < round(share * w)
+    for amount, where in ((torch.tensor([30.0, -8.0, -8.0]) / 255, red), (warm * torch.tensor([1.0, 0.0, -1.0]), red | True)):
+        x[:, :, where] += amount - look._luma(amount)
+    return (x + 0.01 * torch.randn(x.shape, generator=g)).clamp(0, 1), red
+
+
+@pytest.mark.parametrize("warm", [0.0, 8 / 255])
+@pytest.mark.parametrize("film_share, render_share", [(0.3, 0.3), (0.45, 0.55), (0.5, 0.5), (0.2, 0.6), (0.6, 0.2),
+                                                      (0.3, 0.7), (0.1, 0.5)])
+def test_a_colored_surface_is_not_a_cast(run, film_share, render_share, warm):
+    # The same red wall over different shares of the two clips, and in the render also a warm cast. Only the cast should
+    # go. The medians sit on the wall in one clip and on the gray in the other, up to 39 codes apart (#140).
+    film, _ = _wall(film_share, 1)
+    render, red = _wall(render_share, 2, warm)
+    right, _ = _wall(render_share, 2)
+    out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
+    for part in (red, ~red):
+        off = (out - right)[:, 8:-8, part].mean((0, 1, 2))           # away from the darkest and brightest rows
+        assert float(off.norm()) * 255 < 0.7
+    assert "cast limited" not in text
+    assert _overall(text)[0] == pytest.approx(1.0, abs=0.03)
+
+
+def test_a_band_that_shares_little_follows_its_neighbors(run):
+    # A red wall covers 70% of the film's shadows and none of the render's, which have a warm cast in every tone. Moving
+    # the render's gray onto the wall would share more color in the shadows alone, but not with the other tones.
+    import torch
+    (film, _), (render, _), (right, _) = _wall(0.0, 1), _wall(0.0, 2, 8 / 255), _wall(0.0, 2)
+    wall = torch.tensor([30.0, -8.0, -8.0]) / 255
+    film[:, :24, :90] += wall - look._luma(wall)
+    out = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
+    assert float((out - right)[:, 2:20].mean((0, 1, 2)).norm()) * 255 < 0.7
 
 
 def test_the_overall_saturation_ignores_a_hue_the_clips_show_on_different_things(run):
@@ -575,7 +615,8 @@ def test_a_clean_low_color_clip_scaled_by_one_factor_reads_that_factor_in_every_
     f, r = film.reshape(-1, 3)[::7], render.reshape(-1, 3)[::7]
     fy, ry = look._luma(f).clamp(0, 1), look._luma(r).clamp(0, 1)
     fm, rm = look._fill_bands(*look._chroma_bands(f, fy)), look._fill_bands(*look._chroma_bands(r, ry))
-    gains = look._hue_gains(f, fy, fm, r, ry, rm, 0.7, (look._hue_floor(film), look._hue_floor(render)))[0]
+    gains = look._hue_gains(look._hue_bands(f, fy, fm), look._hue_bands(r, ry, rm), 0.7,
+                            (look._hue_floor(film), look._hue_floor(render)))[0]
     assert all(gain == pytest.approx(0.7, abs=0.08) for gain in gains)
 
 
@@ -643,9 +684,10 @@ def test_the_shipped_convertible_car_keeps_about_its_saturation(run, start):
 
 @pytest.mark.parametrize("k", [0.5, 0.7])
 def test_a_muted_render_gets_the_limit_in_every_hue(k):
-    # The shipped traffic clip against itself with its chroma at k: every hue should get the limit, x1.25, as the
-    # overall gain does. Searched only inside the limits, a hue whose right gain lay past them found a chance fit
-    # there, as low as x0.72, and went grayer while the rest got more saturated.
+    # The shipped traffic clip against itself with its chroma at k: the overall gain should be about the limit, x1.25,
+    # and every hue should gain. Searched only inside the limits, a hue whose right gain lay past them found a chance
+    # fit there, as low as x0.72, and went grayer while the rest got more saturated. The base colors come from what the
+    # two clips share, which is less exact than the medians when the content is the same.
     import os
     import av
     import torch
@@ -657,5 +699,5 @@ def test_a_muted_render_gets_the_limit_in_every_hue(k):
     y = look._luma(film)[..., None]
     render = ((y + k * (film - y)).clamp(0, 1) * 255).round() / 255
     color, info = look._color_match(film, render, 1.0)
-    assert "saturation x1.25" in info
-    assert all(float(g) > 1.15 for g in color[2])
+    assert 1.2 <= float(re.search(r"saturation x([\d.]+)", info).group(1)) <= 1.25
+    assert all(float(g) > 1.05 for g in color[2])

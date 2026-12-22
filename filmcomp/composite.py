@@ -12,6 +12,10 @@ from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _
 
 CATEGORY = "FilmComp/Composite"
 
+# Grain is measured after a high-pass (the frame minus its 1.2 px blur), which keeps this share of the strength of the
+# noise that Replacement Composite adds. Dividing by it makes the added grain measure the same as the film's.
+GRAIN_SHARE = 0.77
+
 
 def _erode(m, px):
     return 1 - _dilate(1 - m, px)
@@ -806,7 +810,7 @@ class ReplacementComposite(io.ComfyNode):
                 cnt = cnt.clamp(min=1)
                 vp = ((hp_p ** 2) * band).sum(dim=(1, 2)) / cnt
                 vg = ((hp_g ** 2) * band).sum(dim=(1, 2)) / cnt
-                add = (vp - vg).clamp(min=0).sqrt() * grain
+                add = (vp - vg).clamp(min=0).sqrt() * grain / GRAIN_SHARE
                 noise = torch.randn((e - s, 1, h, w), device=dev, generator=gen_g)
                 noise = _blur(noise, 0.6)
                 noise = noise / noise.std(dim=(2, 3), keepdim=True).clamp(min=1e-6)
@@ -860,7 +864,7 @@ class ReplacementComposite(io.ComfyNode):
                 if grain > 0:
                     hp_c = cp - _blur(cp.movedim(-1, 1), 1.2).movedim(1, -1)
                     vc = ((hp_c ** 2) * band).sum(dim=(1, 2)) / cnt
-                    addc = (vp - vc).clamp(min=0).sqrt() * grain
+                    addc = (vp - vc).clamp(min=0).sqrt() * grain / GRAIN_SHARE
                     nz = _blur(torch.randn((e - s, 1, h, w), device=dev, generator=gen_g), 0.6)
                     nz = nz / nz.std(dim=(2, 3), keepdim=True).clamp(min=1e-6)
                     nz = (nz + torch.randn((e - s, 3, h, w), device=dev, generator=gen_g) * 0.3).movedim(1, -1) / math.sqrt(1.09)

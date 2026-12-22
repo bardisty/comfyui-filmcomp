@@ -299,6 +299,54 @@ def test_saved_masks_composite_needs_no_model():
     assert edges[write, "coverage"] == (grow, 0)
 
 
+def test_shadow_masks_cover_the_plate_and_the_render():
+    path = str(MEDIA / "white_sands_astronaut_masks.webp")
+    count = cv2.imcount(path)
+    first = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    height, width = first.shape[:2]
+    _, shadow, figure = cv2.split(first)[:3]
+    assert count > 1 and shadow.max() == figure.max() == 255
+    assert shadow.min() == figure.min() == 0 and (shadow != figure).any()  # not one mask read twice
+    for clip in ("white_sands_plate.mp4", "white_sands_astronaut_render.mp4"):
+        with av.open(str(MEDIA / clip)) as container:
+            video = container.streams.video[0]
+            assert (video.frames, video.codec_context.height, video.codec_context.width) == (count, height, width)
+
+
+def test_shadow_transfer_takes_only_the_figure_and_shadow_from_the_render():
+    wf = load(EXAMPLES / "16_transfer_a_cast_shadow.json")
+    nodes = {n["id"]: n for n in wf["nodes"]}
+    edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
+    assert {n["type"] for n in nodes.values() if not n["type"].startswith("FilmComp")} == {
+        "LoadVideo", "LoadImage", "ImageToMask", "MarkdownNote",
+    }
+
+    def node(kind):
+        return next(k for k, n in nodes.items() if n["type"] == kind)
+
+    def clip(port):
+        working, slot = edges[port]
+        assert nodes[working]["type"] == "FilmCompWorkingResolution" and slot == 0
+        return nodes[edges[working, "video"][0]]["widgets_values"][0]
+
+    def channel(port):
+        split, _ = edges[port]
+        assert nodes[split]["type"] == "ImageToMask"
+        return nodes[split]["widgets_values_named"]["channel"]
+
+    extract, shadow = node("FilmCompShadowExtract"), node("FilmCompShadowComposite")
+    figure, compare, write = node("FilmCompReplacementComposite"), node("FilmCompCompareVideo"), node("FilmCompWriteVideo")
+    assert clip((extract, "render")) == clip((figure, "generated")) == clip((compare, "a")) == "white_sands_astronaut_render.mp4"
+    assert clip((shadow, "original")) == "white_sands_plate.mp4"
+    assert channel((extract, "shadow_mask")) == "green"
+    assert channel((extract, "exclude_mask")) == "red"  # white boots would count as sunlit ground
+    assert edges[shadow, "density"] == (extract, 0)
+    # The shadowed plate is also the clean plate, or the render's sand would show around the figure.
+    assert edges[figure, "original"] == edges[figure, "clean_plate"] == (shadow, 0)
+    assert channel((figure, "original_mask")) == channel((figure, "generated_mask")) == "red"
+    assert edges[compare, "b"] == edges[write, "images"] == (figure, 0)
+
+
 # The examples that keep the original film around what they change
 KEEPS_FILM = ("01", "04", "05", "06", "08")
 

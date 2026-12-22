@@ -763,7 +763,7 @@ Search for **FilmComp** in the node menu. The [full node reference](docs/nodes.m
 
 ### Output
 
-For a full shot, connect the finished frames and their frame rate to **Write Video**. Connect `audio` separately for sound. The defaults write a 10-bit ProRes 422 HQ master, an H.264 review copy, and a JSON sidecar. The sidecar includes prompts and seeds unless ComfyUI runs with `--disable-metadata`.
+For a full shot, connect the finished frames and their frame rate to **Write Video**. Connect `audio` separately for sound. The defaults write a 10-bit ProRes 422 HQ master, an H.264 review copy, and a JSON sidecar. Drop any of the three on ComfyUI's canvas to open the workflow that made it. The workflow includes your prompts, so turn off `embed_workflow` before you export a video for someone else, and keep the JSON file. Running ComfyUI with `--disable-metadata` leaves the workflow out of all three.
 
 For a local edit on larger footage, connect `source` from **Working Resolution** and a [coverage mask](#which-mask-goes-where) to **Write Video**. Connect `track` only if that mask is on a stabilized canvas. Compare [04 without a track](#04-remove-a-person-and-their-cast-shadow) and [06 with one](#06-change-a-sign-in-a-moving-shot).
 

@@ -389,7 +389,7 @@ Choose **Flags only** to isolate red and pink pixels on black. **Focus** zooms t
 
 **If the whole frame turns pink**, check the two images before applying grain or a full-frame grade. By default a change greater than 2 levels in any RGB channel counts, on a 0–255 scale. Alpha is ignored. Adjust `change_threshold` to ignore small differences. If the repair includes a shadow or background cleanup, include that area in `coverage` too.
 
-Set `fps` for playback. Advanced `start_frame` counts from zero in the input batch and `frame_count` of `0` checks the rest. Set `max_width` to limit preview size or leave it at `0` for full detail. Counts use the input pixels before resizing or converting to an 8-bit preview. Set `enabled` to false to skip the inspection and its input branches.
+Set `fps` for playback. Advanced `start_frame` counts from zero in the input batch, and the check starts at frame 0 if it is past the end. A `frame_count` of `0` checks the rest. Set `max_width` to limit preview size or leave it at `0` for full detail. Counts use the input pixels before resizing or converting to an 8-bit preview. Set `enabled` to false to skip the inspection and its input branches.
 
 ### Compare Video
 
@@ -414,7 +414,7 @@ Here **A** is the original render and **B** is the finished ProRes master. At **
 
 </details>
 
-**Frame alignment.** The inputs can differ in size, such as a 480p render against its 1080p upscale. The viewer shows the larger one at its own size and upscales the other to match. The aspect ratios must agree to within 5%, so crop a clip if its framing differs. The viewer pairs frames by index, so trim and align the clips first. A single image stays fixed against a moving clip. Two videos play to the end of the shorter one. Playback is silent.
+**Frame alignment.** The inputs can differ in size, such as a 480p render against its 1080p upscale. The viewer shows the larger one at its own size and upscales the other to match. The aspect ratios must agree to within 5%, so crop a clip if its framing differs. The viewer pairs frames by index, so trim and align the clips first. A single image stays fixed against a moving clip. Two videos play to the end of the shorter one. If `start_frame` is past the end, the preview starts at frame 0 and says so under the picture. Playback is silent.
 
 **Temporary previews.** Compare Video and Inspect Repair each keep the last successful preview for an open viewer. A new preview replaces the old files only after every frame has been written. FilmComp keeps up to 64 viewer entries per ComfyUI session and retires the least recently used first. If a preview expires or the temp folder is cleared, press **Run** to rebuild it.
 

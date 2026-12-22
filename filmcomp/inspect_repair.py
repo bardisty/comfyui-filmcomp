@@ -4,7 +4,7 @@ import numpy as np
 
 from comfy_api.latest import io
 
-from .compare import _fingerprint, _pixels, _publish, _save_preview, _validate_preview, _viewer_input
+from .compare import _fingerprint, _first, _pixels, _publish, _save_preview, _validate_preview, _viewer_input
 from .ops import REPORTING, _frames
 
 
@@ -30,10 +30,9 @@ def _inputs(mask, original, repaired, coverage, valid, first, count):
     # A long mask track may accompany a shorter render. Stills can be held over an animated mask.
     lengths = [len(x) for x in (original, repaired) if x is not None and len(x) > 1]
     n = max(lengths) if lengths else max(len(x) for x in inputs.values() if x is not None)
-    if not 0 <= first < n:
-        raise ValueError(f"Inspect Repair: start_frame must be between 0 and {n - 1}.")
+    first = _first("Inspect Repair", first, n)
     count = min(n - first, count or n)
-    return {k: _frames(x, first + count, "Inspect Repair", k) for k, x in inputs.items() if x is not None}, count
+    return {k: _frames(x, first + count, "Inspect Repair", k) for k, x in inputs.items() if x is not None}, first, count
 
 
 def _plane(tensor):
@@ -146,7 +145,8 @@ class InspectRepair(io.ComfyNode):
                 io.Float.Input("fps", default=24.0, min=1.0, max=240.0, step=0.001, tooltip="Preview playback rate."),
                 io.Int.Input("change_threshold", default=2, min=0, max=255, advanced=True,
                              tooltip="Flag changes outside the boundary above this many 8-bit levels in any RGB channel."),
-                io.Int.Input("start_frame", default=0, min=0, advanced=True, tooltip="First frame to check, from zero."),
+                io.Int.Input("start_frame", default=0, min=0, advanced=True, tooltip="First frame to check, from zero. "
+                             "Past the end of a short clip, the check starts at frame 0."),
                 io.Int.Input("frame_count", default=0, min=0, advanced=True, tooltip="0 checks all remaining frames."),
                 io.Int.Input("max_width", default=0, min=0, max=16384, advanced=True, tooltip="Limit temporary preview "
                              "width. Measurements always use the input resolution. 0 keeps the original size."),
@@ -174,7 +174,8 @@ class InspectRepair(io.ComfyNode):
         if not enabled:
             return io.NodeOutput("Inspection disabled.", ui={"filmcomp_compare": (None,), "text": ("Inspection disabled.",)})
         _validate_preview("Inspect Repair", fps, frame_count, max_width)
-        inputs, count = _inputs(mask, original, repaired, coverage, valid, start_frame, frame_count)
+        asked = start_frame
+        inputs, start_frame, count = _inputs(mask, original, repaired, coverage, valid, start_frame, frame_count)
         h, w = inputs["mask"].shape[1:]
         width = min(max_width or w, w)
         height = max(1, round(h * width / w))
@@ -187,9 +188,12 @@ class InspectRepair(io.ComfyNode):
 
         folder = _save_preview("Inspect Repair", "filmcomp_inspect_", render, count, w * h)
         report = _report(stats, start_frame, inputs, change_threshold)
+        past = asked if asked != start_frame else None
+        if past is not None:
+            report = f"start_frame {past} is past the end, so this starts at frame 0.\n" + report
         _publish(cls, comparison, folder, count)
         result = dict(subfolder=folder.name, width=width, height=height, fps=fps, count=count, first=start_frame,
-                      resized=width != w, inspection=dict(stats=stats, inputs=list(inputs), pixels=w * h))
+                      resized=width != w, past=past, inspection=dict(stats=stats, inputs=list(inputs), pixels=w * h))
         return io.NodeOutput(report, ui={"filmcomp_compare": (result,), "text": (report,)})
 
 

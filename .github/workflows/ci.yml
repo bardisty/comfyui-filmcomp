@@ -13,9 +13,13 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # also on Windows, through Git Bash
+
 jobs:
-  checks:
-    name: checks
+  lint:
+    name: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,8 +27,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements*.txt
 
       - name: Python has no undefined names or syntax errors (ruff F, E9)
         run: |
@@ -40,10 +42,63 @@ jobs:
         run: |
           for f in web/*.js; do cp "$f" "$RUNNER_TEMP/$(basename "$f" .js).mjs"; node --check "$RUNNER_TEMP/$(basename "$f" .js).mjs"; done
 
+  tests:
+    name: tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: newest, Linux
+            os: ubuntu-latest
+            python: "3.12"
+          - name: newest, Windows
+            os: windows-latest
+            python: "3.13" # the version ComfyUI Desktop installs
+          # The oldest versions the pack claims to support: requires-python in pyproject.toml, av and numpy in ComfyUI's
+          # requirements.txt, and torch in ComfyUI's README. Python 3.10 can't install anything newer than PyAV 17.
+          - name: oldest, Linux
+            os: ubuntu-latest
+            python: "3.10"
+            torch: "==2.7.0"
+            pins: numpy==1.25.0 av==17.1.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
       - name: Install
+        env:
+          TORCH: torch${{ matrix.torch }}
+          PINS: ${{ matrix.pins }}
         run: |
-          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip install "$TORCH" --index-url https://download.pytorch.org/whl/cpu
+          # $PINS is a list of packages, or empty
+          python -m pip install "$TORCH" $PINS -r requirements.txt -r requirements-dev.txt
+
+      - name: Versions
+        run: python -c "import sys, av, cv2, numpy, torch; print(sys.version); [print(m.__name__, m.__version__) for m in (av, cv2, numpy, torch)]"
 
       - name: Tests
         run: python -m pytest tests --hypothesis-profile=ci
+
+  # The one check that branch protection requires. It runs even when a job above fails, because GitHub counts a skipped
+  # required check as passed.
+  checks:
+    name: checks
+    needs: [lint, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          LINT: ${{ needs.lint.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "lint: $LINT, tests: $TESTS"
+          test "$LINT" = success && test "$TESTS" = success

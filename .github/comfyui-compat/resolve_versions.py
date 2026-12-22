@@ -7,6 +7,8 @@
   --frontend pinned  only the pinned one
   --frontend latest  only the newest on PyPI
   --frontend 1.61.17 that version
+  --oldest pyproject.toml   with latest and both, one more lane: the oldest ComfyUI that file's requires-comfyui allows,
+                     with the frontend it pins, on the oldest Python the pack supports
 
 Needs no token: tags come from git, the pin from ComfyUI's requirements.txt, the newest frontend from PyPI.
 Every value is checked against a strict pattern before it reaches the matrix, because the workflow passes the matrix
@@ -23,6 +25,7 @@ COMFY = "https://github.com/comfyanonymous/ComfyUI"
 SEMVER = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 FRONTEND = re.compile(r"^\d+(\.\d+){1,3}$")  # a comfyui-frontend-package version, like 1.61.17
 SHA = re.compile(r"^[0-9a-f]{10}$")
+PYTHON, OLDEST_PYTHON = "3.12", "3.10"
 
 
 def checked(value, pattern, what):
@@ -57,6 +60,14 @@ def pinned_frontend(ref):
     return checked(m.group(1), FRONTEND, "frontend version")
 
 
+def oldest_tag(pyproject):
+    with open(pyproject, encoding="utf-8") as f:
+        m = re.search(r'^"?requires-comfyui"?\s*=\s*">=(\d+\.\d+\.\d+)"', f.read(), re.M)
+    if not m:
+        raise SystemExit(f'no requires-comfyui = ">=X.Y.Z" in {pyproject}')
+    return checked(f"v{m.group(1)}", SEMVER, "ComfyUI version")
+
+
 def newest_frontend():
     return checked(json.loads(fetch("https://pypi.org/pypi/comfyui-frontend-package/json"))["info"]["version"],
                    FRONTEND, "frontend version")
@@ -66,6 +77,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--comfyui", default="latest")
     ap.add_argument("--frontend", default="both")
+    ap.add_argument("--oldest", metavar="PYPROJECT")
     a = ap.parse_args()
     ref = latest_tag() if a.comfyui in ("", "latest") else a.comfyui
     if ref != "master":
@@ -84,6 +96,13 @@ def main():
             lanes.append({"lane": "newest-frontend", "comfyui": ref, "comfyui_label": label, "frontend": newest})
     if a.frontend not in ("both", "pinned", "latest", ""):
         lanes.append({"lane": "chosen", "comfyui": ref, "comfyui_label": label, "frontend": a.frontend})
+    if a.oldest and a.comfyui in ("", "latest") and a.frontend in ("", "both"):
+        oldest = oldest_tag(a.oldest)
+        if oldest != ref:
+            lanes.append({"lane": "oldest", "comfyui": oldest, "comfyui_label": oldest,
+                          "frontend": pinned_frontend(oldest), "python": OLDEST_PYTHON})
+    for lane in lanes:
+        lane.setdefault("python", PYTHON)
     summary = ", ".join(f"{l['lane']}: ComfyUI {l['comfyui_label']} with frontend {l['frontend']}" for l in lanes)
     print(summary)
     out = os.environ.get("GITHUB_OUTPUT")

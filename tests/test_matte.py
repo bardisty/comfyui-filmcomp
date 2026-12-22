@@ -1,7 +1,13 @@
+import sys
+import types
+from types import SimpleNamespace
+
+import pytest
 import torch
 from hypothesis import given
 from hypothesis import strategies as st
 
+from filmcomp import matte
 from filmcomp.matte import _detail_strength_mask, _mask_present, _temporal_gaussian, _temporal_median_binary
 
 
@@ -179,3 +185,83 @@ def test_temporal_gaussian_preserves_constant_mask():
     c = torch.full((8, 10, 10), 0.7)
     out = _temporal_gaussian(c, 1.0)
     assert torch.allclose(out, c, atol=1e-5)
+
+
+@pytest.fixture
+def nodes(monkeypatch):
+    """The nodes themselves, with SAM 3's bit-packed masks as ComfyUI's comfy.ldm.sam3.tracker unpacks them."""
+    monkeypatch.setattr(matte.comfy.model_management, "get_torch_device", lambda: torch.device("cpu"))
+    monkeypatch.setattr(matte.io, "NodeOutput", lambda *args, **kw: args)
+    tracker = types.ModuleType("comfy.ldm.sam3.tracker")
+    tracker.unpack_masks = lambda packed: (packed.unsqueeze(-1) & (1 << torch.arange(8)).byte()).bool().flatten(-2)
+    for name in ("comfy.ldm", "comfy.ldm.sam3"):
+        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
+    monkeypatch.setitem(sys.modules, "comfy.ldm.sam3.tracker", tracker)
+    matte.ui.PreviewText.reset_mock()
+    return SimpleNamespace(report=lambda: matte.ui.PreviewText.call_args.args[0])
+
+
+def _track(*objects, size=(64, 128)):
+    """SAM 3 track data: [frames, objects, H, W / 8], one bit per pixel, lowest bit first."""
+    masks = torch.stack(objects, 1)
+    packed = (masks.unflatten(-1, (-1, 8)) * (1 << torch.arange(8))).sum(-1).byte()
+    return {"packed_masks": packed, "orig_size": size, "n_frames": len(masks)}
+
+
+def _box(x0, x1, n=3, h=32, w=64):
+    m = torch.zeros(n, h, w)
+    m[:, 8:24, x0:x1] = 1
+    return m
+
+
+def test_pick_tracked_person_takes_the_object_that_overlaps_most(nodes):
+    left, middle, right = _box(4, 12), _box(20, 32), _box(40, 52)
+    reference = torch.zeros(1, 64, 128)                     # one full-size mask for every frame
+    reference[:, 16:48, 44:70] = 1
+    mask, others = matte.PickTrackedPerson.execute(_track(left, middle, right), reference, grow_reference=0)
+
+    def full(m):
+        return torch.nn.functional.interpolate(m[:, None], size=(64, 128), mode="bilinear")[:, 0]
+
+    assert torch.equal(mask, full(middle)) and torch.equal(others, full(torch.maximum(left, right)))
+    assert nodes.report() == "3 objects tracked; picked #1 (100% of the overlap with the reference)"
+
+
+def test_pick_tracked_person_grows_the_reference_to_reach_a_shifted_person(nodes):
+    reference = torch.zeros(3, 64, 128)
+    reference[:, 16:48, 44:60] = 1                          # the tracked person starts 20 px to the right of it
+    track = _track(_box(40, 52))
+    with pytest.raises(ValueError, match="none of the 1 tracked objects touches the reference mask, so"):
+        matte.PickTrackedPerson.execute(track, reference, grow_reference=16)
+    mask, others = matte.PickTrackedPerson.execute(track, reference, grow_reference=24)
+    assert mask[:, 32, 90].min() == 1 and others.max() == 0
+
+
+def test_pick_tracked_person_says_when_there_is_nothing_to_pick(nodes):
+    with pytest.raises(ValueError, match=r"touches the reference mask \(it is empty\)"):
+        matte.PickTrackedPerson.execute(_track(_box(4, 12)), torch.zeros(3, 64, 128))
+    mask, others = matte.PickTrackedPerson.execute({"packed_masks": None, "orig_size": (64, 128), "n_frames": 3},
+                                                   torch.ones(3, 64, 128))
+    assert mask.shape == others.shape == (3, 64, 128) and mask.max() == others.max() == 0
+    assert nodes.report() == "no objects tracked"
+
+
+def test_detail_strength_mask_gives_head_and_mouth_their_own_strength(nodes):
+    head, mouth = torch.zeros(2, 100, 100), torch.zeros(1, 50, 50)      # one half-size mouth mask for both frames
+    head[:, 20:80, 30:70] = 1
+    mouth[:, 30:34, 22:28] = 1                              # 60:68, 44:56 at full size
+    out, = matte.DetailStrengthMask.execute(head, 0.9, 0.35, 0.0, 0.0, mouth=mouth)
+    want = head * 0.9
+    want[:, 60:68, 44:56] = 0.35
+    assert torch.allclose(out, want)
+    grown, = matte.DetailStrengthMask.execute(head, 0.9, 0.35, 0.05, 0.02, mouth=mouth)
+    assert torch.allclose(grown[:, 50, [24, 25, 74, 75]], torch.tensor([0, 0.9, 0.9, 0]))       # 5 px
+    assert torch.allclose(grown[:, 64, [41, 42, 57, 58]], torch.tensor([0.9, 0.35, 0.35, 0.9]))  # 2 px
+
+
+@pytest.mark.parametrize("min_frames, found", [(2, True), (3, False)])
+def test_mask_present_outputs_the_answer_the_count_and_the_report(nodes, min_frames, found):
+    mask = torch.zeros(4, 100, 100)
+    mask[1:3, 20:60, 20:50] = 1
+    assert matte.MaskPresent.execute(mask, min_frames=min_frames) == (found, 2)
+    assert nodes.report().startswith("found in 2/4 frames (median 30x40 px" if found else "not found: met min_size in 2/4")

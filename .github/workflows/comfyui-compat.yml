@@ -1,6 +1,7 @@
 name: ComfyUI compatibility
 
-# Tests this node pack against the newest ComfyUI and frontend.
+# Tests this node pack against the newest ComfyUI and frontend, and against the oldest ComfyUI it supports
+# (requires-comfyui in pyproject.toml).
 # Once a day a quick job looks up the current versions; the full test runs only when a version (or this pack's code)
 # changed since the last passing run. Run it by hand from the Actions tab to test now or to pin versions.
 # release.yml runs it too, and releases a version only when it passes.
@@ -60,13 +61,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/comfyui-compat
+          sparse-checkout: .github/comfyui-compat # and the files at the root, such as pyproject.toml
       - id: resolve
         # inputs go through env, never into the script text; resolve_versions.py checks them
         env:
           COMFYUI: ${{ inputs.comfyui || 'latest' }}
           FRONTEND: ${{ inputs.frontend || 'both' }}
-        run: python .github/comfyui-compat/resolve_versions.py --comfyui "$COMFYUI" --frontend "$FRONTEND"
+        run: python .github/comfyui-compat/resolve_versions.py --comfyui "$COMFYUI" --frontend "$FRONTEND" --oldest pyproject.toml
 
   test:
     needs: versions
@@ -110,7 +111,7 @@ jobs:
       - uses: actions/setup-python@v7
         if: steps.seen.outputs.cache-hit != 'true'
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pack/**/requirements*.txt
 

@@ -207,7 +207,7 @@ def _audio_parts(path, origin, start_time, stop_time):
         if first is None:
             return None
         sr = first.sample_rate
-        layout = first.layout.name
+        layout, channels = first.layout.name, len(first.layout.channels)
         audio_start = _time(first)
         offset = round((audio_start - origin) * sr) if origin is not None and audio_start is not None else 0
         # Round absolute boundaries so adjacent selections share exactly one cut point.
@@ -218,9 +218,11 @@ def _audio_parts(path, origin, start_time, stop_time):
         while gap > 0:
             comfy.model_management.throw_exception_if_processing_interrupted()
             length = min(gap, 8192)
-            yield sr, np.zeros((len(first.layout.channels), length), dtype=np.float32), layout
+            yield sr, np.zeros((channels, length), dtype=np.float32), layout
             gap -= length
-        resampler = av.AudioResampler(format="fltp")
+        # Packed samples: before 19.1, PyAV reads past the end of a planar frame with eight channels or more. That
+        # crashes Python on 17 and 18, the newest versions for Python 3.10 and 3.11.
+        resampler = av.AudioResampler(format="flt")
         pos = offset
         for frame in chain((first,), frames, (None,)):
             if stop is not None and pos >= stop:
@@ -231,7 +233,7 @@ def _audio_parts(path, origin, start_time, stop_time):
                 if end > start and (stop is None or pos < stop):
                     lo = max(0, start - pos)
                     hi = stop - pos if stop is not None else None
-                    yield sr, part.to_ndarray()[:, lo:hi], layout
+                    yield sr, np.ascontiguousarray(part.to_ndarray().reshape(-1, channels)[lo:hi].T), layout
                 pos = end
 
 

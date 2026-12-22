@@ -72,6 +72,7 @@ In [Example 11](#11-finish-a-shot-in-one-node), **Finish Shot** gives a generate
 | A shot that looks too sharp, soft, or grainy | [12 Check a shot before and after finishing](#12-check-a-shot-before-and-after-finishing) |
 | Several shots that should share a look | [10 Save a reference as a film profile](#10-reuse-a-film-profile) and apply it to each shot |
 | A replacement render and masks, or just the bundled samples | [08b Composite with saved masks](#08b-composite-with-saved-masks) |
+| A new figure that needs its shadow on real ground | [16 Transfer a cast shadow](#16-transfer-a-cast-shadow) |
 | A mask or a repair to check before export | [14 Inspect a repair](#14-inspect-a-repair) |
 | Original footage and a replacement render that needs masks | [08 Track the people and composite the replacement](#08-composite-a-replacement-render) |
 
@@ -132,6 +133,7 @@ Open a template or drag a JSON file from FilmComp's [example_workflows](example_
 | [13 Finish a video in chunks](#13-finish-a-video-in-chunks) | **Nothing extra** | None | Local |
 | [14 Inspect a repair](#14-inspect-a-repair) | **Nothing extra** | None | Local |
 | [15 Compare grain presets](#15-compare-grain-presets) | **Nothing extra** | None | Local |
+| [16 Transfer a cast shadow](#16-transfer-a-cast-shadow) | **Nothing extra** | None | Local |
 | [03 Tune the finishing passes separately](#03-finish-a-generated-shot) | **Nothing extra** | None | Local |
 | [10 Reuse a film profile](#10-reuse-a-film-profile) | **Nothing extra** | None | Local |
 | [07 Add grain without a reference](#07-add-film-grain-to-a-generated-shot) | **Nothing extra** | None | Local |
@@ -570,9 +572,27 @@ These **400%** crops show the same patch of pavement and red fender with each pr
 
 Only **16 mm color, 1950s (measured)** was fitted to the bundled film scans. The other presets are creative starting points. [See all 12 stock names and gauges](docs/nodes.md#film-grain-presets) or use your pick in [Example 07](#07-add-film-grain-to-a-generated-shot). **Finish Shot** and **Finish Video** offer the same presets when you leave `reference` and `profile` disconnected.
 
+### 16 Transfer a cast shadow
+
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/16_transfer_a_cast_shadow.json) &emsp; [Empty plate](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_plate.mp4) &emsp; [Astronaut render](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_astronaut_render.mp4) &emsp; [Moving masks](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_astronaut_masks.webp)
+
+![The same astronaut walks across White Sands twice. On the left there is no shadow. On the right a shadow follows the boots and bends over a mound of twigs.](docs/images/example_shadow_transfer.webp)
+
+Put a generated figure into real footage and bring their shadow along. MiniMax H3 drew this astronaut and redrew the whole desert around them. The example takes only the astronaut and the shadow and puts both on the empty shot from [Example 04](#04-remove-a-person-and-their-cast-shadow).
+
+1. Open **16 Transfer a cast shadow** and press **Run**. The masks are included, so nothing needs to be downloaded.
+2. In **Compare Video**, drag the divider across the shadow at **200%**. **A** is the raw render. **B** has the film's sand and twigs under the shadow.
+3. Change `strength` on **Shadow Composite** and run again. At `0` the astronaut floats. H3 made the shadow too dark for this scene, and `0.82` brings it close to the walker's real shadow in the original clip.
+
+![A close-up of the shadow. The raw render on the left has a dark blue shadow. On the right, a lighter gray shadow falls over the film's own sand and twigs.](docs/images/example_shadow_transfer_ground.png)
+
+**Shadow Extract** measures how much light the shadow blocks, and **Shadow Composite** darkens the film by that amount. It darkens every color channel equally, so the transferred shadow is neutral. Outdoor shadows often look bluer because the sky lights them.
+
+For your own shot, lock the camera in both clips and match their framing and length. Track the figure and the shadow as two masks, as [Example 04](#04-remove-a-person-and-their-cast-shadow) does. If the footage already has a shadow in the way, [remove it in the same node](docs/nodes.md#clean-plates-filmcompplate).
+
 ### Models
 
-Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), [12](#12-check-a-shot-before-and-after-finishing), [13](#13-finish-a-video-in-chunks), [14](#14-inspect-a-repair), and [15](#15-compare-grain-presets) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
+Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generated-shot), [08b](#08b-composite-with-saved-masks), [10](#10-reuse-a-film-profile), [11](#11-finish-a-shot-in-one-node), [12](#12-check-a-shot-before-and-after-finishing), [13](#13-finish-a-video-in-chunks), [14](#14-inspect-a-repair), [15](#15-compare-grain-presets), and [16](#16-transfer-a-cast-shadow) run without model downloads. For the others, accept ComfyUI's download prompt or use the **Examples** column to find the files for your workflow. Folder names are relative to `ComfyUI/models/`.
 
 <details>
 <summary>Show model downloads, sizes, and destination folders</summary>
@@ -603,7 +623,7 @@ Examples [03](#03-finish-a-generated-shot), [07](#07-add-film-grain-to-a-generat
 ### Source footage
 
 - Examples 01, 02, 03, 06, 07, 10, 11, 12, 13, and 15 use [*Freeway Driving*](https://archive.org/details/202248_Freeway_Driving) (Fass-Levy Films, 1959) from the Prelinger Archives.
-- Examples 04 and 04b use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service.
+- Examples 04, 04b, and 16 use a stabilized 1600×900 crop of [*White Sands Trackways Research Pt 1*](https://www.nps.gov/whsa/learn/nature/footprintsmedia.htm) at 16:19. Courtesy of the National Park Service. The plate in 16 is the finished shot from 04, scaled to 1344×768. MiniMax H3 generated the astronaut.
 - Examples 05, 08, 08b, and 14 use [*Europe at Your Window*](https://archive.org/details/202272_Europe_At_Your_Window) (Kenneth Richter for Linjebuss, 1950), also from the Prelinger Archives.
 - Example 05's photo mode and the render in Examples 08, 08b, and 14 use [*Garage mechanic near Newark, N.J.*](https://www.loc.gov/pictures/item/2017878857/) (Marjory Collins for the Office of War Information, 1943), from the Library of Congress FSA/OWI color photographs.
 - Example 09 uses [*Exercise and Health*](https://archive.org/details/Exercise1949) (Coronet, 1949) from the Prelinger Archives.

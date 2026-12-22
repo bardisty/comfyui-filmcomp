@@ -20,7 +20,7 @@ Commands (the version defaults to the one in pyproject.toml):
     notes     Write the release title and notes for the version: its section, then GitHub's generated list of merged
               PRs folded under it, then the compare link. release.yml runs this.
     registry  Write the version's Comfy Registry changelog: its summary on one line, then a link to its GitHub
-              release. publish_action.yml runs this.
+              release. release.yml runs this.
 
 Preview a release's notes locally:
 

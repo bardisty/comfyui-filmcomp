@@ -1,7 +1,7 @@
 [project]
 name = "filmcomp"
 description = "Compositing and finishing for ComfyUI. Match color, grain, motion blur and sharpness to your footage. Stabilize shots, refine mattes, remove objects and shadows, and export a 10-bit master and a review copy in one pass."
-version = "0.10.0"
+version = "0.11.0"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
 classifiers = ["Operating System :: OS Independent"]

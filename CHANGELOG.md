@@ -2,6 +2,31 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.11.0: More accurate color matching and a shadow transfer example
+
+Color matching no longer mistakes a large red wall or a blue sky for a color cast. Results change in Match Film Look, Apply Film Profile, Finish Shot and Finish Video. To update a saved film profile, analyze its reference again. Example 16 puts a generated figure on real footage with its shadow and footprints, and needs no model downloads. Clips with 7.1 audio no longer crash ComfyUI on older versions of PyAV.
+
+### Before you update
+
+- **Match Film Look**, **Apply Film Profile**, **Finish Shot** and **Finish Video** match color differently, most of all when the two clips show different things. Finish Shot and Finish Video match color by default. There is no setting for the old match, so finish any shot that has to stay the same before you update.
+- **Saved film profiles** still load, and their results barely change. To get the new color match, run **Analyze Film** on the reference again and save a new profile. FilmComp 0.10 can't open the new files.
+- **Replacement Composite** adds about 30% more grain at the same `grain` value. Multiply the value by 0.77 to keep the old look. The setting is off by default.
+- **Temporal Clean Plate** now fills box-shaped masks when `camera` is `moving`, and so does **Replacement Composite** when `revealed_background` is `footage`. They used to leave part or most of the area as it was. Masks shaped like a person look the same as before.
+- You don't need to reopen any example.
+
+### New
+
+- **Example 16** puts a generated astronaut on the White Sands plate from Example 04. It keeps the astronaut, the shadow, the footprints and the dust from the render, and everything else stays real footage. It needs no extra node packs or API keys. [Try Example 16](https://github.com/bardisty/comfyui-filmcomp/blob/v0.11.0/README.md#16-transfer-a-cast-shadow).
+- **Shadow Composite** has a `tint` input that adds the blue of the sky to an outdoor shadow. At `1` it matches a real shadow under a clear desert sky. The default of `0` keeps shadows neutral.
+- **Compare Video** accepts clips of different sizes, such as a render and its upscale. It enlarges the smaller one to match. The two aspect ratios have to be within 5% of each other.
+
+### Fixed
+
+- **Match Film Look** now finds the color cast from the colors that both clips show, and so do the other three nodes that match color. When the same red wall filled 60% of the film and 20% of the render, the grays used to shift by about 15 of 255 levels at full strength. They now stay where they are. The saturation in the report now describes the colored areas of the picture.
+- **Working Resolution** and **Finish Video** read clips with 7.1 audio on every version of PyAV that ComfyUI allows. PyAV 17 and 18 used to crash, and those are the newest versions for Python 3.10 and 3.11.
+- **Replacement Composite** matches the grain of the footage when `grain` is `1`. It used to add about three quarters of what was missing.
+- **Temporal Clean Plate** recovers about 97% of a 200-pixel box in our tests with a moving camera, up from 19%.
+
 ## 0.10.0: Finish a shot in one node and export long takes in chunks
 
 Match a render to film in one node with Finish Shot, or use Finish Video to export a long take in chunks. Try Example 11 to compare the results frame by frame without downloading any models. Reopen Examples 01, 02, 03, 05 and 08 for automatic measurements when you change footage.

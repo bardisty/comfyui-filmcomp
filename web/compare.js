@@ -102,7 +102,8 @@ class Player {
     u.scrub.min = first;
     u.scrub.max = first + count - 1;
     for (const control of [u.prev, u.play, u.next, u.scrub]) control.disabled = count === 1;
-    const detail = [`${width} × ${height}${meta.resized ? " scaled" : ""}`, `${fps} fps`, `${count} frame${count === 1 ? "" : "s"}`];
+    const detail = [...(meta.past == null ? [] : [`start_frame ${meta.past} is past the end, so this starts at 0`]),
+      `${width} × ${height}${meta.resized ? " scaled" : ""}`, `${fps} fps`, `${count} frame${count === 1 ? "" : "s"}`];
     if (meta.inspection) detail.push(`${this.view.flags.length} flagged`);
     if (meta.scaled) detail.push(`${meta.scaled.clip} upscaled from ${meta.scaled.width} × ${meta.scaled.height}`);
     if (framesA !== framesB) {

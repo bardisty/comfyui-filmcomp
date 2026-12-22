@@ -5,6 +5,7 @@ docs/
 example_workflows/media/dancer_1949.mp4
 .github/
 tests/
+benchmarks/
 requirements-dev.txt
 CONTRIBUTING.md
 SECURITY.md

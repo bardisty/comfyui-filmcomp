@@ -51,6 +51,16 @@ Example 09 mirrors [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfy
 
 Example 09 lists no files under `extra.filmcomp_samples`. The sync brings MiniMax H3 Pro's own list instead, and that pack copies the clip from its own package, so `.comfyignore` leaves `example_workflows/media/dancer_1949.mp4` out of FilmComp's package. The clip stays in git for the README link.
 
+## Color match benchmark
+
+A change to the color match (`filmcomp/look.py`) that fixes one shot can cost another. Compare your branch with `main` and put the tables in the pull request:
+
+```bash
+python benchmarks/color_match.py --against main
+```
+
+It grades crops of the example footage with a known cast and saturation, and measures how close the match gets to the original. It takes a few minutes on the CPU.
+
 ## Pull requests
 
 - Keep PRs focused on one change.
@@ -59,9 +69,11 @@ Example 09 lists no files under `extra.filmcomp_samples`. The sync brings MiniMa
 
 ## Releases
 
-A release is its own pull request, titled `chore: release X.Y.Z`. It bumps `version` in `pyproject.toml` and adds a section for that version at the top of [CHANGELOG.md](CHANGELOG.md). A test fails while the version in `pyproject.toml` has no section, so the two always land together; `python .github/scripts/release_notes.py check` runs the same check on its own. Merging publishes to the Comfy Registry and creates the GitHub release ([`.github/workflows/release.yml`](.github/workflows/release.yml)). Its notes are the section, with GitHub's list of merged pull requests folded under it. To correct the notes later, edit the section in a pull request. Once it merges, the release page follows, for the current version only.
+A release is its own pull request, titled `chore: release X.Y.Z`. It bumps `version` in `pyproject.toml` and adds a section for that version at the top of [CHANGELOG.md](CHANGELOG.md). A test fails while the version in `pyproject.toml` has no section, so the two always land together; `python .github/scripts/release_notes.py check` runs the same check on its own. Merging runs the ComfyUI compatibility check on that commit. Only when it passes does [`release.yml`](.github/workflows/release.yml) publish to the Comfy Registry and create the GitHub release. The release's notes are the section, with GitHub's list of merged pull requests folded under it. To correct the notes later, edit the section in a pull request. Once it merges, the release page follows, for the current version only.
 
-Start the section with one plain-text paragraph of at most 500 characters. Lead with the main change and mention any action people need to take. The Comfy Registry previews only the first two lines. The publish workflow sends this paragraph and a link to the full GitHub release. Later edits update the GitHub release only. To correct a published Registry entry, update its changelog through the Registry API.
+If the check fails, nothing is released. Merge a fix, then run the Release workflow by hand from the Actions tab. When the failure comes from ComfyUI and not from FilmComp, choose "release without the compatibility check" there. "Dry run" does everything except publish.
+
+Start the section with one plain-text paragraph of at most 500 characters. Lead with the main change and mention any action people need to take. The Comfy Registry previews only the first two lines. The Release workflow sends this paragraph and a link to the full GitHub release. Later edits update the GitHub release only. To correct a published Registry entry, update its changelog through the Registry API.
 
 Write the section for people updating the pack. Explain what they'll notice and what they have to do. Work from the bodies of the pull requests merged since the last release, `git diff --stat vPREVIOUS..HEAD`, and the example workflows that changed. Check the code when a pull request body and the code disagree. GitHub already lists the pull request titles below the notes.
 

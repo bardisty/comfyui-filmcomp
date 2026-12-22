@@ -574,21 +574,23 @@ Only **16 mm color, 1950s (measured)** was fitted to the bundled film scans. The
 
 ### 16 Transfer a cast shadow
 
-[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/16_transfer_a_cast_shadow.json) &emsp; [Empty plate](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_plate.mp4) &emsp; [Astronaut render](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_astronaut_render.mp4) &emsp; [Moving masks](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_astronaut_masks.webp)
+[**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/16_transfer_a_cast_shadow.json) &emsp; [Empty plate](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_plate.mp4) &emsp; [Astronaut render](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_astronaut_render.mp4) &emsp; [Masks](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/white_sands_walk_masks.webp)
 
-![The same astronaut walks across White Sands twice. On the left there is no shadow. On the right a shadow follows the boots and bends over a mound of twigs.](docs/images/example_shadow_transfer.webp)
+![The same astronaut walks across White Sands twice. On the left the sand stays bare. On the right a shadow bends over a mound of twigs and the boots leave footprints and dust.](docs/images/example_shadow_transfer.webp)
 
-Put a generated figure into real footage and bring their shadow along. MiniMax H3 drew this astronaut and redrew the whole desert around them. The example takes only the astronaut and the shadow and puts both on the empty shot from [Example 04](#04-remove-a-person-and-their-cast-shadow).
+Put a generated figure into real footage and bring their shadow and footprints along. MiniMax H3 drew this astronaut and redrew the whole desert around them. The example takes the astronaut, the shadow and a narrow strip of trodden sand, and puts them on the empty shot from [Example 04](#04-remove-a-person-and-their-cast-shadow).
 
 1. Open **16 Transfer a cast shadow** and press **Run**. The masks are included, so nothing needs to be downloaded.
-2. In **Compare Video**, drag the divider across the shadow at **200%**. **A** is the raw render. **B** has the film's sand and twigs under the shadow.
+2. In **Compare Video**, drag the divider across the shadow at **200%**. **A** is the raw render. **B** has the film's sand and twigs under the shadow. Step through the frames to see the footprints and dust.
 3. Change `strength` on **Shadow Composite** and run again. At `0` the astronaut floats. H3 made the shadow too dark for this scene, and `0.82` brings it close to the walker's real shadow in the original clip.
 
-![A close-up of the shadow. The raw render on the left has a dark blue shadow. On the right, a lighter, softer blue shadow falls over the film's own sand and twigs.](docs/images/example_shadow_transfer_ground.png)
+![Two close-ups with the raw render on the left. In the first, its dark blue shadow becomes a lighter, softer one over the film's own sand and twigs. In the second, the footprint and the dust behind the boot look the same on both sides.](docs/images/example_shadow_transfer_ground.png)
 
 **Shadow Extract** measures how much light the shadow blocks, and **Shadow Composite** darkens the film by that amount. Outdoor shadows look blue because the sky still lights them. A `tint` of `1` matches the walker's real shadow in this clip. Set it to `0` for a neutral shadow, such as indoors or under clouds.
 
-For your own shot, lock the camera in both clips and match their framing and length. Track the figure and the shadow as two masks, as [Example 04](#04-remove-a-person-and-their-cast-shadow) does. If the footage already has a shadow in the way, [remove it in the same node](docs/nodes.md#clean-plates-filmcompplate).
+The footprints and dust sit in a strip painted over the astronaut's path. A **Replacement Composite** takes that strip from the render and matches its color to the film. It covers about 4% of the frame. Outside it, only the astronaut and the shadow change the picture.
+
+For your own shot, lock the camera in both clips and match their framing and length. Track the figure and the shadow as two masks, as [Example 04](#04-remove-a-person-and-their-cast-shadow) does. Paint the strip on a single frame, because it doesn't move. If the footage already has a shadow in the way, [remove it in the same node](docs/nodes.md#clean-plates-filmcompplate).
 
 ### Models
 

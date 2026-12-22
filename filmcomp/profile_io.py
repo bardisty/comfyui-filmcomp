@@ -16,7 +16,9 @@ from .profile_grain import MAX_EDGE
 FilmProfile = io.Custom("FILM_PROFILE")
 CATEGORY = "FilmComp/Grade"
 FORMAT = "filmcomp.film-profile"
-VERSION = 1
+VERSION = 2         # version 1 holds the lengths of the chroma deviations per hue, and no colors to find the cast from
+COLOR_SAMPLES = 1024       # per luma band
+COLOR_STEPS = 4            # per 8-bit code
 OPTICS = ("red_shift", "blue_shift", "chroma_variance", "bloom", "halation", "edge_variance")
 FOLDER = "filmcomp_profiles"
 EMPTY = "Save a profile, then refresh ComfyUI"
@@ -35,7 +37,7 @@ def validate(p):
     """Validate both loaded files and incoming sockets before running image operations."""
     if not isinstance(p, dict) or p.get("format") != FORMAT:
         raise ValueError("Expected a FilmComp film profile. Connect Analyze Film or Load Film Profile.")
-    if type(p.get("version")) is not int or p["version"] != VERSION:
+    if type(p.get("version")) is not int or not 1 <= p["version"] <= VERSION:
         raise ValueError("Unsupported film profile version. Update FilmComp or analyze the reference again.")
 
     def check(ok, name):
@@ -52,10 +54,24 @@ def validate(p):
     check(isinstance(valid, list) and len(valid) == 8 and all(type(v) is bool for v in valid), "color.valid")
     check("spread" in color and (color["spread"] is None or _numbers(color["spread"], (), 0, 4)), "color.spread")
     check(_numbers(color.get("floor"), (), 0, 12), "color.floor")
-    hues = color.get("hues")
-    check(isinstance(hues, list) and len(hues) == 6 and all(
-        isinstance(b, list) and len(b) <= 2048 and _numbers(b, (len(b),), 0, 4) and b == sorted(b, reverse=True)
-        for b in hues) and (color["spread"] is None or any(hues)), "color.hues")
+    if p["version"] == 1:
+        hues = color.get("hues")
+        check(isinstance(hues, list) and len(hues) == 6 and all(
+            isinstance(b, list) and len(b) <= 2048 and _numbers(b, (len(b),), 0, 4) and b == sorted(b, reverse=True)
+            for b in hues) and (color["spread"] is None or any(hues)), "color.hues")
+    else:
+        limit = 255 * COLOR_STEPS
+
+        def sampled(band):
+            return (isinstance(band, list) and len(band) == 2 and all(isinstance(v, list) for v in band)
+                    and len(band[0]) == len(band[1]) <= COLOR_SAMPLES
+                    and all(type(v) is int and -limit <= v <= limit for axis in band for v in axis))
+
+        colors = color.get("colors")
+        check(isinstance(colors, list) and len(colors) == 8 and all(sampled(b) for b in colors), "color.colors")
+        tones = color.get("tones")
+        check(_numbers(tones, (8,), 0, 1) and all(bool(b[0]) == (t > 0) for b, t in zip(colors, tones))
+              and (color["spread"] is None or any(tones)), "color.tones")
     lens = p.get("optics")
     check(isinstance(lens, dict) and all(k in lens and (lens[k] is None or _numbers(lens[k], (), -1024, 1024))
                                          for k in OPTICS), "optics")
@@ -192,6 +208,9 @@ class LoadFilmProfile(io.ComfyNode):
             raise ValueError("Cannot read the film profile. Select a valid FilmComp JSON file.") from exc
         p = validate(profile)
         report = f"Loaded {filename} from {p['frames']} reference frames at {p['width']} x {p['height']}."
+        if p["version"] == 1:
+            report += (" An older FilmComp saved this profile. It works as before, but can read a large colored surface "
+                       "as a color cast. Analyze the reference again to fix that.")
         return io.NodeOutput(p, report, ui={"text": (report,)})
 
 

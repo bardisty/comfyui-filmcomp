@@ -79,9 +79,76 @@ def test_color_preserves_luma_and_moves_cast_toward_film():
     torch.testing.assert_close(look._luma(result), look._luma(render), atol=1e-6, rtol=0)
 
 
+def version_1(film):
+    """A profile as 0.10.0 saved it: no colors, and the lengths of the deviations from each tone band's median by hue."""
+    p, _ = AnalyzeFilm.execute(film, "off")
+    sample = look._sample(film).clamp(0, 1)
+    rgb = sample.reshape(-1, 3)[::7]
+    y = look._luma(rgb).clamp(0, 1)
+    bands, total = look._hue_bands(rgb, y, look._fill_bands(*look._chroma_bands(rgb, y)))
+    hues = []
+    for band in bands:
+        count = round(2048 * len(band) / total)
+        hues.append([round(v, 6) for v in band[torch.linspace(0, len(band) - 1, count).round().long()].tolist()]
+                    if count else [])
+    color = {k: p["color"][k] for k in ("cast", "valid", "spread", "floor")}
+    return {**p, "version": 1, "color": {**color, "hues": hues}}
+
+
+def wall(share, seed):
+    """Gray from dark to light, with the same red over `share` of the width."""
+    g = torch.Generator().manual_seed(seed)
+    x = torch.linspace(0.2, 0.8, 96)[None, :, None, None].expand(4, 96, 128, 3) + 0
+    red = torch.tensor([30.0, -8.0, -8.0]) / 255
+    x[:, :, :round(share * 128)] += red - look._luma(red)
+    return (x + 0.01 * torch.randn(x.shape, generator=g)).clamp(0, 1)
+
+
+def color_only(images, p):
+    return ApplyFilmProfile.execute(images, p, tone_strength=0, color_strength=1, optics_strength=0)
+
+
+def test_a_profile_matches_color_as_the_film_itself_does():
+    film, render = wall(0.2, 1), wall(0.6, 2)
+    p, _ = AnalyzeFilm.execute(film, "off")
+    out, _ = color_only(render, json.loads(json.dumps(p)))
+    direct = look.MatchFilmLook.execute(render, film, False, 1., 0., False, 1.)[0]
+    assert (out - direct).abs().max() * 255 < 0.5
+    assert (out - render).abs().mean() * 255 < 0.5       # both show the same red wall, so there is nothing to correct
+
+
+def test_a_version_1_profile_still_loads_and_matches_the_medians(tmp_path):
+    film, render = wall(0.2, 1), wall(0.6, 2)
+    path = tmp_path / SaveFilmProfile.execute(version_1(film), "old")[0]
+    assert "colors" not in json.loads(path.read_text())["color"]
+    p, report = LoadFilmProfile.execute("old.json")
+    assert "Analyze the reference again" in report
+    out, info = color_only(render, p)
+    assert "cast limited" in info and (out - render).abs().mean() * 255 > 3       # what 0.10.0 did
+    new, _ = AnalyzeFilm.execute(film, "off")
+    SaveFilmProfile.execute(new, "new")
+    assert "Analyze the reference again" not in LoadFilmProfile.execute("new.json")[1]
+
+
+@pytest.mark.parametrize("change", [
+    lambda c: c.pop("colors"), lambda c: c.pop("tones"), lambda c: c["colors"].pop(),
+    lambda c: c["colors"][3][0].append(1), lambda c: c["colors"][3][0].__setitem__(0, 0.5),
+    lambda c: c["colors"][3][0].__setitem__(0, 9999), lambda c: c["colors"].__setitem__(3, [[], []]),
+    lambda c: c["colors"].__setitem__(3, [[0] * 2000] * 2), lambda c: c["tones"].__setitem__(0, 2),
+])
+def test_damaged_colors_are_refused(change):
+    p, _ = AnalyzeFilm.execute(wall(0.3, 1), "off")
+    profile_io.validate(p)
+    change(p["color"])
+    with pytest.raises(ValueError, match="color"):
+        profile_io.validate(p)
+
+
+@pytest.mark.parametrize("version", [1, 2])
 @pytest.mark.parametrize("share", [0.3, 0.5, 0.7])
-def test_a_saved_profile_reads_the_same_overall_saturation_as_the_film(share):
-    # Version 1 profiles hold all the overall gain is measured from, so one saved by 0.10.0 reads it right too.
+def test_a_saved_profile_reads_the_same_overall_saturation_as_the_film(share, version):
+    # A version 1 profile, from 0.10.0, reads around the medians. At 50% those sit on the gray or the red by chance, and
+    # with this pair of clips on the same thing.
     def patches(seed, chroma):
         g = torch.Generator().manual_seed(seed)
         red = (torch.rand(4, 24, 32, 1, generator=g) < share).float().repeat_interleave(4, 1).repeat_interleave(4, 2)
@@ -94,13 +161,14 @@ def test_a_saved_profile_reads_the_same_overall_saturation_as_the_film(share):
         return float(re.search(r"saturation x([\d.]+)", report).group(1))
 
     film, render = patches(1, 0.105), patches(2, 0.15)
-    p, _ = AnalyzeFilm.execute(film, "off")
-    assert p["version"] == 1
+    p = version_1(film) if version == 1 else AnalyzeFilm.execute(film, "off")[0]
+    assert p["version"] == version
     report = ApplyFilmProfile.execute(render, json.loads(json.dumps(p)), tone_strength=0, color_strength=1,
                                       optics_strength=0)[1]
     assert overall(report) == pytest.approx(0.7, abs=0.04)
     direct = look.MatchFilmLook.execute(render, film, False, 1., 0., False, 1.)[1]
-    assert overall(report) == pytest.approx(overall(direct), abs=0.02)
+    if version == 2:
+        assert overall(report) == pytest.approx(overall(direct), abs=0.02)
 
 
 def test_only_missing_optics_are_applied(monkeypatch):

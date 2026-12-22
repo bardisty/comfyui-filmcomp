@@ -223,7 +223,7 @@ def test_both_encoders_keep_frames_audio_and_rate(render, tmp_path, start, count
 
 
 @pytest.mark.parametrize("fmt", [fmt for fmt, spec in write.FORMATS.items() if "alpha" not in spec])
-def test_surround_audio_keeps_all_channels_in_master_and_review(tmp_path, fmt):
+def test_surround_audio_keeps_all_channels_in_master_and_review(tmp_path, decoded_lengths, fmt):
     path = str(tmp_path / "surround.mp4")
     frames = torch.rand(8, 64, 96, 3)
     wave = torch.rand(1, 6, 16384, generator=torch.Generator().manual_seed(42)) - 0.5
@@ -235,7 +235,8 @@ def test_surround_audio_keeps_all_channels_in_master_and_review(tmp_path, fmt):
         with av.open(str(tmp_path / name)) as c:
             parts = list(c.decode(audio=0))
             assert parts[0].layout.name == "5.1"
-            assert sum(part.samples for part in parts) == 8000
+            codec = c.streams.audio[0].codec_context.name
+            assert sum(part.samples for part in parts) in decoded_lengths(8000, codec)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows file permission inheritance")

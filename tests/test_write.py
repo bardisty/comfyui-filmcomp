@@ -28,7 +28,7 @@ def _audio(samples, channels=2):
 
 
 @pytest.mark.parametrize("fmt", list(FORMATS))
-def test_every_format_keeps_frames_rate_tags_and_audio(tmp_path, fmt):
+def test_every_format_keeps_frames_rate_tags_and_audio(tmp_path, decoded_lengths, fmt):
     spec = FORMATS[fmt]
     path = str(tmp_path / ("shot." + spec["ext"]))
     samples = int(SR * N * Fraction(RATE) ** -1) - 700        # the audio ends a little before the video
@@ -45,10 +45,10 @@ def test_every_format_keeps_frames_rate_tags_and_audio(tmp_path, fmt):
         got = sum(fr.samples for fr in c.decode(a))
     assert len(frames) == N
     assert a.codec_context.name == spec["audio"][0] and a.codec_context.channels == 2
-    assert got == samples
+    assert got in decoded_lengths(samples, a.codec_context.name)
 
 
-@pytest.mark.parametrize("layout", ["quad", "5.1(side)", "7.1"])
+@pytest.mark.parametrize("layout", ["quad", "5.1(side)", "7.1", "hexadecagonal"])
 def test_working_resolution_preserves_speaker_positions_and_samples(tmp_path, layout):
     fmt = next(iter(FORMATS))
     images = torch.rand(4, H, W, 3)
@@ -57,6 +57,7 @@ def test_working_resolution_preserves_speaker_positions_and_samples(tmp_path, la
     _write(source, images, RATE, fmt, dict(audio, channel_layout=layout))
     _, decoded, *_ = proxy._decode(source, H, True, False)
     assert decoded["channel_layout"] == layout
+    assert decoded["waveform"].is_contiguous()   # other nodes may call view()
     _write(result, images, RATE, fmt, decoded)
     with av.open(result) as c:
         frames = list(c.decode(audio=0))

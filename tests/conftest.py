@@ -5,6 +5,7 @@ import sys
 import types
 from unittest.mock import MagicMock
 
+import pytest
 from hypothesis import settings
 
 
@@ -49,6 +50,15 @@ for sub in ("cli_args", "model_management", "nested_tensor", "utils"):
 _stub("folder_paths")
 _stub("comfy_api")
 _stub("comfy_api.latest", ComfyExtension=_ComfyExtension, io=_stub("comfy_api.latest.io", ComfyNode=_ComfyNode))
+
+
+@pytest.fixture
+def decoded_lengths():
+    """The lengths PyAV may read back. Before 19 it keeps the silence that fills up AAC's last 1024-sample frame."""
+    def lengths(samples, codec):
+        return {samples, -(-samples // 1024) * 1024} if codec == "aac" else {samples}
+    return lengths
+
 
 settings.register_profile("ci", max_examples=300, deadline=None)
 settings.register_profile("dev", max_examples=100, deadline=None)

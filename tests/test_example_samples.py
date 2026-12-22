@@ -300,25 +300,27 @@ def test_saved_masks_composite_needs_no_model():
 
 
 def test_shadow_masks_cover_the_plate_and_the_render():
-    path = str(MEDIA / "white_sands_astronaut_masks.webp")
+    path = str(MEDIA / "white_sands_walk_masks.webp")
     count = cv2.imcount(path)
     first = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     height, width = first.shape[:2]
-    _, shadow, figure = cv2.split(first)[:3]
-    assert count > 1 and shadow.max() == figure.max() == 255
-    assert shadow.min() == figure.min() == 0 and (shadow != figure).any()  # not one mask read twice
+    ground, shadow, figure = cv2.split(first)[:3]
+    assert count > 1
+    for a, b in ((ground, shadow), (shadow, figure), (figure, ground)):  # not one mask read twice
+        assert a.min() == 0 and a.max() == 255 and (a != b).any()
+    assert (ground > 0).mean() < 0.1  # the rest of the sand stays the film's
     for clip in ("white_sands_plate.mp4", "white_sands_astronaut_render.mp4"):
         with av.open(str(MEDIA / clip)) as container:
             video = container.streams.video[0]
             assert (video.frames, video.codec_context.height, video.codec_context.width) == (count, height, width)
 
 
-def test_shadow_transfer_takes_only_the_figure_and_shadow_from_the_render():
+def test_shadow_transfer_brings_the_shadow_and_footprints_but_not_the_desert():
     wf = load(EXAMPLES / "16_transfer_a_cast_shadow.json")
     nodes = {n["id"]: n for n in wf["nodes"]}
     edges = {(dst, nodes[dst]["inputs"][i]["name"]): (src, out) for _, src, out, dst, i, _ in wf["links"]}
     assert {n["type"] for n in nodes.values() if not n["type"].startswith("FilmComp")} == {
-        "LoadVideo", "LoadImage", "ImageToMask", "MarkdownNote",
+        "LoadVideo", "LoadImage", "ImageToMask", "MaskComposite", "GrowMask", "MarkdownNote",
     }
 
     def node(kind):
@@ -335,15 +337,26 @@ def test_shadow_transfer_takes_only_the_figure_and_shadow_from_the_render():
         return nodes[split]["widgets_values_named"]["channel"]
 
     extract, shadow = node("FilmCompShadowExtract"), node("FilmCompShadowComposite")
-    figure, compare, write = node("FilmCompReplacementComposite"), node("FilmCompCompareVideo"), node("FilmCompWriteVideo")
+    compare, write = node("FilmCompCompareVideo"), node("FilmCompWriteVideo")
+    figure, _ = edges[write, "images"]
+    ground, _ = edges[figure, "original"]
+    assert nodes[figure]["type"] == nodes[ground]["type"] == "FilmCompReplacementComposite"
     assert clip((extract, "render")) == clip((figure, "generated")) == clip((compare, "a")) == "white_sands_astronaut_render.mp4"
     assert clip((shadow, "original")) == "white_sands_plate.mp4"
     assert channel((extract, "shadow_mask")) == "green"
     assert channel((extract, "exclude_mask")) == "red"  # white boots would count as sunlit ground
     assert edges[shadow, "density"] == (extract, 0)
     assert nodes[shadow]["widgets_values_named"]["tint"] == 1  # the real shadow in this clip is blue
-    # The shadowed plate is also the clean plate, or the render's sand would show around the figure.
-    assert edges[figure, "original"] == edges[figure, "clean_plate"] == (shadow, 0)
+    # The footprints and dust come from the render, without its figure or its own darker shadow.
+    assert edges[ground, "original"] == (shadow, 0)
+    assert clip((ground, "generated")) == "white_sands_astronaut_render.mp4"
+    assert channel((ground, "original_mask")) == "blue"
+    grown, _ = edges[ground, "exclude_mask"]
+    both, _ = edges[grown, "mask"]
+    assert nodes[both]["widgets_values_named"]["operation"] == "add"
+    assert {channel((both, "destination")), channel((both, "source"))} == {"red", "green"}
+    # The finished ground is also the clean plate, or the render's sand would show around the figure.
+    assert edges[figure, "original"] == edges[figure, "clean_plate"] == (ground, 0)
     assert channel((figure, "original_mask")) == channel((figure, "generated_mask")) == "red"
     assert edges[compare, "b"] == edges[write, "images"] == (figure, 0)
 

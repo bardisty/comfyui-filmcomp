@@ -1,5 +1,5 @@
 {
- "id": "e9397923-9bea-4f8a-88c8-7932a9f8bd98",
+ "id": "5ad9bc94-f843-4005-b79e-17a71c6171de",
  "revision": 0,
  "last_node_id": 16,
  "last_link_id": 22,
@@ -680,7 +680,7 @@
    ],
    "size": [
     350,
-    175
+    200
    ],
    "flags": {},
    "order": 12,
@@ -741,6 +741,16 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "tint",
+     "name": "tint",
+     "shape": 7,
+     "type": "FLOAT",
+     "widget": {
+      "name": "tint"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -757,11 +767,13 @@
    "title": "Shadow Composite",
    "widgets_values": [
     0.82,
-    1.5
+    1.5,
+    1
    ],
    "widgets_values_named": {
     "strength": 0.82,
-    "feather": 1.5
+    "feather": 1.5,
+    "tint": 1
    },
    "color": "#223544",
    "bgcolor": "#2c4557"
@@ -1460,7 +1472,7 @@
    ],
    "size": [
     450,
-    400
+    500
    ],
    "flags": {},
    "order": 4,
@@ -1471,10 +1483,10 @@
    "outputs": [],
    "title": "Note",
    "widgets_values": [
-    "**Only the shadow moves.** **Shadow Extract** compares the shaded sand with the sunlit sand around it and saves the light loss as a mask. **Shadow Composite** darkens the film's own sand by that amount.\n\nSet **radius** wide enough to reach sunlit ground on both sides of the shadow. The astronaut goes to **exclude_mask** so the boots don't count as ground.\n\nH3 drew this shadow darker than the real one in the original clip. A **strength** of `0.82` brings it to about the same level. The transferred shadow is neutral, so it won't carry the blue tint of an outdoor shadow.\n\n**If your footage already has a shadow to remove**, connect **Temporal Clean Plate** to `clean_plate` and `valid`, and the old shadow's mask to `remove_mask`."
+    "**Only the shadow moves.** **Shadow Extract** compares the shaded sand with the sunlit sand around it and saves the light loss as a mask. **Shadow Composite** darkens the film's own sand by that amount.\n\nSet **radius** wide enough to reach sunlit ground on both sides of the shadow. The astronaut goes to **exclude_mask** so the boots don't count as ground.\n\nH3 drew this shadow darker than the real one in the original clip. A **strength** of `0.82` brings it to about the same level.\n\nA shadow outdoors is bluer than the ground around it because the sky still lights it. A **tint** of `1` matches the real shadow in this clip. Use `0` for a neutral shadow, indoors or under clouds.\n\n**If your footage already has a shadow to remove**, connect **Temporal Clean Plate** to `clean_plate` and `valid`, and the old shadow's mask to `remove_mask`."
    ],
    "widgets_values_named": {
-    "text": "**Only the shadow moves.** **Shadow Extract** compares the shaded sand with the sunlit sand around it and saves the light loss as a mask. **Shadow Composite** darkens the film's own sand by that amount.\n\nSet **radius** wide enough to reach sunlit ground on both sides of the shadow. The astronaut goes to **exclude_mask** so the boots don't count as ground.\n\nH3 drew this shadow darker than the real one in the original clip. A **strength** of `0.82` brings it to about the same level. The transferred shadow is neutral, so it won't carry the blue tint of an outdoor shadow.\n\n**If your footage already has a shadow to remove**, connect **Temporal Clean Plate** to `clean_plate` and `valid`, and the old shadow's mask to `remove_mask`."
+    "text": "**Only the shadow moves.** **Shadow Extract** compares the shaded sand with the sunlit sand around it and saves the light loss as a mask. **Shadow Composite** darkens the film's own sand by that amount.\n\nSet **radius** wide enough to reach sunlit ground on both sides of the shadow. The astronaut goes to **exclude_mask** so the boots don't count as ground.\n\nH3 drew this shadow darker than the real one in the original clip. A **strength** of `0.82` brings it to about the same level.\n\nA shadow outdoors is bluer than the ground around it because the sky still lights it. A **tint** of `1` matches the real shadow in this clip. Use `0` for a neutral shadow, indoors or under clouds.\n\n**If your footage already has a shadow to remove**, connect **Temporal Clean Plate** to `clean_plate` and `valid`, and the old shadow's mask to `remove_mask`."
    },
    "color": "#432",
    "bgcolor": "#653"
@@ -1706,7 +1718,7 @@
     1675,
     0,
     1525,
-    900
+    975
    ],
    "color": "#2f5a4a",
    "flags": {}

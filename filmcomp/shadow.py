@@ -7,6 +7,11 @@ from comfy_api.latest import io
 from .ops import BATCH, _blur, _dilate, _frames, _mask_resize, _resize
 
 
+# How a shadow under a clear sky filters red, green and blue: each channel's light is the overall light to the power
+# 1 + tint * SKY. Measured at White Sands (Example 04's clip), where it holds from the core to the soft edge.
+SKY = (0.12, 0.01, -0.31)
+
+
 def _linear(x):
     return torch.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055).clamp_min(0).pow(2.4))
 
@@ -39,7 +44,13 @@ def _density(rgb, shadow, exclude, radius, softness):
     return loss * valid * _soft(shadow, int(softness > 0), softness) * ground
 
 
-def _apply(rgb, density, strength):
+def _tinted(factor, tint):
+    if tint == 0:
+        return factor[..., None]
+    return factor[..., None] ** (1 + tint * factor.new_tensor(SKY))
+
+
+def _apply(rgb, density, strength, tint=0.0):
     if strength == 0:
         return rgb
     factor = (1 - density * strength).clamp(0, 1)
@@ -49,9 +60,9 @@ def _apply(rgb, density, strength):
             return rgb
         if not bool(active.all()):
             out = rgb.clone()
-            out[active] = _srgb(_linear(rgb[active]) * factor[active, None])
+            out[active] = _srgb(_linear(rgb[active]) * _tinted(factor[active], tint))
             return out
-    return torch.where(factor[..., None] == 1, rgb, _srgb(_linear(rgb) * factor[..., None]))
+    return torch.where(factor[..., None] == 1, rgb, _srgb(_linear(rgb) * _tinted(factor, tint)))
 
 
 def _mask(m, n, h, w, name):
@@ -109,11 +120,14 @@ class ShadowComposite(io.ComfyNode):
                 io.Float.Input("strength", default=1.0, min=0, max=2, step=0.05),
                 io.Float.Input("feather", default=1.5, min=0, max=16, step=0.25,
                                tooltip="Softness of the repair edge. Grow the clean plate beyond this edge."),
+                io.Float.Input("tint", default=0.0, min=0, max=2, step=0.05, optional=True,
+                               tooltip="Blue skylight in the shadow. 0 is neutral gray. 1 matches a real shadow under a "
+                                       "clear desert sky. Leave it at 0 indoors or under clouds."),
             ],
             outputs=[io.Image.Output(display_name="shadowed_plate")])
 
     @classmethod
-    def execute(cls, original, density, strength, feather, remove_mask=None, clean_plate=None, valid=None):
+    def execute(cls, original, density, strength, feather, remove_mask=None, clean_plate=None, valid=None, tint=0.0):
         if (remove_mask is None) != (clean_plate is None) or (valid is not None and clean_plate is None):
             raise ValueError("Shadow Composite needs remove_mask and clean_plate together for a repair.")
         n, h, w = original.shape[:3]
@@ -134,7 +148,7 @@ class ShadowComposite(io.ComfyNode):
                 if valid is not None:
                     a *= valid[b].to(dev)
                 source = torch.lerp(source, patch, a[..., None])
-            out[b] = _apply(source, density[b].to(dev), strength).cpu()
+            out[b] = _apply(source, density[b].to(dev), strength, tint).cpu()
         return io.NodeOutput(out)
 
 

@@ -1,6 +1,7 @@
 """Profiles preserve reference statistics across shots, files and process boundaries."""
 import copy
 import json
+import re
 
 import av
 import cv2
@@ -76,6 +77,30 @@ def test_color_preserves_luma_and_moves_cast_toward_film():
     result, info = ApplyFilmProfile.execute(render, p, tone_strength=0, color_strength=1, optics_strength=0)
     assert "Color" in info and (result - film).abs().mean() < 0.3 * (render - film).abs().mean()
     torch.testing.assert_close(look._luma(result), look._luma(render), atol=1e-6, rtol=0)
+
+
+@pytest.mark.parametrize("share", [0.3, 0.5, 0.7])
+def test_a_saved_profile_reads_the_same_overall_saturation_as_the_film(share):
+    # Version 1 profiles hold all the overall gain is measured from, so one saved by 0.10.0 reads it right too.
+    def patches(seed, chroma):
+        g = torch.Generator().manual_seed(seed)
+        red = (torch.rand(4, 24, 32, 1, generator=g) < share).float().repeat_interleave(4, 1).repeat_interleave(4, 2)
+        grain = 0.01 * torch.randn(4, 96, 128, 3, generator=g)
+        d = torch.tensor([1., 0., 0.]) - look.LUMA[0]
+        return (0.3 + 0.4 * torch.rand(4, 24, 32, 1, generator=g).repeat_interleave(4, 1).repeat_interleave(4, 2)
+                + chroma * red * d / d.norm() + grain - look._luma(grain)[..., None])
+
+    def overall(report):
+        return float(re.search(r"saturation x([\d.]+)", report).group(1))
+
+    film, render = patches(1, 0.105), patches(2, 0.15)
+    p, _ = AnalyzeFilm.execute(film, "off")
+    assert p["version"] == 1
+    report = ApplyFilmProfile.execute(render, json.loads(json.dumps(p)), tone_strength=0, color_strength=1,
+                                      optics_strength=0)[1]
+    assert overall(report) == pytest.approx(0.7, abs=0.04)
+    direct = look.MatchFilmLook.execute(render, film, False, 1., 0., False, 1.)[1]
+    assert overall(report) == pytest.approx(overall(direct), abs=0.02)
 
 
 def test_only_missing_optics_are_applied(monkeypatch):

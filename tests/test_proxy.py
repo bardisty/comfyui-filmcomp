@@ -250,6 +250,36 @@ def test_range_native_delivery_starts_on_original_frame_with_local_masks(numbere
     np.testing.assert_array_equal(np.concatenate(list(shorter())), frames[:2])
 
 
+def _report(monkeypatch, path, *settings):
+    video = SimpleNamespace(get_active_trim_window=lambda: (0.0, 0.0), get_stream_source=lambda: path)
+    monkeypatch.setattr(proxy.ui, "PreviewText", lambda text: text)
+    monkeypatch.setattr(proxy.io, "NodeOutput", lambda *args, ui: (args, ui))
+    return proxy.WorkingResolution.execute(video, *settings)
+
+
+def test_report_gives_the_size_a_whole_shot_export_will_have(numbered, monkeypatch):
+    """The node can't see whether coverage reaches Write Video, so a scaled clip gets both sizes. The clip is 96x64."""
+    monkeypatch.setattr(proxy, "RESOLUTIONS", ["32p"])
+    _, report = _report(monkeypatch, numbered, "32p", True, True)
+    assert "An export of the whole shot is 48x32. For a larger one, raise working_resolution." in report
+    assert "A repair with source and coverage connected to Write Video exports at 96x64." in report
+    _, report = _report(monkeypatch, numbered, "32p", True, False)
+    assert "Exports are 48x32." in report and "turn on deliver_at_source_resolution" in report
+    for native in (True, False):    # nothing was scaled, so there is nothing to advise
+        _, report = _report(monkeypatch, numbered, "360p", True, native)
+        assert report.endswith("Source 96x64, delivery 96x64.")
+    _, report = _report(monkeypatch, numbered, "128p", False, False)
+    assert "Exports are 192x128." in report and "larger" not in report
+
+
+def test_source_keeps_the_clips_own_size(numbered, monkeypatch):
+    full = _decode(numbered, 64, True, False)[0]
+    for prevent in (True, False):
+        (images, *_, source), report = _report(monkeypatch, numbered, "source", prevent, True)
+        assert torch.equal(images, full) and source.working == source.size == (96, 64)
+        assert report.endswith("Source 96x64, delivery 96x64.")
+
+
 def test_working_resolution_defaults_and_short_range_report(numbered, monkeypatch):
     video = SimpleNamespace(get_active_trim_window=lambda: (0.0, 0.0), get_stream_source=lambda: numbered)
     monkeypatch.setattr(proxy.ui, "PreviewText", lambda text: text)

@@ -16,7 +16,10 @@ function selection(node) {
   if (!file || typeof file !== "string") return { notice: "Choose a video to estimate image RAM." };
   const params = new URLSearchParams({ file });
   for (const key of settings) params.set(key, String(widget(node, key)));
-  return { query: params.toString(), loader: loader.id, native: widget(node, "deliver_at_source_resolution") };
+  // Only decides whether an odd-sized clip can load, so a linked value doesn't hide the estimate.
+  const delivery = "deliver_at_source_resolution";
+  if (!linked(node, delivery)) params.set(delivery, String(widget(node, delivery)));
+  return { query: params.toString(), loader: loader.id };
 }
 
 function panel(data, refresh) {

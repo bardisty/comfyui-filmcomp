@@ -224,6 +224,11 @@ def test_node_records_straight_alpha_and_warns_when_the_format_has_none(node, tm
         assert _planes(path)[0] == DECODED.get((FORMATS[fmt]["codec"], FORMATS[fmt]["pix"]), FORMATS[fmt]["pix"])
 
 
+def test_report_says_what_was_written(node):
+    report, side, path = node(next(iter(FORMATS)))
+    assert "\n%dx%d, 2 frames at 24 fps, 0.08 s." % (W, H) in report
+
+
 def test_source_size_element_keeps_the_matte_inside_the_coverage(node, tmp_path):
     """At source size the frame is the plate outside the coverage, so alpha is 0 there even where the matte is 1, and
     the matte is scaled up with the finished frames inside it."""

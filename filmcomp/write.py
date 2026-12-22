@@ -4,7 +4,8 @@ ComfyUI's own video save truncates to 8 bit before the YUV conversion (untouched
 darker), writes 4:2:0, and tags the transfer as sRGB with the frame rate rounded to 2997/125. This writer converts
 16-bit RGB with an explicit BT.709 matrix and accurate rounding, tags BT.709 everywhere, keeps the exact rate
 (24000/1001), and writes a sidecar JSON next to the video with the prompt that made it (seeds and all settings), so
-every take can be traced and re-made. Like ComfyUI's own savers, it leaves the prompt out when ComfyUI runs with
+every take can be traced and re-made. The videos and the sidecar also carry the workflow, so dropping any of them on
+ComfyUI's canvas opens it again. Like ComfyUI's own savers, it leaves all of that out when ComfyUI runs with
 --disable-metadata. Its H.264 (and Preview Video's) uses x264's grain tuning, which keeps film grain
 instead of smoothing it away: on Film Grain's output at crf 10 it kept 89% of the finest grain instead of 67%, for
 about 40% more bitrate.
@@ -14,6 +15,7 @@ from contextlib import ExitStack, contextmanager
 import fractions
 import json
 import os
+import re
 
 import av
 import av.filter
@@ -57,6 +59,23 @@ ENCODER = {"color_primaries": "bt709", "color_trc": "bt709", "colorspace": "bt70
            "field_order": "progressive", "threads": "auto"}
 
 
+WINDOWS = os.name == "nt"
+PREFIX_TIP = ("Path under ComfyUI's output folder; a counter and the extension are added. For a dated folder, use "
+              "%date:yyyy-MM-dd%/shot or %year%-%month%-%day%/shot.")
+
+
+def prefix_error(prefix):
+    """Why Windows can't use this filename_prefix, or None. A colon after the drive letter doesn't fail there: it stores
+    the video in a hidden stream of an empty file, and the save counter never sees it, so the next run overwrites it."""
+    if not WINDOWS or not isinstance(prefix, str):   # a linked prefix isn't known until the node runs
+        return None
+    bad = sorted(set(re.findall(r'[<>:"|?*]', re.sub(r"^[A-Za-z]:(?=[\\/])", "", prefix))))
+    if not bad:
+        return None
+    return ("filename_prefix contains %s, which Windows doesn't allow in file names. ComfyUI's page fills in "
+            "%%date:yyyy-MM-dd%% when you press Run. In an API prompt, use %%year%%-%%month%%-%%day%%." % " ".join(bad))
+
+
 def frame_rate(fps):
     """23.976... -> '24000/1001', 24.0 -> '24/1', 29.97 -> '30000/1001'."""
     for num in (24000, 30000, 60000):
@@ -91,13 +110,17 @@ def _writing(node, path):
 
 
 @contextmanager
-def _encoder(node, path, w, h, rate, spec, src, scale, sound):
+def _encoder(node, path, w, h, rate, spec, src, scale, sound, tags=None):
     """One open file for the whole shot. The master and review each have their own filter and timestamps."""
     tb = 1 / rate
     pix = spec["alpha"] if src == "rgba64le" else spec["pix"]
+    container = dict(spec.get("container", {}))
+    if tags and spec["ext"] in ("mov", "mp4"):   # these drop names they don't know unless asked to keep them
+        container["movflags"] = container.get("movflags", "") + "+use_metadata_tags"
     with ExitStack() as stack:
         with _writing(node, path):
-            out = stack.enter_context(av.open(path, "w", container_options=spec.get("container", {})))
+            out = stack.enter_context(av.open(path, "w", container_options=container))
+            out.metadata.update(tags or {})
             v = out.add_stream(spec["codec"], rate=rate, options={**spec["options"], **ENCODER})
             vc = v.codec_context
             vc.width, vc.height, vc.pix_fmt = w, h, pix
@@ -137,7 +160,7 @@ def _encoder(node, path, w, h, rate, spec, src, scale, sound):
 
 
 def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None, *,
-            audio_parts=None, review=None):
+            audio_parts=None, review=None, tags=None):
     """Interleave audio and video on one timeline. Both encoders consume the same frames in one pass."""
     rate = fractions.Fraction(rate)
     if audio is not None:
@@ -147,9 +170,10 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
     part = next(parts, None)
     sound = (part[0], _layout(part[1].shape[0], part[2])) if part is not None else None
     with ExitStack() as stack:
-        outputs = [stack.enter_context(_encoder(node, path, w, h, rate, spec, src, scale, sound))]
+        outputs = [stack.enter_context(_encoder(node, path, w, h, rate, spec, src, scale, sound, tags))]
         if review:
-            outputs.append(stack.enter_context(_encoder(node, review, w, h, rate, FORMATS[REVIEW], src, scale, sound)))
+            outputs.append(stack.enter_context(_encoder(node, review, w, h, rate, FORMATS[REVIEW], src, scale, sound,
+                                                        tags)))
         sent = pos = 0
 
         def send_audio(upto=None):
@@ -181,7 +205,7 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
         send_audio()  # Keep the audio tail on untrimmed shots.
 
 
-def _write(path, images, rate, fmt, audio=None, matte=None):
+def _write(path, images, rate, fmt, audio=None, matte=None, tags=None):
     """With a matte (one per frame, any size), writes it as the format's alpha."""
     n, h, w = images.shape[0], images.shape[1], images.shape[2]
     if w % 2 or h % 2:
@@ -196,13 +220,33 @@ def _write(path, images, rate, fmt, audio=None, matte=None):
             yield (x.clamp(0, 1) * 65535).round().to(torch.int32).cpu().numpy().astype("<u2")
 
     _encode("Write Video", path, chunks(), w, h, rate, FORMATS[fmt], "rgb48le" if matte is None else "rgba64le",
-            audio=audio)
+            audio=audio, tags=tags)
 
 
-def sidecar(path, review, frames, w, h, rate, fmt, prompt, alpha=None):
-    """The sidecar JSON's contents. The prompt holds every widget value in the workflow, so it is left out when ComfyUI
-    runs with --disable-metadata, as ComfyUI's own savers do. alpha says how the file's alpha is stored, when it has
-    one."""
+EMBED_TIP = ("Store the workflow in the video, as Save Video does. Drop the file on ComfyUI's canvas to open it again. "
+             "Turn this off for a file you send to someone else, because the workflow includes your prompts. The JSON file "
+             "next to the video still has it.")
+
+
+def workflow_of(hidden):
+    return (getattr(hidden, "extra_pnginfo", None) or {}).get("workflow")
+
+
+def workflow_tags(hidden):
+    """The workflow and the prompt, under the names ComfyUI looks for in a dropped file. Empty with --disable-metadata,
+    as for ComfyUI's own savers."""
+    if args.disable_metadata:
+        return {}
+    tags = dict(getattr(hidden, "extra_pnginfo", None) or {})
+    if getattr(hidden, "prompt", None) is not None:
+        tags["prompt"] = hidden.prompt
+    return {name: json.dumps(value) for name, value in tags.items()}
+
+
+def sidecar(path, review, frames, w, h, rate, fmt, prompt, alpha=None, workflow=None):
+    """The sidecar JSON's contents. The prompt and the workflow hold every widget value, so they are left out when
+    ComfyUI runs with --disable-metadata, as ComfyUI's own savers do. The workflow's own keys sit beside these, so
+    ComfyUI opens the sidecar as a workflow file. alpha says how the file's alpha is stored, when it has one."""
     side = {"file": os.path.basename(path), "review": os.path.basename(review) if review else None,
             "frames": frames, "size": [w, h], "fps": rate, "format": fmt,
             "color": "BT.709 matrix/primaries/transfer, limited range"}
@@ -210,6 +254,7 @@ def sidecar(path, review, frames, w, h, rate, fmt, prompt, alpha=None):
         side["alpha"] = alpha
     if not args.disable_metadata:
         side["prompt"] = prompt
+        side.update({key: value for key, value in (workflow or {}).items() if key not in side})
     return side
 
 
@@ -252,8 +297,7 @@ class WriteVideo(io.ComfyNode):
                 io.Image.Input("images", tooltip="The finished frames, at full precision."),
                 io.Float.Input("fps", default=23.976, min=1.0, max=240.0, step=0.001, force_input=True,
                                tooltip="From Working Resolution or Get Video Components. 23.976 is written as exactly 24000/1001."),
-                io.String.Input("filename_prefix", default="video/shot",
-                                tooltip="Path under ComfyUI's output folder; a counter and the extension are added."),
+                io.String.Input("filename_prefix", default="video/shot", tooltip=PREFIX_TIP),
                 io.Combo.Input("format", options=list(FORMATS), default=list(FORMATS)[0],
                                tooltip="ProRes for a master to cut back into the film, H.264 to review (tuned "
                                        "to keep film grain), FFV1 to archive losslessly, ProRes 4444 for an element "
@@ -280,11 +324,16 @@ class WriteVideo(io.ComfyNode):
                                       "the element's soft edge is the finished composite, so it carries the plate "
                                       "behind the element. At source resolution, keep the matte inside the coverage: "
                                       "alpha is zero beyond it."),
+                io.Boolean.Input("embed_workflow", default=True, optional=True, tooltip=EMBED_TIP),
             ],
             outputs=[io.String.Output(display_name="path", tooltip="The written file, relative to the output folder.")],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
             is_output_node=True,
         )
+
+    @classmethod
+    def validate_inputs(cls, filename_prefix=None):
+        return prefix_error(filename_prefix) or True
 
     @classmethod
     def check_lazy_status(cls, source=None, replace_ground=False, ground_mask=None, **kwargs):
@@ -295,7 +344,7 @@ class WriteVideo(io.ComfyNode):
     @classmethod
     def execute(cls, images, fps, filename_prefix, format, review_copy, audio=None, source=None,
                 track=None, coverage=None, ground_mask=None, replace_ground=False, monochrome=False,
-                matte=None) -> io.NodeOutput:
+                matte=None, embed_workflow=True) -> io.NodeOutput:
         out_dir = folder_paths.get_output_directory()
         h, w = images.shape[1], images.shape[2]
         alpha = matte is not None and "alpha" in FORMATS[format]
@@ -306,13 +355,17 @@ class WriteVideo(io.ComfyNode):
             w, h = source.size
             chunks = _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte)
 
+        tags = workflow_tags(cls.hidden) if embed_workflow else None
+
         def write_file(filename, fmt, with_alpha=False):
             if chunks is None:
-                _write(filename, images, rate, fmt, audio, matte if with_alpha else None)
+                _write(filename, images, rate, fmt, audio, matte if with_alpha else None, tags)
             else:
                 _encode("Write Video", filename, chunks(with_alpha), w, h, rate, FORMATS[fmt],
-                        "rgba64le" if with_alpha else "rgb48le", audio=audio)
+                        "rgba64le" if with_alpha else "rgb48le", audio=audio, tags=tags)
 
+        if error := prefix_error(filename_prefix):
+            raise ValueError("Write Video: " + error)
         full, name, counter, sub, _ = folder_paths.get_save_image_path(filename_prefix, out_dir, w, h)
         rate = frame_rate(fps)
         ext = FORMATS[format]["ext"]
@@ -328,13 +381,16 @@ class WriteVideo(io.ComfyNode):
         elif ext == "mp4":
             results.append(ui.SavedResult(os.path.basename(path), sub, io.FolderType.output))
         side = sidecar(path, review, int(images.shape[0]), w, h, rate, format, cls.hidden.prompt,
-                       "straight" if alpha else None)
+                       "straight" if alpha else None, workflow=workflow_of(cls.hidden))
         with open(os.path.join(full, base + ".json"), "w", encoding="utf-8") as f:
             json.dump(side, f, indent=1, ensure_ascii=False, default=str)
         rel = os.path.relpath(path, out_dir)
         wrote = "wrote %s (output folder)%s%s, and its settings in %s" % (
             rel, " with the matte as straight alpha" if alpha else "",
             (", review copy " + os.path.basename(review)) if review else "", base + ".json")
+        n, exact = int(images.shape[0]), fractions.Fraction(rate)
+        wrote += "\n%dx%d, %d %s at %g fps, %.2f s." % (w, h, n, "frame" if n == 1 else "frames",
+                                                       round(float(exact), 3), n / exact)
         cut = [v for v in getattr(chunks, "cut", {}).values() if v > 0]
         if cut:
             share = "up to %.0f%%" % (100 * max(cut)) if max(cut) >= 0.01 else "under 1%"

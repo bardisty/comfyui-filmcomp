@@ -10,7 +10,7 @@ import torch
 
 import comfy.model_management
 import folder_paths
-from .proxy import RESOLUTIONS, _memory_size, _size, _stamp
+from .proxy import RESOLUTIONS, SOURCE_SIZE, _edge, _memory_size, _size, _stamp
 
 
 def _input_file(name):
@@ -74,10 +74,14 @@ def _suggest(w, h, edge, prevent, count, size, available):
     return "Free RAM or try a lower resolution."
 
 
-def _estimate(metadata, resolution, prevent, start, count, available):
+def _estimate(metadata, resolution, prevent, start, count, available, native=False):
     w, h, total, approximate = metadata
-    edge = int(resolution[:-1])
+    edge = _edge(resolution)
     size = _size(w, h, edge, prevent)
+    # The run would stop on the first frame. See _decode.
+    if any(d % 2 for d in ((w, h) if native else size)):
+        return {"warning": f"The clip is {w}×{h}. Video needs an even width and height.",
+                "suggestion": "Crop it by a pixel first."}
     details = {"available": _memory_size(available) if available is not None else None}
     if total is not None and start >= total:
         return {"notice": f"The file reports {total} frames. Try start_frame 0 to {total - 1}."}
@@ -99,7 +103,7 @@ def _estimate(metadata, resolution, prevent, start, count, available):
     if available is not None and needed + needed // 2 >= available:
         details["warning"] = ("Image batch exceeds available RAM." if needed > available else
                               "Decoding may exceed available RAM.")
-        details["suggestion"] = _suggest(w, h, edge, prevent, count, size, available)
+        details["suggestion"] = _suggest(w, h, min(w, h) if edge is None else edge, prevent, count, size, available)
     return details
 
 
@@ -107,7 +111,7 @@ def _preview(query):
     resolution = query["working_resolution"]
     prevent = query["prevent_upscaling"]
     start, count = int(query["start_frame"]), int(query["frame_count"])
-    if (resolution not in RESOLUTIONS or prevent not in ("true", "false")
+    if (resolution not in (*RESOLUTIONS, SOURCE_SIZE) or prevent not in ("true", "false")
             or min(start, count) < 0 or max(start, count) > 2**53 - 1):
         raise ValueError
     path = _input_file(query["file"])
@@ -117,7 +121,8 @@ def _preview(query):
     except (OSError, RuntimeError):
         # The size estimate is still useful on systems that cannot report available memory.
         available = None
-    return _estimate(metadata, resolution, prevent == "true", start, count, available)
+    native = query.get("deliver_at_source_resolution") == "true"
+    return _estimate(metadata, resolution, prevent == "true", start, count, available, native)
 
 
 def register_routes(routes):

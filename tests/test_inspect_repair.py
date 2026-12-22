@@ -116,6 +116,15 @@ def test_single_backdrop_and_longer_masks(inspect, tmp_path, key):
     assert (image == 64).all()
 
 
+def test_a_start_past_the_end_checks_from_the_first_frame(inspect, tmp_path):
+    mask = torch.ones(3, 8, 12)
+    mask[1] = 0
+    meta, report = inspect(mask, start_frame=36, frame_count=2)
+    assert (meta["first"], meta["count"], meta["past"]) == (0, 2, 36)
+    assert report.startswith("start_frame 36 is past the end, so this starts at frame 0.\n") and "frame 1." in report
+    assert "past" not in inspect(mask, start_frame=2)[1]
+
+
 def test_validation_before_creating_a_preview(inspect, tmp_path):
     mask = torch.ones(3, 8, 12)
     with pytest.raises(ValueError, match="same size"):
@@ -125,7 +134,7 @@ def test_validation_before_creating_a_preview(inspect, tmp_path):
     with pytest.raises(ValueError, match="mask has 3"):
         inspect(mask, repaired=torch.zeros(4, 8, 12, 3))
     with pytest.raises(ValueError, match="start_frame"):
-        inspect(mask, start_frame=3)
+        inspect(mask, start_frame=-1)
     with pytest.raises(ValueError, match="nonempty"):
         inspect(mask[:0])
     with pytest.raises(ValueError, match="RGB"):

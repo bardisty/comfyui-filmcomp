@@ -207,7 +207,9 @@ def test_optics_apply_torch_matches_numpy_apply():
     opt = optics._Optics(red=0.9, blue=-0.7, chroma=1.6, bloom=0.09, halation=0.11, softness=0.8)
     got = optics._apply_torch(batch.movedim(-1, 1), opt).movedim(1, -1)
     expected = torch.stack([torch.from_numpy(optics._apply(batch[i].numpy(), opt)) for i in range(2)])
-    assert float((got - expected).abs().max()) < 2e-4
+    # OpenCV 4's warpAffine, which the reference uses, interpolates in steps of 1/32 pixel
+    limit = 2e-4 if int(cv2.__version__.split(".")[0]) >= 5 else 5e-3
+    assert float((got - expected).abs().max()) < limit
 
 
 @pytest.mark.parametrize("channels", [3, 1])

@@ -29,6 +29,8 @@ ruff check --select F,E9 __init__.py filmcomp tests .github/comfyui-compat .gith
 for f in web/*.js; do cp "$f" "/tmp/$(basename "$f" .js).mjs" && node --check "/tmp/$(basename "$f" .js).mjs"; done
 ```
 
+CI runs the tests three times: with the newest packages on Linux and on Windows, and with the oldest versions the pack supports (Python 3.10, PyAV 17.1, NumPy 1.25 and torch 2.7). The compatibility check also runs the oldest ComfyUI that `requires-comfyui` in `pyproject.toml` allows. When you raise one of these minimums, update [`ci.yml`](.github/workflows/ci.yml) or `pyproject.toml` with it.
+
 If you change Python dependencies, update both `requirements.txt` and `[project].dependencies` in `pyproject.toml` (a test verifies they match).
 
 ## Example footage

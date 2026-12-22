@@ -58,26 +58,6 @@ ENCODER = {"color_primaries": "bt709", "color_trc": "bt709", "colorspace": "bt70
            "field_order": "progressive", "threads": "auto"}
 
 
-EMBED_TIP = ("Store the workflow in the video, as Save Video does. Drop the file on ComfyUI's canvas to open it again. "
-             "Turn this off for a file you send to someone else, because the workflow includes your prompts. The JSON file "
-             "next to the video still has it.")
-
-
-def workflow_of(hidden):
-    return (getattr(hidden, "extra_pnginfo", None) or {}).get("workflow")
-
-
-def workflow_tags(hidden):
-    """The workflow and the prompt, under the names ComfyUI looks for in a dropped file. Empty with --disable-metadata,
-    as for ComfyUI's own savers."""
-    if args.disable_metadata:
-        return {}
-    tags = dict(getattr(hidden, "extra_pnginfo", None) or {})
-    if getattr(hidden, "prompt", None) is not None:
-        tags["prompt"] = hidden.prompt
-    return {name: json.dumps(value) for name, value in tags.items()}
-
-
 def frame_rate(fps):
     """23.976... -> '24000/1001', 24.0 -> '24/1', 29.97 -> '30000/1001'."""
     for num in (24000, 30000, 60000):
@@ -223,6 +203,26 @@ def _write(path, images, rate, fmt, audio=None, matte=None, tags=None):
 
     _encode("Write Video", path, chunks(), w, h, rate, FORMATS[fmt], "rgb48le" if matte is None else "rgba64le",
             audio=audio, tags=tags)
+
+
+EMBED_TIP = ("Store the workflow in the video, as Save Video does. Drop the file on ComfyUI's canvas to open it again. "
+             "Turn this off for a file you send to someone else, because the workflow includes your prompts. The JSON file "
+             "next to the video still has it.")
+
+
+def workflow_of(hidden):
+    return (getattr(hidden, "extra_pnginfo", None) or {}).get("workflow")
+
+
+def workflow_tags(hidden):
+    """The workflow and the prompt, under the names ComfyUI looks for in a dropped file. Empty with --disable-metadata,
+    as for ComfyUI's own savers."""
+    if args.disable_metadata:
+        return {}
+    tags = dict(getattr(hidden, "extra_pnginfo", None) or {})
+    if getattr(hidden, "prompt", None) is not None:
+        tags["prompt"] = hidden.prompt
+    return {name: json.dumps(value) for name, value in tags.items()}
 
 
 def sidecar(path, review, frames, w, h, rate, fmt, prompt, alpha=None, workflow=None):

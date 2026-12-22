@@ -780,7 +780,7 @@ To try the sharper part of the convertible render in [Example 11](#11-finish-a-s
 1. On **Render resolution**, set `start_frame` to `50` and `frame_count` to `12`. Leave the reference clip as it is.
 2. Check **Estimated image RAM**. At 1024×768, the estimate drops from 810 MiB for all 90 frames to 108 MiB for 12. If a warning appears, try the suggested resolution or frame count.
 3. Leave **Compare Video** as it is. Its `start_frame` of 50 is past the end of these 12 frames, so the preview starts at the first one, which is source frame 50.
-4. Press **Run**. **Write Video** saves just the 12 selected frames. For sound, connect `audio` from **Render resolution** to **Write Video**.
+4. Press **Run**. **Write Video** saves just the 12 selected frames. Their sound comes from the `audio` output of **Render resolution**, which has to reach **Write Video**.
 
 | Before Run | After Run |
 | --- | --- |

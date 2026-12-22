@@ -49,6 +49,25 @@ def test_estimated_size_matches_actual_decode(preview):
     assert "start_frame" in preview(start_frame="90")["notice"]
 
 
+def test_source_estimates_the_clips_own_size_and_still_suggests_smaller_ones(preview, monkeypatch):
+    assert preview(working_resolution="source") == preview(working_resolution="1080p")
+    assert preview(working_resolution="source", prevent_upscaling="false")["selection"] == "90 frames at 1024×768"
+    monkeypatch.setattr(memory.comfy.model_management, "get_free_memory", lambda device: 600 * MIB)
+    assert "360p" in preview(working_resolution="source")["suggestion"]
+
+
+@pytest.mark.parametrize("size,resolution,native,stops", [
+    ((853, 480), "source", False, True), ((853, 480), "720p", False, True), ((853, 480), "360p", False, False),
+    ((853, 480), "360p", True, True), ((854, 480), "source", True, False),
+])
+def test_an_odd_size_shows_before_the_run_when_decoding_would_stop(size, resolution, native, stops):
+    result = memory._estimate((*size, 10, False), resolution, True, 0, 0, 16 * GIB, native)
+    assert ("even width and height" in result.get("warning", "")) == stops
+    # the same rule as _decode's
+    working = proxy._size(*size, proxy._edge(resolution), True)
+    assert any(d % 2 for d in (size if native else working)) == stops
+
+
 def test_cache_file_metadata_but_refresh_available_cpu_memory(preview, monkeypatch):
     assert "warning" not in preview()
     calls = []

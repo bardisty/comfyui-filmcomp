@@ -312,6 +312,9 @@ class WriteVideo(io.ComfyNode):
         wrote = "wrote %s (output folder)%s%s, and its settings in %s" % (
             rel, " with the matte as straight alpha" if alpha else "",
             (", review copy " + os.path.basename(review)) if review else "", base + ".json")
+        n, exact = int(images.shape[0]), fractions.Fraction(rate)
+        wrote += "\n%dx%d, %d %s at %g fps, %.2f s." % (w, h, n, "frame" if n == 1 else "frames",
+                                                       round(float(exact), 3), n / exact)
         cut = [v for v in getattr(chunks, "cut", {}).values() if v > 0]
         if cut:
             share = "up to %.0f%%" % (100 * max(cut)) if max(cut) >= 0.01 else "under 1%"

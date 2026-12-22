@@ -19,6 +19,7 @@ from .ops import REPORTING
 
 Source = io.Custom("FILMCOMP_SOURCE")
 RESOLUTIONS = ["360p", "480p", "540p", "720p", "1080p"]
+SOURCE_SIZE = "source"  # Finish Video puts this first in its own menu
 
 
 @dataclass(frozen=True)
@@ -40,8 +41,13 @@ def _stamp(path):
     return stat.st_size, stat.st_mtime_ns
 
 
+def _edge(resolution):
+    """The short edge a menu choice asks for, or None to keep the clip's own size."""
+    return None if resolution == SOURCE_SIZE else int(resolution[:-1])
+
+
 def _size(w, h, edge, prevent):
-    if prevent and min(w, h) <= edge:
+    if edge is None or (prevent and min(w, h) <= edge):
         return w, h
     scale = edge / min(w, h)
     return tuple(max(2, 2 * round(d * scale / 2)) for d in (w, h))
@@ -285,6 +291,23 @@ def _video_path(video, node):
     raise ValueError(f"{node}: connect an untrimmed file directly from Load Video.")
 
 
+def _export_size(src):
+    """The size an export will have. It depends on what reaches Write Video, which this node can't see, so a scaled
+    clip gets both answers."""
+    if src.working == src.size:
+        return "Source %dx%d, delivery %dx%d." % (*src.size, *src.working)
+    larger = " For a larger one, raise working_resolution." if min(src.working) < min(src.size) else ""
+    lines = ["Source %dx%d." % src.size]
+    if src.native:
+        lines += ["An export of the whole shot is %dx%d.%s" % (*src.working, larger),
+                  "A repair with source and coverage connected to Write Video exports at %dx%d." % src.size]
+    else:
+        lines += ["Exports are %dx%d.%s" % (*src.working, larger),
+                  "To export a repair at %dx%d, turn on deliver_at_source_resolution and connect source and coverage "
+                  "to Write Video." % src.size]
+    return "\n".join(lines)
+
+
 class WorkingResolution(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -296,12 +319,14 @@ class WorkingResolution(io.ComfyNode):
             search_aliases=["trim video", "frame range", "load video", "proxy"],
             inputs=[
                 io.Video.Input("video", tooltip="One untrimmed file from Load Video."),
-                io.Combo.Input("working_resolution", options=RESOLUTIONS, default="720p",
-                               tooltip="Short edge in pixels. The RAM estimate covers this node's image batch. "
+                io.Combo.Input("working_resolution", options=[*RESOLUTIONS, SOURCE_SIZE], default="720p",
+                               tooltip="Short edge in pixels, and the size of a whole-shot export. Source keeps the "
+                                       "clip's own size. The RAM estimate covers this node's image batch. "
                                        "Decoding and later nodes need additional memory."),
                 io.Boolean.Input("prevent_upscaling", default=True, tooltip="Keep smaller clips at their original size."),
                 io.Boolean.Input("deliver_at_source_resolution", default=True,
-                                 tooltip="Write Video rereads the file frame by frame for the master and review."),
+                                 tooltip="For repairs. With source and coverage connected, Write Video puts the finished "
+                                         "area back on the full-size film. Whole-shot exports keep the working size."),
                 io.Int.Input("start_frame", default=0, min=0, optional=True,
                              tooltip="First source frame to load, counting from 0. The output batch starts at 0."),
                 io.Int.Input("frame_count", default=0, min=0, optional=True,
@@ -317,15 +342,13 @@ class WorkingResolution(io.ComfyNode):
     def execute(cls, video, working_resolution, prevent_upscaling, deliver_at_source_resolution,
                 start_frame=0, frame_count=0):
         path = _video_path(video, "Working Resolution")
-        result = _decode(path, int(working_resolution[:-1]), prevent_upscaling, deliver_at_source_resolution,
+        result = _decode(path, _edge(working_resolution), prevent_upscaling, deliver_at_source_resolution,
                          start_frame, frame_count)
         src = result[-1]
-        delivery = src.size if src.native else src.working
         memory = _memory_size(result[0].nbytes)
         span = (f"Source frame {start_frame}." if src.count == 1 else
                 f"Source frames {start_frame} to {start_frame + src.count - 1} ({src.count} loaded).")
-        report = (f"{span}\nWorking %dx%d ({memory}).\nSource %dx%d, delivery %dx%d."
-                  % (*src.working, *src.size, *delivery))
+        report = f"{span}\nWorking %dx%d ({memory}).\n" % src.working + _export_size(src)
         if frame_count > src.count:
             report = f"WARNING: Requested {frame_count} frames. Only {src.count} remain.\n" + report
         if src.timing_warning:

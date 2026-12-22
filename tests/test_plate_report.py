@@ -63,6 +63,25 @@ def _reference(frames, need, busy, search_frames, k, seed):
     return out, valid, valid * need
 
 
+def test_moving_fills_a_box_shaped_mask_with_the_films_background_and_grain(monkeypatch):
+    # A box fills its own bounding rectangle, so the only background around it is what the fill looks for past its edge
+    n, h, w = 8, 256, 512
+    g = torch.Generator().manual_seed(7)
+    picture = ops._blur(torch.rand(1, 3, h, w, generator=g), 8.0)
+    picture = (0.45 + 0.12 * (picture - picture.mean()) / picture.std())[0].movedim(0, -1).clamp(0.1, 0.9)
+    film = picture + 0.02 * torch.randn(n, h, w, 3, generator=g)
+    box = torch.zeros(n, h, w)
+    for t in range(n):
+        box[t, 60:200, 40 * t:40 * t + 200] = 1
+    out, valid, _, report, seen = _run(monkeypatch, torch.where(box[..., None] > 0, RED, film), box, camera="moving")
+    filled = seen["need"] & (valid > 0.99)
+    assert int(filled.sum()) > 0.9 * int(seen["need"].sum())
+    assert _shares(report)[0] > 90
+    assert float((out - picture)[filled].abs().mean()) < 0.02        # the grain alone is 0.016
+    grain = [float((x - ops._blur(x.movedim(-1, 1), 1.2).movedim(1, -1))[filled].std()) for x in (out, film)]
+    assert grain[0] == pytest.approx(grain[1], rel=0.2)
+
+
 def test_moving_report_splits_partial_fills_and_pixels_are_unchanged(monkeypatch):
     frames, rm = _shot(pan=3, drift=6)
     out, valid, cleanup, report, seen = _run(monkeypatch, frames, rm, camera="moving", search_frames=24)

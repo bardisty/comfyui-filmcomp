@@ -366,6 +366,11 @@ def _background_flows(original, busy, n, h, w, dev, pbar=None):
     return flows
 
 
+# How far past the pixels to fill _moving_fill looks for visible background. It judges the motion match, the light and
+# the grain there. `busy` hides the first 8 px or so, so a smaller margin leaves a box-shaped area next to nothing.
+FILL_MARGIN = 16
+
+
 def _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev, orig_dev=None, busy_dev=None):
     """The real background behind frame t's pixels `nd` ([h, w] bool, on dev), for a moving camera. Each pixel is
     followed along the background's motion into the frames before and after, until it lands on visible background
@@ -378,8 +383,8 @@ def _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev, 
         return None
     ys = torch.nonzero(row_any, as_tuple=False)
     xs = torch.nonzero(nd.any(0), as_tuple=False)
-    y0, y1 = max(0, int(ys[0]) - 8), min(h, int(ys[-1]) + 9)
-    x0, x1 = max(0, int(xs[0]) - 8), min(w, int(xs[-1]) + 9)
+    y0, y1 = max(0, int(ys[0]) - FILL_MARGIN), min(h, int(ys[-1]) + FILL_MARGIN + 1)
+    x0, x1 = max(0, int(xs[0]) - FILL_MARGIN), min(w, int(xs[-1]) + FILL_MARGIN + 1)
     nd = nd[y0:y1, x0:x1]
     free_t = (~busy_dev[t, 0, y0:y1, x0:x1]) if busy_dev is not None else (~busy[t, y0:y1, x0:x1]).to(dev)
     tgt = (orig_dev[t, :, y0:y1, x0:x1].float() if orig_dev is not None

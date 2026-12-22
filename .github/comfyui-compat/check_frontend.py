@@ -443,6 +443,13 @@ class Run:
         }""", {"id": node_id, "output": output})
         viewer = page.locator(".fc-inspection")
         viewer.locator("output", has_text="0 / 2").wait_for(timeout=10000)
+        # The report's row takes its height from the viewer's. A viewer that doesn't shrink slides under the report.
+        over = viewer.evaluate("""v => {
+          const row = v.closest("[data-testid=node-widget]");
+          return row ? Math.round(v.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom) : 0;
+        }""")
+        if over > 1:
+            self.fail(mode, f"Inspect Repair's viewer is {over} px taller than its row, under the report")
 
         def center():
             return viewer.locator("canvas").evaluate("""c => Array.from(c.getContext("2d").getImageData(

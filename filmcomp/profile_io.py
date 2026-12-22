@@ -209,7 +209,7 @@ class LoadFilmProfile(io.ComfyNode):
         p = validate(profile)
         report = f"Loaded {filename} from {p['frames']} reference frames at {p['width']} x {p['height']}."
         if p["version"] == 1:
-            report += (" An older FilmComp saved this profile. It works as before, but can read a large colored surface "
+            report += (" An older FilmComp saved this profile. It still works, but can read a large colored surface "
                        "as a color cast. Analyze the reference again to fix that.")
         return io.NodeOutput(p, report, ui={"text": (report,)})
 

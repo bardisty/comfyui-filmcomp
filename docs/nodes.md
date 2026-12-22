@@ -218,7 +218,7 @@ Find all four nodes under `FilmComp/Grade`. Try [Example 10](../README.md#10-reu
 
 If the file menu says **Check output/filmcomp_profiles**, make sure ComfyUI can read that folder. Use a regular directory for `filmcomp_profiles`. Symbolic links and Windows junctions are unsupported.
 
-Profiles saved by FilmComp 0.10 or earlier still load and give the same result as before. They can read a large colored surface as a color cast. Run **Analyze Film** on the reference again and save a new profile to fix that. Older versions of FilmComp can't read the new files.
+Profiles saved by FilmComp 0.10 or earlier still load, and their results barely change. They can still read a large colored surface as a color cast. Run **Analyze Film** on the reference again and save a new profile to fix that. Older versions of FilmComp can't read the new files.
 
 **Choosing a reference.** Use display-referred sRGB footage with similar lighting and subject matter. The clips can have different lengths, frame rates, and resolutions. A cut or a large exposure change can skew the measurements. The profile stores numbers only, so the source footage can stay offline after saving.
 

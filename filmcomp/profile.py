@@ -37,14 +37,18 @@ def _palette(sample):
 
 def _color_fit(palette, render, strength):
     dev = render.device
+    bands = [torch.tensor(b, device=dev, dtype=torch.float32) for b in palette["hues"]]
+    reference, floors = (bands, sum(map(len, bands))), (palette["floor"], look._hue_floor(render))
+
+    def overall(r, ry, rm):
+        return look._overall_gain(reference, look._hue_bands(r, ry, rm), floors)
 
     def hues(r, ry, rm, full):
-        bands = [torch.tensor(b, device=dev, dtype=torch.float32) for b in palette["hues"]]
-        return look._fit_hues((bands, sum(map(len, bands))), look._hue_bands(r, ry, rm), full,
-                              (palette["floor"], look._hue_floor(render)))
+        return look._fit_hues(reference, look._hue_bands(r, ry, rm), full, floors)
 
     return look._match_palette(torch.tensor(palette["cast"], device=dev, dtype=torch.float32),
-                               torch.tensor(palette["valid"]), palette["spread"], render, strength, hues)
+                               torch.tensor(palette["valid"]), palette["spread"], render, strength,
+                               overall, hues)
 
 
 def _lens_fit(images, profile):

@@ -157,6 +157,7 @@ HUE_SEARCH = (0.25, 2.5)
 HUE_GRID = 91
 HUE_MIN = 0.005
 HUE_SHARE = 0.02
+HUE_TIE = 0.015            # gains whose level ratios sit this close to the best fit's (mean log difference) fit as well
 
 
 def _band_index(y):
@@ -273,12 +274,14 @@ def _hue_gains(f, fy, fm, r, ry, rm, full, floors):
     return _fit_hues(_hue_bands(f, fy, fm), _hue_bands(r, ry, rm), full, floors)
 
 
-def _fit_hues(reference, render, full, floors):
+def _try_gains(reference, render, floors):
+    """Per hue band, the gains of HUE_GRID at which both clips show enough of the hue (see _hue_gains), each as: how far
+    its level ratios sit from it, the gain, the band's share, and the film's and the render's middle level."""
     (f_bands, f_n), (r_bands, r_n) = reference, render
     f_floor, r_floor = floors
     grid = torch.linspace(HUE_SEARCH[0], HUE_SEARCH[1], HUE_GRID).tolist()
-    keep = len(HUE_LEVELS) - 2
-    gains, limited, shares = [], [], []
+    keep, middle = len(HUE_LEVELS) - 2, len(HUE_LEVELS) // 2
+    bands = []
     for fv, rv in zip(f_bands, r_bands):
         tried = []
         for k in grid:
@@ -287,16 +290,45 @@ def _fit_hues(reference, render, full, floors):
             share = min(f_count / f_n, r_count / r_n)
             if share < HUE_MIN:
                 continue
-            ratios = _hue_levels(fv, f_count) / _hue_levels(rv, r_count).clamp(min=1e-6)
-            miss = float((ratios.clamp(min=1e-6).log() - math.log(k)).abs().sort().values[:keep].mean())
-            tried.append((miss, k, share))
+            f_levels, r_levels = _hue_levels(fv, f_count), _hue_levels(rv, r_count).clamp(min=1e-6)
+            ratios = (f_levels / r_levels).clamp(min=1e-6)
+            miss = float((ratios.log() - math.log(k)).abs().sort().values[:keep].mean())
+            tried.append((miss, k, share, f_levels[middle], r_levels[middle]))
+        bands.append(tried)
+    return bands
+
+
+def _overall_gain(reference, render, floors):
+    """The film's overall saturation over the render's, with the film's and the render's typical colored deviation, or
+    None when no hue band shows enough color in both clips.
+
+    The ratio of the two clips' _spread follows how much of the frame is colored: with a third of it red, the median
+    pixel is gray and the ratio compares the grain. This averages the gains the hue bands fit on their own (as log
+    gains), each weighted by its share and by how closely its levels agree on the gain. A hue the clips show on
+    different things (a red car in one, a faint warm wash in the other) agrees on none, and would swing a plain average.
+    Pooling the hues into one fit would read a different mix of hues as a different saturation."""
+    best = [min(tried, key=lambda v: v[0]) for tried in _try_gains(reference, render, floors) if tried]
+    if not best:
+        return None
+    weights = [share / (miss + HUE_TIE) ** 2 for miss, _, share, _, _ in best]
+
+    def mean(values):
+        return math.exp(sum(w * math.log(max(float(v), 1e-6)) for w, v in zip(weights, values)) / sum(weights))
+
+    _, gains, _, f_levels, r_levels = zip(*best)
+    return mean(gains), mean(f_levels), mean(r_levels)
+
+
+def _fit_hues(reference, render, full, floors):
+    gains, limited, shares = [], [], []
+    for tried in _try_gains(reference, render, floors):
         if not tried:
             gains.append(full)
             limited.append(False)
             shares.append(0.0)
             continue
         best = min(v[0] for v in tried)
-        _, raw, share = min((v for v in tried if v[0] <= best + 0.015), key=lambda v: abs(v[1] - full))
+        _, raw, share, _, _ = min((v for v in tried if v[0] <= best + HUE_TIE), key=lambda v: abs(v[1] - full))
         own = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
         gains.append(full * (own / full) ** (share / (share + HUE_SHARE)))
         limited.append(own != raw and abs(gains[-1] - own) < 0.005)   # the gain applied is at the range's end
@@ -314,14 +346,18 @@ def _color_match(film, rend, strength):
     fy = _luma(f).clamp(0, 1)
     fm, fok = _chroma_bands(f, fy)
     filled = _fill_bands(fm, fok)
+    floors = _hue_floor(film), _hue_floor(rend)
+
+    def overall(r, ry, rm):
+        return _overall_gain(_hue_bands(f, fy, filled), _hue_bands(r, ry, rm), floors)
 
     def hues(r, ry, rm, full):
-        return _hue_gains(f, fy, filled, r, ry, rm, full, (_hue_floor(film), _hue_floor(rend)))
+        return _hue_gains(f, fy, filled, r, ry, rm, full, floors)
 
-    return _match_palette(fm, fok, _spread(f, fy, filled), rend, strength, hues)
+    return _match_palette(fm, fok, _spread(f, fy, filled), rend, strength, overall, hues)
 
 
-def _match_palette(fm, fok, f_sp, rend, strength, hue_gains):
+def _match_palette(fm, fok, f_sp, rend, strength, overall, hue_gains):
     """Fit the render to the reference's cast and saturation after the tone pass."""
     r = rend.reshape(-1, 3)[::7]
     ry = _luma(r).clamp(0, 1)
@@ -337,6 +373,9 @@ def _match_palette(fm, fok, f_sp, rend, strength, hue_gains):
     r_sp = _spread(r, ry, rm)
     measured = f_sp is not None and r_sp is not None
     raw = f_sp / r_sp if measured and r_sp > 1e-4 else 1.0
+    fitted = overall(r, ry, rm) if measured else None
+    if fitted is not None:   # otherwise the clips show too little color for a fit, and the spreads are all there is
+        raw, f_sp, r_sp = fitted
     full = min(max(raw, SATURATION_RANGE[0]), SATURATION_RANGE[1])
     gain = 1 + strength * (full - 1)
     hues, hue_limited, hue_shares = (hue_gains(r, ry, rm, full) if measured else

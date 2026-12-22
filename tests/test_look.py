@@ -302,20 +302,33 @@ def test_each_hue_gets_its_own_saturation_gain(run):
 
 
 def test_a_hue_only_the_render_shows_gets_the_overall_gain(run, monkeypatch):
-    render, kind = _hued(1, 1.0, 1.0)
-    film, _ = _hued(2, 1.0, None)                 # no cyan in the film at all, only its grain
+    # Reds 0.6 times as saturated in the film, greens about the same, and cyan only in the render. The cyan takes the
+    # overall gain, which lies between the other two.
+    film = _palette(1, {"gray": 0.5, "red": 0.25, "green": 0.25}, {"red": 0.06, "green": 0.10})
+    render = _palette(2, {"gray": 0.4, "red": 0.2, "green": 0.2, "cyan": 0.2}, {"red": 0.10, "green": 0.10, "cyan": 0.10})
     out, text = run(render, film, False, 1.0, 0.0, False, 1.0)[:2]
     color = next(line for line in text.splitlines() if line.startswith("Color: "))
-    assert re.search(r"; by hue: red x\d\.\d\d$", color)                    # red has its own gain, cyan doesn't
+    assert re.search(r"; by hue: red x\d\.\d\d, green x\d\.\d\d$", color)   # red and green have their own gain, cyan doesn't
     real = look._hue_gains
     monkeypatch.setattr(look, "_hue_gains", lambda *args: ([args[6]] * len(look.HUE_NAMES),
                                                             [False] * len(look.HUE_NAMES),
                                                             [0.0] * len(look.HUE_NAMES)))
     overall = run(render, film, False, 1.0, 0.0, False, 1.0)[0]
     monkeypatch.setattr(look, "_hue_gains", real)
-    cyan = kind == 2
+    c = render - look._luma(render)[..., None]
+    red, green, cyan = (((look._hue(c) - h + 3) % 6 - 3).abs().lt(0.3) & (c.norm(dim=-1) > 0.05) for h in (0, 2, 3))
     assert _chroma_of(out, cyan) == pytest.approx(_chroma_of(overall, cyan), rel=0.01)
-    assert _chroma_of(out, kind == 1) > 1.5 * _chroma_of(overall, kind == 1)   # reds keep their own gain
+    assert _chroma_of(out, red) < 0.85 * _chroma_of(overall, red)         # reds and greens keep their own gain
+    assert _chroma_of(out, green) > 1.1 * _chroma_of(overall, green)
+
+
+@pytest.mark.parametrize("missing", ["film", "render"])
+def test_a_hue_only_one_clip_shows_leaves_the_overall_gain_alone(run, missing):
+    # Reds about as saturated in both clips, and cyan in one of them only. That clip has twice as much color in the frame,
+    # which read as twice the saturation: x0.50 with cyan in the render, and x1.25 with it in the film.
+    film, _ = _hued(2, 1.0, None if missing == "film" else 1.0)
+    render, _ = _hued(1, 1.0, None if missing == "render" else 1.0)
+    assert _overall(run(render, film, False, 1.0, 0.0, False, 1.0)[1])[0] == pytest.approx(1.0, abs=0.12)
 
 
 def test_saturation_changes_smoothly_across_hue_bands():
@@ -334,7 +347,7 @@ def test_saturation_changes_smoothly_across_hue_bands():
     assert float(step.max()) < 0.001                          # a hard step between bands would be about 0.02
 
 
-def _red_patches(seed, share, n=4, h=96, w=128, chroma=(0.12, 0.12)):
+def _red_patches(seed, share, n=4, h=96, w=128, chroma=(0.12, 0.12), grain=0.004):
     """Mid-tone luma with a little grain, and red patches over `share` of the frame, each of a chroma drawn from the
     `chroma` range."""
     import torch
@@ -345,7 +358,7 @@ def _red_patches(seed, share, n=4, h=96, w=128, chroma=(0.12, 0.12)):
     red = torch.nn.functional.interpolate(red, (h, w), mode="nearest")[:, 0, ..., None]
     d = torch.tensor([1.0, 0.0, 0.0])
     d = d - look._luma(d)
-    grain = 0.004 * torch.randn(n, h, w, 3, generator=g)
+    grain = grain * torch.randn(n, h, w, 3, generator=g)
     return (lum[:, 0, ..., None] + red * d / d.norm() + grain - look._luma(grain)[..., None]).clamp(0, 1)
 
 
@@ -357,6 +370,36 @@ def _own_hue_gains(film, render, measured=False):
     fm, rm = look._fill_bands(*look._chroma_bands(f, fy)), look._fill_bands(*look._chroma_bands(r, ry))
     gains, _, done = look._hue_gains(f, fy, fm, r, ry, rm, 1.0, (look._hue_floor(film), look._hue_floor(render)))
     return (gains, done) if measured else gains
+
+
+def _overall(text):
+    """The report's overall saturation gain, and the film and render chroma it gives."""
+    return tuple(map(float, re.search(r"saturation x([\d.]+) \(film chroma ([\d.]+), render ([\d.]+)\)", text).groups()))
+
+
+@pytest.mark.parametrize("share", [0.3, 0.5, 0.7])
+def test_the_overall_saturation_does_not_follow_how_much_is_colored(run, share):
+    # Reds 0.7 times as saturated in the film, over the same share of both clips, with the same grain. The ratio of the
+    # median pixels' distances from their luma band's median read about x1.0: at 30% and 70% that pixel is grain. At 50%
+    # each band's median falls on the gray or on the red by chance, in each clip on its own, and one pair of clips can
+    # still read x0.5 or x1.2, hence the middle of nine pairs.
+    import statistics
+    seen = []
+    for seed in range(9):
+        film = _red_patches(100 + seed, share, n=6, chroma=(0.105, 0.105), grain=0.01)
+        render = _red_patches(200 + seed, share, n=6, chroma=(0.15, 0.15), grain=0.01)
+        seen.append(_overall(run(render, film, False, 1.0, 0.0, False, 1.0)[1]))
+    gain, film_chroma, render_chroma = (statistics.median(v) for v in zip(*seen))
+    assert gain == pytest.approx(0.7, abs=0.05)
+    assert film_chroma / render_chroma == pytest.approx(gain, abs=0.05)   # the chroma it shows explains the gain
+
+
+def test_the_overall_saturation_ignores_a_hue_the_clips_show_on_different_things(run):
+    # Cyan as saturated in both clips, and reds that are strong in the film (a car) and a faint wash of every strength in
+    # the render. The reds' levels agree on no gain, so the cyan sets the overall figure.
+    film = _hue_scene(1, {"gray": (0.6, None, 0, 0), "cyan": (0.2, 180, 0.03, 0.09), "red": (0.2, 0, 0.10, 0.30)})
+    render = _hue_scene(2, {"gray": (0.6, None, 0, 0), "cyan": (0.2, 180, 0.03, 0.09), "red": (0.2, 0, 0.02, 0.05)})
+    assert _overall(run(render, film, False, 1.0, 0.0, False, 1.0)[1])[0] == pytest.approx(1.0, abs=0.1)
 
 
 @pytest.mark.parametrize("film_share, render_share", [(0.01, 0.10), (0.02, 0.06), (0.15, 0.02), (0.05, 0.15)])
@@ -576,7 +619,7 @@ def test_an_off_center_hue_keeps_its_gain_beside_an_empty_band(run):
 
 
 @pytest.mark.parametrize("start", [0, 2])
-def test_the_shipped_convertible_car_keeps_about_the_overall_gain(run, start):
+def test_the_shipped_convertible_car_keeps_about_its_saturation(run, start):
     # The red car matches the film in the shipped convertible pair, over a faint warm wash on the road that doesn't.
     # Settling the band's gain by the median of its level ratios followed the wash to the top of the range: red x1.21,
     # the car 38% over the film, and x1.06 or x1.22 with the frames sampled.
@@ -594,8 +637,8 @@ def test_the_shipped_convertible_car_keeps_about_the_overall_gain(run, start):
     text = run(frames("convertible_h3_render.mp4"), frames("convertible.mp4"), True, 1.0, 0.0, False, 1.0)[1]
     color = next(line for line in text.splitlines() if line.startswith("Color: "))
     overall = float(re.search(r"saturation x(\d\.\d+)", color).group(1))
-    red = re.search(r"red x(\d\.\d+)", color)
-    assert red is None or float(red.group(1)) == pytest.approx(overall, abs=0.1)
+    red = re.search(r"red x(\d\.\d+)", color)   # listed when it isn't about the overall gain
+    assert (float(red.group(1)) if red else overall) == pytest.approx(1.0, abs=0.1)
 
 
 @pytest.mark.parametrize("k", [0.5, 0.7])

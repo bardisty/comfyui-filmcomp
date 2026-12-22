@@ -4,6 +4,10 @@ name: ComfyUI compatibility
 # (requires-comfyui in pyproject.toml).
 # Once a day a quick job looks up the current versions; the full test runs only when a version (or this pack's code)
 # changed since the last passing run. Run it by hand from the Actions tab to test now or to pin versions.
+# release.yml runs it too, and releases a version only when it passes.
+#
+# It installs the package that the Comfy Registry would get, not the checkout, so a file that .comfyignore wrongly leaves
+# out fails here.
 
 "on":
   schedule:
@@ -20,6 +24,7 @@ name: ComfyUI compatibility
         description: "Run even if these versions already passed"
         type: boolean
         default: true
+  workflow_call:
   pull_request:
     paths: &compat_paths
       - "__init__.py"
@@ -28,6 +33,7 @@ name: ComfyUI compatibility
       - "example_workflows/**"
       - "requirements*.txt"
       - "pyproject.toml"
+      - ".comfyignore"
       - ".github/comfyui-compat/**"
       - ".github/workflows/comfyui-compat.yml"
   push:
@@ -42,7 +48,8 @@ defaults:
     shell: bash # also on a Windows runner of your own, through Git Bash
 
 concurrency:
-  group: comfyui-compat-${{ github.ref }}
+  # the workflow's name is the caller's when release.yml runs this, so a push to main can't cancel a release's check
+  group: comfyui-compat-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -77,6 +84,7 @@ jobs:
       COMFYUI_LABEL: ${{ matrix.comfyui_label }}
       FRONTEND: ${{ matrix.frontend }}
       PACK_NAME: ${{ github.event.repository.name }}
+      INSTALLED: ComfyUI/custom_nodes/${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -84,7 +92,7 @@ jobs:
 
       - name: Name this combination of versions and code
         env:
-          CODE: ${{ hashFiles('pack/__init__.py', 'pack/filmcomp/**', 'pack/web/**', 'pack/example_workflows/**', 'pack/requirements*.txt', 'pack/pyproject.toml', 'pack/.github/comfyui-compat/**', 'pack/.github/workflows/comfyui-compat.yml') }}
+          CODE: ${{ hashFiles('pack/__init__.py', 'pack/filmcomp/**', 'pack/web/**', 'pack/example_workflows/**', 'pack/requirements*.txt', 'pack/pyproject.toml', 'pack/.comfyignore', 'pack/.github/comfyui-compat/**', 'pack/.github/workflows/comfyui-compat.yml') }}
         run: echo "PASS_KEY=compat-pass-$LANE-$COMFYUI_LABEL-$FRONTEND-$CODE" >> "$GITHUB_ENV"
 
       # skip when these exact versions and this exact code already passed
@@ -121,7 +129,18 @@ jobs:
           python -m pip install -r ComfyUI/requirements.txt
           python -m pip install "comfyui-frontend-package==$FRONTEND" playwright
           if [ -f pack/requirements.txt ]; then python -m pip install -r pack/requirements.txt; fi
-          ln -s "$GITHUB_WORKSPACE/pack" "ComfyUI/custom_nodes/$PACK_NAME"
+
+      # comfy-cli also builds the package that release.yml publishes. pipx keeps it out of ComfyUI's environment.
+      - name: Build the registry package and install it
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: |
+          cd pack
+          pipx install comfy-cli
+          comfy --skip-prompt --no-enable-telemetry node validate
+          comfy --skip-prompt --no-enable-telemetry node pack
+          python -m zipfile -e node.zip "$GITHUB_WORKSPACE/$INSTALLED"
+          rm node.zip
+          ls -A "$GITHUB_WORKSPACE/$INSTALLED"
 
       # The example workflows copy their own footage when opened in each browser layout.
       - name: Copy the smoke prompts' media into ComfyUI's input folder
@@ -156,12 +175,12 @@ jobs:
 
       - name: Frontend API names the pack's scripts use
         if: steps.seen.outputs.cache-hit != 'true'
-        run: python pack/.github/comfyui-compat/check_js_api.py --pack-dir pack
+        run: python pack/.github/comfyui-compat/check_js_api.py --pack-dir "$INSTALLED"
 
       - name: Nodes register, examples' nodes exist, smoke prompts run
         if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
         run: >
-          python pack/.github/comfyui-compat/check_backend.py --pack-dir pack
+          python pack/.github/comfyui-compat/check_backend.py --pack-dir "$INSTALLED"
           --config pack/.github/comfyui-compat/compat.json --log server.log
           --pack-name "$PACK_NAME"
 
@@ -176,7 +195,7 @@ jobs:
         if: (success() || failure()) && steps.seen.outputs.cache-hit != 'true'
         run: |
           python -m playwright install --with-deps chromium
-          python pack/.github/comfyui-compat/check_frontend.py --pack-dir pack \
+          python pack/.github/comfyui-compat/check_frontend.py --pack-dir "$INSTALLED" \
             --config pack/.github/comfyui-compat/compat.json --shots shots \
             --pack-name "$PACK_NAME" --test-input-dir ComfyUI/input
 
@@ -202,7 +221,8 @@ jobs:
   # one open issue while it fails, closed again once it passes; GitHub emails you about both
   report:
     needs: [versions, test]
-    if: always() && needs.versions.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # github.workflow is another name when release.yml runs this
+    if: always() && needs.versions.result == 'success' && github.workflow == 'ComfyUI compatibility' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       issues: write

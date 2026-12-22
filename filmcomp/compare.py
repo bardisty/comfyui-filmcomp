@@ -33,6 +33,14 @@ def _validate_preview(node, fps, frame_count, max_width):
         raise ValueError(f"{node}: fps must be positive and finite.")
 
 
+def _first(node, start, end):
+    """The first frame to preview. Past the end of a short clip, show the clip from frame 0 instead of failing the run:
+    the frames are finished by then, and the examples start late to skip a soft opening."""
+    if start < 0:
+        raise ValueError(f"{node}: start_frame must be zero or greater.")
+    return start if start < end else 0
+
+
 # The browser gives each mounted viewer a separate identity. API prompts can
 # omit it and use the ComfyUI node ID. Neither value is ever used as a path.
 _previews = OrderedDict()
@@ -175,7 +183,8 @@ class CompareVideo(io.ComfyNode):
                 io.Mask.Input("mask", optional=True, lazy=True,
                               tooltip="Optional yellow overlay. One mask or one per frame, aligned with the inputs."),
                 io.Float.Input("fps", default=24.0, min=1.0, max=240.0, step=0.001, tooltip="Shared playback rate."),
-                io.Int.Input("start_frame", default=0, min=0, advanced=True, tooltip="First frame to compare, from zero."),
+                io.Int.Input("start_frame", default=0, min=0, advanced=True, tooltip="First frame to compare, from zero. "
+                             "Past the end of a short clip, the preview starts at frame 0."),
                 io.Int.Input("frame_count", default=0, min=0, advanced=True,
                              tooltip="Compare this many frames, or 0 for all remaining pairs."),
                 io.Int.Input("max_width", default=0, min=0, max=16384, advanced=True,
@@ -220,8 +229,7 @@ class CompareVideo(io.ComfyNode):
                 scaled = {"clip": name, "width": cw, "height": ch}
         na, nb = len(a), len(b)
         end = max(na, nb) if min(na, nb) == 1 else min(na, nb)
-        if not 0 <= start_frame < end:
-            raise ValueError(f"Compare Video: start_frame must be between 0 and {end - 1}.")
+        asked, start_frame = start_frame, _first("Compare Video", start_frame, end)
         count = min(frame_count or end, end - start_frame)
         if mask is not None:
             if mask.ndim == 2:
@@ -235,7 +243,7 @@ class CompareVideo(io.ComfyNode):
         result = {
             "subfolder": folder.name, "width": width, "height": height, "fps": fps, "count": count,
             "first": start_frame, "framesA": na, "framesB": nb, "mask": mask is not None, "resized": width != w,
-            "scaled": scaled,
+            "scaled": scaled, "past": asked if asked != start_frame else None,
         }
         return io.NodeOutput(ui={"filmcomp_compare": (result,)})
 

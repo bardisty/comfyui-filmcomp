@@ -80,12 +80,22 @@ def test_smaller_clip_is_upscaled_to_the_larger(render, tmp_path, swap):
     assert render(small, small)["scaled"] is None
 
 
+@pytest.mark.parametrize("start", [4, 50])
+def test_a_start_past_the_end_previews_from_the_first_frame(render, tmp_path, start):
+    """Examples 10 to 12 start at frame 50. A shorter clip of your own must not fail the run at the last node."""
+    clip = torch.rand(4, 8, 12, 3)
+    meta = render(clip, clip, start_frame=start, frame_count=3)
+    assert (meta["first"], meta["count"], meta["past"]) == (0, 3, start)
+    assert meta == {**render(clip, clip, frame_count=3), "subfolder": meta["subfolder"], "past": start}
+    assert render(clip, clip, start_frame=3)["past"] is None
+
+
 def test_reject_misaligned_inputs_before_writing(render, tmp_path):
     clip = torch.rand(4, 8, 12, 3)
     with pytest.raises(ValueError, match="A is 12×8 and B is 12×6.*same aspect ratio"):
         render(clip, clip[:, :6])
     with pytest.raises(ValueError, match="start_frame"):
-        render(clip, clip, start_frame=4)
+        render(clip, clip, start_frame=-1)
     with pytest.raises(ValueError, match="mask has 2 frames"):
         render(clip, clip, mask=torch.ones(2, 8, 12), start_frame=2)
     assert not list(tmp_path.iterdir())

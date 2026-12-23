@@ -23,13 +23,15 @@ CI runs these checks on every pull request:
 python -m pytest tests --hypothesis-profile=ci
 
 # Python syntax and undefined-name lint
-ruff check --select F,E9 __init__.py filmcomp tests .github/comfyui-compat .github/scripts
+ruff check --select F,E9 __init__.py filmcomp tests .github
 
 # Frontend ES module syntax
 for f in web/*.js; do cp "$f" "/tmp/$(basename "$f" .js).mjs" && node --check "/tmp/$(basename "$f" .js).mjs"; done
 ```
 
-CI runs the tests three times: with the newest packages on Linux and on Windows, and with the oldest versions the pack supports (Python 3.10, PyAV 17.1, NumPy 1.25 and torch 2.7). The compatibility check also runs the oldest ComfyUI that `requires-comfyui` in `pyproject.toml` allows. When you raise one of these minimums, update [`ci.yml`](.github/workflows/ci.yml) or `pyproject.toml` with it.
+CI runs the tests three times: with the newest packages on Linux and on Windows, and with the oldest versions the pack supports (Python 3.10, PyAV 17.1, NumPy 1.25 and torch 2.7). When a pull request changes the pack or its examples, CI also runs the [ComfyUI compatibility tests](.github/workflows/comfyui-compat-tests.yml) on the newest ComfyUI and on the oldest one that `requires-comfyui` in `pyproject.toml` allows. [`comfyui-compat.yml`](.github/workflows/comfyui-compat.yml) runs them once a day too and keeps an issue open while they fail. When you raise one of these minimums, update [`ci.yml`](.github/workflows/ci.yml) or `pyproject.toml` with it.
+
+The required `checks` job passes only when all of these do. Pin GitHub Actions to full commit SHAs with the release tag in a comment. Dependabot keeps them up to date.
 
 If you change Python dependencies, update both `requirements.txt` and `[project].dependencies` in `pyproject.toml` (a test verifies they match).
 
@@ -79,9 +81,11 @@ It grades crops of the example footage with a known cast and saturation, and mea
 
 ## Releases
 
-A release is its own pull request, titled `chore: release X.Y.Z`. It bumps `version` in `pyproject.toml` and adds a section for that version at the top of [CHANGELOG.md](CHANGELOG.md). A test fails while the version in `pyproject.toml` has no section, so the two always land together; `python .github/scripts/release_notes.py check` runs the same check on its own. Merging runs the ComfyUI compatibility check on that commit. Only when it passes does [`release.yml`](.github/workflows/release.yml) publish to the Comfy Registry and create the GitHub release. The release's notes are the section, with GitHub's list of merged pull requests folded under it. To correct the notes later, edit the section in a pull request. Once it merges, the release page follows, for the current version only.
+A release is its own pull request, titled `chore: release X.Y.Z`. It bumps `version` in `pyproject.toml` and adds a section for that version at the top of [CHANGELOG.md](CHANGELOG.md). A test fails while the version in `pyproject.toml` has no section, so the two always land together; `python .github/scripts/release_notes.py check` runs the same check on its own. Merging runs all of CI on that commit. Only when it passes does [`release.yml`](.github/workflows/release.yml) publish to the Comfy Registry and create the GitHub release. The release's notes are the section, with GitHub's list of merged pull requests folded under it. To correct the notes later, edit the section in a pull request. Once it merges, the release page follows, for the current version only.
 
-If the check fails, nothing is released. Merge a fix, then run the Release workflow by hand from the Actions tab. When the failure comes from ComfyUI and not from FilmComp, choose "release without the compatibility check" there. "Dry run" does everything except publish.
+If CI fails, nothing is released. Merge a fix, then run the Release workflow by hand from the Actions tab. When the failure comes from ComfyUI and not from FilmComp, choose "release without the ComfyUI tests" there. "Dry run" does everything except publish.
+
+Published releases are immutable: their tag and files can't change, and a deleted version number can't be used again. The title and notes stay editable. To add a cover image, edit the release on GitHub and drag the image onto the first line of the notes, instead of attaching it as a release file. Later updates from `CHANGELOG.md` keep it.
 
 Start the section with one plain-text paragraph of at most 500 characters. Lead with the main change and mention any action people need to take. The Comfy Registry previews only the first two lines. The Release workflow sends this paragraph and a link to the full GitHub release. Later edits update the GitHub release only. To correct a published Registry entry, update its changelog through the Registry API.
 

@@ -37,7 +37,7 @@ def test_mask_only_preserves_soft_values_and_reports_empty_and_abrupt_area_chang
     assert meta["count"] == 6 and meta["first"] == 1
     assert [row["area"] for row in rows] == [4, 4, 16, 4, 0, 0]
     assert [row["jump"] for row in rows] == [False, False, True, True, False, False]
-    assert "Empty mask on frames 5–6" in report and "below half on frames 3–4" in report
+    assert "Empty mask on frames 5-6" in report and "below half on frames 3-4" in report
     assert "4 flagged" in report and "RGB" not in report
     (data,) = tiles(tmp_path, meta)
     assert np.array_equal(data[..., 0], (mask[1].numpy() * 255).round())
@@ -77,7 +77,7 @@ def test_coverage_checks_both_the_matte_and_changes_without_double_counting(insp
     repair[1, 2, 2] = 1
     repair[1, 4, 5] = 1
     meta, report = inspect(mask, original, repair, coverage=coverage)
-    assert "Outside coverage on frames 0–1" in report
+    assert "Outside coverage on frames 0-1" in report
     assert [r["outside"] for r in meta["inspection"]["stats"]] == [1, 2]
     _, _, data = tiles(tmp_path, meta, 1)
     assert data[1, 1].tolist() == [64, 64, 0]

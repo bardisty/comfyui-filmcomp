@@ -4,6 +4,7 @@ import numpy as np
 
 from comfy_api.latest import io
 
+from .camera import _frame_list
 from .compare import _fingerprint, _first, _pixels, _publish, _save_preview, _validate_preview, _viewer_input
 from .ops import REPORTING, _frames
 
@@ -83,18 +84,7 @@ def _report(stats, first, inputs, threshold):
         indices = [first + i for i, item in enumerate(stats) if item[key]]
         if not indices:
             return
-        runs = []
-        start = end = indices[0]
-        for i in indices[1:]:
-            if i != end + 1:
-                runs.append((start, end))
-                start = i
-            end = i
-        runs.append((start, end))
-        frames = ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in runs[:6])
-        if len(runs) > 6:
-            frames += " and more"
-        lines.append(f"{label} on {'frame' if len(indices) == 1 else 'frames'} {frames}.")
+        lines.append(f"{label} on {'frame' if len(indices) == 1 else 'frames'} {_frame_list(indices)}.")
 
     previous = None
     flagged = 0
@@ -120,7 +110,7 @@ def _report(stats, first, inputs, threshold):
         else:
             lines.append("Connect coverage if the repair intentionally extends past the mask.")
     if "original" in inputs and "repaired" in inputs:
-        lines.append(f"RGB change threshold {threshold} on a 0–255 scale.")
+        lines.append(f"RGB change threshold {threshold} on a 0-255 scale.")
     return "\n".join(lines)
 
 

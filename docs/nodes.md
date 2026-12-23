@@ -96,7 +96,7 @@ Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are mu
 <details>
 <summary>Protect specific frames and control face detail</summary>
 
-Both **Replacement Composite** and **Detail Composite** accept `holdout_frames`. Enter inclusive, zero-based ranges such as `47-55, 96-105` to preserve the original input, or leave the field empty for a continuous blend. `holdout_fade` adds transition frames outside each range. **Replacement Composite** sets the matte to zero during a holdout. For a face pass, use the body composite as the original so turns retain the actor's hat and hair.
+Both **Replacement Composite** and **Detail Composite** accept `holdout_frames`. Enter frames and inclusive ranges counted from zero, such as `12, 47-55, 96-105`, to preserve the original input, or leave the field empty for a continuous blend. `holdout_fade` adds transition frames outside each range. **Replacement Composite** sets the matte to zero during a holdout. For a face pass, use the body composite as the original so turns retain the actor's hat and hair.
 
 For **Detail Composite**, align the two shots and connect the inputs as follows.
 

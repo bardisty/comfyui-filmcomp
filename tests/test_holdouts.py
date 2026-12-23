@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from filmcomp import composite, ops
+from filmcomp import composite, detail, ops
 
 
 def test_holdout_overlap_and_ends():
@@ -10,10 +10,35 @@ def test_holdout_overlap_and_ends():
     assert composite._holdout_weights(4, '1-1', 0).tolist() == [1, 0, 1, 1]
 
 
-@pytest.mark.parametrize('ranges', ['7-3', '1,4', '-1-4', '1-2,'])
+@pytest.mark.parametrize('ranges', ['7-3', '-1-4', '1-2,', '1-2-3', '4.5', 'all', '1-2; 4', '3-5 and 4 more runs'])
 def test_invalid_holdout(ranges):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='holdout_frames needs frames and ranges such as 12-19, 47'):
         composite._holdout_weights(10, ranges, 2)
+
+
+@pytest.mark.parametrize('ranges', ['2-4, 7', '2\u20134, 7', '2 \u2014 4,7-7', ' 2\u22124 ,7 '])
+def test_single_frames_and_pasted_dashes(ranges):
+    assert composite._ranges(ranges) == [(2, 4), (7, 7)]
+
+
+def test_frames_paste_from_the_reports():
+    from filmcomp.camera import _frame_list
+    held = [2, 3, 4, 7, 9]
+    weights = composite._holdout_weights(12, _frame_list(held), 0)
+    assert [t for t, w in enumerate(weights.tolist()) if w == 0] == held
+
+
+def test_a_range_past_the_end_is_reported():
+    assert composite._past_the_end(48, '') == composite._past_the_end(48, '12-19, 40-60') == ''
+    assert composite._past_the_end(48, '12-19, 60') == 'WARNING: holdout_frames 60 is past the end. The last frame is 47.\n'
+    assert 'holdout_frames 48-50 and 60 are past the end' in composite._past_the_end(48, '48-50, 60')
+
+
+@pytest.mark.parametrize('node', [composite.ReplacementComposite, detail.DetailComposite])
+def test_a_typo_stops_the_run_before_it_starts(node):
+    assert node.validate_inputs(holdout_frames='12-19, 47') is True
+    assert node.validate_inputs(holdout_frames='') is node.validate_inputs(holdout_frames=None) is True
+    assert node.validate_inputs(holdout_frames='19-12').startswith('holdout_frames needs')
 
 
 def test_holdout_matches_actual_matte(monkeypatch):

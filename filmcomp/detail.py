@@ -4,7 +4,7 @@ import torch.nn.functional as F
 
 import comfy.model_management
 from comfy_api.latest import io, ui
-from .composite import _holdout_weights
+from .composite import _holdout_error, _holdout_weights, _past_the_end
 from .ops import REPORTING, _Progress, _blur, _dilate, _frames, _longer, _mask_resize, _max_square, _resize, _spans
 
 
@@ -68,12 +68,16 @@ class DetailComposite(io.ComfyNode):
                 io.Mask.Input("face_mask", optional=True,
                               tooltip="Visible face in original frame coordinates. Empty frames retain the original."),
                 io.String.Input("holdout_frames", optional=True, default="",
-                                tooltip="Zero-based inclusive ranges to leave untouched, for example 10-18, 25-25."),
+                                tooltip="Frames to leave untouched, counted from 0, for example 10-18, 25."),
                 io.Int.Input("holdout_fade", optional=True, default=2, min=0, max=60, advanced=True,
                              tooltip="Transition frames outside each protected range."),
             ],
             outputs=[io.Image.Output(display_name="composite"),
                      io.Mask.Output(display_name="weight", tooltip="Actual blend weight. Black preserves the base.")])
+
+    @classmethod
+    def validate_inputs(cls, holdout_frames=""):
+        return _holdout_error(holdout_frames) or True
 
     @classmethod
     def execute(cls, original, refined, mask, strength, radius, inset, edge_protection,
@@ -125,6 +129,7 @@ class DetailComposite(io.ComfyNode):
             weights[s:e] = weight.cpu()
         info = "\n".join(["%d frames at %dx%d\ndetail reaches %.1f%% of the frame on average"
                           % (n, w, h, 100 * float((weights > 0.01).float().mean())), *longer])
+        info = _past_the_end(n, holdout_frames) + info
         if not bool(mask.any()):
             info = "WARNING: mask is empty, so nothing was blended.\n" + info
         elif not bool(weights.any()):

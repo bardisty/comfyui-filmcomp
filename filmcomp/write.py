@@ -19,6 +19,7 @@ import re
 
 import av
 import av.filter
+import numpy as np
 import torch
 
 import folder_paths
@@ -161,7 +162,8 @@ def _encoder(node, path, w, h, rate, spec, src, scale, sound, tags=None):
 
 def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None, *,
             audio_parts=None, review=None, tags=None):
-    """Interleave audio and video on one timeline. Both encoders consume the same frames in one pass."""
+    """Interleave audio and video on one timeline. Both encoders consume the same frames in one pass. The review copy has
+    no alpha, so it takes only the color of an rgba64le master's frames."""
     rate = fractions.Fraction(rate)
     if audio is not None:
         audio_parts = [(int(audio["sample_rate"]), audio["waveform"][0].float().cpu().numpy(),
@@ -172,8 +174,8 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
     with ExitStack() as stack:
         outputs = [stack.enter_context(_encoder(node, path, w, h, rate, spec, src, scale, sound, tags))]
         if review:
-            outputs.append(stack.enter_context(_encoder(node, review, w, h, rate, FORMATS[REVIEW], src, scale, sound,
-                                                        tags)))
+            outputs.append(stack.enter_context(_encoder(node, review, w, h, rate, FORMATS[REVIEW],
+                                                        "rgb48le" if src == "rgba64le" else src, scale, sound, tags)))
         sent = pos = 0
 
         def send_audio(upto=None):
@@ -197,16 +199,16 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
                 # Map full-range alpha onto the nearest 10-bit code before the scale filter divides by 64.
                 chunk[..., 3] = (chunk[..., 3].astype("<u4") * 1023 + 32767) // 65535 << 6
             for arr in chunk:
-                for send, _ in outputs:
-                    send(arr, n)
+                for i, (send, _) in enumerate(outputs):
+                    send(np.ascontiguousarray(arr[..., :3]) if i and src == "rgba64le" else arr, n)
                 n += 1
                 if part is not None:
                     send_audio(round(n * sound[0] / rate))
         send_audio()  # Keep the audio tail on untrimmed shots.
 
 
-def _write(path, images, rate, fmt, audio=None, matte=None, tags=None):
-    """With a matte (one per frame, any size), writes it as the format's alpha."""
+def _write(path, images, rate, fmt, audio=None, matte=None, tags=None, review=None):
+    """With a matte (one per frame, any size), writes it as the format's alpha. review is the path of an H.264 copy."""
     n, h, w = images.shape[0], images.shape[1], images.shape[2]
     if w % 2 or h % 2:
         raise ValueError("Write Video: the frames are %dx%d, and video needs an even width and height. Crop or resize "
@@ -220,7 +222,7 @@ def _write(path, images, rate, fmt, audio=None, matte=None, tags=None):
             yield (x.clamp(0, 1) * 65535).round().to(torch.int32).cpu().numpy().astype("<u2")
 
     _encode("Write Video", path, chunks(), w, h, rate, FORMATS[fmt], "rgb48le" if matte is None else "rgba64le",
-            audio=audio, tags=tags)
+            audio=audio, review=review, tags=tags)
 
 
 EMBED_TIP = ("Store the workflow in the video, as Save Video does. Drop the file on ComfyUI's canvas to open it again. "
@@ -356,14 +358,6 @@ class WriteVideo(io.ComfyNode):
             chunks = _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte)
 
         tags = workflow_tags(cls.hidden) if embed_workflow else None
-
-        def write_file(filename, fmt, with_alpha=False):
-            if chunks is None:
-                _write(filename, images, rate, fmt, audio, matte if with_alpha else None, tags)
-            else:
-                _encode("Write Video", filename, chunks(with_alpha), w, h, rate, FORMATS[fmt],
-                        "rgba64le" if with_alpha else "rgb48le", audio=audio, tags=tags)
-
         if error := prefix_error(filename_prefix):
             raise ValueError("Write Video: " + error)
         full, name, counter, sub, _ = folder_paths.get_save_image_path(filename_prefix, out_dir, w, h)
@@ -371,12 +365,14 @@ class WriteVideo(io.ComfyNode):
         ext = FORMATS[format]["ext"]
         base = "%s_%05d_" % (name, counter)
         path = os.path.join(full, base + "." + ext)
-        write_file(path, format, alpha)
+        review = os.path.join(full, base + "review.mp4") if review_copy and ext != "mp4" else None
+        if chunks is None:
+            _write(path, images, rate, format, audio, matte, tags, review)
+        else:
+            _encode("Write Video", path, chunks(alpha), w, h, rate, FORMATS[format],
+                    "rgba64le" if alpha else "rgb48le", audio=audio, review=review, tags=tags)
         results = []
-        review = None
-        if review_copy and ext != "mp4":
-            review = os.path.join(full, base + "review.mp4")
-            write_file(review, REVIEW)
+        if review:
             results.append(ui.SavedResult(os.path.basename(review), sub, io.FolderType.output))
         elif ext == "mp4":
             results.append(ui.SavedResult(os.path.basename(path), sub, io.FolderType.output))

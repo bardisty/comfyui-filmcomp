@@ -175,6 +175,48 @@ def test_element_writes_the_matte_as_full_range_alpha_and_leaves_the_color_alone
     assert element[0][3].min() == 0 and element[0][3].max() == 4095
 
 
+@pytest.mark.parametrize("fmt,alpha", [(f, False) for f in FORMATS if f != write.REVIEW] + [(ELEMENT, True)])
+def test_the_review_copy_written_alongside_matches_a_separate_encode(tmp_path, monkeypatch, fmt, alpha):
+    # On some CPUs, x264's slow preset doesn't always repeat itself: about 1 in 25 encodes of the same frames differs in a
+    # few blocks, with one thread too. It does with asm=0 or with this preset, and this test is about the frames.
+    monkeypatch.setitem(FORMATS[write.REVIEW], "options", {"crf": "10", "preset": "ultrafast"})
+    images, sound = torch.rand(N, H, W, 3), _audio(int(SR * N * Fraction(RATE) ** -1))
+    matte = torch.rand(N, H, W) if alpha else None
+    ext = FORMATS[fmt]["ext"]
+    together, alone = [[str(tmp_path / (name + end)) for end in ("." + ext, "_review.mp4")] for name in ("both", "alone")]
+    _write(together[0], images, RATE, fmt, sound, matte, review=together[1])
+    _write(alone[0], images, RATE, fmt, sound, matte)
+    _write(alone[1], images, RATE, write.REVIEW, sound)
+
+    def content(path):
+        with av.open(path) as c:
+            frames = [f for f in c.decode() if isinstance(f, av.VideoFrame)]
+            c.seek(0)
+            samples = sum(f.samples for f in c.decode(audio=0))
+        depth = 1 if frames[0].format.name == "yuv420p" else 2
+        return samples, [[np.frombuffer(bytes(p), np.uint8).reshape(p.height, -1)[:, :p.width * depth] for p in f.planes]
+                         for f in frames]
+
+    for a, b in zip(together, alone):
+        (samples, frames), (wanted_samples, wanted) = content(a), content(b)
+        assert len(frames) == len(wanted) == N and samples == wanted_samples
+        assert all(np.array_equal(p, q) for f, g in zip(frames, wanted) for p, q in zip(f, g))
+
+
+def test_a_source_size_export_reads_the_film_once(node, tmp_path, monkeypatch):
+    shot = str(tmp_path / "plate.mov")
+    _write(shot, torch.rand(3, 96, 160, 3), RATE, next(iter(FORMATS)))
+    images, _, _, source = proxy._decode(shot, 48, True, True)
+    reads, real = [], proxy._reread
+    monkeypatch.setattr(proxy, "_reread", lambda *a: reads.append(a) or real(*a))
+    write.WriteVideo.execute(images, 24.0, "test", ELEMENT, True, source=source, coverage=torch.ones(1, 48, 80),
+                             matte=torch.ones(1, 48, 80))
+    assert len(reads) == 1
+    assert _planes(str(tmp_path / "test_00001_.mov"))[0] == "yuva444p12le"
+    with av.open(str(tmp_path / "test_00001_review.mp4")) as c:
+        assert [(f.width, f.height) for f in c.decode(video=0)] == [(160, 96)] * 3
+
+
 def test_a_matte_of_another_size_or_a_single_frame_is_fitted(tmp_path):
     matte = torch.zeros(1, H // 2, W // 2)
     matte[:, :, W // 4:] = 1

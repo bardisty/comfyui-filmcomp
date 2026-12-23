@@ -33,6 +33,7 @@ Slow nodes now show progress and stop when you press Cancel. Nodes also warn you
 - **Inspect Repair** no longer hides its playback controls under the report in Nodes 2.0.
 - **Load Film Profile** lists a new profile as soon as **Save Film Profile** writes it.
 - **Examples 02, 03, 05 and 06** leave room for reports and previews, so nodes no longer cover each other after a run.
+- **Example 09** has a new thumbnail in the same style as the other examples. It shows the original film beside the finished composite.
 
 ## 0.11.0: More accurate color matching and a shadow transfer example
 

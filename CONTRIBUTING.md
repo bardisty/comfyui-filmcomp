@@ -33,6 +33,16 @@ CI runs the tests three times: with the newest packages on Linux and on Windows,
 
 If you change Python dependencies, update both `requirements.txt` and `[project].dependencies` in `pyproject.toml` (a test verifies they match).
 
+## Node help pages
+
+ComfyUI shows `web/docs/<node id>.md` under **Node Info**. Those pages are generated. Each has the node's part of `docs/nodes.md` and a list of its inputs and outputs from their tooltips. After changing any of these, run:
+
+```bash
+python tests/node_help.py
+```
+
+A test fails while a page is out of date. Describe a new node in `docs/nodes.md` first, as a list item or a section with its name.
+
 ## Example footage
 
 Put each workflow JSON and its matching JPG thumbnail in `example_workflows/`. Use the same base name for both files so the template browser can pair them.

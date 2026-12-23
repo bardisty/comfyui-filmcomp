@@ -33,16 +33,17 @@ def loaders(wf):
 
 def comfyignored(rel):
     """Whether .comfyignore leaves `rel` (a repo path with forward slashes) out of the registry package, for the
-    gitignore patterns the file uses: a name matches at any depth, a path with a slash matches from the repo root, and
-    a trailing slash matches a folder and everything in it."""
+    gitignore patterns the file uses: a name matches at any depth, a path with a slash before its end matches from the
+    repo root, and a trailing slash matches a folder and everything in it."""
     parts = rel.split("/")
     for line in (ROOT / ".comfyignore").read_text(encoding="utf-8").splitlines():
         pat = line.strip()
         if not pat or pat.startswith("#"):
             continue
         folder = pat.endswith("/")
+        rooted = "/" in pat.rstrip("/")
         pat = pat.strip("/")
-        if "/" in pat:
+        if rooted:
             depth = pat.count("/") + 1
             if fnmatch.fnmatchcase("/".join(parts[:depth]), pat) and (len(parts) > depth or not folder):
                 return True
@@ -518,6 +519,7 @@ def test_the_footage_stays_small():
     ("requirements-dev.txt", True),
     ("requirements.txt", False),
     ("web/samples.js", False),
+    ("web/docs/FilmCompWriteVideo.md", False),
 ])
 def test_comfyignore_matching(rel, ignored):
     assert comfyignored(rel) == ignored

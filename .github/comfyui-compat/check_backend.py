@@ -4,7 +4,7 @@
   2. every node the pack defines is registered (/object_info)
   3. ComfyUI lists the example workflows and knows their nodes, apart from frontend-only notes and nodes from other packs
      that compat.json lists
-  4. the pack's web scripts are served
+  4. the pack's web scripts are served, and so is a help page for every node if the pack has any
   5. the smoke prompts in compat.json run and return their text reports
 
 usage: python check_backend.py --url http://127.0.0.1:8188 --pack-dir PATH --config compat.json [--log server.log]
@@ -143,6 +143,15 @@ def main():
             if status != 200:
                 fail(f"{hits[0]} answered {status}")
         print(f"{len(local)} web script(s) served")
+        if (pack / web / "docs").is_dir():
+            for node in sorted(declared):
+                try:
+                    _, page = get(f"{url}/extensions/{name}/docs/{node}.md")
+                    if not page.startswith(b"# "):
+                        fail(f"the help page of {node} doesn't start with a title")
+                except urllib.error.URLError as exc:
+                    fail(f"ComfyUI does not serve the help page of {node}: {exc}")
+            print(f"{len(declared)} help pages served")
 
     for item in cfg.get("smoke_prompts", []):
         path = cfg_path.parent / item["file"]

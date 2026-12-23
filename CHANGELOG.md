@@ -2,6 +2,38 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.12.0: Cancel works on slow nodes, and exports reopen their workflow
+
+Slow nodes now show progress and stop when you press Cancel. Nodes also warn you when they did nothing, or less than you asked. Drop an exported video on the canvas to open the workflow that made it. Those files include your prompts, so turn off embed_workflow before you export for someone else. Example 09 now needs MiniMax H3 Pro 0.12.0 or later. Your saved workflows still load, and their pictures don't change.
+
+### Before you update
+
+- **Write Video** and **Finish Video** now store the workflow, prompts included, in every video they write, ProRes and FFV1 masters too. Turn off `embed_workflow` before you export a file for someone else. The JSON file next to the video still has the workflow.
+- **Example 09** needs MiniMax H3 Pro 0.12.0 or later. Its prompts are now included, so it runs without an API key.
+- **Reopen the examples** from the template browser to get their new versions. In Examples 01, 03, 05, 06, 07, 08, 08b, 11 and 16, the sound of your own clip now reaches the exported file. If you work from a saved copy, connect `audio` to **Write Video** yourself.
+
+### New
+
+- **Cancel and progress** work on every slow node. A run usually stops within a second, and a cancelled export deletes its unfinished files. Replacement Composite used to run for more than a minute after Cancel in our slowest test.
+- **Warnings** show up in yellow on the node. **Write Video** warns when `coverage` cuts off part of your edit and when the sound outlasts the picture. **Replacement Composite** lists the frames where the new person is missing. The crop nodes say when they had to stretch the picture. Other nodes warn about empty masks, dropped frames and controls that had no effect.
+- **Write Video** and **Finish Video** files open their workflow when you drop them on the canvas, and so does the JSON file next to them.
+- **Crop a Fixed Box** can fit its box to a mask. Set `box_from` to `mask` and choose a `margin`. The box takes the shape of your `width` and `height`, so nothing is stretched. [Example 06](https://github.com/bardisty/comfyui-filmcomp/blob/v0.12.0/README.md#06-change-a-sign-in-a-moving-shot) uses it.
+- **Compare Video** and **Inspect Repair** zoom at the pointer. Click the picture, then turn the wheel. Shift and an arrow key moves ten frames, and Home and End jump to the first and last. The mode, zoom and gain are saved with the workflow, so Ctrl+Z can undo a change of view.
+- **Node Info** in ComfyUI shows the guide for each FilmComp node.
+- **Working Resolution** has a `source` choice that keeps the clip's own size, for finishing a 1440p or 4K render.
+- **Masks need fewer extra nodes.** **Crop With Box** accepts a `mask`, **Temporal Clean Plate** has a `gaps` output for an inpainting model, and **Clean Static Area** cleans the whole frame when you leave `mask` unconnected.
+- **`holdout_frames`** takes single frames as well as ranges, for example `12-19, 47`. You can paste them from Inspect Repair's report.
+
+### Fixed
+
+- **Working Resolution** reports the size that an export will really have. It used to say that a whole shot would come out at full size after scaling it down to 720p.
+- **Dated file names** such as `%date:yyyy-MM-dd%/shot` work in **Write Video** and **Finish Video**. On Windows, some of them used to leave only what looked like an empty file, with the video hidden inside it.
+- **Write Video** makes the master and the review copy in one pass. Exporting a repair at the film's size took about 30% less time in our test. If such a repair has no `coverage` connected, the run now stops before the slow nodes.
+- **Compare Video** and **Inspect Repair** start at frame 0 when `start_frame` is past the end of a short clip. They used to stop the run. They also keep their picture when you undo an edit or switch workflow tabs.
+- **Inspect Repair** no longer hides its playback controls under the report in Nodes 2.0.
+- **Load Film Profile** lists a new profile as soon as **Save Film Profile** writes it.
+- **Examples 02, 03, 05 and 06** leave room for reports and previews, so nodes no longer cover each other after a run.
+
 ## 0.11.0: More accurate color matching and a shadow transfer example
 
 Color matching no longer mistakes a large red wall or a blue sky for a color cast. Results change in Match Film Look, Apply Film Profile, Finish Shot and Finish Video. To update a saved film profile, analyze its reference again. Example 16 puts a generated figure on real footage with its shadow and footprints, and needs no model downloads. Clips with 7.1 audio no longer crash ComfyUI on older versions of PyAV.

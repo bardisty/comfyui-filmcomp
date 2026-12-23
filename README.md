@@ -59,7 +59,7 @@ The Comfy Registry's automated scanner occasionally flags FilmComp. Manager allo
 In [Example 11](#11-finish-a-shot-in-one-node), **Finish Shot** gives a generated shot of a red convertible the look of the 1959 film it continues. Both clips come with FilmComp. No models or API keys are needed.
 
 1. Open **11 Finish a shot in one node** under **filmcomp** in the template browser (**comfyui-filmcomp** for Git installs). Or drag the [downloaded workflow JSON](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/11_finish_a_shot_in_one_node.json) onto the canvas. Opening it copies both clips to `ComfyUI/input/`.
-2. Press **Run**. In **Compare Video**, choose **Side by side** and **100%** zoom. H3 starts on the film’s soft final frame, then sharpens the car. The preview opens on **frame 50** so you can see the crisp grille in **A** and the softer edges and grain in **B**.
+2. Press **Run**. H3 starts on the film’s soft final frame, then sharpens the car. **Compare Video** opens on **frame 50**, side by side at **100%**, so you can see the crisp grille in **A** and the softer edges and grain in **B**.
 3. Open `ComfyUI/output/filmcomp_examples/`. The **ProRes 422 HQ master** and **H.264 review copy** contain the full finished render (90 frames at 24 fps). Check grain on the master at full size.
 
 <img src="docs/images/finish_shot.png" width="880" alt="Finish Shot and its report next to Compare Video at frame 50. The raw H3 render is on the left of the comparison and the finished shot is on the right.">
@@ -449,7 +449,7 @@ Give several shots the look of one film scan. **Analyze Film** measures the refe
 <img src="docs/images/film_profile.png" width="880" alt="Analyze Film passes the 1959 reference measurements to Apply Film Profile. The reports show the measured grain and the corrections for the generated shot.">
 
 1. Open **10 Reuse a film profile** and press **Run**. The upper branch saves the measurements to `ComfyUI/output/filmcomp_profiles/Convertible 1959.json`. The file contains no footage.
-2. **Compare Video** opens on **frame 50**. Choose **Side by side** and **100%** zoom. Compare the grille bars and windshield edges, then set `grain_strength` to zero and run again to see how the hood changes.
+2. **Compare Video** opens on **frame 50**, side by side at **100%**. Compare the grille bars and windshield edges, then set `grain_strength` to zero and run again to see how the hood changes.
 3. For another shot, add **Load Film Profile** and select the saved JSON. Connect `profile` to **Apply Film Profile** and the new frames to `images`. The original film can stay offline.
 
 ![Frame 50 in Compare Video at 100% zoom. The raw H3 render on the left has crisp grille bars. The film profile on the right softens the edges and adds grain across the hood.](docs/images/film_profile_compare.png)
@@ -486,7 +486,7 @@ See [Finish Shot controls and masks](docs/nodes.md#finish-shot) or [use separate
 
 1. **Read A.** The render has sharper edges and less moving grain than the film. A smaller edge softness value means a sharper edge.
 2. **Check B.** With **Finish Shot** enabled, both measurements move closer to the film. Turn off `optics` and run again to bring back the sharpness warning. Restore `optics` and turn off `grain` to isolate the grain warning.
-3. **Look at frame 50.** H3 starts on a soft frame and sharpens the car. In **Compare Video**, choose **Side by side** and **100%** zoom. Inspect the grille and windshield, then play the preview to judge the grain on the hood.
+3. **Look at frame 50.** H3 starts on a soft frame and sharpens the car. **Compare Video** opens side by side at **100%**. Inspect the grille and windshield, then play the preview to judge the grain on the hood.
 
 Both reports cover the full shot. Only the preview uses frames 50 through 61. This example writes a temporary comparison and leaves your output folder untouched.
 
@@ -532,7 +532,7 @@ For your own shot, start with just a `mask` to check for empty masks or sudden c
 
 Try any two of the 12 **Film Grain** presets without exporting a video. The example loads frames 50 through 61 of the convertible, after the soft opening. Both nodes use the same images and seed.
 
-1. Press **Run**. In **Compare Video**, choose **Side by side** and **200%**. Shift-drag to the pavement beside the headlight. **A** has fine 65 mm grain. **B** has coarser Super 8 grain.
+1. Press **Run**. **Compare Video** opens side by side at **200%**, on the pavement beside the headlight. **A** has fine 65 mm grain. **B** has coarser Super 8 grain.
 2. Play the loop. Hold **A** to see the left version on both sides, then release to see the change. Frame `0` in the viewer is frame 50 of the source.
 3. Change `stock` on either **Film Grain** node and run again. Leave `gauge` at `from stock` to try the complete preset. To compare two stocks at the same film size, set both gauges to `16 mm`.
 

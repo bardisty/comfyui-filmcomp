@@ -557,7 +557,14 @@
    "showAdvanced": true,
    "properties": {
     "Node name for S&R": "FilmCompCompareVideo",
-    "cnr_id": "filmcomp"
+    "cnr_id": "filmcomp",
+    "filmcomp_view": {
+     "mode": "side",
+     "gain": 4,
+     "zoom": 1,
+     "x": 0.44,
+     "y": 0.46
+    }
    },
    "inputs": [
     {
@@ -659,10 +666,10 @@
    "inputs": [],
    "outputs": [],
    "widgets_values": [
-    "**Give another shot the look of a film scan.** This example uses the two clips from Example 03. It runs locally with FilmComp alone.\n\n**1. Press Run.** Analyze Film measures a 1959 shot. Save Film Profile writes a small JSON file to `ComfyUI/output/filmcomp_profiles`. The file contains measurements only.\n\n**2. Inspect frame 50.** H3 starts from the film's soft final frame and sharpens the car as the shot continues. Compare Video opens on frame 50. Choose Side by side and 100% zoom to compare the grille and windshield. A is the raw render and B has the profile applied.\n\n**3. Try another shot.** Change the lower blue loader. Apply Film Profile processes the whole shot. Compare Video previews frames 50 through 61. A shorter clip previews from its first frame. Set `frame_count` to 0 to preview all remaining frames.\n\n**4. Reuse the profile.** In any workflow, add Load Film Profile, choose the saved file and connect its profile to Apply Film Profile. Connect the new shot to images. The original scan can stay offline.\n\nThis example writes a profile and a temporary preview. For a master, connect Apply Film Profile to Write Video and use fps and audio from the lower Working Resolution."
+    "**Give another shot the look of a film scan.** This example uses the two clips from Example 03. It runs locally with FilmComp alone.\n\n**1. Press Run.** Analyze Film measures a 1959 shot. Save Film Profile writes a small JSON file to `ComfyUI/output/filmcomp_profiles`. The file contains measurements only.\n\n**2. Inspect frame 50.** H3 starts from the film's soft final frame and sharpens the car as the shot continues. Compare Video opens on frame 50, side by side at 100%, to compare the grille and windshield. A is the raw render and B has the profile applied.\n\n**3. Try another shot.** Change the lower blue loader. Apply Film Profile processes the whole shot. Compare Video previews frames 50 through 61. A shorter clip previews from its first frame. Set `frame_count` to 0 to preview all remaining frames.\n\n**4. Reuse the profile.** In any workflow, add Load Film Profile, choose the saved file and connect its profile to Apply Film Profile. Connect the new shot to images. The original scan can stay offline.\n\nThis example writes a profile and a temporary preview. For a master, connect Apply Film Profile to Write Video and use fps and audio from the lower Working Resolution."
    ],
    "widgets_values_named": {
-    "text": "**Give another shot the look of a film scan.** This example uses the two clips from Example 03. It runs locally with FilmComp alone.\n\n**1. Press Run.** Analyze Film measures a 1959 shot. Save Film Profile writes a small JSON file to `ComfyUI/output/filmcomp_profiles`. The file contains measurements only.\n\n**2. Inspect frame 50.** H3 starts from the film's soft final frame and sharpens the car as the shot continues. Compare Video opens on frame 50. Choose Side by side and 100% zoom to compare the grille and windshield. A is the raw render and B has the profile applied.\n\n**3. Try another shot.** Change the lower blue loader. Apply Film Profile processes the whole shot. Compare Video previews frames 50 through 61. A shorter clip previews from its first frame. Set `frame_count` to 0 to preview all remaining frames.\n\n**4. Reuse the profile.** In any workflow, add Load Film Profile, choose the saved file and connect its profile to Apply Film Profile. Connect the new shot to images. The original scan can stay offline.\n\nThis example writes a profile and a temporary preview. For a master, connect Apply Film Profile to Write Video and use fps and audio from the lower Working Resolution."
+    "text": "**Give another shot the look of a film scan.** This example uses the two clips from Example 03. It runs locally with FilmComp alone.\n\n**1. Press Run.** Analyze Film measures a 1959 shot. Save Film Profile writes a small JSON file to `ComfyUI/output/filmcomp_profiles`. The file contains measurements only.\n\n**2. Inspect frame 50.** H3 starts from the film's soft final frame and sharpens the car as the shot continues. Compare Video opens on frame 50, side by side at 100%, to compare the grille and windshield. A is the raw render and B has the profile applied.\n\n**3. Try another shot.** Change the lower blue loader. Apply Film Profile processes the whole shot. Compare Video previews frames 50 through 61. A shorter clip previews from its first frame. Set `frame_count` to 0 to preview all remaining frames.\n\n**4. Reuse the profile.** In any workflow, add Load Film Profile, choose the saved file and connect its profile to Apply Film Profile. Connect the new shot to images. The original scan can stay offline.\n\nThis example writes a profile and a temporary preview. For a master, connect Apply Film Profile to Write Video and use fps and audio from the lower Working Resolution."
    },
    "color": "#432",
    "bgcolor": "#653",

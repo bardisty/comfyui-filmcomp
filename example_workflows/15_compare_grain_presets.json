@@ -488,7 +488,14 @@
    "showAdvanced": false,
    "properties": {
     "Node name for S&R": "FilmCompCompareVideo",
-    "cnr_id": "filmcomp"
+    "cnr_id": "filmcomp",
+    "filmcomp_view": {
+     "mode": "side",
+     "gain": 4,
+     "zoom": 2,
+     "x": 0.28,
+     "y": 0.55
+    }
    },
    "inputs": [
     {
@@ -590,10 +597,10 @@
    "inputs": [],
    "outputs": [],
    "widgets_values": [
-    "## Compare film grain on the same shot\n\n**Press Run.** The two blue Film Grain nodes receive the same 12 frames of the red convertible. The selection starts at frame 50, after the soft opening. For your own clip of 50 frames or fewer, set **start_frame** to 0 on Working Resolution. This example uses temporary previews and needs no models.\n\n1. In **Compare Video**, choose **Side by side** and **200%**. Shift-drag to the pavement next to the headlight. **A** starts with fine 65 mm grain and **B** with coarser Super 8 grain.\n2. Play the loop to see the grain move. Hold **A** to see the left image on both sides.\n3. Change **stock** on either blue node and run again. Keep **gauge** at **from stock** and both seeds fixed. Try **35 mm color, pushed** in the shadows or **16 mm black-and-white, newsreel** on the hood.\n\nOnly the grain changes. Black-and-white presets keep the car red."
+    "## Compare film grain on the same shot\n\n**Press Run.** The two blue Film Grain nodes receive the same 12 frames of the red convertible. The selection starts at frame 50, after the soft opening. For your own clip of 50 frames or fewer, set **start_frame** to 0 on Working Resolution. This example uses temporary previews and needs no models.\n\n1. **Compare Video** opens side by side at **200%**, on the pavement next to the headlight. Shift-drag to look around. **A** starts with fine 65 mm grain and **B** with coarser Super 8 grain.\n2. Play the loop to see the grain move. Hold **A** to see the left image on both sides.\n3. Change **stock** on either blue node and run again. Keep **gauge** at **from stock** and both seeds fixed. Try **35 mm color, pushed** in the shadows or **16 mm black-and-white, newsreel** on the hood.\n\nOnly the grain changes. Black-and-white presets keep the car red."
    ],
    "widgets_values_named": {
-    "text": "## Compare film grain on the same shot\n\n**Press Run.** The two blue Film Grain nodes receive the same 12 frames of the red convertible. The selection starts at frame 50, after the soft opening. For your own clip of 50 frames or fewer, set **start_frame** to 0 on Working Resolution. This example uses temporary previews and needs no models.\n\n1. In **Compare Video**, choose **Side by side** and **200%**. Shift-drag to the pavement next to the headlight. **A** starts with fine 65 mm grain and **B** with coarser Super 8 grain.\n2. Play the loop to see the grain move. Hold **A** to see the left image on both sides.\n3. Change **stock** on either blue node and run again. Keep **gauge** at **from stock** and both seeds fixed. Try **35 mm color, pushed** in the shadows or **16 mm black-and-white, newsreel** on the hood.\n\nOnly the grain changes. Black-and-white presets keep the car red."
+    "text": "## Compare film grain on the same shot\n\n**Press Run.** The two blue Film Grain nodes receive the same 12 frames of the red convertible. The selection starts at frame 50, after the soft opening. For your own clip of 50 frames or fewer, set **start_frame** to 0 on Working Resolution. This example uses temporary previews and needs no models.\n\n1. **Compare Video** opens side by side at **200%**, on the pavement next to the headlight. Shift-drag to look around. **A** starts with fine 65 mm grain and **B** with coarser Super 8 grain.\n2. Play the loop to see the grain move. Hold **A** to see the left image on both sides.\n3. Change **stock** on either blue node and run again. Keep **gauge** at **from stock** and both seeds fixed. Try **35 mm color, pushed** in the shadows or **16 mm black-and-white, newsreel** on the hood.\n\nOnly the grain changes. Black-and-white presets keep the car red."
    },
    "color": "#432",
    "bgcolor": "#653",

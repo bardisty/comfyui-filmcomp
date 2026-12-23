@@ -4,6 +4,8 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const maskColor = [255, 212, 64];
 const guideColor = `rgb(${maskColor.join(",")})`;
 
+const MAX_ZOOM = 32;
+
 export function surface(width, height, read = false) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -34,8 +36,31 @@ export class Comparison {
       this.width = meta.width;
       this.height = meta.height;
       this.zoom(0);
+      if (this.saved) {
+        this.scale = this.saved.zoom;
+        this.x = this.saved.x * this.width;
+        this.y = this.saved.y * this.height;
+        this.saved = null;
+      }
     }
     this.draw();
+  }
+
+  // What the workflow keeps: the mode, the gain, and the zoom with the point it's centered on as shares of the picture.
+  save() {
+    const share = (value, size) => Number((value / size).toFixed(4));
+    const view = { mode: this.mode, gain: this.gain };
+    if (this.frame && this.scale) {
+      Object.assign(view, { zoom: Number(this.scale.toFixed(4)), x: share(this.x, this.width), y: share(this.y, this.height) });
+    }
+    return view;
+  }
+
+  // The zoom waits for the first frame, because the picture's size isn't known before it.
+  restore(view, modes) {
+    if (modes.includes(view.mode)) this.mode = view.mode;
+    if ([1, 2, 4, 8, 16, 32].includes(view.gain)) this.gain = view.gain;
+    if (view.zoom > 0 && view.zoom <= MAX_ZOOM && [view.x, view.y].every(n => n >= 0 && n <= 1)) this.saved = view;
   }
 
   // Compute the absolute channel difference before scaling. Doubling with additive blending
@@ -82,6 +107,16 @@ export class Comparison {
     }
   }
 
+  // Zoom by a factor and keep the source pixel under p where it is. Zooming out stops at Fit.
+  zoomAt(p, by) {
+    const dx = (p.x >= this.pane ? p.x - this.pane : p.x) - this.pane / 2, dy = p.y - this.canvas.height / 2;
+    const scale = Math.min(MAX_ZOOM, this.factor * by);
+    if (scale <= Math.min(this.pane / this.width, this.canvas.height / this.height)) return this.zoom(0);
+    this.x += dx / this.factor - dx / scale;
+    this.y += dy / this.factor - dy / scale;
+    this.scale = scale;
+  }
+
   get wipe() {
     return this.mode === "vertical" || this.mode === "horizontal";
   }
@@ -110,7 +145,7 @@ export class Comparison {
     if (Math.min(width, height) < 4) return;
     this.x += (x(start) + x(end) - this.pane) / (2 * this.factor);
     this.y += (y(start) + y(end) - this.canvas.height) / (2 * this.factor);
-    this.scale = Math.min(32, this.factor * Math.min(this.pane / width, this.canvas.height / height));
+    this.scale = Math.min(MAX_ZOOM, this.factor * Math.min(this.pane / width, this.canvas.height / height));
   }
 
   draw() {

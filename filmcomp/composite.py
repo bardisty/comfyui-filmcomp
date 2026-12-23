@@ -1,5 +1,6 @@
 """Replacement Composite: put a re-rendered person into the original footage."""
 import math
+import re
 
 import torch
 import torch.nn.functional as F
@@ -9,8 +10,8 @@ import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
 from .camera import _frame_list
-from .ops import (REPORTING, STRETCH, _Progress, _background_flows, _blur, _dilate, _frames, _longer, _map_pool, _mask_resize,
-                  _moving_fill, _resize, _sample, _spans, _stage_moving, _stretch, _track_one_object)
+from .ops import (REPORTING, STRETCH, _Progress, _background_flows, _blur, _dilate, _frames, _listed, _longer, _map_pool,
+                  _mask_resize, _moving_fill, _resize, _sample, _spans, _stage_moving, _stretch, _track_one_object)
 
 CATEGORY = "FilmComp/Composite"
 
@@ -390,22 +391,45 @@ def _align_to(gen, a_src, a_dst, state, max_shift=24.0):
     return out, state
 
 
+def _ranges(text):
+    """'12-19, 47' -> [(12, 19), (47, 47)]. En dashes work too, so that frames can be pasted from a report or a
+    document."""
+    ranges = []
+    for item in text.split(","):
+        found = re.fullmatch(r"\s*(\d+)\s*(?:[-\u2010-\u2015\u2212]\s*(\d+)\s*)?", item)
+        if not found or int(found[2] or found[1]) < int(found[1]):
+            raise ValueError("holdout_frames needs frames and ranges such as 12-19, 47, counted from 0, each ending at or "
+                             "after its start. It has %r." % item.strip())
+        ranges.append((int(found[1]), int(found[2] or found[1])))
+    return ranges
+
+
 def _holdout_weights(n, ranges, fade):
     """Fade to the original outside each inclusive holdout. Adjacent fades take the minimum."""
     frames = torch.arange(n, dtype=torch.float32)
     weights = torch.ones(n)
-    for item in ranges.split(","):
-        parts = item.strip().split("-")
-        if len(parts) != 2 or not all(s.strip().isdecimal() for s in parts):
-            raise ValueError("Use inclusive frame ranges such as 10-18, 25-25")
-        start, end = map(int, parts)
-        if end < start:
-            raise ValueError("A holdout must end at or after its first frame")
+    for start, end in _ranges(ranges):
         if start >= n:
             continue
         distance = torch.maximum(start - frames, frames - min(end, n - 1))
         weights = torch.minimum(weights, (distance / (fade + 1)).clamp(0, 1))
     return weights
+
+
+def _holdout_error(ranges):
+    """Why holdout_frames can't be read, or None. A linked value isn't known until the node runs."""
+    try:
+        if isinstance(ranges, str) and ranges.strip():
+            _ranges(ranges)
+    except ValueError as exc:
+        return str(exc)
+
+
+def _past_the_end(n, ranges):
+    """A report line for holdouts that start after the last frame, or nothing."""
+    past = ["%d" % a if a == b else "%d-%d" % (a, b) for a, b in _ranges(ranges) if a >= n] if ranges.strip() else []
+    return "WARNING: holdout_frames %s %s past the end. The last frame is %d.\n" % (
+        _listed(past), "is" if len(past) == 1 else "are", n - 1) if past else ""
 
 
 def _missing(original, new):
@@ -560,14 +584,18 @@ class ReplacementComposite(io.ComfyNode):
                              control_after_generate=io.ControlAfterGenerate.fixed,
                              tooltip="Seed of the added grain."),
                 io.String.Input("holdout_frames", optional=True, default="",
-                                tooltip="Keep the original on these zero-based inclusive frame ranges, "
-                                        "for example 12-19, 46-51. Leave empty to paste throughout."),
+                                tooltip="Keep the original on these frames, counted from 0, "
+                                        "for example 12-19, 47. Leave empty to paste throughout."),
                 io.Int.Input("holdout_fade", optional=True, default=2, min=0, max=60, advanced=True,
                              tooltip="Number of transition frames on either side of each holdout."),
             ],
             outputs=[io.Image.Output(display_name="composite"),
                      io.Mask.Output(display_name="mask", tooltip="The soft matte of what was pasted, per frame.")],
         )
+
+    @classmethod
+    def validate_inputs(cls, holdout_frames=""):
+        return _holdout_error(holdout_frames) or True
 
     @classmethod
     def execute(cls, original, generated, original_mask, grow, feather, search_radius, temporal_radius, color_match,
@@ -922,6 +950,7 @@ class ReplacementComposite(io.ComfyNode):
                 info = ("WARNING: generated_mask shows no one near the original person on %d of %d frames (%s), so the new "
                         "person isn't pasted there. Check the track on the render, or raise search_radius.\n"
                         % (len(missing), n, _frame_list(missing))) + info
+        info = _past_the_end(n, holdout_frames) + info
         if matte != "full frame" and not bool(om_u8.any()):
             info = "WARNING: original_mask is empty, so nothing was replaced.\n" + info
         if original.shape[0] != generated.shape[0]:

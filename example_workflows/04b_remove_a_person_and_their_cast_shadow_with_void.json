@@ -808,7 +808,7 @@
    "type": "FilmCompTemporalCleanPlate",
    "pos": [
     5900,
-    605
+    580
    ],
    "size": [
     350,
@@ -944,9 +944,7 @@
      "localized_name": "valid",
      "name": "valid",
      "type": "MASK",
-     "links": [
-      26
-     ]
+     "links": []
     },
     {
      "localized_name": "cleanup",
@@ -954,6 +952,18 @@
      "type": "MASK",
      "links": [
       89
+     ]
+    },
+    {
+     "localized_name": "gaps",
+     "name": "gaps",
+     "type": "MASK",
+     "links": [
+      1,
+      6,
+      29,
+      30,
+      32
      ]
     }
    ],
@@ -1056,108 +1066,11 @@
    "bgcolor": "#2c4c3a"
   },
   {
-   "id": 14,
-   "type": "InvertMask",
-   "pos": [
-    6375,
-    705
-   ],
-   "size": [
-    350,
-    50
-   ],
-   "flags": {},
-   "order": 31,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "InvertMask",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "type": "MASK",
-     "link": 26
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "MASK",
-     "name": "MASK",
-     "type": "MASK",
-     "links": [
-      27
-     ]
-    }
-   ],
-   "title": "Original pixels left in the repair"
-  },
-  {
-   "id": 15,
-   "type": "ThresholdMask",
-   "pos": [
-    6850,
-    705
-   ],
-   "size": [
-    350,
-    75
-   ],
-   "flags": {},
-   "order": 32,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "ThresholdMask",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "type": "MASK",
-     "link": 27
-    },
-    {
-     "localized_name": "value",
-     "name": "value",
-     "type": "FLOAT",
-     "widget": {
-      "name": "value"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "MASK",
-     "name": "MASK",
-     "type": "MASK",
-     "links": [
-      1,
-      6,
-      29,
-      30,
-      32
-     ]
-    }
-   ],
-   "title": "Gaps and partial repairs",
-   "widgets_values": [
-    0.01
-   ],
-   "widgets_values_named": {
-    "value": 0.01
-   }
-  },
-  {
    "id": 16,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    7325,
-    605
+    6375,
+    630
    ],
    "size": [
     350,
@@ -1228,8 +1141,8 @@
    "id": 17,
    "type": "FilmCompMaskPresent",
    "pos": [
-    7325,
-    1130
+    6375,
+    1155
    ],
    "size": [
     350,
@@ -1310,7 +1223,7 @@
    "id": 18,
    "type": "JoinImageWithAlpha",
    "pos": [
-    8450,
+    7500,
     330
    ],
    "size": [
@@ -1355,7 +1268,7 @@
    "id": 19,
    "type": "ImageScale",
    "pos": [
-    8925,
+    7975,
     330
    ],
    "size": [
@@ -1446,7 +1359,7 @@
    "id": 20,
    "type": "GetImageSize",
    "pos": [
-    9400,
+    8450,
     180
    ],
    "size": [
@@ -1504,7 +1417,7 @@
    "id": 21,
    "type": "ComfyMathExpression",
    "pos": [
-    9875,
+    8925,
     105
    ],
    "size": [
@@ -1584,7 +1497,7 @@
    "id": 22,
    "type": "ImageFromBatch",
    "pos": [
-    9400,
+    8450,
     430
    ],
    "size": [
@@ -1649,7 +1562,7 @@
    "id": 23,
    "type": "RepeatImageBatch",
    "pos": [
-    9875,
+    8925,
     430
    ],
    "size": [
@@ -1703,7 +1616,7 @@
    "id": 24,
    "type": "BatchImagesNode",
    "pos": [
-    10400,
+    9450,
     380
    ],
    "size": [
@@ -1761,7 +1674,7 @@
    "id": 25,
    "type": "SplitImageWithAlpha",
    "pos": [
-    10875,
+    9925,
     380
    ],
    "size": [
@@ -1808,7 +1721,7 @@
    "id": 26,
    "type": "CLIPLoader",
    "pos": [
-    12000,
+    11050,
     355
    ],
    "size": [
@@ -1889,7 +1802,7 @@
    "id": 27,
    "type": "CLIPTextEncode",
    "pos": [
-    12475,
+    11525,
     280
    ],
    "size": [
@@ -1945,7 +1858,7 @@
    "id": 28,
    "type": "CLIPTextEncode",
    "pos": [
-    12475,
+    11525,
     480
    ],
    "size": [
@@ -1999,7 +1912,7 @@
    "id": 29,
    "type": "VAELoader",
    "pos": [
-    12475,
+    11525,
     680
    ],
    "size": [
@@ -2058,7 +1971,7 @@
    "id": 30,
    "type": "VOIDInpaintConditioning",
    "pos": [
-    13000,
+    12050,
     355
    ],
    "size": [
@@ -2188,7 +2101,7 @@
    "id": 31,
    "type": "VOIDSampler",
    "pos": [
-    13475,
+    12525,
     530
    ],
    "size": [
@@ -2221,7 +2134,7 @@
    "id": 32,
    "type": "RandomNoise",
    "pos": [
-    13475,
+    12525,
     105
    ],
    "size": [
@@ -2271,7 +2184,7 @@
    "id": 33,
    "type": "UNETLoader",
    "pos": [
-    12000,
+    11050,
     580
    ],
    "size": [
@@ -2340,7 +2253,7 @@
    "id": 34,
    "type": "CFGGuider",
    "pos": [
-    13475,
+    12525,
     305
    ],
    "size": [
@@ -2406,7 +2319,7 @@
    "id": 35,
    "type": "BasicScheduler",
    "pos": [
-    12475,
+    11525,
     855
    ],
    "size": [
@@ -2482,7 +2395,7 @@
    "id": 36,
    "type": "SamplerCustomAdvanced",
    "pos": [
-    13950,
+    13000,
     355
    ],
    "size": [
@@ -2553,7 +2466,7 @@
    "id": 37,
    "type": "VAEDecode",
    "pos": [
-    14425,
+    13475,
     680
    ],
    "size": [
@@ -2599,7 +2512,7 @@
    "id": 38,
    "type": "OpticalFlowLoader",
    "pos": [
-    15550,
+    14600,
     180
    ],
    "size": [
@@ -2654,7 +2567,7 @@
    "id": 39,
    "type": "VOIDWarpedNoise",
    "pos": [
-    16025,
+    15075,
     105
    ],
    "size": [
@@ -2747,7 +2660,7 @@
    "id": 40,
    "type": "VOIDWarpedNoiseSource",
    "pos": [
-    16500,
+    15550,
     230
    ],
    "size": [
@@ -2786,7 +2699,7 @@
    "id": 41,
    "type": "UNETLoader",
    "pos": [
-    15550,
+    14600,
     355
    ],
    "size": [
@@ -2855,7 +2768,7 @@
    "id": 42,
    "type": "CFGGuider",
    "pos": [
-    16025,
+    15075,
     355
    ],
    "size": [
@@ -2921,7 +2834,7 @@
    "id": 43,
    "type": "BasicScheduler",
    "pos": [
-    16025,
+    15075,
     580
    ],
    "size": [
@@ -2997,7 +2910,7 @@
    "id": 44,
    "type": "SamplerCustomAdvanced",
    "pos": [
-    16975,
+    16025,
     305
    ],
    "size": [
@@ -3068,7 +2981,7 @@
    "id": 45,
    "type": "VAEDecode",
    "pos": [
-    17450,
+    16500,
     305
    ],
    "size": [
@@ -3113,7 +3026,7 @@
    "id": 46,
    "type": "MaskToImage",
    "pos": [
-    19050,
+    18100,
     205
    ],
    "size": [
@@ -3152,7 +3065,7 @@
    "id": 47,
    "type": "ImageToMask",
    "pos": [
-    20000,
+    19050,
     205
    ],
    "size": [
@@ -3207,7 +3120,7 @@
    "id": 48,
    "type": "ImageBlur",
    "pos": [
-    19525,
+    18575,
     205
    ],
    "size": [
@@ -3272,7 +3185,7 @@
    "id": 49,
    "type": "MaskComposite",
    "pos": [
-    20475,
+    19525,
     205
    ],
    "size": [
@@ -3354,7 +3267,7 @@
    "id": 50,
    "type": "MaskComposite",
    "pos": [
-    20950,
+    20000,
     180
    ],
    "size": [
@@ -3437,7 +3350,7 @@
    "id": 51,
    "type": "ComfySwitchNode",
    "pos": [
-    17925,
+    16975,
     305
    ],
    "size": [
@@ -3501,7 +3414,7 @@
    "id": 52,
    "type": "ImageFromBatch",
    "pos": [
-    20950,
+    20000,
     430
    ],
    "size": [
@@ -3566,7 +3479,7 @@
    "id": 53,
    "type": "ImageCompositeMasked",
    "pos": [
-    21425,
+    20475,
     405
    ],
    "size": [
@@ -3655,7 +3568,7 @@
    "id": 54,
    "type": "ComfySwitchNode",
    "pos": [
-    21900,
+    20950,
     330
    ],
    "size": [
@@ -3718,7 +3631,7 @@
    "id": 55,
    "type": "MaskComposite",
    "pos": [
-    21425,
+    20475,
     155
    ],
    "size": [
@@ -3800,7 +3713,7 @@
    "id": 56,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    22375,
+    21425,
     930
    ],
    "size": [
@@ -3872,7 +3785,7 @@
    "id": 57,
    "type": "FilmCompWriteVideo",
    "pos": [
-    22375,
+    21425,
     105
    ],
    "size": [
@@ -4067,7 +3980,7 @@
    "type": "MarkdownNote",
    "pos": [
     5325,
-    605
+    580
    ],
    "size": [
     450,
@@ -4094,7 +4007,7 @@
    "id": 61,
    "type": "MarkdownNote",
    "pos": [
-    7875,
+    6925,
     330
    ],
    "size": [
@@ -4122,7 +4035,7 @@
    "id": 62,
    "type": "MarkdownNote",
    "pos": [
-    11425,
+    10475,
     355
    ],
    "size": [
@@ -4150,7 +4063,7 @@
    "id": 63,
    "type": "MarkdownNote",
    "pos": [
-    14975,
+    14025,
     180
    ],
    "size": [
@@ -4178,7 +4091,7 @@
    "id": 64,
    "type": "MarkdownNote",
    "pos": [
-    18475,
+    17525,
     205
    ],
    "size": [
@@ -4206,8 +4119,8 @@
  "links": [
   [
    1,
-   15,
-   0,
+   12,
+   3,
    46,
    0,
    "MASK"
@@ -4246,8 +4159,8 @@
   ],
   [
    6,
-   15,
-   0,
+   12,
+   3,
    50,
    0,
    "MASK"
@@ -4405,22 +4318,6 @@
    "IMAGE"
   ],
   [
-   26,
-   12,
-   1,
-   14,
-   0,
-   "MASK"
-  ],
-  [
-   27,
-   14,
-   0,
-   15,
-   0,
-   "MASK"
-  ],
-  [
    28,
    12,
    0,
@@ -4430,16 +4327,16 @@
   ],
   [
    29,
-   15,
-   0,
+   12,
+   3,
    16,
    3,
    "MASK"
   ],
   [
    30,
-   15,
-   0,
+   12,
+   3,
    17,
    0,
    "MASK"
@@ -4454,8 +4351,8 @@
   ],
   [
    32,
-   15,
-   0,
+   12,
+   3,
    18,
    1,
    "MASK"
@@ -5036,8 +4933,8 @@
    "bounding": [
     5275,
     0,
-    2450,
-    1450
+    1500,
+    1475
    ],
    "color": "#2f5a4a",
    "flags": {}
@@ -5046,7 +4943,7 @@
    "id": 4,
    "title": "04 PREPARE THE CLIP",
    "bounding": [
-    7825,
+    6875,
     0,
     3450,
     675
@@ -5058,7 +4955,7 @@
    "id": 5,
    "title": "05 FILL THE GAPS WITH VOID",
    "bounding": [
-    11375,
+    10425,
     0,
     3450,
     1075
@@ -5070,7 +4967,7 @@
    "id": 6,
    "title": "06 OPTIONAL REFINEMENT",
    "bounding": [
-    14925,
+    13975,
     0,
     3400,
     975
@@ -5082,7 +4979,7 @@
    "id": 7,
    "title": "07 COMPOSITE AND WRITE",
    "bounding": [
-    18425,
+    17475,
     0,
     4350,
     1450

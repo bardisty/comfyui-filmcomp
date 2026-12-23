@@ -403,8 +403,7 @@ def test_shadow_removal_fills_clean_plate_gaps(workflow):
         return next(k for k, n in nodes.items() if n["type"] == kind)
 
     plate = node("FilmCompTemporalCleanPlate")
-    inverse = node("InvertMask")
-    gaps = node("ThresholdMask")
+    gaps = (plate, next(i for i, o in enumerate(nodes[plate]["outputs"]) if o["name"] == "gaps"))
     paste = node("ImageCompositeMasked")
     present = node("FilmCompMaskPresent")
     write = node("FilmCompWriteVideo")
@@ -424,9 +423,7 @@ def test_shadow_removal_fills_clean_plate_gaps(workflow):
         prompt, _ = edges[track, "conditioning"]
         assert nodes[prompt]["widgets_values_named"]["text"] == subject
         assert nodes[track]["widgets_values_named"]["max_objects"] == 1
-    assert edges[inverse, "mask"] == (plate, 1)  # valid includes the untouched background
-    assert edges[gaps, "mask"] == (inverse, 0)
-    assert edges[present, "mask"] == (gaps, 0)
+    assert edges[present, "mask"] == gaps
     assert edges[paste, "destination"] == edges[switch, "on_false"] == (plate, 0)
     assert nodes[paste]["widgets_values_named"]["resize_source"] is True
     assert edges[switch, "switch"] == (present, 0)
@@ -440,7 +437,7 @@ def test_shadow_removal_fills_clean_plate_gaps(workflow):
 
     if workflow.startswith("04_"):
         paint = node("ProPainterInpaint")
-        assert edges[paint, "mask"] == fill == (gaps, 0)
+        assert edges[paint, "mask"] == fill == gaps
         assert edges[paint, "image"] == (plate, 0)
         assert edges[paste, "source"] == (paint, 0)
         return
@@ -451,10 +448,10 @@ def test_shadow_removal_fills_clean_plate_gaps(workflow):
     feather, _ = fill
     assert nodes[feather]["type"] == "MaskComposite"
     assert nodes[feather]["widgets_values_named"]["operation"] == "add"
-    assert edges[feather, "destination"] == (gaps, 0)
+    assert edges[feather, "destination"] == gaps
     join = node("JoinImageWithAlpha")
     assert edges[join, "image"] == (plate, 0)
-    assert edges[join, "alpha"] == (gaps, 0)
+    assert edges[join, "alpha"] == gaps
     split = node("SplitImageWithAlpha")
     condition = node("VOIDInpaintConditioning")
     assert edges[condition, "video"] == (split, 0)

@@ -413,55 +413,74 @@ class CropWithBox(io.ComfyNode):
             search_aliases=["filmcomp", "crop", "crop reference"],
             category=CATEGORY,
             **REPORTING,
-            description="Crops images with a box from Person Crop, Inpaint Crop or Crop a Fixed Box, scaled to width x height. A single image is cropped "
+            description="Crops images, a mask or both with a box from Person Crop, Inpaint Crop or Crop a Fixed Box, scaled "
+                        "to width x height. A single frame is cropped "
                         "with the box at frame `index` (e.g. the repainted reference); a clip is cropped frame by frame, "
                         "following the box (e.g. the footage as the driving video for a head render). Works at any image "
                         "size (the box is scaled to it). A clip is padded to the frame-count rule of the node the box "
                         "came from.",
             inputs=[
-                io.Image.Input("images", tooltip="A single image or a clip of the same shot, at any size."),
                 io.String.Input("box", force_input=True, tooltip="The box output of a crop node."),
-                io.Int.Input("index", default=0, min=0, max=100000, tooltip="Frame of the shot the image comes from."),
+                io.Int.Input("index", default=0, min=0, max=100000, tooltip="Frame of the shot a single image or mask comes from."),
                 io.Int.Input("width", default=768, min=16, max=8192, force_input=True,
                              tooltip="Output width, usually the crop node's width."),
                 io.Int.Input("height", default=768, min=16, max=8192, force_input=True,
                              tooltip="Output height, usually the crop node's height."),
+                io.Image.Input("images", optional=True, tooltip="A single image or a clip of the same shot, at any size."),
+                io.Mask.Input("mask", optional=True, tooltip="A single mask or one per frame of the same shot, at any size. "
+                                                             "It works with or without images."),
             ],
-            outputs=[io.Image.Output(display_name="images")],
+            outputs=[io.Image.Output(display_name="images", tooltip="The cropped images. Black without an images input."),
+                     io.Mask.Output(display_name="mask", tooltip="The cropped mask. Empty without a mask input.")],
         )
 
     @classmethod
-    def execute(cls, images, box, index, width, height) -> io.NodeOutput:
-        b = _parse_box(box, "Crop With Box")
-        H0, W0 = b.get("H", images.shape[1]), b.get("W", images.shape[2])
-        sy, sx = images.shape[1] / H0, images.shape[2] / W0
+    def execute(cls, box, index, width, height, images=None, mask=None) -> io.NodeOutput:
+        node = "Crop With Box"
+        if images is None and mask is None:
+            raise ValueError("Crop With Box: connect images, a mask or both.")
+        b = _parse_box(box, node)
         xy = b["xy"]
+        given = [len(v) for v in (images, mask) if v is not None]
+        # a single frame comes from frame `index`; a clip starts where the box starts
+        still = max(given) == 1
+        count = len(images) if images is not None and len(images) > 1 else max(given)
+        n = 1 if still else min(count, len(xy))
+        length = 1 if still else _pad_length(n, b["grid"])
+        progress = _Progress(n * len(given))
 
-        def crop(img, i):
-            bx, by = xy[min(i, len(xy) - 1)]
-            x0, y0 = int(round(bx * sx)), int(round(by * sy))
-            x1, y1 = int(round((bx + b["w"]) * sx)), int(round((by + b["h"]) * sy))
-            return _resize(img[:, y0:y1, x0:x1, :3], height, width)
+        def crop(batch):
+            """[n, h, w, c] at any size -> [length, height, width, c], each frame with its own box position."""
+            sy, sx = batch.shape[1] / b.get("H", batch.shape[1]), batch.shape[2] / b.get("W", batch.shape[2])
+            out = torch.empty((length, height, width, batch.shape[3]), dtype=batch.dtype)
+            for t in range(n):
+                bx, by = xy[min(index, len(xy) - 1) if still else t]
+                x0, y0 = int(round(bx * sx)), int(round(by * sy))
+                x1, y1 = int(round((bx + b["w"]) * sx)), int(round((by + b["h"]) * sy))
+                out[t] = _resize(batch[t:t + 1, y0:y1, x0:x1], height, width)[0]
+                progress.update()
+            out[n:] = out[n - 1]
+            return out
 
-        if images.shape[0] == 1:  # a still from frame `index` (e.g. the repainted reference)
-            info = "1 image, cropped to %dx%d with the box of frame %d" % (width, height, min(index, len(xy) - 1))
+        clip = "images" if images is not None and len(images) > 1 else "mask"    # the one that sets the length
+        longer = [] if images is None or still else _longer(count, mask=mask)
+        images, mask = _frames(images, n, node, "images"), _frames(mask, n, node, "mask")
+        # an output whose input isn't connected costs no memory
+        out = crop(images[..., :3]) if images is not None else torch.zeros((1, 1, 1, 3)).expand(length, height, width, 3)
+        m_out = crop(mask[..., None])[..., 0] if mask is not None else torch.zeros((1, 1, 1)).expand(length, height, width)
+        what = "image" if images is not None else "mask"
+        if still:
+            info = "1 %s, cropped to %dx%d with the box of frame %d" % (what, width, height, min(index, len(xy) - 1))
             if index >= len(xy) and len(set(map(tuple, xy))) > 1:    # a box that holds still is the same everywhere
                 info = ("WARNING: index is %d, but the box ends at frame %d, so that frame's box was used.\n"
                         % (index, len(xy) - 1)) + info
-            return io.NodeOutput(crop(images, index), ui=ui.PreviewText(info))
-        # a clip: each frame with its own box position (a box that follows the person), padded like the crop node's
-        n = min(images.shape[0], len(xy))
-        out = torch.empty((_pad_length(n, b["grid"]), height, width, 3), dtype=images.dtype)
-        progress = _Progress(n)
-        for t in range(n):
-            out[t] = crop(images[t:t + 1], t)[0]
-            progress.update()
-        out[n:] = out[n - 1]
-        info = "%d frames, cropped to %dx%d%s" % (n, width, height, ", %d padded" % (len(out) - n) if len(out) > n else "")
-        if images.shape[0] > len(xy):
-            info = ("WARNING: images has %d frames and the box covers %d, so the rest were dropped.\n"
-                    % (images.shape[0], len(xy))) + info
-        return io.NodeOutput(out, ui=ui.PreviewText(info))
+        else:
+            info = "\n".join(["%d frames, cropped to %dx%d%s"
+                              % (n, width, height, ", %d padded" % (length - n) if length > n else ""), *longer])
+            if count > len(xy):
+                info = ("WARNING: %s has %d frames and the box covers %d, so the rest were dropped.\n"
+                        % (clip, count, len(xy))) + info
+        return io.NodeOutput(out, m_out, ui=ui.PreviewText(info))
 
 
 class InpaintCrop(io.ComfyNode):

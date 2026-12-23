@@ -18,7 +18,7 @@ def clean(monkeypatch):
     def run(frames, mask, **kw):
         plate.ui.PreviewText.reset_mock()
         settings = dict(exclude_grow=0, min_frames=3, grow=0, feather=0.0, percentile=50)
-        out, cleaned = plate.CleanStaticArea.execute(frames, mask, **{**settings, **kw})
+        out, cleaned = plate.CleanStaticArea.execute(frames, mask=mask, **{**settings, **kw})
         return out, cleaned, plate.ui.PreviewText.call_args.args[0]
     return run
 

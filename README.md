@@ -659,7 +659,7 @@ The first row shows the three masks that [Example 08](#08-composite-a-replacemen
 | `mask` / `measure_mask` on **Match Film Optics** | Apply corrections inside `mask`. Sample edges inside `measure_mask`. Leave both disconnected to match a whole shot. |
 | `region` on **Film Grain Match** | This mask selects which part of the render to keep. The `film` input supplies the surrounding pixels. In 08 and 08b, the same matte also limits motion blur. |
 | `coverage` on **Write Video** | Include every change that must survive a source-size export, including soft edges, cleanup, and shadows. In 08 and 08b, **Grow Mask** adds 24 pixels around the matte. |
-| `cleanup` / `valid` on **Temporal Clean Plate** | `cleanup` shows the contribution from other frames. `valid` also counts untouched background. Black in `valid` marks gaps that still need filling. |
+| `cleanup` / `valid` / `gaps` on **Temporal Clean Plate** | `cleanup` shows the contribution from other frames. `valid` also counts untouched background. `gaps` marks what still needs filling, ready for an inpainting model. |
 
 ### Measurement modes
 

@@ -21,7 +21,7 @@ def test_outside_feather_and_missing_donor(render):
     mask[0, 20:28, 18:26] = 1
     mask[:, 20:28, 48:54] = 1
     film[0, 20:28, 18:26] = 1
-    out, valid, weight = render(film, mask, 2, 1, edge_feather=5)
+    out, valid, weight, _ = render(film, mask, 2, 1, edge_feather=5)
     assert (out[0, 18:30, 18:26] == 0.75).all()
     assert (weight[0, 24, 27:34].diff() < 0).all()
     assert not valid[:, 24, 50].any()
@@ -37,7 +37,7 @@ def test_local_match_uses_only_visible_background(render):
     mask = torch.zeros(film.shape[:3])
     mask[0, 26:38, 26:38] = 1
     film[0, 26:38, 26:38] = 1
-    out, _, weight = render(film, mask, 2, 1, luma_match=1)
+    out, _, weight, _ = render(film, mask, 2, 1, luma_match=1)
     assert (out[0] - 0.45).abs().max() < 0.001
     assert not weight[0, :24].any()
 
@@ -51,19 +51,19 @@ def test_subpixel_registration_preserves_target_coordinates(render):
     mask[0, 48:80, 60:100] = 1
     truth = film.clone()
     film[0, 48:80, 60:100] = 1
-    raw, _, _ = render(film, mask, 0, 1)
-    fixed, _, _ = render(film, mask, 0, 1, subpixel_align=True)
+    raw, *_ = render(film, mask, 0, 1)
+    fixed, *_ = render(film, mask, 0, 1, subpixel_align=True)
     assert (fixed - truth).abs().sum() < (raw - truth).abs().sum() * 0.5
 
 
 def test_empty_excluded_and_flat_background(render):
     film = torch.full((2, 40, 40, 3), 0.4)
     mask = torch.zeros(film.shape[:3])
-    out, valid, coverage = render(film, mask, 2, 1)
+    out, valid, coverage, _ = render(film, mask, 2, 1)
     assert torch.equal(out, film) and valid.all() and not coverage.any()
     mask[0, 18:22, 18:22] = 1
     exclude = torch.zeros_like(mask)
     exclude[0, 19, 25] = 1
-    _, _, coverage = render(film, mask, 1, 1, exclude_mask=exclude, edge_feather=5, subpixel_align=True)
+    _, _, coverage, _ = render(film, mask, 1, 1, exclude_mask=exclude, edge_feather=5, subpixel_align=True)
     assert coverage[0, 19, 25] == 0
     assert coverage[0, 20, 25] > 0

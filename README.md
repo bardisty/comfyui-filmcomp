@@ -126,6 +126,8 @@ For a still, try **Film Grain** or set **Film Grain Match** to `grain per frame`
 
 Open a template or drag a JSON file from FilmComp's [example_workflows](example_workflows/) folder onto the canvas. Read the **Start here** note on the left. Opening an example copies its [public-domain footage](#source-footage) to `ComfyUI/input/`. Existing files keep their contents. MiniMax H3 Pro supplies the clip for 09.
 
+In 05 and 06, a name such as `FILM_FRAMES` beside an input or output is a link to another group. Hover over it to see the wire. ComfyUI 0.48 and later show one name for all the links of an output. Older versions repeat it for each link.
+
 | Workflow | What you need beyond FilmComp | Model files | Processing |
 | --- | --- | ---: | --- |
 | [11 Finish a shot in one node](#11-finish-a-shot-in-one-node) | **Nothing extra** | None | Local |
@@ -142,9 +144,9 @@ Open a template or drag a JSON file from FilmComp's [example_workflows](example_
 | [01 Remove traffic](#01-remove-traffic-from-a-film-shot) | SAM 3.1 | 1.7 GB | Local |
 | [04 Remove a person and shadow](#04-remove-a-person-and-their-cast-shadow) | SAM 3.1, ComfyUI ProPainter Nodes | 1.9 GB | Local |
 | [04b Fill gaps with VOID](#04b-fill-the-gaps-with-void) | SAM 3.1, VOID | 18.2 GB | Local |
-| [06 Change a sign](#06-change-a-sign-in-a-moving-shot) | H3, SAM 3.1, KJNodes | 66.0 GB | Local |
+| [06 Change a sign](#06-change-a-sign-in-a-moving-shot) | H3, SAM 3.1 | 66.0 GB | Local |
 | [02 Generate a continuation](#02-continue-a-film-shot-with-minimax-h3) | H3 | 42.0 GB | Claude by default |
-| [05 Generate a replacement](#05-replace-a-person) | H3, SAM 3.1, Photo Finish, KJNodes | 90.7 GB | Claude by default |
+| [05 Generate a replacement](#05-replace-a-person) | H3, SAM 3.1, Photo Finish | 90.7 GB | Claude by default |
 | [09 Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | H3, SAM 3.1, KJNodes | 90.7 GB | Local |
 
 > [!IMPORTANT]
@@ -322,7 +324,7 @@ A separate run with just the person mask took 120 s and peaked at 14.5 GiB. It t
 
 Replace the young man on a 1950 Paris carriage ride with an older man while keeping the woman beside him and the moving street intact. To try the [same compositing recipe](#replace-a-person) with a saved render and masks, skip to [Example 08b](#08b-composite-with-saved-masks).
 
-**Requires** [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, [Photo Finish](https://github.com/bardisty/comfyui-photo-finish), and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes) for Set and Get. Choose the prompt writers before running.
+**Requires** [MiniMax H3 models, the Viggle Remake swap LoRA and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, and [Photo Finish](https://github.com/bardisty/comfyui-photo-finish). Choose the prompt writers before running.
 
 - **Claude (default)** sends the repainted frame, a contact sheet of the shot, and any reference photo to Anthropic. Put the API key in `ComfyUI/user/anthropic_api_key.txt`. The two prompts for the sample cost 15 to 25 cents.
 - **Local** uses [Qwen3-VL 8B](#models). Set `provider` to the local LLM on **both** prompt writers and enable **Local prompt LLM** with `Ctrl+B`.
@@ -354,7 +356,7 @@ To inspect the tracked head, moving crop, or raw face render, select the corresp
 
 Change “Pasadena / Harbor Freeway” to “Hollywood / Ventura Freeway” while keeping the sign fixed to its supports. The [moving-camera recipe](#regenerate-a-region-on-a-moving-camera) stabilizes the sign for editing. MiniMax H3 Pro's **Region Hi-Res Latent** handles the high-resolution pass.
 
-**Requires** [MiniMax H3 models and SAM 3.1](#models), [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later, and [KJNodes](https://github.com/kijai/ComfyUI-KJNodes).
+**Requires** [MiniMax H3 models and SAM 3.1](#models) and [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.9.0 or later.
 
 ### 07 Add film grain to a generated shot
 

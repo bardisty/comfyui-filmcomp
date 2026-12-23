@@ -564,6 +564,50 @@ class InpaintCrop(io.ComfyNode):
         return io.NodeOutput(crop, cmask, box, valid, cw, ch, length, ui=ui.PreviewText(info))
 
 
+# A piece of the mask this much smaller than the largest one is a speck that would only stretch the box
+SPECK = 0.01
+
+
+def _mask_box(mask, margin, width, height):
+    """One box around the mask of every frame, in the shape of the width x height canvas so that nothing is stretched.
+    mask [n, H, W] -> ((x, y, w, h), report notes, warnings). A box too large for the frame gives up its margin first. If
+    the mask alone doesn't fit in that shape, the box keeps the whole mask and its shape is off."""
+    import cv2
+    import numpy as np
+    area = (mask > 0.01).any(0).cpu().numpy()
+    H, W = area.shape
+    count, labels, stats = cv2.connectedComponentsWithStats(area.astype(np.uint8), connectivity=8)[:3]
+    if count < 2:
+        raise ValueError("Crop a Fixed Box: the mask is empty in every frame, so there is no box to take from it.")
+    pieces, notes, warnings = stats[1:], [], ""
+    keep = pieces[:, cv2.CC_STAT_AREA] >= SPECK * pieces[:, cv2.CC_STAT_AREA].max()
+    if not keep.all():
+        far = pieces[~keep]
+        notes.append("left out %d speck%s of the mask, the largest at (%d, %d)"
+                     % (len(far), "" if len(far) == 1 else "s", *far[far[:, cv2.CC_STAT_AREA].argmax()][:2]))
+        pieces = pieces[keep]
+    x0, y0 = (int(v) for v in pieces[:, :2].min(0))
+    x1, y1 = (int(v) for v in (pieces[:, :2] + pieces[:, 2:4]).max(0))
+    if (x0, y0, x1, y1) == (0, 0, W, H):
+        warnings = ("WARNING: the mask reaches every edge of the frame, so the box is as large as it can be. If the mask "
+                    "comes from Stabilize, turn off mark_unseen there.\n")
+    shape = width / height
+    w, h = max(32, (x1 - x0) * (1 + margin)), max(32, (y1 - y0) * (1 + margin))
+    w, h = max(w, h * shape), max(h, w / shape)
+    fit = min(1, W / w, H / h)
+    if fit < 1:
+        w, h = w * fit, h * fit
+        if w >= x1 - x0 and h >= y1 - y0:
+            notes.append("the margin was reduced to fit the frame")
+    w, h = min(W, max(round(w), x1 - x0)), min(H, max(round(h), y1 - y0))
+    x = min(max(round((x0 + x1 - w) / 2), 0), W - w)
+    y = min(max(round((y0 + y1 - h) / 2), 0), H - h)
+    return (x, y, w, h), notes, warnings
+
+
+BOX_FROM = ["numbers", "mask"]
+
+
 class FixedBoxCrop(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -575,7 +619,8 @@ class FixedBoxCrop(io.ComfyNode):
             **REPORTING,
             description="Crops a fixed box out of the footage (and a region mask) and scales it to the canvas size you set, padding "
                         "the frame count to the video model's rule (frame_grid) by repeating the last frame. For regenerating a region of a shot "
-                        "with a video model (with H3, MiniMax H3 Pro's Frames to AV Latent, with the crop mask as strength). Paste the result back with Paste Crop.",
+                        "with a video model (with H3, MiniMax H3 Pro's Frames to AV Latent, with the crop mask as strength). Set box_from to mask "
+                        "to fit the box around the mask. Paste the result back with Paste Crop.",
             inputs=[
                 io.Image.Input("frames", tooltip="The footage, or a stabilized canvas."),
                 io.Mask.Input("mask", optional=True, tooltip="Region mask at the footage's size (one frame or one per "
@@ -587,6 +632,11 @@ class FixedBoxCrop(io.ComfyNode):
                 io.Int.Input("width", default=768, min=32, max=4096, step=32, tooltip="Canvas width (multiple of 32)."),
                 io.Int.Input("height", default=768, min=32, max=4096, step=32, tooltip="Canvas height (multiple of 32)."),
                 _grid_input(H3_GRID),
+                io.Combo.Input("box_from", options=BOX_FROM, default=BOX_FROM[0], optional=True,
+                               tooltip="numbers: the box is x, y, w and h. mask: one box around the mask in every frame, in "
+                                       "the shape of the canvas, so nothing is stretched. x, y, w and h are then ignored."),
+                io.Float.Input("margin", default=0.25, min=0.0, max=2.0, step=0.05, optional=True,
+                               tooltip="box_from mask: extra box size around the mask, as a fraction of its size."),
             ],
             outputs=[io.Image.Output(display_name="crop"),
                      io.Mask.Output(display_name="crop_mask", tooltip="The mask cut and scaled the same way as the crop."),
@@ -597,10 +647,16 @@ class FixedBoxCrop(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, frames, x, y, w, h, width, height, mask=None, frame_grid=H3_GRID) -> io.NodeOutput:
+    def execute(cls, frames, x, y, w, h, width, height, mask=None, frame_grid=H3_GRID, box_from=BOX_FROM[0],
+                margin=0.25) -> io.NodeOutput:
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         longer = _longer(n, mask=mask)
         mask = _frames(mask, n, "Crop a Fixed Box", "mask")
+        notes, warnings = [], ""
+        if box_from == BOX_FROM[1]:
+            if mask is None:
+                raise ValueError("Crop a Fixed Box: box_from is set to mask, so connect a mask.")
+            (x, y, w, h), notes, warnings = _mask_box(_mask_resize(mask.float(), H, W), margin, width, height)
         if x >= W or y >= H:
             raise ValueError("Crop a Fixed Box: the box starts at (%d, %d), outside the %dx%d frames. On a stabilized "
                              "canvas, add Stabilize's offset_x and offset_y to a point of the original frame."
@@ -624,7 +680,8 @@ class FixedBoxCrop(io.ComfyNode):
         info = "box %dx%d at (%d, %d) -> canvas %dx%d (%.2fx by %.2fx), %s" % (
             w, h, x, y, width, height, width / w, height / h, _padded(n, length, frame_grid))
         info = _stretched(w, h, width, height, "Give both the same shape, for example with a %dx%d canvas."
-                          % _canvas_for(w, h, min(width, height))) + "\n".join([info, *longer])
+                          % _canvas_for(w, h, min(width, height))) + "\n".join([info, *notes, *longer])
+        info = warnings + info
         if (w, h) != asked:
             info = ("WARNING: the %dx%d box runs past the %dx%d frames, so it was cut to %dx%d. Move it inside the "
                     "frames or make it smaller.\n" % (*asked, W, H, w, h)) + info

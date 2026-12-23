@@ -41,16 +41,12 @@ def test_says_when_the_films_sound_was_left_out(tmp_path):
 
 
 def _origin(workflow, node, name):
-    """The node an input comes from, through KJNodes' Set and Get."""
+    """The node an input comes from."""
     nodes, links = {n["id"]: n for n in workflow["nodes"]}, {link[0]: link for link in workflow["links"]}
     link = next(i["link"] for i in node["inputs"] if i["name"] == name)
     if link is None:
         return None
     source, slot = nodes[links[link][1]], links[link][2]
-    if source["type"] == "GetNode":
-        key = source["widgets_values"][0]
-        setter = next(n for n in workflow["nodes"] if n["type"] == "SetNode" and n["widgets_values"][0] == key)
-        source, slot = nodes[links[setter["inputs"][0]["link"]][1]], links[setter["inputs"][0]["link"]][2]
     return source["id"], source["type"], source["outputs"][slot]["name"]
 
 

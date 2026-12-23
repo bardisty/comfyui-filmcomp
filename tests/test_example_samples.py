@@ -105,16 +105,10 @@ def test_footage_goes_through_working_resolution(path):
     nodes = {n["id"]: n for n in wf["nodes"]}
 
     def fed(source):
-        """The (node type, input name) pairs that a node's outputs reach, through KJNodes' Set and Get nodes."""
+        """The (node type, input name) pairs that a node's outputs reach."""
         for link in wf["links"]:
-            if link[1] != source:
-                continue
-            target = nodes[link[3]]
-            if target["type"] == "SetNode":
-                for get in wf["nodes"]:
-                    if get["type"] == "GetNode" and get["widgets_values"][0] == target["widgets_values"][0]:
-                        yield from fed(get["id"])
-            else:
+            if link[1] == source:
+                target = nodes[link[3]]
                 yield target["type"], target["inputs"][link[4]]["name"]
 
     for node in wf["nodes"]:

@@ -289,7 +289,7 @@ Find these nodes under `FilmComp/Write`.
 - **Preview Video** plays a temporary H.264 copy inside the node. Connect a mask to see it overlaid in yellow.
 - [**Compare Video**](#compare-video) plays two versions in sync. Drag a wipe across the frame or see which pixels changed.
 - [**Inspect Repair**](#inspect-repair) checks mask edges and jumps to frames that need a closer look.
-- **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy in the same pass as the master. The videos and the JSON sidecar carry the workflow with its prompts and seeds, so dropping any of them on the canvas opens it again. `embed_workflow` keeps it out of the videos, here and in **Finish Video**. The sidecar still has it, unless ComfyUI runs with `--disable-metadata`.
+- **Write Video** uses the PyAV and FFmpeg libraries included with ComfyUI. It preserves rates such as `24000/1001`, applies BT.709 conversion and tags, and can save a review copy in the same pass as the master. The videos and the JSON sidecar carry the workflow with its prompts and seeds, so dropping any of them on the canvas opens it again. `embed_workflow` keeps it out of the videos, here and in **Finish Video**. The sidecar still has it, unless ComfyUI runs with `--disable-metadata`. If you cancel an export, its unfinished files are deleted.
 
 | Delivery | Format | Bit depth | Container |
 | --- | --- | --- | --- |

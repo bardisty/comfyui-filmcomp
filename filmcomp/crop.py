@@ -10,7 +10,7 @@ import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
 from .camera import _frame_list
-from .ops import BATCH, REPORTING, _blur, _dilate, _frames, _mask_resize, _resize, _track_one_object
+from .ops import REPORTING, _Progress, _blur, _dilate, _frames, _mask_resize, _resize, _spans, _track_one_object
 
 CATEGORY = "FilmComp/Crop"
 
@@ -243,6 +243,7 @@ class PersonCrop(io.ComfyNode):
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
         dev = comfy.model_management.get_torch_device()
         mask = _frames(mask, n, "Person Crop", "mask")
+        progress = _Progress(((original is not None) + single_object + 1) * n)
         if original is not None:
             _check_size("Person Crop", "the original frames", original, W, H, "the composite frames")
             if original.shape[0] < n:
@@ -252,8 +253,7 @@ class PersonCrop(io.ComfyNode):
             # a detector mask (may include other people) kept only where the frame actually changed
             mk = (_mask_resize(mask[:n].float(), H, W) > 0.5).float()
             m = torch.empty((n, H, W))
-            for s in range(0, n, BATCH):
-                e = min(n, s + BATCH)
+            for s, e in _spans(n, progress):
                 d = (frames[s:e, ..., :3].to(dev) - original[s:e, ..., :3].to(dev)).abs().mean(-1, keepdim=True)
                 d = (_blur(d.movedim(-1, 1), 2.0)[:, 0] > threshold).float()
                 d = -F.max_pool2d(-d[:, None], 5, stride=1, padding=2)[:, 0]
@@ -262,8 +262,7 @@ class PersonCrop(io.ComfyNode):
             m = (_mask_resize(mask[:n].float(), H, W) > 0.5).float()
         elif original is not None:
             m = torch.empty((n, H, W))
-            for s in range(0, n, BATCH):
-                e = min(n, s + BATCH)
+            for s, e in _spans(n, progress):
                 d = (frames[s:e, ..., :3].to(dev) - original[s:e, ..., :3].to(dev)).abs().mean(-1, keepdim=True)
                 d = _blur(d.movedim(-1, 1), 2.0)[:, 0]
                 d = (d > threshold).float()
@@ -272,7 +271,7 @@ class PersonCrop(io.ComfyNode):
         else:
             raise ValueError("Person Crop needs the original footage or a mask")
         if single_object:
-            m = _track_one_object(m)
+            m = _track_one_object(m, progress)
         if mask is not None and original is not None:
             empty = ("Person Crop: no part of the mask changed between the original and the composite. Check that "
                      "the mask covers the replaced person, or lower threshold.")
@@ -285,8 +284,7 @@ class PersonCrop(io.ComfyNode):
         length = _pad_length(n, FRAME_GRIDS[frame_grid])
         crop = torch.empty((n, ch, cw, 3), dtype=frames.dtype)
         inset = max(4, min(bw, bh) // 16)
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n, progress):
             patches = torch.stack([frames[t, by:by + bh, bx:bx + bw, :3] for t, (bx, by) in enumerate(xy[s:e], s)])
             crop[s:e] = _resize(patches.to(dev).float(), ch, cw).to(crop.device, crop.dtype)
             for t, (bx, by) in enumerate(xy[s:e], s):
@@ -366,8 +364,7 @@ class PasteCrop(io.ComfyNode):
         m_out = torch.zeros((n, frames.shape[1], frames.shape[2]))
         static_m = (mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0))
         cached_m = _mask_resize(mask[0:1].to(dev).float(), bh, bw)[0].cpu() if static_m else None
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n, _Progress(n)):
             resized = _resize(crop[s:e, ..., :3].to(dev).float(), bh, bw).to(out.device, out.dtype)
             m_batch = (_mask_resize(mask[s:e].to(dev).float(), bh, bw).cpu()
                        if mask is not None and not static_m else None)
@@ -422,8 +419,10 @@ class CropWithBox(io.ComfyNode):
         # a clip: each frame with its own box position (a box that follows the person), padded like the crop node's
         n = min(images.shape[0], len(xy))
         out = torch.empty((_pad_length(n, b["grid"]), height, width, 3), dtype=images.dtype)
+        progress = _Progress(n)
         for t in range(n):
             out[t] = crop(images[t:t + 1], t)[0]
+            progress.update()
         out[n:] = out[n - 1]
         return io.NodeOutput(out)
 
@@ -477,15 +476,15 @@ class InpaintCrop(io.ComfyNode):
         mask = _frames(mask, n, "Inpaint Crop", "mask")
         props_mask = _frames(props_mask, n, "Inpaint Crop", "props_mask")
         dev = comfy.model_management.get_torch_device()
+        progress = _Progress((single_object + 2) * n)
         m = torch.empty((n, H, W), dtype=torch.uint8)
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n, progress):
             r = (_mask_resize(mask[s:e].float(), H, W).to(dev) > 0.5).float()
             if props_mask is not None:
                 pr = (_mask_resize(props_mask[s:e].float(), H, W).to(dev) > 0.5).float()
                 r = torch.maximum(r, pr * (_dilate(r, 160) > 0).float())
             m[s:e] = (_dilate(r, grow) > 0).to(torch.uint8).cpu()
-        boxed = _track_one_object(m.float()) > 0 if single_object else _focus_pieces(m > 0, focus)
+        boxed = _track_one_object(m.float(), progress) > 0 if single_object else _focus_pieces(m > 0, focus)
         # every piece: size the box for the frame that needs the most, not the 90th percentile, so every frame's
         # pieces fit and _crop_boxes keeps them inside
         bw, bh, cw, ch, xy, _ = _crop_boxes(boxed, focus if single_object else "full person", margin, short_edge,
@@ -505,8 +504,7 @@ class InpaintCrop(io.ComfyNode):
         cmask = torch.empty((length, ch, cw), dtype=torch.float32)
         valid = torch.zeros((n, H, W), dtype=torch.float32)
         inset = max(4, min(bw, bh) // 24)
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n, progress):
             patches = torch.stack([frames[t, by:by + bh, bx:bx + bw, :3] for t, (bx, by) in enumerate(xy[s:e], s)])
             mpatches = torch.stack([m[t, by:by + bh, bx:bx + bw] for t, (bx, by) in enumerate(xy[s:e], s)])
             crop[s:e] = _resize(patches.to(dev).float(), ch, cw).to(crop.device, crop.dtype)
@@ -570,7 +568,8 @@ class FixedBoxCrop(io.ComfyNode):
         x, y = min(x, W - 1), min(y, H - 1)
         asked = (w, h)
         w, h = min(w, W - x), min(h, H - y)
-        crop = torch.cat([_resize(frames[i:i + 16, y:y + h, x:x + w, :3], height, width) for i in range(0, n, 16)])
+        crop = torch.cat([_resize(frames[s:e, y:y + h, x:x + w, :3], height, width)
+                          for s, e in _spans(n, _Progress(n))])
         length = _pad_length(n, FRAME_GRIDS[frame_grid])
         if length > n:
             crop = torch.cat([crop, crop[-1:].repeat(length - n, 1, 1, 1)])

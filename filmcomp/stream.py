@@ -7,7 +7,6 @@ import math
 import os
 from pathlib import Path
 import shutil
-from time import sleep
 from uuid import uuid4
 
 import numpy as np
@@ -213,19 +212,6 @@ def _fit(clip, profile, strength, tone, color, optics, motion_blur, grain, stock
     return clip, add_grain
 
 
-def _retry_locked(operation, *args):
-    """Windows scanners and previewers can briefly hold a file open after encoding."""
-    delays = iter((0.05, 0.1, 0.2, 0.4, 0.8))
-    while True:
-        try:
-            return operation(*args)
-        except OSError as exc:
-            delay = next(delays, None)
-            if getattr(exc, "winerror", None) not in (32, 33) or delay is None:
-                raise
-            sleep(delay)
-
-
 def _move(source, target):
     if os.path.lexists(target):
         raise FileExistsError(f"Finish Video: {target} already exists. Choose a new filename prefix.")
@@ -237,13 +223,13 @@ def _publish(root, names):
     moved = []
     try:
         for name in names:
-            _retry_locked(_move, root / name, root.parent / name)
+            write._retry_locked(_move, root / name, root.parent / name)
             moved.append(name)
     except OSError as exc:
         remaining = []
         for previous in reversed(moved):
             try:
-                _retry_locked(_move, root.parent / previous, root / previous)
+                write._retry_locked(_move, root.parent / previous, root / previous)
             except OSError:
                 remaining.append(str(root.parent / previous))
         message = (f"Finish Video: could not move {name} into the output folder. {exc.strerror or exc}\n"
@@ -267,14 +253,14 @@ def _staging(output, names):
     except BaseException:
         # A cancelled or failed encode is incomplete. Preserve its original error even if cleanup fails.
         try:
-            _retry_locked(shutil.rmtree, root)
+            write._retry_locked(shutil.rmtree, root)
         except OSError as exc:
             logging.warning("Finish Video: could not clean up incomplete files in %s: %s", root, exc)
         raise
     # A failed publish must leave the complete files available for recovery.
     _publish(root, names)
     try:
-        _retry_locked(root.rmdir)
+        write._retry_locked(root.rmdir)
     except OSError as exc:
         logging.warning("Finish Video: could not remove empty folder %s: %s", root, exc)
 

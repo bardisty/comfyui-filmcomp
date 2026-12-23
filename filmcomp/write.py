@@ -14,8 +14,10 @@ about 40% more bitrate.
 from contextlib import ExitStack, contextmanager
 import fractions
 import json
+import logging
 import os
 import re
+from time import sleep
 
 import av
 import av.filter
@@ -25,7 +27,7 @@ import torch
 import folder_paths
 from comfy.cli_args import args
 from comfy_api.latest import io, ui
-from .ops import _frames, _mask_resize
+from .ops import _Progress, _frames, _mask_resize
 from .camera import CameraTrack
 from .proxy import Source, WorkingResolution, _delivery
 
@@ -100,6 +102,36 @@ def _layout(channels, name=None):
     return layout.name
 
 
+def _retry_locked(operation, *args):
+    """Windows scanners and previewers can briefly hold a file open after encoding."""
+    delays = iter((0.05, 0.1, 0.2, 0.4, 0.8))
+    while True:
+        try:
+            return operation(*args)
+        except OSError as exc:
+            delay = next(delays, None)
+            if getattr(exc, "winerror", None) not in (32, 33) or delay is None:
+                raise
+            sleep(delay)
+
+
+@contextmanager
+def _complete_or_removed(*paths):
+    """Cancel or an error leaves no half-written file behind. Files that were already there stay."""
+    ours = [path for path in paths if path and not os.path.exists(path)]
+    try:
+        yield
+    except BaseException:
+        for path in ours:
+            try:
+                _retry_locked(os.remove, path)
+            except FileNotFoundError:
+                pass
+            except OSError as exc:    # keep the first error
+                logging.warning("FilmComp: could not remove the unfinished file %s: %s", path, exc)
+        raise
+
+
 @contextmanager
 def _writing(node, path):
     # Attribute failures to the operation that raised them. While both encoders
@@ -161,7 +193,7 @@ def _encoder(node, path, w, h, rate, spec, src, scale, sound, tags=None):
 
 
 def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, audio=None, *,
-            audio_parts=None, review=None, tags=None):
+            audio_parts=None, review=None, tags=None, progress=None):
     """Interleave audio and video on one timeline. Both encoders consume the same frames in one pass. The review copy has
     no alpha, so it takes only the color of an rgba64le master's frames."""
     rate = fractions.Fraction(rate)
@@ -204,6 +236,8 @@ def _encode(node, path, chunks, w, h, rate, spec, src="rgb48le", scale=SCALE, au
                 n += 1
                 if part is not None:
                     send_audio(round(n * sound[0] / rate))
+                if progress is not None:
+                    progress.update()
         send_audio()  # Keep the audio tail on untrimmed shots.
 
 
@@ -222,7 +256,7 @@ def _write(path, images, rate, fmt, audio=None, matte=None, tags=None, review=No
             yield (x.clamp(0, 1) * 65535).round().to(torch.int32).cpu().numpy().astype("<u2")
 
     _encode("Write Video", path, chunks(), w, h, rate, FORMATS[fmt], "rgb48le" if matte is None else "rgba64le",
-            audio=audio, review=review, tags=tags)
+            audio=audio, review=review, tags=tags, progress=_Progress(n))
 
 
 EMBED_TIP = ("Store the workflow in the video, as Save Video does. Drop the file on ComfyUI's canvas to open it again. "
@@ -366,11 +400,13 @@ class WriteVideo(io.ComfyNode):
         base = "%s_%05d_" % (name, counter)
         path = os.path.join(full, base + "." + ext)
         review = os.path.join(full, base + "review.mp4") if review_copy and ext != "mp4" else None
-        if chunks is None:
-            _write(path, images, rate, format, audio, matte, tags, review)
-        else:
-            _encode("Write Video", path, chunks(alpha), w, h, rate, FORMATS[format],
-                    "rgba64le" if alpha else "rgb48le", audio=audio, review=review, tags=tags)
+        with _complete_or_removed(path, review):
+            if chunks is None:
+                _write(path, images, rate, format, audio, matte, tags, review)
+            else:
+                _encode("Write Video", path, chunks(alpha), w, h, rate, FORMATS[format],
+                        "rgba64le" if alpha else "rgb48le", audio=audio, review=review, tags=tags,
+                        progress=_Progress(images.shape[0]))
         results = []
         if review:
             results.append(ui.SavedResult(os.path.basename(review), sub, io.FolderType.output))
@@ -461,8 +497,10 @@ class PreviewVideo(io.ComfyNode):
                     x = x * (1 - m) + yellow * m
                 yield (x.clamp(0, 1) * 255).round().to(torch.uint8).numpy()
 
-        _encode("Preview Video", os.path.join(full, fname), chunks(), w2, h2, frame_rate(fps), PREVIEW, src="rgb24",
-                scale="out_color_matrix=bt709:out_range=tv")
+        path = os.path.join(full, fname)
+        with _complete_or_removed(path):
+            _encode("Preview Video", path, chunks(), w2, h2, frame_rate(fps), PREVIEW, src="rgb24",
+                    scale="out_color_matrix=bt709:out_range=tv", progress=_Progress(n))
         return io.NodeOutput(ui=ui.PreviewVideo([ui.SavedResult(fname, sub, io.FolderType.temp)]))
 
 

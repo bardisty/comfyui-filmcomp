@@ -9,7 +9,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _sample_batch, _stage_moving
+from .ops import BATCH, REPORTING, _Progress, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _sample_batch, _spans, _stage_moving
 
 CATEGORY = "FilmComp/Plate"
 # a pixel counts as fully recovered from this weight on: what is left of the original (at most 1%) is under 3 of 255
@@ -29,14 +29,14 @@ def _moving_clean_plate(original, need, busy, n, h, w, search_frames, k, gen_g, 
     """Clean plate for a moving camera (see _moving_fill). -> (plate, valid)."""
     out = original[:n, ..., :3].clone()
     valid = torch.ones((n, h, w), dtype=torch.float32)
-    pbar = comfy.utils.ProgressBar(2 * n)
-    flows = _background_flows(original, busy, n, h, w, dev, pbar)
+    progress = _Progress(2 * (n - 1) + 20 * n)   # a frame's fill takes about as long as 20 flows
+    flows = _background_flows(original, busy, n, h, w, dev, progress)
     orig_dev, busy_dev = _stage_moving(original, busy, n, dev)
     for t in range(n):
-        pbar.update(1)
         nd = need[t].to(dev)
         res = _moving_fill(original, busy, flows, t, nd, n, search_frames, k, gen_g, dev,
                            orig_dev=orig_dev, busy_dev=busy_dev)
+        progress.update(20)
         if res is None:
             continue
         y0, y1, x0, x1, fill, wgt = res
@@ -188,8 +188,7 @@ class TemporalCleanPlate(io.ComfyNode):
         rm, pm, ex = masks(remove_mask), masks(props_mask), masks(exclude_mask)
         need = torch.zeros((n, h, w), dtype=torch.bool)
         busy = torch.zeros((n, h, w), dtype=torch.bool)
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n):
             r = rm[s:e].to(dev).float()
             if pm is not None:
                 r = torch.maximum(r, pm[s:e].to(dev).float() * (_dilate(r, 160) > 0).float())
@@ -256,7 +255,7 @@ class TemporalCleanPlate(io.ComfyNode):
         total_t = torch.zeros((), device=dev, dtype=torch.int64)
         ch, cw = film.shape[1], film.shape[2]
         chunk_sz = max(4, min(32, (32 << 20) // max(1, ch * cw * 2)))
-        pbar = comfy.utils.ProgressBar(n)
+        progress = _Progress(n)
         for t in range(n):
             nd = needc[t]
             todo = (_dilate(nd[None].float(), border)[0] > 0) & ever if border else nd & ever
@@ -317,7 +316,7 @@ class TemporalCleanPlate(io.ComfyNode):
             valid[t, y0:y1, x0:x1] = (~nd | got).float().cpu()
             filled_t += (nd & got).sum()
             total_t += nd.sum()
-            pbar.update(1)
+            progress.update()
         filled, total = int(filled_t), int(total_t)
         share = 100.0 * filled / max(total, 1)
         info = ("fully recovered %.1f%% of the removed area from other frames; the other %.1f%% is never uncovered "
@@ -415,6 +414,7 @@ class CleanStaticArea(io.ComfyNode):
         y0, y1 = max(int(ys.min()) - pad, 0), min(int(ys.max()) + pad + 1, H)
         x0, x1 = max(int(xs.min()) - pad, 0), min(int(xs.max()) + pad + 1, W)
         bh, bw = y1 - y0, x1 - x0
+        progress = _Progress(((exclude is not None) + moved + 1) * n)
         # which frames count for each pixel of the box
         ok = torch.ones((n, bh, bw), dtype=torch.bool)
         if exclude is not None:
@@ -433,7 +433,7 @@ class CleanStaticArea(io.ComfyNode):
                 ef = to_frames(ef, t) if track is not None else (cv2.resize(ef, (W, H)) if ef.shape != (H, W) else ef)
                 ok[t] = torch.from_numpy(ef[y0:y1, x0:x1] < 0.5)
 
-            _map_pool(_ex_one, range(n))
+            _map_pool(_ex_one, range(n), progress)
         if moved:
             # on a canvas with margins, a frame only shows the picture inside its own footprint; Stabilize fills the
             # rest by repeating edge pixels, which would leave streaks in the median along edges that the camera
@@ -445,11 +445,10 @@ class CleanStaticArea(io.ComfyNode):
                 fp = cv2.erode((to_frames(ones, t) > 0.999).astype(np.uint8), k3)
                 ok[t] &= torch.from_numpy(fp[y0:y1, x0:x1] > 0)
 
-            _map_pool(_fp_one, range(n))
+            _map_pool(_fp_one, range(n), progress)
         count = ok.sum(0)
         q = percentile / 100.0
         plate = torch.zeros((bh, bw, frames.shape[3]), dtype=torch.float32)
-        pbar = comfy.utils.ProgressBar(bh)
         strip_rows = max(16, min(bh, (64 << 20) // max(1, n * bw * frames.shape[3] * 4)))
         for r in range(0, bh, strip_rows):   # per-pixel quantile over the frames that count, in strips (memory)
             r1 = min(r + strip_rows, bh)
@@ -457,7 +456,7 @@ class CleanStaticArea(io.ComfyNode):
             okr = ok[:, r:r1].to(dev)[..., None]
             strip = torch.where(okr, strip, torch.full_like(strip, float("nan")))
             plate[r:r1] = torch.nanquantile(strip, q, dim=0).nan_to_num(0.0).cpu()
-            pbar.update(r1 - r)
+            progress.update(n * r1 // bh - n * r // bh)
         seen = (count >= min_frames)
         inside = hard[y0:y1, x0:x1] > 0.5
         clear = float((inside & seen).sum()) / max(float(inside.sum()), 1.0)

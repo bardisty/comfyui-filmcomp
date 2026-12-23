@@ -8,7 +8,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, REPORTING, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _resize, _sample, _stage_moving, _track_one_object
+from .ops import REPORTING, _Progress, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _resize, _sample, _spans, _stage_moving, _track_one_object
 
 CATEGORY = "FilmComp/Composite"
 
@@ -150,20 +150,17 @@ def _drop_flicker(m, slack=16):
     dev = torch.device(comfy.model_management.get_torch_device())
     if dev.type != "cpu" and m.numel() <= (64 << 20):
         grown = torch.empty(m.shape, dtype=torch.bool, device=dev)
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n):
             grown[s:e] = _dilate(m[s:e].to(dev), slack) > 0
         support = torch.zeros(m.shape, dtype=torch.bool, device=dev)
         support[1:] |= grown[:-1]
         support[:-1] |= grown[1:]
         out = torch.empty_like(m)
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n):
             out[s:e] = (m[s:e].to(dev) * support[s:e].to(m.dtype)).cpu()
         return out
     grown = torch.empty(m.shape, dtype=torch.bool)
-    for s in range(0, n, BATCH):
-        e = min(n, s + BATCH)
+    for s, e in _spans(n):
         grown[s:e] = (_dilate(m[s:e].to(dev), slack) > 0).cpu()
     support = torch.zeros(m.shape, dtype=torch.bool)
     support[1:] |= grown[:-1]
@@ -293,7 +290,7 @@ def _time_smooth(x, weight, sigma):
 
 
 def _smoothed_match(original, generated, hard_all, newp_all, om, gm, pm, exclude_mask, n, h, w, matte, color_match,
-                    local_match, sigma, dev):
+                    local_match, sigma, dev, progress=None):
     """Measure the color match (mean and contrast on the ring around the person) and the local tone match (low-pass
     difference on background that both show) for every frame at quarter resolution, and smooth both over time so the
     person's brightness doesn't pump as the background around them changes. -> dict for _apply_match."""
@@ -301,8 +298,7 @@ def _smoothed_match(original, generated, hard_all, newp_all, om, gm, pm, exclude
     q = lambda m: F.adaptive_max_pool2d(m[:, None].float(), (hq, wq))[:, 0]  # noqa: E731
     mp, mg, sp, sg, cnts = [], [], [], [], []
     fnum, fden = [], []
-    for s in range(0, n, BATCH):
-        e = min(n, s + BATCH)
+    for s, e in _spans(n, progress):
         plate = F.interpolate(original[s:e, ..., :3].to(dev).float().movedim(-1, 1), size=(hq, wq), mode="area")
         gen = F.interpolate(generated[s:e, ..., :3].to(dev).float().movedim(-1, 1), size=(hq, wq), mode="area")
         hard = q(hard_all[s:e].to(dev))
@@ -583,11 +579,17 @@ class ReplacementComposite(io.ComfyNode):
         h, w = original.shape[1], original.shape[2]
         dev = comfy.model_management.get_torch_device()
         gen_g = torch.Generator(device=dev).manual_seed(seed)
+        snap = edge == "snap to the render" and generated_mask is not None and matte == "per frame"
+        reveal = snap and revealed_background == "footage" and clean_plate is None and n > 1
+        smoothed = match_smoothing > 0 and (color_match or (local_match > 0 and matte == "per frame"))
+        # in steps of about the same time: per frame, one each to follow the person, build the masks and measure the
+        # match, 3 to composite, and 20 to find the footage's background, after its 2 * (n - 1) flows
+        progress = _Progress((single_person + 1 + smoothed + 3) * n + reveal * (2 * (n - 1) + 20 * n))
 
         om = _mask_resize(original_mask[:n].float(), h, w)
         om = (om > 0.5).float()
         if single_person:
-            om = _track_one_object(om)
+            om = _track_one_object(om, progress)
             om = _drop_flicker(om)
         if generated_mask is not None:
             gm = (_mask_resize(generated_mask[:n].float(), h, w) > 0.5).float()
@@ -597,8 +599,6 @@ class ReplacementComposite(io.ComfyNode):
             pm = (_mask_resize(original_props_mask[:n].float(), h, w) > 0.5).float()
         else:
             pm = torch.zeros_like(om)
-        snap = edge == "snap to the render" and generated_mask is not None and matte == "per frame"
-        reveal = snap and revealed_background == "footage" and clean_plate is None and n > 1
 
         out = torch.empty((n, h, w, 3), dtype=original.dtype)
         soft_all = torch.empty((n, h, w), dtype=torch.float32)
@@ -617,8 +617,7 @@ class ReplacementComposite(io.ComfyNode):
             gm = _temporal_close(gm_u8, min(1, temporal_radius)) if generated_mask is not None else gm_u8
         pm = (pm > 0.5).to(torch.uint8)
         need_region = generated_mask is not None or original_props_mask is not None
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n, progress):
             o, g, pr = om[s:e].to(dev).float(), gm[s:e].to(dev).float(), pm[s:e].to(dev).float()
             if generated_mask is not None:
                 g = _touching(g, o).to(dev)
@@ -653,17 +652,16 @@ class ReplacementComposite(io.ComfyNode):
             hard_all = torch.ones_like(hard_all)
 
         match = None
-        if match_smoothing > 0 and (color_match or (local_match > 0 and matte == "per frame")):
+        if smoothed:
             match = _smoothed_match(original, generated, hard_all, newp_all, om, gm, pm, exclude_mask, n, h, w, matte,
-                                    color_match, local_match, int(match_smoothing), dev)
+                                    color_match, local_match, int(match_smoothing), dev, progress)
         stats, band_state, band_log, rem_log = [], None, [], []
         align_state = None
         black_state, black_log = None, []
-        flows = _background_flows(original, busy_all, n, h, w, dev) if reveal else None
+        flows = _background_flows(original, busy_all, n, h, w, dev, progress) if reveal else None
         orig_dev, busy_dev = _stage_moving(original, busy_all, n, dev) if reveal else (None, None)
         rev_got = rev_need = 0
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n):
             plate = original[s:e, ..., :3].to(dev).float()
             gen = _resize(generated[s:e, ..., :3], h, w).to(dev).float()
             hard = hard_all[s:e].to(dev).float()
@@ -831,6 +829,7 @@ class ReplacementComposite(io.ComfyNode):
                         nd = nd & ~held[i]
                     res = _moving_fill(original, busy_all, flows, s + i, nd, n, int(reveal_search), int(reveal_frames),
                                        gen_g, dev, orig_dev=orig_dev, busy_dev=busy_dev)
+                    progress.update(20)
                     if res is None:
                         continue
                     y0, y1, x0, x1, fill, wgt = res
@@ -876,6 +875,7 @@ class ReplacementComposite(io.ComfyNode):
             a = soft[..., None]
             out[s:e] = (plate * (1 - a) + gen * a).to(out.dtype).cpu()
             soft_all[s:e] = soft.cpu()
+            progress.update(3 * (e - s))
         info = "%d frames at %dx%d\nthe pasted layer covers %.1f%% of the frame on average" % (
             n, w, h, 100.0 * float(soft_all.mean(dtype=torch.float64)))
         if stats:

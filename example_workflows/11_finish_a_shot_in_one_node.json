@@ -477,7 +477,14 @@
    "showAdvanced": true,
    "properties": {
     "Node name for S&R": "FilmCompCompareVideo",
-    "cnr_id": "filmcomp"
+    "cnr_id": "filmcomp",
+    "filmcomp_view": {
+     "mode": "side",
+     "gain": 4,
+     "zoom": 1,
+     "x": 0.44,
+     "y": 0.46
+    }
    },
    "inputs": [
     {
@@ -717,10 +724,10 @@
    "inputs": [],
    "outputs": [],
    "widgets_values": [
-    "## Finish a shot in one node\n\nBoth clips are included. No models needed.\n\n### 1. Press Run\n\nFinish Shot matches the top clip to the 1959 film below. Write Video saves the full ProRes master and a review MP4 in `output/filmcomp_examples`.\n\n### 2. Look at the grille\n\nH3 starts on a soft film frame, then sharpens the car. Compare Video opens at frame 50. Choose **Side by side** and **100%** zoom. A is the raw render. B is the finished shot.\n\n### 3. Try a lighter finish\n\nTurn off **optics** or lower **strength**. Select Write Video and press Ctrl+M to mute it while testing. Run again to compare.\n\n### 4. Try your own shot\n\nReplace the top clip. Compare Video starts at frame 50, or at the first frame of a shorter clip.\n\nTo reuse a look, disconnect **reference** and connect Load Film Profile to **profile**. With both disconnected, Finish Shot uses motion blur and stock grain."
+    "## Finish a shot in one node\n\nBoth clips are included. No models needed.\n\n### 1. Press Run\n\nFinish Shot matches the top clip to the 1959 film below. Write Video saves the full ProRes master and a review MP4 in `output/filmcomp_examples`.\n\n### 2. Look at the grille\n\nH3 starts on a soft film frame, then sharpens the car. Compare Video opens at frame 50, side by side at **100%**. A is the raw render. B is the finished shot.\n\n### 3. Try a lighter finish\n\nTurn off **optics** or lower **strength**. Select Write Video and press Ctrl+M to mute it while testing. Run again to compare.\n\n### 4. Try your own shot\n\nReplace the top clip. Compare Video starts at frame 50, or at the first frame of a shorter clip.\n\nTo reuse a look, disconnect **reference** and connect Load Film Profile to **profile**. With both disconnected, Finish Shot uses motion blur and stock grain."
    ],
    "widgets_values_named": {
-    "text": "## Finish a shot in one node\n\nBoth clips are included. No models needed.\n\n### 1. Press Run\n\nFinish Shot matches the top clip to the 1959 film below. Write Video saves the full ProRes master and a review MP4 in `output/filmcomp_examples`.\n\n### 2. Look at the grille\n\nH3 starts on a soft film frame, then sharpens the car. Compare Video opens at frame 50. Choose **Side by side** and **100%** zoom. A is the raw render. B is the finished shot.\n\n### 3. Try a lighter finish\n\nTurn off **optics** or lower **strength**. Select Write Video and press Ctrl+M to mute it while testing. Run again to compare.\n\n### 4. Try your own shot\n\nReplace the top clip. Compare Video starts at frame 50, or at the first frame of a shorter clip.\n\nTo reuse a look, disconnect **reference** and connect Load Film Profile to **profile**. With both disconnected, Finish Shot uses motion blur and stock grain."
+    "text": "## Finish a shot in one node\n\nBoth clips are included. No models needed.\n\n### 1. Press Run\n\nFinish Shot matches the top clip to the 1959 film below. Write Video saves the full ProRes master and a review MP4 in `output/filmcomp_examples`.\n\n### 2. Look at the grille\n\nH3 starts on a soft film frame, then sharpens the car. Compare Video opens at frame 50, side by side at **100%**. A is the raw render. B is the finished shot.\n\n### 3. Try a lighter finish\n\nTurn off **optics** or lower **strength**. Select Write Video and press Ctrl+M to mute it while testing. Run again to compare.\n\n### 4. Try your own shot\n\nReplace the top clip. Compare Video starts at frame 50, or at the first frame of a shorter clip.\n\nTo reuse a look, disconnect **reference** and connect Load Film Profile to **profile**. With both disconnected, Finish Shot uses motion blur and stock grain."
    },
    "color": "#432",
    "bgcolor": "#653",

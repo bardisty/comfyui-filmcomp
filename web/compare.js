@@ -36,7 +36,7 @@ function controls() {
         </select>
         <button type="button" data-id="mask" aria-pressed="false" title="Show mask in yellow">Mask</button>
         <span class="fc-grow"></span>
-        <button type="button" data-id="crop" aria-pressed="false" aria-label="Zoom to region" title="Drag a box to zoom. Shift-drag to pan.">${icon("crop")}</button>
+        <button type="button" data-id="crop" aria-pressed="false" aria-label="Zoom to region" title="Drag a box to zoom. Shift-drag to pan. To zoom at the pointer, click the picture and turn the wheel.">${icon("crop")}</button>
         <select data-id="zoom" aria-label="Zoom">
           <option value="0">Fit</option><option value="1">100%</option><option value="2">200%</option>
           <option value="4">400%</option><option value="8">800%</option><option value="box" hidden>Crop</option>
@@ -44,15 +44,15 @@ function controls() {
         <button type="button" data-id="expand" aria-label="Full screen" title="Full screen">${icon("expand")}</button>
       </div>
       <div class="fc-screen">
-        <canvas tabindex="0" aria-label="Drag to wipe. Shift-drag to pan. Double-click to fit."></canvas>
+        <canvas tabindex="0" data-capture-wheel="true" aria-label="Drag to wipe. Shift-drag to pan. Click, then turn the wheel to zoom. Double-click to fit."></canvas>
         <span class="fc-tag fc-a">A</span><span class="fc-tag fc-b">B</span>
         <span class="fc-wait" role="status" hidden>Loading…</span>
       </div>
       <div class="fc-bar">
-        <button type="button" data-id="prev" aria-label="Previous frame" title="Previous frame (←)">${icon("prev")}</button>
+        <button type="button" data-id="prev" aria-label="Previous frame" title="Previous frame (←). Shift+← goes back 10.">${icon("prev")}</button>
         <button type="button" data-id="play" aria-label="Play" title="Play or pause (Space)">${icon("play")}</button>
-        <button type="button" data-id="next" aria-label="Next frame" title="Next frame (→)">${icon("next")}</button>
-        <input type="range" min="0" value="0" step="1" aria-label="Frame" data-id="scrub">
+        <button type="button" data-id="next" aria-label="Next frame" title="Next frame (→). Shift+→ goes forward 10.">${icon("next")}</button>
+        <input type="range" min="0" value="0" step="1" aria-label="Frame" title="Home and End go to the first and last frame." data-id="scrub">
         <output data-id="counter" title="Current frame / last frame (starting at 0)"></output>
         <button type="button" data-id="hold" aria-pressed="false" title="Hold to see A (A)">Hold A</button>
       </div>
@@ -61,6 +61,14 @@ function controls() {
   const items = Object.fromEntries([...root.querySelectorAll("[data-id]")].map(el => [el.dataset.id, el]));
   return { root, ...items, canvas: root.querySelector("canvas"), player: root.querySelector(".fc-player"),
     empty: root.querySelector(".fc-empty"), info: root.querySelector(".fc-info"), wait: root.querySelector(".fc-wait") };
+}
+
+// A zoom that isn't in the menu, from the wheel, a box or Focus, shows as its own percentage.
+function showZoom(u, view) {
+  const other = u.zoom.querySelector("[value=box]");
+  other.textContent = Math.round(100 * view.scale) + "%";
+  u.zoom.value = String(view.scale);
+  if (!u.zoom.value) u.zoom.value = "box";
 }
 
 // Hold just the displayed frame and a small look-ahead window. Evicted and late bitmaps must
@@ -73,14 +81,14 @@ class Player {
     this.index = 0;
   }
 
-  load(meta) {
+  load(meta, again) {
     this.pause();
     this.retain([]);
     this.view.frame?.close();
     this.view.setFrame(null);
     const invalid = meta && ![meta.count, meta.width, meta.height].every(n => Number.isSafeInteger(n) && n > 0);
     if (invalid) meta = null;
-    if (this.meta?.first !== meta?.first) this.index = 0;
+    if (!again && this.meta?.first !== meta?.first) this.index = 0;
     this.meta = meta;
     const u = this.ui;
     u.counter.textContent = "";
@@ -142,6 +150,7 @@ class Player {
   seek(index) {
     const { first, count } = this.meta;
     this.index = (index + count) % count;
+    if (this.shown) this.shown.index = this.index;
     this.ui.scrub.value = first + this.index;
     const wanted = Array.from({ length: Math.min(count, this.playing ? this.lookahead + 1 : 1) },
       (_, k) => (this.index + k) % count);
@@ -176,8 +185,7 @@ class Player {
       this.view.setFrame(entry.image, this.meta, this.index);
     }
     u.counter.textContent = `${this.meta.first + this.index} / ${u.scrub.max}`;
-    u.zoom.value = this.view.scale ? String(this.view.scale) : "0";
-    if (!u.zoom.value) u.zoom.value = "box";
+    showZoom(u, this.view);
   }
 
   toggle() {
@@ -212,7 +220,7 @@ class Player {
   }
 }
 
-function bind(u, view, player) {
+function bind(u, view, player, save) {
   const { root, canvas } = u;
   let drag;
   const update = () => {
@@ -223,22 +231,24 @@ function bind(u, view, player) {
     u.hold.setAttribute("aria-pressed", view.hold);
     canvas.style.cursor = u.crop.ariaPressed === "true" ? "crosshair" :
       view.wipe ? (mode === "horizontal" ? "ns-resize" : "ew-resize") : "grab";
+    showZoom(u, view);
     view.draw();
   };
+  // Something the workflow keeps: the mode, the gain or the zoom
+  const changed = () => { update(); save(); };
   function jump(index) {
     if (!player.meta) return;
     player.pause();
     player.seek(index);
   }
-  view.connect?.(u, jump);
+  view.connect?.(u, jump, update, changed);
   const fit = () => {
-    u.zoom.value = "0";
     view.zoom(0);
-    update();
+    changed();
   };
-  u.mode.onchange = () => { view.mode = u.mode.value; update(); };
-  u.gain.onchange = () => { view.gain = parseInt(u.gain.value, 10); update(); };
-  u.zoom.onchange = () => { view.zoom(Number(u.zoom.value)); update(); };
+  u.mode.onchange = () => { view.mode = u.mode.value; changed(); };
+  u.gain.onchange = () => { view.gain = parseInt(u.gain.value, 10); changed(); };
+  u.zoom.onchange = () => { view.zoom(Number(u.zoom.value)); changed(); };
   u.mask.onclick = () => { view.mask = !view.mask; update(); };
   u.crop.onclick = () => {
     u.crop.setAttribute("aria-pressed", u.crop.ariaPressed !== "true");
@@ -256,6 +266,7 @@ function bind(u, view, player) {
   root.onfullscreenchange = () => {
     u.expand.title = document.fullscreenElement === root ? "Exit full screen" : "Full screen";
     u.expand.setAttribute("aria-label", u.expand.title);
+    if (document.fullscreenElement === root) canvas.focus();
   };
   u.scrub.oninput = () => jump(Number(u.scrub.value) - player.meta.first);
   u.prev.onclick = () => jump(player.index - 1);
@@ -295,20 +306,49 @@ function bind(u, view, player) {
   canvas.onpointerup = e => {
     if (drag?.id !== e.pointerId || drag.action !== "crop") return;
     view.crop(drag.start, view.point(e));
-    u.zoom.value = view.scale ? "box" : "0";
     u.crop.setAttribute("aria-pressed", false);
   };
-  canvas.onlostpointercapture = () => { drag = view.box = null; update(); };
+  canvas.onlostpointercapture = () => {
+    const kept = drag?.action === "crop" || (drag?.action === "pan" && view.scale);
+    drag = view.box = null;
+    if (kept) changed();
+    else update();
+  };
+  // The wheel zooms the graph, as over any node, until a click gives the picture the focus. Pinches and sideways
+  // scrolling always go to the graph. Nodes 2.0 has the same rules, through data-capture-wheel, and passes the wheel on
+  // itself. The classic canvas doesn't.
+  root.addEventListener("wheel", e => {
+    const mine = view.frame && e.target === canvas && document.activeElement === canvas &&
+      !e.ctrlKey && !e.metaKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY);
+    if (!mine) {
+      const vue = app.extensionManager?.setting?.get?.("Comfy.VueNodes.Enabled");
+      if (!vue && !document.fullscreenElement) app.canvas.processMouseWheel(e);
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (drag || !e.deltaY) return;
+    view.zoomAt(view.point(e), Math.exp(-0.0015 * e.deltaY * (e.deltaMode ? 33 : 1)));
+    changed();
+  }, { passive: false });
   canvas.ondblclick = fit;
 
-  for (const type of ["pointerdown", "mousedown", "wheel", "dblclick"]) {
+  for (const type of ["pointerdown", "mousedown", "dblclick"]) {
     root.addEventListener(type, e => e.stopPropagation());
   }
   const handled = new Set();
   root.onkeydown = e => {
-    if (!player.meta || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.tagName === "SELECT") return;
-    if (e.key === "ArrowLeft") jump(player.index - 1);
+    if (!player.meta || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === "SELECT") return;
+    const last = player.meta.count - 1;
+    if (e.shiftKey) {
+      // One frame at a time wraps around. A jump of ten stops at either end.
+      if (e.key === "ArrowLeft") jump(Math.max(0, player.index - 10));
+      else if (e.key === "ArrowRight") jump(Math.min(last, player.index + 10));
+      else return;
+    } else if (e.key === "ArrowLeft") jump(player.index - 1);
     else if (e.key === "ArrowRight") jump(player.index + 1);
+    else if (e.key === "Home") jump(0);
+    else if (e.key === "End") jump(last);
     else if (e.key === " " && e.target.tagName !== "BUTTON") { if (!e.repeat) player.toggle(); }
     else if (!u.hold.hidden && (e.key.toLowerCase() === "a" || (e.target === u.hold && e.key === " "))) {
       view.hold = true;
@@ -336,12 +376,41 @@ function bind(u, view, player) {
 
 const viewers = new WeakMap();
 
+// Undo, redo and switching workflow tabs build every node again. Its last preview is still in ComfyUI's temp folder, so
+// the new viewer picks it up instead of asking for another run.
+const shown = new Map();
+const keyOf = node => [node.graph?.id, node.comfyClass, node.id].join("/");
+
+function remember(node, meta) {
+  const key = keyOf(node), entry = { meta, index: 0 };
+  shown.delete(key);
+  if (meta) shown.set(key, entry);
+  if (shown.size > 64) shown.delete(shown.keys().next().value);
+  return entry;
+}
+
 function mount(node, name) {
   const inspection = node.comfyClass === "FilmCompInspectRepair";
   const ui = controls();
   const view = inspection ? new Inspection(ui.canvas) : new Comparison(ui.canvas);
   const player = new Player(ui, view);
-  bind(ui, view, player);
+  const modes = [...ui.mode.options].map(option => option.value);
+  // In the properties, a change of view is saved with the workflow and doesn't run the node again.
+  bind(ui, view, player, () => { node.properties.filmcomp_view = view.save(); });
+  const restore = () => {
+    const saved = node.properties?.filmcomp_view;
+    if (saved) {
+      view.restore(saved, modes);
+      if (modes.includes(view.mode)) ui.mode.value = view.mode;
+      ui.gain.value = view.gain + "×";
+      ui.gain.hidden = view.mode !== "difference";
+    }
+    const entry = shown.get(keyOf(node));
+    if (!entry || player.meta) return;
+    player.index = entry.index;
+    player.shown = entry;
+    player.load(entry.meta, true);
+  };
   const widget = node.addDOMWidget(name, "filmcomp_compare", ui.root, {
     hideOnZoom: false, getMinHeight: () => inspection ? 410 : 320,
     getValue: () => "", setValue: () => {},
@@ -370,7 +439,7 @@ function mount(node, name) {
     view.draw();
   });
   visible.observe(ui.root);
-  viewers.set(node, { player, resize, visible, transform });
+  viewers.set(node, { player, resize, visible, transform, restore });
   return { widget };
 }
 
@@ -384,6 +453,12 @@ app.registerExtension({
     if (!inspection && data.name !== "FilmCompCompareVideo") return;
     const proto = nodeType.prototype;
     const created = proto.onNodeCreated, executed = proto.onExecuted, removed = proto.onRemoved;
+    const configured = proto.onConfigure;
+    proto.onConfigure = function (...args) {
+      const result = configured?.apply(this, args);
+      viewers.get(this)?.restore();
+      return result;
+    };
     proto.onNodeCreated = function (...args) {
       const result = created?.apply(this, args);
       this.setSize([Math.max(inspection ? 660 : 540, this.size[0]), Math.max(inspection ? 720 : 530, this.size[1])]);
@@ -391,7 +466,10 @@ app.registerExtension({
     };
     proto.onExecuted = function (message) {
       executed?.apply(this, arguments);
-      if (message?.filmcomp_compare) viewers.get(this)?.player.load(message.filmcomp_compare[0]);
+      const player = viewers.get(this)?.player;
+      if (!message?.filmcomp_compare || !player) return;
+      player.shown = remember(this, message.filmcomp_compare[0]);
+      player.load(message.filmcomp_compare[0]);
     };
     proto.onRemoved = function (...args) {
       const viewer = viewers.get(this);

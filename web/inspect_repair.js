@@ -7,8 +7,10 @@ const colors = {
 // The last tile carries the mask, coverage and two flag bits. The first tiles, if present,
 // are the original and repaired images. Keep the same zoom and transport as Compare Video.
 export class Inspection extends Comparison {
-  connect(ui, jump) {
+  connect(ui, jump, update, changed) {
     this.ui = ui;
+    this.update = update;
+    this.changed = changed;
     ui.inspection = true;
     ui.root.classList.add("fc-inspection");
     ui.empty.textContent = "Connect a mask, then run to inspect it.";
@@ -85,9 +87,17 @@ export class Inspection extends Comparison {
       add("side", "Side by side");
       add("difference", "Difference");
     }
-    const selected = [...ui.mode.options].find(option => option.text === previous);
+    // The first run after the workflow opens takes the saved mode. Later runs keep the one that's chosen.
+    const options = [...ui.mode.options];
+    const selected = options.find(option => previous ? option.text === previous : option.value === this.savedMode);
     if (selected) ui.mode.value = selected.value;
-    ui.mode.onchange();
+    this.mode = ui.mode.value;
+    this.update();
+  }
+
+  restore(view) {
+    super.restore(view, []);
+    this.savedMode = view.mode;
   }
 
   setFrame(frame, meta, index) {
@@ -114,8 +124,7 @@ export class Inspection extends Comparison {
     this.x = (x + w / 2) * this.width;
     this.y = (y + h / 2) * this.height;
     this.scale = Math.min(16, 0.8 * Math.min(this.pane / (w * this.width), this.canvas.height / (h * this.height)));
-    this.ui.zoom.value = "box";
-    this.draw();
+    this.changed();
   }
 
   picture(ctx, which, dest) {

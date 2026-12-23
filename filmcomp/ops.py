@@ -1,6 +1,5 @@
 """Shared tensor helpers: resizing, masks, morphology, blur, sampling."""
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor, wait
 import math
 import os
 import threading
@@ -86,9 +85,15 @@ def _map_pool(fn, items, progress=None):
         finally:
             _IN_POOL.active = False
 
-    # closing drops the items that haven't started when Cancel or an error ends the loop
-    with closing(pool.map(_run, items)) as results:
-        return collect(results)
+    futures = [pool.submit(_run, x) for x in items]
+    try:
+        return collect(future.result() for future in futures)
+    finally:
+        # Cancel or an error can end the loop early. Drop the items that haven't started and let the others finish, so
+        # that no worker writes to a file or a frame that the caller is about to clean up.
+        for future in futures:
+            future.cancel()
+        wait(futures)
 
 
 # Schema flag for nodes that show a report. ComfyUI re-sends a flagged node's report when the node comes from the cache

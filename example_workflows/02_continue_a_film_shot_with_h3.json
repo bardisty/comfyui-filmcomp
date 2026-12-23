@@ -9,11 +9,11 @@
    "type": "FilmCompMatchFilmLook",
    "pos": [
     9300,
-    355
+    380
    ],
    "size": [
     375,
-    175
+    200
    ],
    "flags": {},
    "order": 24,
@@ -122,7 +122,7 @@
    "type": "FilmCompMatchMotionBlur",
    "pos": [
     9800,
-    630
+    655
    ],
    "size": [
     350,
@@ -212,7 +212,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     9800,
-    105
+    130
    ],
    "size": [
     350,
@@ -284,7 +284,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     10275,
-    1055
+    1155
    ],
    "size": [
     350,
@@ -356,11 +356,11 @@
    "type": "FilmCompGrainMatch",
    "pos": [
     10275,
-    180
+    105
    ],
    "size": [
     350,
-    550
+    625
    ],
    "flags": {},
    "order": 30,
@@ -630,11 +630,11 @@
    "type": "FilmCompWriteVideo",
    "pos": [
     10750,
-    180
+    105
    ],
    "size": [
     350,
-    300
+    350
    ],
    "flags": {},
    "order": 31,
@@ -739,6 +739,16 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "embed_workflow",
+     "name": "embed_workflow",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "embed_workflow"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -753,12 +763,14 @@
    "widgets_values": [
     "filmcomp_examples/convertible_continued_master",
     "ProRes 422 HQ, 10-bit (.mov, master)",
+    true,
     true
    ],
    "widgets_values_named": {
     "filename_prefix": "filmcomp_examples/convertible_continued_master",
     "format": "ProRes 422 HQ, 10-bit (.mov, master)",
-    "review_copy": true
+    "review_copy": true,
+    "embed_workflow": true
    },
    "color": "#52282b",
    "bgcolor": "#71373b"
@@ -772,7 +784,7 @@
    ],
    "size": [
     350,
-    350
+    325
    ],
    "flags": {},
    "order": 0,
@@ -824,7 +836,7 @@
    ],
    "size": [
     400,
-    175
+    300
    ],
    "flags": {},
    "order": 12,
@@ -865,6 +877,26 @@
      "type": "BOOLEAN",
      "widget": {
       "name": "deliver_at_source_resolution"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "start_frame",
+     "name": "start_frame",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "start_frame"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "frame_count"
      },
      "link": null
     }
@@ -908,12 +940,16 @@
    "widgets_values": [
     "1080p",
     true,
-    false
+    false,
+    0,
+    0
    ],
    "widgets_values_named": {
     "working_resolution": "1080p",
     "prevent_upscaling": true,
-    "deliver_at_source_resolution": false
+    "deliver_at_source_resolution": false,
+    "start_frame": 0,
+    "frame_count": 0
    }
   },
   {
@@ -1158,7 +1194,7 @@
    "type": "CLIPLoader",
    "pos": [
     2825,
-    555
+    655
    ],
    "size": [
     350,
@@ -1242,7 +1278,7 @@
    ],
    "size": [
     525,
-    800
+    875
    ],
    "flags": {},
    "order": 17,
@@ -1447,6 +1483,34 @@
      "shape": 7,
      "type": "CLIP",
      "link": 7
+    },
+    {
+     "localized_name": "example_audio",
+     "name": "example_audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "localized_name": "example_video",
+     "name": "example_video",
+     "shape": 7,
+     "type": "VIDEO",
+     "link": null
+    },
+    {
+     "localized_name": "example_caption",
+     "name": "example_caption",
+     "shape": 7,
+     "type": "STRING",
+     "link": null
+    },
+    {
+     "localized_name": "example_swap",
+     "name": "example_swap",
+     "shape": 7,
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [
@@ -2007,7 +2071,7 @@
    "type": "KSamplerSelect",
    "pos": [
     6275,
-    455
+    480
    ],
    "size": [
     350,
@@ -2054,7 +2118,7 @@
    "type": "BasicScheduler",
    "pos": [
     6275,
-    630
+    655
    ],
    "size": [
     350,
@@ -2183,7 +2247,7 @@
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 20,
@@ -2300,7 +2364,7 @@
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 22,
@@ -2341,11 +2405,11 @@
    "type": "VAEDecodeAudio",
    "pos": [
     7225,
-    405
+    430
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 23,
@@ -2386,11 +2450,11 @@
    "type": "CreateVideo",
    "pos": [
     7700,
-    305
+    330
    ],
    "size": [
     350,
-    175
+    200
    ],
    "flags": {},
    "order": 25,
@@ -2494,11 +2558,11 @@
    "type": "SaveVideo",
    "pos": [
     8175,
-    305
+    330
    ],
    "size": [
     350,
-    175
+    200
    ],
    "flags": {},
    "order": 28,
@@ -2688,7 +2752,7 @@
    "type": "MarkdownNote",
    "pos": [
     8725,
-    355
+    380
    ],
    "size": [
     450,
@@ -3094,7 +3158,7 @@
     2200,
     0,
     2350,
-    1050
+    1225
    ],
    "color": "#3d5c3d",
    "flags": {}
@@ -3118,7 +3182,7 @@
     8675,
     0,
     2475,
-    1575
+    1675
    ],
    "color": "#2f5a4a",
    "flags": {}

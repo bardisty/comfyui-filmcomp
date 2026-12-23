@@ -13,7 +13,7 @@
    ],
    "size": [
     350,
-    350
+    325
    ],
    "flags": {},
    "order": 0,
@@ -65,7 +65,7 @@
    ],
    "size": [
     400,
-    275
+    300
    ],
    "flags": {},
    "order": 66,
@@ -189,7 +189,7 @@
    ],
    "size": [
     350,
-    100
+    125
    ],
    "flags": {},
    "order": 1,
@@ -370,11 +370,11 @@
    "type": "SAM3_VideoTrack",
    "pos": [
     3850,
-    305
+    280
    ],
    "size": [
     350,
-    175
+    200
    ],
    "flags": {},
    "order": 87,
@@ -524,7 +524,7 @@
    ],
    "size": [
     350,
-    175
+    200
    ],
    "flags": {},
    "order": 88,
@@ -760,7 +760,7 @@
    "type": "FilmCompStabilize",
    "pos": [
     5275,
-    505
+    530
    ],
    "size": [
     350,
@@ -877,7 +877,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     5800,
-    705
+    730
    ],
    "size": [
     350,
@@ -949,11 +949,11 @@
    "type": "FilmCompFixedBoxCrop",
    "pos": [
     7400,
-    1080
+    1030
    ],
    "size": [
     350,
-    350
+    400
    ],
    "flags": {},
    "order": 74,
@@ -1139,11 +1139,11 @@
    "type": "FilmCompFixedBoxCrop",
    "pos": [
     7400,
-    1630
+    1680
    ],
    "size": [
     350,
-    350
+    400
    ],
    "flags": {},
    "order": 75,
@@ -1467,7 +1467,7 @@
    "type": "CLIPLoader",
    "pos": [
     6925,
-    905
+    855
    ],
    "size": [
     350,
@@ -1892,7 +1892,7 @@
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 128,
@@ -2097,7 +2097,7 @@
    "type": "MiniMaxH3ProFastSampling",
    "pos": [
     1200,
-    3530
+    3405
    ],
    "size": [
     350,
@@ -2152,11 +2152,11 @@
    "type": "MiniMaxH3ProSamplingPreset",
    "pos": [
     1875,
-    3755
+    3655
    ],
    "size": [
     575,
-    225
+    250
    ],
    "flags": {},
    "order": 89,
@@ -2334,7 +2334,7 @@
    "type": "MiniMaxH3ReferenceToVideo",
    "pos": [
     1200,
-    3705
+    3680
    ],
    "size": [
     400,
@@ -2507,7 +2507,7 @@
    "type": "MiniMaxH3ProEncodeFrames",
    "pos": [
     1200,
-    4155
+    4130
    ],
    "size": [
     550,
@@ -2636,11 +2636,11 @@
    "type": "BasicGuider",
    "pos": [
     2575,
-    3680
+    3555
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 108,
@@ -2681,7 +2681,7 @@
    "type": "SamplerCustomAdvanced",
    "pos": [
     3050,
-    3755
+    3630
    ],
    "size": [
     350,
@@ -2753,11 +2753,11 @@
    "type": "VAEDecode",
    "pos": [
     3525,
-    3930
+    3805
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 119,
@@ -2797,7 +2797,7 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     4000,
-    3930
+    3830
    ],
    "size": [
     350,
@@ -2926,7 +2926,7 @@
    "type": "MiniMaxH3LatentUpscaleWithModel",
    "pos": [
     5600,
-    4130
+    4230
    ],
    "size": [
     375,
@@ -2997,7 +2997,7 @@
    "type": "MiniMaxH3ProEncodeFrames",
    "pos": [
     5600,
-    4355
+    4455
    ],
    "size": [
     375,
@@ -3080,7 +3080,7 @@
    ],
    "size": [
     600,
-    50
+    75
    ],
    "flags": {},
    "order": 103,
@@ -3121,11 +3121,11 @@
    "type": "MiniMaxH3ProSamplingPreset",
    "pos": [
     5600,
-    3805
+    3780
    ],
    "size": [
     575,
-    225
+    250
    ],
    "flags": {},
    "order": 76,
@@ -3253,7 +3253,7 @@
    "type": "MiniMaxH3ReferenceToVideo",
    "pos": [
     5600,
-    3355
+    3330
    ],
    "size": [
     400,
@@ -3426,11 +3426,11 @@
    "type": "BasicGuider",
    "pos": [
     6300,
-    3755
+    3730
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 105,
@@ -3546,7 +3546,7 @@
    ],
    "size": [
     350,
-    50
+    75
    ],
    "flags": {},
    "order": 116,
@@ -3586,7 +3586,7 @@
    "type": "FilmCompPasteCrop",
    "pos": [
     9325,
-    3655
+    3630
    ],
    "size": [
     350,
@@ -3652,7 +3652,7 @@
    "type": "GrowMask",
    "pos": [
     9800,
-    3730
+    3705
    ],
    "size": [
     350,
@@ -3720,11 +3720,11 @@
    "type": "ImageCompositeMasked",
    "pos": [
     10275,
-    3630
+    3605
    ],
    "size": [
     350,
-    150
+    175
    ],
    "flags": {},
    "order": 110,
@@ -4043,11 +4043,11 @@
    "type": "FilmCompWriteVideo",
    "pos": [
     11825,
-    3080
+    3055
    ],
    "size": [
     350,
-    325
+    350
    ],
    "flags": {},
    "order": 130,
@@ -4365,7 +4365,7 @@
    "type": "SetNode",
    "pos": [
     5275,
-    330
+    355
    ],
    "size": [
     400,
@@ -4408,7 +4408,7 @@
    "type": "SetNode",
    "pos": [
     5800,
-    355
+    380
    ],
    "size": [
     225,
@@ -4451,7 +4451,7 @@
    "type": "SetNode",
    "pos": [
     5800,
-    530
+    555
    ],
    "size": [
     250,
@@ -4967,7 +4967,7 @@
    "type": "SetNode",
    "pos": [
     7400,
-    905
+    855
    ],
    "size": [
     225,
@@ -5053,7 +5053,7 @@
    "type": "SetNode",
    "pos": [
     1875,
-    3505
+    3405
    ],
    "size": [
     225,
@@ -5096,7 +5096,7 @@
    "type": "SetNode",
    "pos": [
     1200,
-    4580
+    4655
    ],
    "size": [
     225,
@@ -5139,7 +5139,7 @@
    "type": "SetNode",
    "pos": [
     1200,
-    4405
+    4480
    ],
    "size": [
     225,
@@ -5182,7 +5182,7 @@
    "type": "SetNode",
    "pos": [
     3525,
-    3755
+    3630
    ],
    "size": [
     225,
@@ -5225,7 +5225,7 @@
    "type": "SetNode",
    "pos": [
     1200,
-    3355
+    3230
    ],
    "size": [
     225,
@@ -5367,7 +5367,7 @@
    "type": "MarkdownNote",
    "pos": [
     6350,
-    905
+    855
    ],
    "size": [
     450,
@@ -5451,7 +5451,7 @@
    "type": "MarkdownNote",
    "pos": [
     8400,
-    3455
+    3430
    ],
    "size": [
     450,
@@ -5707,7 +5707,7 @@
    "type": "GetNode",
    "pos": [
     3050,
-    4430
+    4305
    ],
    "size": [
     225,
@@ -5897,7 +5897,7 @@
    "type": "GetNode",
    "pos": [
     2575,
-    3505
+    3380
    ],
    "size": [
     225,
@@ -5935,7 +5935,7 @@
    "type": "GetNode",
    "pos": [
     6300,
-    3580
+    3555
    ],
    "size": [
     225,
@@ -6087,7 +6087,7 @@
    "type": "GetNode",
    "pos": [
     4800,
-    655
+    680
    ],
    "size": [
     225,
@@ -6125,7 +6125,7 @@
    "type": "GetNode",
    "pos": [
     6925,
-    1130
+    1080
    ],
    "size": [
     225,
@@ -6163,7 +6163,7 @@
    "type": "GetNode",
    "pos": [
     6925,
-    1305
+    1255
    ],
    "size": [
     250,
@@ -6201,7 +6201,7 @@
    "type": "GetNode",
    "pos": [
     6925,
-    1480
+    1430
    ],
    "size": [
     225,
@@ -6239,7 +6239,7 @@
    "type": "GetNode",
    "pos": [
     6925,
-    1655
+    1605
    ],
    "size": [
     250,
@@ -6505,7 +6505,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3455
+    3430
    ],
    "size": [
     225,
@@ -6543,7 +6543,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3630
+    3605
    ],
    "size": [
     225,
@@ -6581,7 +6581,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3805
+    3780
    ],
    "size": [
     225,
@@ -6619,7 +6619,7 @@
    "type": "GetNode",
    "pos": [
     8975,
-    3980
+    3955
    ],
    "size": [
     225,
@@ -6961,7 +6961,7 @@
    "type": "GetNode",
    "pos": [
     5275,
-    905
+    930
    ],
    "size": [
     225,
@@ -6999,7 +6999,7 @@
    "type": "GetNode",
    "pos": [
     3525,
-    4080
+    3980
    ],
    "size": [
     225,
@@ -8453,7 +8453,7 @@
     2150,
     0,
     4050,
-    1225
+    1250
    ],
    "color": "#2f5a4a",
    "flags": {}

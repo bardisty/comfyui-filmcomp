@@ -1,15 +1,15 @@
 {
  "id": "8ef333a5-3a8e-4073-ab1e-a31e5f409656",
  "revision": 0,
- "last_node_id": 182,
- "last_link_id": 256,
+ "last_node_id": 180,
+ "last_link_id": 255,
  "nodes": [
   {
    "id": 1,
    "type": "LoadVideo",
    "pos": [
     700,
-    230
+    305
    ],
    "size": [
     350,
@@ -61,14 +61,14 @@
    "type": "FilmCompWorkingResolution",
    "pos": [
     1175,
-    230
+    305
    ],
    "size": [
     400,
-    175
+    275
    ],
    "flags": {},
-   "order": 90,
+   "order": 91,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -108,6 +108,26 @@
       "name": "deliver_at_source_resolution"
      },
      "link": null
+    },
+    {
+     "localized_name": "start_frame",
+     "name": "start_frame",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "start_frame"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "frame_count",
+     "name": "frame_count",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "frame_count"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -116,7 +136,7 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      161
+      160
      ]
     },
     {
@@ -124,7 +144,7 @@
      "name": "audio",
      "type": "AUDIO",
      "links": [
-      255
+      162
      ]
     },
     {
@@ -132,7 +152,7 @@
      "name": "fps",
      "type": "FLOAT",
      "links": [
-      162
+      161
      ]
     },
     {
@@ -148,12 +168,16 @@
    "widgets_values": [
     "1080p",
     true,
-    true
+    true,
+    0,
+    0
    ],
    "widgets_values_named": {
     "working_resolution": "1080p",
     "prevent_upscaling": true,
-    "deliver_at_source_resolution": true
+    "deliver_at_source_resolution": true,
+    "start_frame": 0,
+    "frame_count": 0
    }
   },
   {
@@ -220,7 +244,7 @@
     100
    ],
    "flags": {},
-   "order": 107,
+   "order": 108,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -493,7 +517,7 @@
     225
    ],
    "flags": {},
-   "order": 124,
+   "order": 126,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -713,7 +737,7 @@
     250
    ],
    "flags": {},
-   "order": 125,
+   "order": 127,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -832,7 +856,7 @@
     100
    ],
    "flags": {},
-   "order": 135,
+   "order": 137,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -895,7 +919,7 @@
     100
    ],
    "flags": {},
-   "order": 136,
+   "order": 138,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -957,7 +981,7 @@
     50
    ],
    "flags": {},
-   "order": 146,
+   "order": 148,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -996,7 +1020,7 @@
     275
    ],
    "flags": {},
-   "order": 152,
+   "order": 153,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1127,7 +1151,7 @@
     50
    ],
    "flags": {},
-   "order": 156,
+   "order": 157,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1172,7 +1196,7 @@
     50
    ],
    "flags": {},
-   "order": 159,
+   "order": 160,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1204,7 +1228,7 @@
    "type": "UNETLoader",
    "pos": [
     7775,
-    730
+    405
    ],
    "size": [
     350,
@@ -1272,14 +1296,14 @@
    "type": "LoraLoaderBypassModelOnly",
    "pos": [
     8250,
-    730
+    405
    ],
    "size": [
     450,
     100
    ],
    "flags": {},
-   "order": 95,
+   "order": 96,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1353,7 +1377,7 @@
     75
    ],
    "flags": {},
-   "order": 117,
+   "order": 119,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1399,7 +1423,7 @@
    "type": "VAELoader",
    "pos": [
     7775,
-    1155
+    830
    ],
    "size": [
     350,
@@ -1513,7 +1537,7 @@
    "type": "CLIPLoader",
    "pos": [
     7775,
-    930
+    605
    ],
    "size": [
     350,
@@ -1593,14 +1617,14 @@
    "type": "MiniMaxH3ProRemakePrompt",
    "pos": [
     8825,
-    1505
+    1155
    ],
    "size": [
     525,
-    725
+    775
    ],
    "flags": {},
-   "order": 119,
+   "order": 121,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1780,6 +1804,20 @@
      "shape": 7,
      "type": "FLOAT",
      "link": null
+    },
+    {
+     "localized_name": "example_video",
+     "name": "example_video",
+     "shape": 7,
+     "type": "VIDEO",
+     "link": null
+    },
+    {
+     "localized_name": "example_edit",
+     "name": "example_edit",
+     "shape": 7,
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [
@@ -1874,14 +1912,14 @@
    "type": "PreviewAny",
    "pos": [
     9475,
-    455
+    180
    ],
    "size": [
     525,
     425
    ],
    "flags": {},
-   "order": 130,
+   "order": 132,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1915,14 +1953,14 @@
    "type": "StringFormat",
    "pos": [
     8250,
-    1805
+    1480
    ],
    "size": [
     400,
     150
    ],
    "flags": {},
-   "order": 101,
+   "order": 102,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -1982,7 +2020,7 @@
    "type": "KSamplerSelect",
    "pos": [
     8825,
-    1155
+    2030
    ],
    "size": [
     350,
@@ -2029,7 +2067,7 @@
    "type": "ManualSigmas",
    "pos": [
     8825,
-    1330
+    2205
    ],
    "size": [
     350,
@@ -2077,14 +2115,14 @@
    "type": "MiniMaxH3ProRemakeHoldSampler",
    "pos": [
     9475,
-    980
+    705
    ],
    "size": [
     425,
     575
    ],
    "flags": {},
-   "order": 131,
+   "order": 133,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2192,18 +2230,6 @@
      "link": null
     },
     {
-     "localized_name": "sampler",
-     "name": "sampler",
-     "type": "SAMPLER",
-     "link": 46
-    },
-    {
-     "localized_name": "sigmas",
-     "name": "sigmas",
-     "type": "SIGMAS",
-     "link": 47
-    },
-    {
      "localized_name": "seed",
      "name": "seed",
      "type": "INT",
@@ -2213,20 +2239,20 @@
      "link": null
     },
     {
-     "localized_name": "rerender_window",
-     "name": "rerender_window",
-     "type": "INT",
+     "localized_name": "window_seeds",
+     "name": "window_seeds",
+     "type": "STRING",
      "widget": {
-      "name": "rerender_window"
+      "name": "window_seeds"
      },
      "link": null
     },
     {
-     "localized_name": "rerender_seed",
-     "name": "rerender_seed",
+     "localized_name": "windows_to_render",
+     "name": "windows_to_render",
      "type": "INT",
      "widget": {
-      "name": "rerender_seed"
+      "name": "windows_to_render"
      },
      "link": null
     },
@@ -2264,6 +2290,20 @@
      "shape": 7,
      "type": "FLOAT",
      "link": null
+    },
+    {
+     "localized_name": "sampler",
+     "name": "sampler",
+     "shape": 7,
+     "type": "SAMPLER",
+     "link": 46
+    },
+    {
+     "localized_name": "sigmas",
+     "name": "sigmas",
+     "shape": 7,
+     "type": "SIGMAS",
+     "link": 47
     }
    ],
    "outputs": [
@@ -2302,7 +2342,7 @@
     0.9,
     1950,
     "fixed",
-    0,
+    "",
     0
    ],
    "widgets_values_named": {
@@ -2315,8 +2355,8 @@
     "keyframe_until": 0.9,
     "seed": 1950,
     "control_after_generate": "fixed",
-    "rerender_window": 0,
-    "rerender_seed": 0
+    "window_seeds": "",
+    "windows_to_render": 0
    },
    "color": "#50321f",
    "bgcolor": "#764723"
@@ -2326,14 +2366,14 @@
    "type": "PreviewAny",
    "pos": [
     10125,
-    1330
+    1055
    ],
    "size": [
     375,
     125
    ],
    "flags": {},
-   "order": 141,
+   "order": 143,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2367,14 +2407,14 @@
    "type": "CreateVideo",
    "pos": [
     10125,
-    1055
+    780
    ],
    "size": [
     350,
     175
    ],
    "flags": {},
-   "order": 139,
+   "order": 141,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2475,14 +2515,14 @@
    "type": "SaveVideo",
    "pos": [
     10625,
-    1030
+    780
    ],
    "size": [
     350,
     175
    ],
    "flags": {},
-   "order": 147,
+   "order": 149,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2663,7 +2703,7 @@
     100
    ],
    "flags": {},
-   "order": 103,
+   "order": 104,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2719,7 +2759,7 @@
     100
    ],
    "flags": {},
-   "order": 104,
+   "order": 105,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2775,7 +2815,7 @@
     100
    ],
    "flags": {},
-   "order": 105,
+   "order": 106,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2831,7 +2871,7 @@
     175
    ],
    "flags": {},
-   "order": 120,
+   "order": 122,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2927,7 +2967,7 @@
     75
    ],
    "flags": {},
-   "order": 132,
+   "order": 134,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -2982,7 +3022,7 @@
     175
    ],
    "flags": {},
-   "order": 121,
+   "order": 123,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3078,7 +3118,7 @@
     75
    ],
    "flags": {},
-   "order": 133,
+   "order": 135,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3132,7 +3172,7 @@
     175
    ],
    "flags": {},
-   "order": 122,
+   "order": 124,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3228,7 +3268,7 @@
     100
    ],
    "flags": {},
-   "order": 142,
+   "order": 144,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3287,14 +3327,14 @@
    "type": "FilmCompReplacementComposite",
    "pos": [
     975,
-    2805
+    2855
    ],
    "size": [
     475,
     875
    ],
    "flags": {},
-   "order": 108,
+   "order": 109,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3699,14 +3739,14 @@
    "type": "FilmCompPreviewVideo",
    "pos": [
     1575,
-    3005
+    3055
    ],
    "size": [
     350,
     125
    ],
    "flags": {},
-   "order": 127,
+   "order": 129,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3727,7 +3767,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 248
+     "link": 249
     },
     {
      "localized_name": "max_width",
@@ -3771,14 +3811,14 @@
    "type": "CLIPTextEncode",
    "pos": [
     3175,
-    3530
+    3455
    ],
    "size": [
     400,
     100
    ],
    "flags": {},
-   "order": 106,
+   "order": 107,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3825,14 +3865,14 @@
    "type": "SAM3_VideoTrack",
    "pos": [
     3700,
-    3355
+    3305
    ],
    "size": [
     350,
     175
    ],
    "flags": {},
-   "order": 123,
+   "order": 125,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3921,14 +3961,14 @@
    "type": "SAM3_TrackToMask",
    "pos": [
     4400,
-    3355
+    3305
    ],
    "size": [
     350,
     75
    ],
    "flags": {},
-   "order": 134,
+   "order": 136,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -3975,14 +4015,14 @@
    "type": "MaskComposite",
    "pos": [
     4875,
-    3355
+    3305
    ],
    "size": [
     350,
     150
    ],
    "flags": {},
-   "order": 145,
+   "order": 147,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4059,14 +4099,14 @@
    "type": "FilmCompPersonCrop",
    "pos": [
     5350,
-    3355
+    3580
    ],
    "size": [
     350,
     325
    ],
    "flags": {},
-   "order": 149,
+   "order": 151,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4165,7 +4205,7 @@
      "name": "crop",
      "type": "IMAGE",
      "links": [
-      119,
+      117,
       179
      ]
     },
@@ -4180,9 +4220,9 @@
      "name": "box",
      "type": "STRING",
      "links": [
-      86,
-      92,
-      133
+      85,
+      90,
+      131
      ]
     },
     {
@@ -4190,10 +4230,10 @@
      "name": "width",
      "type": "INT",
      "links": [
-      87,
-      93,
-      108,
-      111
+      86,
+      91,
+      106,
+      109
      ]
     },
     {
@@ -4201,10 +4241,10 @@
      "name": "height",
      "type": "INT",
      "links": [
-      88,
-      94,
-      109,
-      112
+      87,
+      92,
+      107,
+      110
      ]
     },
     {
@@ -4212,8 +4252,8 @@
      "name": "length",
      "type": "INT",
      "links": [
-      110,
-      113
+      108,
+      111
      ]
     }
    ],
@@ -4239,53 +4279,14 @@
   },
   {
    "id": 50,
-   "type": "MaskToImage",
-   "pos": [
-    5350,
-    3855
-   ],
-   "size": [
-    350,
-    50
-   ],
-   "flags": {},
-   "order": 150,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "MaskToImage",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "type": "MASK",
-     "link": 84
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "IMAGE",
-     "name": "IMAGE",
-     "type": "IMAGE",
-     "links": [
-      85
-     ]
-    }
-   ],
-   "title": "MaskToImage"
-  },
-  {
-   "id": 51,
    "type": "FilmCompCropWithBox",
    "pos": [
     5825,
-    3480
+    3030
    ],
    "size": [
     375,
-    125
+    150
    ],
    "flags": {},
    "order": 155,
@@ -4297,16 +4298,10 @@
    },
    "inputs": [
     {
-     "localized_name": "images",
-     "name": "images",
-     "type": "IMAGE",
-     "link": 85
-    },
-    {
      "localized_name": "box",
      "name": "box",
      "type": "STRING",
-     "link": 86
+     "link": 85
     },
     {
      "localized_name": "index",
@@ -4321,13 +4316,27 @@
      "localized_name": "width",
      "name": "width",
      "type": "INT",
-     "link": 87
+     "link": 86
     },
     {
      "localized_name": "height",
      "name": "height",
      "type": "INT",
-     "link": 88
+     "link": 87
+    },
+    {
+     "localized_name": "images",
+     "name": "images",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": 84
     }
    ],
    "outputs": [
@@ -4335,8 +4344,14 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
+     "links": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
      "links": [
-      89
+      88
      ]
     }
    ],
@@ -4349,72 +4364,18 @@
    }
   },
   {
-   "id": 52,
-   "type": "ImageToMask",
-   "pos": [
-    6400,
-    3505
-   ],
-   "size": [
-    350,
-    75
-   ],
-   "flags": {},
-   "order": 158,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "ImageToMask",
-    "cnr_id": "comfy-core"
-   },
-   "inputs": [
-    {
-     "localized_name": "image",
-     "name": "image",
-     "type": "IMAGE",
-     "link": 89
-    },
-    {
-     "localized_name": "channel",
-     "name": "channel",
-     "type": "COMBO",
-     "widget": {
-      "name": "channel"
-     },
-     "link": null
-    }
-   ],
-   "outputs": [
-    {
-     "localized_name": "MASK",
-     "name": "MASK",
-     "type": "MASK",
-     "links": [
-      90
-     ]
-    }
-   ],
-   "title": "ImageToMask",
-   "widgets_values": [
-    "red"
-   ],
-   "widgets_values_named": {
-    "channel": "red"
-   }
-  },
-  {
-   "id": 53,
+   "id": 51,
    "type": "FilmCompDetailStrengthMask",
    "pos": [
-    7050,
-    3530
+    6400,
+    3355
    ],
    "size": [
     350,
     200
    ],
    "flags": {},
-   "order": 163,
+   "order": 158,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4426,7 +4387,7 @@
      "localized_name": "head",
      "name": "head",
      "type": "MASK",
-     "link": 90
+     "link": 88
     },
     {
      "localized_name": "head_strength",
@@ -4498,8 +4459,8 @@
      "name": "strength",
      "type": "MASK",
      "links": [
-      121,
-      134
+      119,
+      132
      ]
     }
    ],
@@ -4522,18 +4483,18 @@
    }
   },
   {
-   "id": 54,
+   "id": 52,
    "type": "FilmCompCropWithBox",
    "pos": [
     5825,
-    3080
+    3355
    ],
    "size": [
     450,
-    125
+    150
    ],
    "flags": {},
-   "order": 154,
+   "order": 156,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4542,16 +4503,10 @@
    },
    "inputs": [
     {
-     "localized_name": "images",
-     "name": "images",
-     "type": "IMAGE",
-     "link": 232
-    },
-    {
      "localized_name": "box",
      "name": "box",
      "type": "STRING",
-     "link": 92
+     "link": 90
     },
     {
      "localized_name": "index",
@@ -4566,13 +4521,27 @@
      "localized_name": "width",
      "name": "width",
      "type": "INT",
-     "link": 93
+     "link": 91
     },
     {
      "localized_name": "height",
      "name": "height",
      "type": "INT",
-     "link": 94
+     "link": 92
+    },
+    {
+     "localized_name": "images",
+     "name": "images",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": 232
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
     }
    ],
    "outputs": [
@@ -4581,9 +4550,15 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      102,
-      105
+      100,
+      103
      ]
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "links": null
     }
    ],
    "title": "Crop With Box: the repainted frame, same box (<Picture 1>)",
@@ -4595,11 +4570,11 @@
    }
   },
   {
-   "id": 55,
+   "id": 53,
    "type": "UNETLoader",
    "pos": [
     2700,
-    3955
+    3905
    ],
    "size": [
     350,
@@ -4646,7 +4621,7 @@
      "name": "MODEL",
      "type": "MODEL",
      "links": [
-      95
+      93
      ]
     }
    ],
@@ -4663,18 +4638,18 @@
    "bgcolor": "#000"
   },
   {
-   "id": 56,
+   "id": 54,
    "type": "MiniMaxH3ProFastSampling",
    "pos": [
     3175,
-    3930
+    3855
    ],
    "size": [
     350,
     75
    ],
    "flags": {},
-   "order": 100,
+   "order": 101,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4686,7 +4661,7 @@
      "localized_name": "model",
      "name": "model",
      "type": "MODEL",
-     "link": 95
+     "link": 93
     },
     {
      "localized_name": "speed",
@@ -4704,7 +4679,7 @@
      "name": "MODEL",
      "type": "MODEL",
      "links": [
-      96
+      94
      ]
     }
    ],
@@ -4717,18 +4692,18 @@
    }
   },
   {
-   "id": 57,
+   "id": 55,
    "type": "MiniMaxH3ProSamplingPreset",
    "pos": [
     3700,
-    3630
+    3580
    ],
    "size": [
     575,
     225
    ],
    "flags": {},
-   "order": 118,
+   "order": 120,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4747,7 +4722,7 @@
      "localized_name": "model",
      "name": "model",
      "type": "MODEL",
-     "link": 96
+     "link": 94
     },
     {
      "localized_name": "preset",
@@ -4810,7 +4785,7 @@
      "name": "MODEL",
      "type": "MODEL",
      "links": [
-      122
+      120
      ]
     },
     {
@@ -4818,7 +4793,7 @@
      "name": "SAMPLER",
      "type": "SAMPLER",
      "links": [
-      126
+      124
      ]
     },
     {
@@ -4826,7 +4801,7 @@
      "name": "SIGMAS",
      "type": "SIGMAS",
      "links": [
-      127
+      125
      ]
     }
    ],
@@ -4849,18 +4824,18 @@
    }
   },
   {
-   "id": 58,
+   "id": 56,
    "type": "ComfySwitchNode",
    "pos": [
     3175,
-    3730
+    3655
    ],
    "size": [
     375,
     100
    ],
    "flags": {},
-   "order": 102,
+   "order": 103,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4898,8 +4873,8 @@
      "name": "output",
      "type": "IMAGE",
      "links": [
-      104,
-      107
+      102,
+      105
      ]
     }
    ],
@@ -4912,18 +4887,18 @@
    }
   },
   {
-   "id": 59,
+   "id": 57,
    "type": "MiniMaxH3ProContextIR",
    "pos": [
     6400,
-    3680
+    4055
    ],
    "size": [
     525,
-    800
+    875
    ],
    "flags": {},
-   "order": 157,
+   "order": 159,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -4944,19 +4919,19 @@
      "localized_name": "width",
      "name": "width",
      "type": "INT",
-     "link": 108
+     "link": 106
     },
     {
      "localized_name": "height",
      "name": "height",
      "type": "INT",
-     "link": 109
+     "link": 107
     },
     {
      "localized_name": "length",
      "name": "length",
      "type": "INT",
-     "link": 110
+     "link": 108
     },
     {
      "localized_name": "provider",
@@ -5098,7 +5073,7 @@
      "name": "first_frame",
      "shape": 7,
      "type": "IMAGE",
-     "link": 102
+     "link": 100
     },
     {
      "localized_name": "last_frame",
@@ -5117,14 +5092,14 @@
      "name": "character_refs.picture_2",
      "shape": 7,
      "type": "IMAGE",
-     "link": 253
+     "link": 254
     },
     {
      "localized_name": "picture_3",
      "name": "character_refs.picture_3",
      "shape": 7,
      "type": "IMAGE",
-     "link": 104
+     "link": 102
     },
     {
      "localized_name": "picture_4",
@@ -5139,6 +5114,34 @@
      "shape": 7,
      "type": "CLIP",
      "link": 206
+    },
+    {
+     "localized_name": "example_audio",
+     "name": "example_audio",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "localized_name": "example_video",
+     "name": "example_video",
+     "shape": 7,
+     "type": "VIDEO",
+     "link": null
+    },
+    {
+     "localized_name": "example_caption",
+     "name": "example_caption",
+     "shape": 7,
+     "type": "STRING",
+     "link": null
+    },
+    {
+     "localized_name": "example_swap",
+     "name": "example_swap",
+     "shape": 7,
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [
@@ -5147,8 +5150,8 @@
      "name": "prompt",
      "type": "STRING",
      "links": [
-      99,
-      117
+      97,
+      115
      ]
     },
     {
@@ -5201,18 +5204,18 @@
    "bgcolor": "#2c4557"
   },
   {
-   "id": 60,
+   "id": 58,
    "type": "MiniMaxH3ReferenceToVideo",
    "pos": [
     7050,
-    3005
+    3380
    ],
    "size": [
     425,
     425
    ],
    "flags": {},
-   "order": 161,
+   "order": 163,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -5233,7 +5236,7 @@
      "widget": {
       "name": "prompt"
      },
-     "link": 99
+     "link": 97
     },
     {
      "localized_name": "width",
@@ -5242,7 +5245,7 @@
      "widget": {
       "name": "width"
      },
-     "link": 111
+     "link": 109
     },
     {
      "localized_name": "height",
@@ -5251,7 +5254,7 @@
      "widget": {
       "name": "height"
      },
-     "link": 112
+     "link": 110
     },
     {
      "localized_name": "length",
@@ -5260,7 +5263,7 @@
      "widget": {
       "name": "length"
      },
-     "link": 113
+     "link": 111
     },
     {
      "localized_name": "ref_image_size",
@@ -5295,21 +5298,21 @@
      "name": "ref_images.ref_image_0",
      "shape": 7,
      "type": "IMAGE",
-     "link": 105
+     "link": 103
     },
     {
      "localized_name": "ref_image_1",
      "name": "ref_images.ref_image_1",
      "shape": 7,
      "type": "IMAGE",
-     "link": 254
+     "link": 255
     },
     {
      "localized_name": "ref_image_2",
      "name": "ref_images.ref_image_2",
      "shape": 7,
      "type": "IMAGE",
-     "link": 107
+     "link": 105
     },
     {
      "localized_name": "ref_image_3",
@@ -5361,7 +5364,7 @@
      "name": "positive",
      "type": "CONDITIONING",
      "links": [
-      123
+      121
      ]
     },
     {
@@ -5388,11 +5391,11 @@
    }
   },
   {
-   "id": 61,
+   "id": 59,
    "type": "PrimitiveString",
    "pos": [
     6400,
-    4855
+    5380
    ],
    "size": [
     350,
@@ -5423,7 +5426,7 @@
      "name": "STRING",
      "type": "STRING",
      "links": [
-      116
+      114
      ]
     }
    ],
@@ -5436,18 +5439,18 @@
    }
   },
   {
-   "id": 62,
+   "id": 60,
    "type": "ComfySwitchNode",
    "pos": [
     7050,
-    4255
+    4330
    ],
    "size": [
     375,
     100
    ],
    "flags": {},
-   "order": 162,
+   "order": 164,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -5462,21 +5465,21 @@
      "widget": {
       "name": "switch"
      },
-     "link": 115
+     "link": 113
     },
     {
      "localized_name": "on_false",
      "name": "on_false",
      "shape": 7,
      "type": "STRING",
-     "link": 116
+     "link": 114
     },
     {
      "localized_name": "on_true",
      "name": "on_true",
      "shape": 7,
      "type": "STRING",
-     "link": 117
+     "link": 115
     }
    ],
    "outputs": [
@@ -5485,7 +5488,7 @@
      "name": "output",
      "type": "STRING",
      "links": [
-      118
+      116
      ]
     }
    ],
@@ -5498,18 +5501,18 @@
    }
   },
   {
-   "id": 63,
+   "id": 61,
    "type": "PreviewAny",
    "pos": [
-    7600,
-    4205
+    7675,
+    3980
    ],
    "size": [
     525,
     425
    ],
    "flags": {},
-   "order": 165,
+   "order": 166,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -5521,7 +5524,7 @@
      "localized_name": "source",
      "name": "source",
      "type": "*",
-     "link": 118
+     "link": 116
     }
    ],
    "outputs": [
@@ -5539,18 +5542,18 @@
    "bgcolor": "#2c4c3a"
   },
   {
-   "id": 64,
+   "id": 62,
    "type": "MiniMaxH3ProEncodeFrames",
    "pos": [
-    7600,
-    3955
+    7050,
+    4080
    ],
    "size": [
     500,
     150
    ],
    "flags": {},
-   "order": 166,
+   "order": 162,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -5562,7 +5565,7 @@
      "localized_name": "frames",
      "name": "frames",
      "type": "IMAGE",
-     "link": 119
+     "link": 117
     },
     {
      "localized_name": "vae",
@@ -5575,7 +5578,7 @@
      "name": "strength",
      "shape": 7,
      "type": "MASK",
-     "link": 121
+     "link": 119
     },
     {
      "localized_name": "audio",
@@ -5605,7 +5608,7 @@
      "name": "LATENT",
      "type": "LATENT",
      "links": [
-      128
+      126
      ]
     },
     {
@@ -5618,11 +5621,11 @@
    "title": "Frames to AV Latent: the crop, head at full strength (MiniMax H3 Pro)"
   },
   {
-   "id": 65,
+   "id": 63,
    "type": "RandomNoise",
    "pos": [
-    7600,
-    3455
+    7675,
+    3380
    ],
    "size": [
     350,
@@ -5653,7 +5656,7 @@
      "name": "NOISE",
      "type": "NOISE",
      "links": [
-      124
+      122
      ]
     }
    ],
@@ -5668,18 +5671,18 @@
    }
   },
   {
-   "id": 66,
+   "id": 64,
    "type": "BasicGuider",
    "pos": [
-    7600,
-    3655
+    7675,
+    3580
    ],
    "size": [
     350,
     50
    ],
    "flags": {},
-   "order": 164,
+   "order": 165,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -5691,13 +5694,13 @@
      "localized_name": "model",
      "name": "model",
      "type": "MODEL",
-     "link": 122
+     "link": 120
     },
     {
      "localized_name": "conditioning",
      "name": "conditioning",
      "type": "CONDITIONING",
-     "link": 123
+     "link": 121
     }
    ],
    "outputs": [
@@ -5706,18 +5709,18 @@
      "name": "GUIDER",
      "type": "GUIDER",
      "links": [
-      125
+      123
      ]
     }
    ],
    "title": "BasicGuider"
   },
   {
-   "id": 67,
+   "id": 65,
    "type": "SamplerCustomAdvanced",
    "pos": [
-    8250,
-    3655
+    8325,
+    3580
    ],
    "size": [
     350,
@@ -5736,31 +5739,31 @@
      "localized_name": "noise",
      "name": "noise",
      "type": "NOISE",
-     "link": 124
+     "link": 122
     },
     {
      "localized_name": "guider",
      "name": "guider",
      "type": "GUIDER",
-     "link": 125
+     "link": 123
     },
     {
      "localized_name": "sampler",
      "name": "sampler",
      "type": "SAMPLER",
-     "link": 126
+     "link": 124
     },
     {
      "localized_name": "sigmas",
      "name": "sigmas",
      "type": "SIGMAS",
-     "link": 127
+     "link": 125
     },
     {
      "localized_name": "latent_image",
      "name": "latent_image",
      "type": "LATENT",
-     "link": 128
+     "link": 126
     }
    ],
    "outputs": [
@@ -5769,7 +5772,7 @@
      "name": "output",
      "type": "LATENT",
      "links": [
-      129
+      127
      ]
     },
     {
@@ -5784,11 +5787,11 @@
    "bgcolor": "#764723"
   },
   {
-   "id": 68,
+   "id": 66,
    "type": "VAEDecode",
    "pos": [
-    8725,
-    3655
+    8800,
+    3580
    ],
    "size": [
     350,
@@ -5807,7 +5810,7 @@
      "localized_name": "samples",
      "name": "samples",
      "type": "LATENT",
-     "link": 129
+     "link": 127
     },
     {
      "localized_name": "vae",
@@ -5822,18 +5825,18 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      132,
+      130,
       180
      ]
     }
    ]
   },
   {
-   "id": 69,
+   "id": 67,
    "type": "FilmCompPasteCrop",
    "pos": [
-    9200,
-    3480
+    9275,
+    3405
    ],
    "size": [
     350,
@@ -5858,20 +5861,20 @@
      "localized_name": "crop",
      "name": "crop",
      "type": "IMAGE",
-     "link": 132
+     "link": 130
     },
     {
      "localized_name": "box",
      "name": "box",
      "type": "STRING",
-     "link": 133
+     "link": 131
     },
     {
      "localized_name": "mask",
      "name": "mask",
      "shape": 7,
      "type": "MASK",
-     "link": 134
+     "link": 132
     }
    ],
    "outputs": [
@@ -5880,7 +5883,7 @@
      "name": "frames",
      "type": "IMAGE",
      "links": [
-      136
+      134
      ]
     },
     {
@@ -5888,18 +5891,18 @@
      "name": "mask",
      "type": "MASK",
      "links": [
-      137
+      135
      ]
     }
    ],
    "title": "Paste Crop (with the strength mask)"
   },
   {
-   "id": 70,
+   "id": 68,
    "type": "ImageCompositeMasked",
    "pos": [
-    9675,
-    3480
+    9750,
+    3380
    ],
    "size": [
     350,
@@ -5924,7 +5927,7 @@
      "localized_name": "source",
      "name": "source",
      "type": "IMAGE",
-     "link": 136
+     "link": 134
     },
     {
      "localized_name": "x",
@@ -5958,7 +5961,7 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
-     "link": 137
+     "link": 135
     }
    ],
    "outputs": [
@@ -5967,7 +5970,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      140
+      138
      ]
     }
    ],
@@ -5984,11 +5987,11 @@
    }
   },
   {
-   "id": 71,
+   "id": 69,
    "type": "PrimitiveBoolean",
    "pos": [
     6400,
-    5030
+    5555
    ],
    "size": [
     350,
@@ -6019,8 +6022,8 @@
      "name": "BOOLEAN",
      "type": "BOOLEAN",
      "links": [
-      115,
-      138
+      113,
+      136
      ]
     }
    ],
@@ -6035,11 +6038,11 @@
    "bgcolor": "#2c4557"
   },
   {
-   "id": 72,
+   "id": 70,
    "type": "ComfySwitchNode",
    "pos": [
-    10150,
-    3455
+    10225,
+    3355
    ],
    "size": [
     350,
@@ -6061,7 +6064,7 @@
      "widget": {
       "name": "switch"
      },
-     "link": 138
+     "link": 136
     },
     {
      "localized_name": "on_false",
@@ -6075,7 +6078,7 @@
      "name": "on_true",
      "shape": 7,
      "type": "IMAGE",
-     "link": 140
+     "link": 138
     }
    ],
    "outputs": [
@@ -6084,7 +6087,7 @@
      "name": "output",
      "type": "IMAGE",
      "links": [
-      141,
+      139,
       182
      ]
     }
@@ -6098,11 +6101,11 @@
    }
   },
   {
-   "id": 73,
+   "id": 71,
    "type": "ImageFromBatch",
    "pos": [
-    10625,
-    3280
+    10700,
+    3180
    ],
    "size": [
     350,
@@ -6121,7 +6124,7 @@
      "localized_name": "image",
      "name": "image",
      "type": "IMAGE",
-     "link": 141
+     "link": 139
     },
     {
      "localized_name": "batch_index",
@@ -6148,7 +6151,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      143
+      141
      ]
     }
    ],
@@ -6163,11 +6166,11 @@
    }
   },
   {
-   "id": 74,
+   "id": 72,
    "type": "PhotoFinishFaceIdentityCheck",
    "pos": [
-    11100,
-    3155
+    11175,
+    3080
    ],
    "size": [
     450,
@@ -6192,7 +6195,7 @@
      "localized_name": "result",
      "name": "result",
      "type": "IMAGE",
-     "link": 143
+     "link": 141
     },
     {
      "localized_name": "min_face",
@@ -6228,7 +6231,7 @@
      "name": "annotated",
      "type": "IMAGE",
      "links": [
-      145
+      143
      ]
     },
     {
@@ -6242,7 +6245,7 @@
      "name": "report",
      "type": "STRING",
      "links": [
-      144
+      142
      ]
     }
    ],
@@ -6259,11 +6262,11 @@
    }
   },
   {
-   "id": 75,
+   "id": 73,
    "type": "PreviewAny",
    "pos": [
-    11675,
-    3280
+    11750,
+    3180
    ],
    "size": [
     350,
@@ -6282,7 +6285,7 @@
      "localized_name": "source",
      "name": "source",
      "type": "*",
-     "link": 144
+     "link": 142
     }
    ],
    "outputs": [
@@ -6300,11 +6303,11 @@
    "bgcolor": "#2c4c3a"
   },
   {
-   "id": 76,
+   "id": 74,
    "type": "PreviewImage",
    "pos": [
-    11675,
-    3130
+    11750,
+    3030
    ],
    "size": [
     350,
@@ -6323,7 +6326,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 145
+     "link": 143
     }
    ],
    "outputs": [
@@ -6339,79 +6342,7 @@
    "bgcolor": "#2c4c3a"
   },
   {
-   "id": 77,
-   "type": "FilmCompPreviewVideo",
-   "pos": [
-    400,
-    5405
-   ],
-   "size": [
-    350,
-    125
-   ],
-   "flags": {},
-   "order": 111,
-   "mode": 2,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "FilmCompPreviewVideo",
-    "cnr_id": "filmcomp"
-   },
-   "inputs": [
-    {
-     "localized_name": "images",
-     "name": "images",
-     "type": "IMAGE",
-     "link": 244
-    },
-    {
-     "localized_name": "fps",
-     "name": "fps",
-     "type": "FLOAT",
-     "widget": {
-      "name": "fps"
-     },
-     "link": 249
-    },
-    {
-     "localized_name": "max_width",
-     "name": "max_width",
-     "type": "INT",
-     "widget": {
-      "name": "max_width"
-     },
-     "link": null
-    },
-    {
-     "localized_name": "mask",
-     "name": "mask",
-     "shape": 7,
-     "type": "MASK",
-     "link": 245
-    },
-    {
-     "localized_name": "enabled",
-     "name": "enabled",
-     "shape": 7,
-     "type": "BOOLEAN",
-     "link": null
-    }
-   ],
-   "outputs": [],
-   "title": "Tracked head / yellow",
-   "widgets_values": [
-    24,
-    832
-   ],
-   "widgets_values_named": {
-    "fps": 24,
-    "max_width": 832
-   },
-   "color": "#21382b",
-   "bgcolor": "#2c4c3a"
-  },
-  {
-   "id": 78,
+   "id": 75,
    "type": "FilmCompPreviewVideo",
    "pos": [
     400,
@@ -6434,7 +6365,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 246
+     "link": 245
     },
     {
      "localized_name": "fps",
@@ -6459,7 +6390,7 @@
      "name": "mask",
      "shape": 7,
      "type": "MASK",
-     "link": null
+     "link": 246
     },
     {
      "localized_name": "enabled",
@@ -6470,7 +6401,7 @@
     }
    ],
    "outputs": [],
-   "title": "Moving head crop",
+   "title": "Tracked head / yellow",
    "widgets_values": [
     24,
     832
@@ -6483,7 +6414,7 @@
    "bgcolor": "#2c4c3a"
   },
   {
-   "id": 79,
+   "id": 76,
    "type": "FilmCompPreviewVideo",
    "pos": [
     400,
@@ -6542,6 +6473,78 @@
     }
    ],
    "outputs": [],
+   "title": "Moving head crop",
+   "widgets_values": [
+    24,
+    832
+   ],
+   "widgets_values_named": {
+    "fps": 24,
+    "max_width": 832
+   },
+   "color": "#21382b",
+   "bgcolor": "#2c4c3a"
+  },
+  {
+   "id": 77,
+   "type": "FilmCompPreviewVideo",
+   "pos": [
+    400,
+    6980
+   ],
+   "size": [
+    350,
+    125
+   ],
+   "flags": {},
+   "order": 114,
+   "mode": 2,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "FilmCompPreviewVideo",
+    "cnr_id": "filmcomp"
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 248
+    },
+    {
+     "localized_name": "fps",
+     "name": "fps",
+     "type": "FLOAT",
+     "widget": {
+      "name": "fps"
+     },
+     "link": 252
+    },
+    {
+     "localized_name": "max_width",
+     "name": "max_width",
+     "type": "INT",
+     "widget": {
+      "name": "max_width"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "shape": 7,
+     "type": "MASK",
+     "link": null
+    },
+    {
+     "localized_name": "enabled",
+     "name": "enabled",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "link": null
+    }
+   ],
+   "outputs": [],
    "title": "Raw hi-res face crop",
    "widgets_values": [
     24,
@@ -6555,18 +6558,18 @@
    "bgcolor": "#2c4c3a"
   },
   {
-   "id": 80,
+   "id": 78,
    "type": "FilmCompMatchMotionBlur",
    "pos": [
-    13150,
-    3230
+    13225,
+    3280
    ],
    "size": [
     350,
     150
    ],
    "flags": {},
-   "order": 109,
+   "order": 110,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -6621,7 +6624,7 @@
      "name": "images",
      "type": "IMAGE",
      "links": [
-      149
+      147
      ]
     },
     {
@@ -6644,18 +6647,18 @@
    }
   },
   {
-   "id": 81,
+   "id": 79,
    "type": "FilmCompGrainMatch",
    "pos": [
-    13700,
-    3105
+    13775,
+    3155
    ],
    "size": [
     350,
-    550
+    575
    ],
    "flags": {},
-   "order": 129,
+   "order": 131,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -6673,7 +6676,7 @@
      "localized_name": "render",
      "name": "render",
      "type": "IMAGE",
-     "link": 149
+     "link": 147
     },
     {
      "localized_name": "measurement",
@@ -6861,8 +6864,8 @@
      "name": "composite",
      "type": "IMAGE",
      "links": [
-      151,
-      152
+      149,
+      150
      ]
     },
     {
@@ -6919,18 +6922,18 @@
    }
   },
   {
-   "id": 82,
+   "id": 80,
    "type": "FilmCompPreviewVideo",
    "pos": [
-    14175,
-    3605
+    14250,
+    3655
    ],
    "size": [
     350,
     125
    ],
    "flags": {},
-   "order": 137,
+   "order": 139,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -6942,7 +6945,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 151
+     "link": 149
     },
     {
      "localized_name": "fps",
@@ -6951,7 +6954,7 @@
      "widget": {
       "name": "fps"
      },
-     "link": 252
+     "link": 253
     },
     {
      "localized_name": "max_width",
@@ -6991,18 +6994,18 @@
    "bgcolor": "#2c4c3a"
   },
   {
-   "id": 83,
+   "id": 81,
    "type": "GrowMask",
    "pos": [
-    13150,
-    2855
+    13225,
+    2905
    ],
    "size": [
     425,
     100
    ],
    "flags": {},
-   "order": 110,
+   "order": 111,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7014,7 +7017,7 @@
      "localized_name": "mask",
      "name": "mask",
      "type": "MASK",
-     "link": 243
+     "link": 244
     },
     {
      "localized_name": "expand",
@@ -7041,7 +7044,7 @@
      "name": "MASK",
      "type": "MASK",
      "links": [
-      156
+      155
      ]
     }
    ],
@@ -7056,18 +7059,18 @@
    }
   },
   {
-   "id": 84,
+   "id": 82,
    "type": "FilmCompWriteVideo",
    "pos": [
-    14175,
-    2780
+    14250,
+    2830
    ],
    "size": [
     350,
-    300
+    325
    ],
    "flags": {},
-   "order": 138,
+   "order": 140,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7079,7 +7082,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 152
+     "link": 150
     },
     {
      "localized_name": "fps",
@@ -7119,14 +7122,14 @@
      "name": "audio",
      "shape": 7,
      "type": "AUDIO",
-     "link": 256
+     "link": 242
     },
     {
      "localized_name": "source",
      "name": "source",
      "shape": 7,
      "type": "FILMCOMP_SOURCE",
-     "link": 242
+     "link": 243
     },
     {
      "localized_name": "track",
@@ -7140,7 +7143,7 @@
      "name": "coverage",
      "shape": 7,
      "type": "MASK",
-     "link": 156
+     "link": 155
     },
     {
      "localized_name": "ground_mask",
@@ -7169,6 +7172,16 @@
      "shape": 7,
      "type": "MASK",
      "link": null
+    },
+    {
+     "localized_name": "embed_workflow",
+     "name": "embed_workflow",
+     "shape": 7,
+     "type": "BOOLEAN",
+     "widget": {
+      "name": "embed_workflow"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -7183,18 +7196,20 @@
    "widgets_values": [
     "filmcomp_examples/paris_carriage_replaced_master",
     "ProRes 422 HQ, 10-bit (.mov, master)",
+    true,
     true
    ],
    "widgets_values_named": {
     "filename_prefix": "filmcomp_examples/paris_carriage_replaced_master",
     "format": "ProRes 422 HQ, 10-bit (.mov, master)",
-    "review_copy": true
+    "review_copy": true,
+    "embed_workflow": true
    },
    "color": "#52282b",
    "bgcolor": "#71373b"
   },
   {
-   "id": 85,
+   "id": 83,
    "type": "SetNode",
    "pos": [
     1700,
@@ -7205,7 +7220,7 @@
     75
    ],
    "flags": {},
-   "order": 114,
+   "order": 115,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7218,7 +7233,7 @@
     {
      "name": "IMAGE",
      "type": "IMAGE",
-     "link": 161
+     "link": 160
     }
    ],
    "outputs": [
@@ -7237,18 +7252,18 @@
    }
   },
   {
-   "id": 86,
+   "id": 84,
    "type": "SetNode",
    "pos": [
     1700,
-    280
+    455
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 115,
+   "order": 117,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7261,7 +7276,7 @@
     {
      "name": "FLOAT",
      "type": "FLOAT",
-     "link": 162
+     "link": 161
     }
    ],
    "outputs": [
@@ -7280,18 +7295,61 @@
    }
   },
   {
-   "id": 87,
+   "id": 85,
    "type": "SetNode",
    "pos": [
     1700,
-    455
+    280
+   ],
+   "size": [
+    225,
+    75
+   ],
+   "flags": {},
+   "order": 116,
+   "mode": 0,
+   "showAdvanced": null,
+   "properties": {
+    "Node name for S&R": "SetNode",
+    "aux_id": "kijai/ComfyUI-KJNodes",
+    "previousName": "",
+    "cnr_id": "comfyui-kjnodes"
+   },
+   "inputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "link": 162
+    }
+   ],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": null
+    }
+   ],
+   "title": "Set_FILM_AUDIO",
+   "widgets_values": [
+    "FILM_AUDIO"
+   ],
+   "widgets_values_named": {
+    "Constant": "FILM_AUDIO"
+   }
+  },
+  {
+   "id": 86,
+   "type": "SetNode",
+   "pos": [
+    1700,
+    630
    ],
    "size": [
     300,
     75
    ],
    "flags": {},
-   "order": 116,
+   "order": 118,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7323,7 +7381,7 @@
    }
   },
   {
-   "id": 88,
+   "id": 87,
    "type": "SetNode",
    "pos": [
     6575,
@@ -7334,7 +7392,7 @@
     75
    ],
    "flags": {},
-   "order": 160,
+   "order": 161,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7366,7 +7424,7 @@
    }
   },
   {
-   "id": 89,
+   "id": 88,
    "type": "SetNode",
    "pos": [
     3425,
@@ -7377,7 +7435,7 @@
     75
    ],
    "flags": {},
-   "order": 93,
+   "order": 94,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7409,7 +7467,7 @@
    }
   },
   {
-   "id": 90,
+   "id": 89,
    "type": "SetNode",
    "pos": [
     3425,
@@ -7420,7 +7478,7 @@
     75
    ],
    "flags": {},
-   "order": 91,
+   "order": 92,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7452,7 +7510,7 @@
    }
   },
   {
-   "id": 91,
+   "id": 90,
    "type": "SetNode",
    "pos": [
     3425,
@@ -7463,7 +7521,7 @@
     75
    ],
    "flags": {},
-   "order": 94,
+   "order": 95,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7495,18 +7553,18 @@
    }
   },
   {
-   "id": 92,
+   "id": 91,
    "type": "SetNode",
    "pos": [
     8250,
-    930
+    605
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 97,
+   "order": 98,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7538,7 +7596,7 @@
    }
   },
   {
-   "id": 93,
+   "id": 92,
    "type": "SetNode",
    "pos": [
     3425,
@@ -7549,7 +7607,7 @@
     75
    ],
    "flags": {},
-   "order": 92,
+   "order": 93,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7581,18 +7639,18 @@
    }
   },
   {
-   "id": 94,
+   "id": 93,
    "type": "SetNode",
    "pos": [
     10125,
-    880
+    605
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 140,
+   "order": 142,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7624,18 +7682,18 @@
    }
   },
   {
-   "id": 95,
+   "id": 94,
    "type": "SetNode",
    "pos": [
     8250,
-    1105
+    780
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 96,
+   "order": 97,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7667,7 +7725,7 @@
    }
   },
   {
-   "id": 96,
+   "id": 95,
    "type": "SetNode",
    "pos": [
     12225,
@@ -7678,7 +7736,7 @@
     75
    ],
    "flags": {},
-   "order": 99,
+   "order": 100,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7710,7 +7768,7 @@
    }
   },
   {
-   "id": 97,
+   "id": 96,
    "type": "SetNode",
    "pos": [
     12225,
@@ -7721,7 +7779,7 @@
     75
    ],
    "flags": {},
-   "order": 98,
+   "order": 99,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7753,7 +7811,7 @@
    }
   },
   {
-   "id": 98,
+   "id": 97,
    "type": "SetNode",
    "pos": [
     13825,
@@ -7764,7 +7822,7 @@
     75
    ],
    "flags": {},
-   "order": 143,
+   "order": 145,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7796,7 +7854,7 @@
    }
   },
   {
-   "id": 99,
+   "id": 98,
    "type": "SetNode",
    "pos": [
     13825,
@@ -7807,7 +7865,7 @@
     75
    ],
    "flags": {},
-   "order": 144,
+   "order": 146,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7839,7 +7897,7 @@
    }
   },
   {
-   "id": 100,
+   "id": 99,
    "type": "SetNode",
    "pos": [
     14300,
@@ -7850,7 +7908,7 @@
     75
    ],
    "flags": {},
-   "order": 148,
+   "order": 150,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7882,18 +7940,18 @@
    }
   },
   {
-   "id": 101,
+   "id": 100,
    "type": "SetNode",
    "pos": [
     1575,
-    2655
+    2705
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 126,
+   "order": 128,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7925,18 +7983,18 @@
    }
   },
   {
-   "id": 102,
+   "id": 101,
    "type": "SetNode",
    "pos": [
     5350,
-    2655
+    2780
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 151,
+   "order": 152,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -7968,18 +8026,18 @@
    }
   },
   {
-   "id": 103,
+   "id": 102,
    "type": "SetNode",
    "pos": [
     5825,
-    2530
+    2580
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 153,
+   "order": 154,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -8011,11 +8069,11 @@
    }
   },
   {
-   "id": 104,
+   "id": 103,
    "type": "SetNode",
    "pos": [
-    9200,
-    3680
+    9275,
+    3730
    ],
    "size": [
     225,
@@ -8054,18 +8112,18 @@
    }
   },
   {
-   "id": 105,
+   "id": 104,
    "type": "SetNode",
    "pos": [
     1575,
-    2830
+    2880
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 128,
+   "order": 130,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -8097,11 +8155,11 @@
    }
   },
   {
-   "id": 106,
+   "id": 105,
    "type": "SetNode",
    "pos": [
-    10625,
-    3480
+    10700,
+    3380
    ],
    "size": [
     225,
@@ -8140,11 +8198,11 @@
    }
   },
   {
-   "id": 107,
+   "id": 106,
    "type": "MarkdownNote",
    "pos": [
     50,
-    230
+    305
    ],
    "size": [
     525,
@@ -8168,7 +8226,7 @@
    "bgcolor": "#653"
   },
   {
-   "id": 108,
+   "id": 107,
    "type": "MarkdownNote",
    "pos": [
     2200,
@@ -8196,11 +8254,11 @@
    "bgcolor": "#653"
   },
   {
-   "id": 109,
+   "id": 108,
    "type": "MarkdownNote",
    "pos": [
     7200,
-    730
+    405
    ],
    "size": [
     450,
@@ -8224,7 +8282,7 @@
    "bgcolor": "#653"
   },
   {
-   "id": 110,
+   "id": 109,
    "type": "MarkdownNote",
    "pos": [
     11175,
@@ -8252,11 +8310,11 @@
    "bgcolor": "#653"
   },
   {
-   "id": 111,
+   "id": 110,
    "type": "MarkdownNote",
    "pos": [
     50,
-    2530
+    2580
    ],
    "size": [
     450,
@@ -8280,11 +8338,11 @@
    "bgcolor": "#653"
   },
   {
-   "id": 112,
+   "id": 111,
    "type": "MarkdownNote",
    "pos": [
     2125,
-    3430
+    3380
    ],
    "size": [
     450,
@@ -8308,11 +8366,11 @@
    "bgcolor": "#653"
   },
   {
-   "id": 113,
+   "id": 112,
    "type": "MarkdownNote",
    "pos": [
-    12225,
-    2880
+    12300,
+    2930
    ],
    "size": [
     450,
@@ -8336,7 +8394,7 @@
    "bgcolor": "#653"
   },
   {
-   "id": 114,
+   "id": 113,
    "type": "GetNode",
    "pos": [
     2775,
@@ -8374,11 +8432,11 @@
    }
   },
   {
-   "id": 115,
+   "id": 114,
    "type": "GetNode",
    "pos": [
     5350,
-    3180
+    3405
    ],
    "size": [
     225,
@@ -8412,11 +8470,11 @@
    }
   },
   {
-   "id": 116,
+   "id": 115,
    "type": "GetNode",
    "pos": [
-    10150,
-    3280
+    10225,
+    3180
    ],
    "size": [
     225,
@@ -8450,11 +8508,11 @@
    }
   },
   {
-   "id": 117,
+   "id": 116,
    "type": "GetNode",
    "pos": [
     7775,
-    1330
+    1005
    ],
    "size": [
     225,
@@ -8488,7 +8546,7 @@
    }
   },
   {
-   "id": 118,
+   "id": 117,
    "type": "GetNode",
    "pos": [
     3425,
@@ -8526,7 +8584,7 @@
    }
   },
   {
-   "id": 119,
+   "id": 118,
    "type": "GetNode",
    "pos": [
     3425,
@@ -8564,7 +8622,7 @@
    }
   },
   {
-   "id": 120,
+   "id": 119,
    "type": "GetNode",
    "pos": [
     8825,
@@ -8602,11 +8660,11 @@
    }
   },
   {
-   "id": 121,
+   "id": 120,
    "type": "GetNode",
    "pos": [
     6400,
-    2555
+    2705
    ],
    "size": [
     225,
@@ -8640,7 +8698,7 @@
    }
   },
   {
-   "id": 122,
+   "id": 121,
    "type": "GetNode",
    "pos": [
     3900,
@@ -8678,7 +8736,7 @@
    }
   },
   {
-   "id": 123,
+   "id": 122,
    "type": "GetNode",
    "pos": [
     3900,
@@ -8716,11 +8774,11 @@
    }
   },
   {
-   "id": 124,
+   "id": 123,
    "type": "GetNode",
    "pos": [
     2700,
-    3780
+    3730
    ],
    "size": [
     225,
@@ -8754,7 +8812,7 @@
    }
   },
   {
-   "id": 125,
+   "id": 124,
    "type": "GetNode",
    "pos": [
     3425,
@@ -8792,11 +8850,11 @@
    }
   },
   {
-   "id": 126,
+   "id": 125,
    "type": "GetNode",
    "pos": [
     2700,
-    3605
+    3555
    ],
    "size": [
     225,
@@ -8830,7 +8888,7 @@
    }
   },
   {
-   "id": 127,
+   "id": 126,
    "type": "GetNode",
    "pos": [
     8825,
@@ -8868,11 +8926,11 @@
    }
   },
   {
-   "id": 128,
+   "id": 127,
    "type": "GetNode",
    "pos": [
     6400,
-    2730
+    2880
    ],
    "size": [
     225,
@@ -8906,11 +8964,11 @@
    }
   },
   {
-   "id": 129,
+   "id": 128,
    "type": "GetNode",
    "pos": [
-    7050,
-    4080
+    6400,
+    5205
    ],
    "size": [
     225,
@@ -8944,11 +9002,11 @@
    }
   },
   {
-   "id": 130,
+   "id": 129,
    "type": "GetNode",
    "pos": [
-    8250,
-    4330
+    8325,
+    4255
    ],
    "size": [
     225,
@@ -8982,11 +9040,11 @@
    }
   },
   {
-   "id": 131,
+   "id": 130,
    "type": "GetNode",
    "pos": [
     8250,
-    1630
+    1305
    ],
    "size": [
     225,
@@ -9020,11 +9078,11 @@
    }
   },
   {
-   "id": 132,
+   "id": 131,
    "type": "GetNode",
    "pos": [
     5825,
-    4255
+    4605
    ],
    "size": [
     225,
@@ -9058,7 +9116,7 @@
    }
   },
   {
-   "id": 133,
+   "id": 132,
    "type": "GetNode",
    "pos": [
     12225,
@@ -9096,7 +9154,7 @@
    }
   },
   {
-   "id": 134,
+   "id": 133,
    "type": "GetNode",
    "pos": [
     12225,
@@ -9134,7 +9192,7 @@
    }
   },
   {
-   "id": 135,
+   "id": 134,
    "type": "GetNode",
    "pos": [
     12225,
@@ -9172,11 +9230,11 @@
    }
   },
   {
-   "id": 136,
+   "id": 135,
    "type": "GetNode",
    "pos": [
     3175,
-    3355
+    3280
    ],
    "size": [
     225,
@@ -9210,7 +9268,7 @@
    }
   },
   {
-   "id": 137,
+   "id": 136,
    "type": "GetNode",
    "pos": [
     11750,
@@ -9250,11 +9308,11 @@
    }
   },
   {
-   "id": 140,
+   "id": 139,
    "type": "GetNode",
    "pos": [
     2700,
-    3430
+    3380
    ],
    "size": [
     225,
@@ -9288,7 +9346,7 @@
    }
   },
   {
-   "id": 141,
+   "id": 140,
    "type": "GetNode",
    "pos": [
     2775,
@@ -9326,7 +9384,7 @@
    }
   },
   {
-   "id": 142,
+   "id": 141,
    "type": "GetNode",
    "pos": [
     8825,
@@ -9364,7 +9422,7 @@
    }
   },
   {
-   "id": 143,
+   "id": 142,
    "type": "GetNode",
    "pos": [
     8825,
@@ -9402,11 +9460,11 @@
    }
   },
   {
-   "id": 144,
+   "id": 143,
    "type": "GetNode",
    "pos": [
     8250,
-    1280
+    955
    ],
    "size": [
     225,
@@ -9440,11 +9498,11 @@
    }
   },
   {
-   "id": 145,
+   "id": 144,
    "type": "GetNode",
    "pos": [
     8250,
-    1455
+    1130
    ],
    "size": [
     225,
@@ -9478,11 +9536,11 @@
    }
   },
   {
-   "id": 146,
+   "id": 145,
    "type": "GetNode",
    "pos": [
     9475,
-    1655
+    1380
    ],
    "size": [
     225,
@@ -9516,7 +9574,7 @@
    }
   },
   {
-   "id": 147,
+   "id": 146,
    "type": "GetNode",
    "pos": [
     12225,
@@ -9554,7 +9612,7 @@
    }
   },
   {
-   "id": 148,
+   "id": 147,
    "type": "GetNode",
    "pos": [
     12225,
@@ -9592,7 +9650,7 @@
    }
   },
   {
-   "id": 149,
+   "id": 148,
    "type": "GetNode",
    "pos": [
     12225,
@@ -9630,11 +9688,11 @@
    }
   },
   {
-   "id": 150,
+   "id": 149,
    "type": "GetNode",
    "pos": [
     625,
-    2530
+    2580
    ],
    "size": [
     225,
@@ -9668,11 +9726,11 @@
    }
   },
   {
-   "id": 151,
+   "id": 150,
    "type": "GetNode",
    "pos": [
     625,
-    2705
+    2755
    ],
    "size": [
     225,
@@ -9706,11 +9764,11 @@
    }
   },
   {
-   "id": 152,
+   "id": 151,
    "type": "GetNode",
    "pos": [
     625,
-    2880
+    2930
    ],
    "size": [
     225,
@@ -9744,11 +9802,11 @@
    }
   },
   {
-   "id": 153,
+   "id": 152,
    "type": "GetNode",
    "pos": [
     625,
-    3055
+    3105
    ],
    "size": [
     225,
@@ -9782,11 +9840,11 @@
    }
   },
   {
-   "id": 154,
+   "id": 153,
    "type": "GetNode",
    "pos": [
     625,
-    3230
+    3280
    ],
    "size": [
     225,
@@ -9820,11 +9878,11 @@
    }
   },
   {
-   "id": 155,
+   "id": 154,
    "type": "GetNode",
    "pos": [
     3175,
-    3180
+    3105
    ],
    "size": [
     225,
@@ -9858,11 +9916,11 @@
    }
   },
   {
-   "id": 156,
+   "id": 155,
    "type": "GetNode",
    "pos": [
     4400,
-    3530
+    3480
    ],
    "size": [
     225,
@@ -9896,11 +9954,11 @@
    }
   },
   {
-   "id": 157,
+   "id": 156,
    "type": "GetNode",
    "pos": [
     4875,
-    3605
+    3555
    ],
    "size": [
     225,
@@ -9934,11 +9992,11 @@
    }
   },
   {
-   "id": 158,
+   "id": 157,
    "type": "GetNode",
    "pos": [
     5350,
-    3005
+    3230
    ],
    "size": [
     225,
@@ -9972,11 +10030,11 @@
    }
   },
   {
-   "id": 159,
+   "id": 158,
    "type": "GetNode",
    "pos": [
-    8725,
-    3305
+    8800,
+    3230
    ],
    "size": [
     225,
@@ -10010,11 +10068,11 @@
    }
   },
   {
-   "id": 160,
+   "id": 159,
    "type": "GetNode",
    "pos": [
-    9200,
-    3305
+    9275,
+    3230
    ],
    "size": [
     225,
@@ -10048,11 +10106,11 @@
    }
   },
   {
-   "id": 161,
+   "id": 160,
    "type": "GetNode",
    "pos": [
-    9675,
-    3305
+    9750,
+    3205
    ],
    "size": [
     225,
@@ -10086,11 +10144,11 @@
    }
   },
   {
-   "id": 162,
+   "id": 161,
    "type": "GetNode",
    "pos": [
-    10625,
-    3105
+    10700,
+    3005
    ],
    "size": [
     225,
@@ -10124,11 +10182,11 @@
    }
   },
   {
-   "id": 163,
+   "id": 162,
    "type": "GetNode",
    "pos": [
-    12800,
-    3055
+    12875,
+    3105
    ],
    "size": [
     225,
@@ -10162,11 +10220,11 @@
    }
   },
   {
-   "id": 164,
+   "id": 163,
    "type": "GetNode",
    "pos": [
-    12800,
-    3230
+    12875,
+    3280
    ],
    "size": [
     225,
@@ -10200,11 +10258,11 @@
    }
   },
   {
-   "id": 165,
+   "id": 164,
    "type": "GetNode",
    "pos": [
-    13150,
-    3055
+    13225,
+    3105
    ],
    "size": [
     225,
@@ -10238,11 +10296,11 @@
    }
   },
   {
-   "id": 166,
+   "id": 165,
    "type": "GetNode",
    "pos": [
-    13150,
-    3580
+    13225,
+    3630
    ],
    "size": [
     225,
@@ -10276,11 +10334,11 @@
    }
   },
   {
-   "id": 167,
+   "id": 166,
    "type": "GetNode",
    "pos": [
-    13700,
-    2530
+    13775,
+    2580
    ],
    "size": [
     225,
@@ -10314,11 +10372,11 @@
    }
   },
   {
-   "id": 168,
+   "id": 167,
    "type": "GetNode",
    "pos": [
-    13700,
-    2880
+    13775,
+    2755
    ],
    "size": [
     225,
@@ -10336,27 +10394,27 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "FILMCOMP_SOURCE",
-     "type": "FILMCOMP_SOURCE",
+     "name": "AUDIO",
+     "type": "AUDIO",
      "links": [
       242
      ]
     }
    ],
-   "title": "Get_FILM_SOURCE",
+   "title": "Get_FILM_AUDIO",
    "widgets_values": [
-    "FILM_SOURCE"
+    "FILM_AUDIO"
    ],
    "widgets_values_named": {
-    "Constant": "FILM_SOURCE"
+    "Constant": "FILM_AUDIO"
    }
   },
   {
-   "id": 169,
+   "id": 168,
    "type": "GetNode",
    "pos": [
-    12800,
-    2880
+    13775,
+    2930
    ],
    "size": [
     225,
@@ -10374,27 +10432,27 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "MASK",
-     "type": "MASK",
+     "name": "FILMCOMP_SOURCE",
+     "type": "FILMCOMP_SOURCE",
      "links": [
       243
      ]
     }
    ],
-   "title": "Get_NEW_MAN_MATTE",
+   "title": "Get_FILM_SOURCE",
    "widgets_values": [
-    "NEW_MAN_MATTE"
+    "FILM_SOURCE"
    ],
    "widgets_values_named": {
-    "Constant": "NEW_MAN_MATTE"
+    "Constant": "FILM_SOURCE"
    }
   },
   {
-   "id": 170,
+   "id": 169,
    "type": "GetNode",
    "pos": [
-    50,
-    5405
+    12875,
+    2930
    ],
    "size": [
     225,
@@ -10412,27 +10470,27 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "IMAGE",
-     "type": "IMAGE",
+     "name": "MASK",
+     "type": "MASK",
      "links": [
       244
      ]
     }
    ],
-   "title": "Get_COMPOSITE",
+   "title": "Get_NEW_MAN_MATTE",
    "widgets_values": [
-    "COMPOSITE"
+    "NEW_MAN_MATTE"
    ],
    "widgets_values_named": {
-    "Constant": "COMPOSITE"
+    "Constant": "NEW_MAN_MATTE"
    }
   },
   {
-   "id": 171,
+   "id": 170,
    "type": "GetNode",
    "pos": [
     50,
-    5580
+    5930
    ],
    "size": [
     225,
@@ -10450,27 +10508,27 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "MASK",
-     "type": "MASK",
+     "name": "IMAGE",
+     "type": "IMAGE",
      "links": [
       245
      ]
     }
    ],
-   "title": "Get_HEAD_REGION",
+   "title": "Get_COMPOSITE",
    "widgets_values": [
-    "HEAD_REGION"
+    "COMPOSITE"
    ],
    "widgets_values_named": {
-    "Constant": "HEAD_REGION"
+    "Constant": "COMPOSITE"
    }
   },
   {
-   "id": 172,
+   "id": 171,
    "type": "GetNode",
    "pos": [
     50,
-    5930
+    6105
    ],
    "size": [
     225,
@@ -10488,27 +10546,27 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "IMAGE",
-     "type": "IMAGE",
+     "name": "MASK",
+     "type": "MASK",
      "links": [
       246
      ]
     }
    ],
-   "title": "Get_MOVING_CROP",
+   "title": "Get_HEAD_REGION",
    "widgets_values": [
-    "MOVING_CROP"
+    "HEAD_REGION"
    ],
    "widgets_values_named": {
-    "Constant": "MOVING_CROP"
+    "Constant": "HEAD_REGION"
    }
   },
   {
-   "id": 173,
+   "id": 172,
    "type": "GetNode",
    "pos": [
     50,
-    6280
+    6455
    ],
    "size": [
     225,
@@ -10533,20 +10591,20 @@
      ]
     }
    ],
-   "title": "Get_RAW_FACE",
+   "title": "Get_MOVING_CROP",
    "widgets_values": [
-    "RAW_FACE"
+    "MOVING_CROP"
    ],
    "widgets_values_named": {
-    "Constant": "RAW_FACE"
+    "Constant": "MOVING_CROP"
    }
   },
   {
-   "id": 174,
+   "id": 173,
    "type": "GetNode",
    "pos": [
-    975,
-    3880
+    50,
+    6805
    ],
    "size": [
     225,
@@ -10564,27 +10622,27 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "FLOAT",
-     "type": "FLOAT",
+     "name": "IMAGE",
+     "type": "IMAGE",
      "links": [
       248
      ]
     }
    ],
-   "title": "Get_FILM_FPS",
+   "title": "Get_RAW_FACE",
    "widgets_values": [
-    "FILM_FPS"
+    "RAW_FACE"
    ],
    "widgets_values_named": {
-    "Constant": "FILM_FPS"
+    "Constant": "RAW_FACE"
    }
   },
   {
-   "id": 175,
+   "id": 174,
    "type": "GetNode",
    "pos": [
-    50,
-    5755
+    975,
+    3930
    ],
    "size": [
     225,
@@ -10618,11 +10676,11 @@
    }
   },
   {
-   "id": 176,
+   "id": 175,
    "type": "GetNode",
    "pos": [
     50,
-    6105
+    6280
    ],
    "size": [
     225,
@@ -10656,11 +10714,11 @@
    }
   },
   {
-   "id": 177,
+   "id": 176,
    "type": "GetNode",
    "pos": [
     50,
-    6455
+    6630
    ],
    "size": [
     225,
@@ -10694,11 +10752,11 @@
    }
   },
   {
-   "id": 178,
+   "id": 177,
    "type": "GetNode",
    "pos": [
-    13700,
-    4055
+    50,
+    6980
    ],
    "size": [
     225,
@@ -10732,11 +10790,11 @@
    }
   },
   {
-   "id": 179,
+   "id": 178,
    "type": "GetNode",
    "pos": [
-    5825,
-    4005
+    13775,
+    4055
    ],
    "size": [
     225,
@@ -10754,27 +10812,27 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "IMAGE",
-     "type": "IMAGE",
+     "name": "FLOAT",
+     "type": "FLOAT",
      "links": [
       253
      ]
     }
    ],
-   "title": "Get_REPAINTED_FRAME",
+   "title": "Get_FILM_FPS",
    "widgets_values": [
-    "REPAINTED_FRAME"
+    "FILM_FPS"
    ],
    "widgets_values_named": {
-    "Constant": "REPAINTED_FRAME"
+    "Constant": "FILM_FPS"
    }
   },
   {
-   "id": 180,
+   "id": 179,
    "type": "GetNode",
    "pos": [
-    6400,
-    2955
+    5825,
+    4355
    ],
    "size": [
     225,
@@ -10808,61 +10866,18 @@
    }
   },
   {
-   "id": 181,
-   "type": "SetNode",
-   "pos": [
-    1700,
-    630
-   ],
-   "size": [
-    300,
-    75
-   ],
-   "flags": {},
-   "order": 116,
-   "mode": 0,
-   "showAdvanced": null,
-   "properties": {
-    "Node name for S&R": "SetNode",
-    "aux_id": "kijai/ComfyUI-KJNodes",
-    "previousName": "",
-    "cnr_id": "comfyui-kjnodes"
-   },
-   "inputs": [
-    {
-     "name": "AUDIO",
-     "type": "AUDIO",
-     "link": 255
-    }
-   ],
-   "outputs": [
-    {
-     "name": "AUDIO",
-     "type": "AUDIO",
-     "links": null
-    }
-   ],
-   "title": "Set_FILM_AUDIO",
-   "widgets_values": [
-    "FILM_AUDIO"
-   ],
-   "widgets_values_named": {
-    "Constant": "FILM_AUDIO"
-   }
-  },
-  {
-   "id": 182,
+   "id": 180,
    "type": "GetNode",
    "pos": [
-    13700,
-    2705
+    6400,
+    3105
    ],
    "size": [
     225,
     75
    ],
    "flags": {},
-   "order": 77,
+   "order": 90,
    "mode": 0,
    "showAdvanced": null,
    "properties": {
@@ -10873,19 +10888,19 @@
    "inputs": [],
    "outputs": [
     {
-     "name": "AUDIO",
-     "type": "AUDIO",
+     "name": "IMAGE",
+     "type": "IMAGE",
      "links": [
-      256
+      255
      ]
     }
    ],
-   "title": "Get_FILM_AUDIO",
+   "title": "Get_REPAINTED_FRAME",
    "widgets_values": [
-    "FILM_AUDIO"
+    "REPAINTED_FRAME"
    ],
    "widgets_values_named": {
-    "Constant": "FILM_AUDIO"
+    "Constant": "REPAINTED_FRAME"
    }
   }
  ],
@@ -11087,7 +11102,7 @@
    27,
    0,
    29,
-   13,
+   21,
    "SAMPLER"
   ],
   [
@@ -11095,7 +11110,7 @@
    28,
    0,
    29,
-   14,
+   22,
    "SIGMAS"
   ],
   [
@@ -11223,231 +11238,231 @@
    48,
    0,
    50,
-   0,
+   5,
    "MASK"
   ],
   [
    85,
+   49,
+   2,
    50,
    0,
-   51,
-   0,
-   "IMAGE"
+   "STRING"
   ],
   [
    86,
    49,
+   3,
+   50,
    2,
-   51,
-   1,
-   "STRING"
+   "INT"
   ],
   [
    87,
    49,
-   3,
-   51,
+   4,
+   50,
    3,
    "INT"
   ],
   [
    88,
-   49,
-   4,
-   51,
-   4,
-   "INT"
-  ],
-  [
-   89,
+   50,
+   1,
    51,
    0,
-   52,
-   0,
-   "IMAGE"
+   "MASK"
   ],
   [
    90,
+   49,
+   2,
    52,
    0,
-   53,
-   0,
-   "MASK"
+   "STRING"
+  ],
+  [
+   91,
+   49,
+   3,
+   52,
+   2,
+   "INT"
   ],
   [
    92,
    49,
-   2,
-   54,
-   1,
-   "STRING"
+   4,
+   52,
+   3,
+   "INT"
   ],
   [
    93,
-   49,
-   3,
+   53,
+   0,
    54,
-   3,
-   "INT"
+   0,
+   "MODEL"
   ],
   [
    94,
-   49,
-   4,
    54,
-   4,
-   "INT"
-  ],
-  [
-   95,
+   0,
    55,
    0,
-   56,
-   0,
    "MODEL"
   ],
   [
-   96,
-   56,
+   113,
+   69,
    0,
-   57,
-   0,
-   "MODEL"
-  ],
-  [
-   115,
-   71,
-   0,
-   62,
+   60,
    0,
    "BOOLEAN"
   ],
   [
+   114,
+   59,
+   0,
+   60,
+   1,
+   "STRING"
+  ],
+  [
+   115,
+   57,
+   0,
+   60,
+   2,
+   "STRING"
+  ],
+  [
    116,
+   60,
+   0,
    61,
    0,
-   62,
-   1,
    "STRING"
   ],
   [
    117,
-   59,
-   0,
-   62,
-   2,
-   "STRING"
-  ],
-  [
-   118,
-   62,
-   0,
-   63,
-   0,
-   "STRING"
-  ],
-  [
-   119,
    49,
    0,
-   64,
+   62,
    0,
    "IMAGE"
   ],
   [
-   121,
-   53,
+   119,
+   51,
    0,
-   64,
+   62,
    2,
    "MASK"
   ],
   [
-   122,
-   57,
+   120,
+   55,
    0,
-   66,
+   64,
    0,
    "MODEL"
   ],
   [
-   123,
-   60,
+   121,
+   58,
    0,
-   66,
+   64,
    1,
    "CONDITIONING"
   ],
   [
-   124,
-   65,
+   122,
+   63,
    0,
-   67,
+   65,
    0,
    "NOISE"
   ],
   [
-   125,
-   66,
+   123,
+   64,
    0,
-   67,
+   65,
    1,
    "GUIDER"
   ],
   [
-   126,
-   57,
+   124,
+   55,
    1,
-   67,
+   65,
    2,
    "SAMPLER"
   ],
   [
-   127,
-   57,
+   125,
+   55,
    2,
-   67,
+   65,
    3,
    "SIGMAS"
   ],
   [
-   128,
-   64,
+   126,
+   62,
    0,
-   67,
+   65,
    4,
    "LATENT"
   ],
   [
-   129,
-   67,
+   127,
+   65,
    0,
-   68,
+   66,
    0,
    "LATENT"
   ],
   [
-   132,
-   68,
+   130,
+   66,
    0,
-   69,
+   67,
    1,
    "IMAGE"
   ],
   [
-   133,
+   131,
    49,
    2,
-   69,
+   67,
    2,
    "STRING"
   ],
   [
-   134,
-   53,
+   132,
+   51,
    0,
-   69,
+   67,
    3,
+   "MASK"
+  ],
+  [
+   134,
+   67,
+   0,
+   68,
+   1,
+   "IMAGE"
+  ],
+  [
+   135,
+   67,
+   1,
+   68,
+   5,
    "MASK"
   ],
   [
@@ -11455,118 +11470,110 @@
    69,
    0,
    70,
-   1,
-   "IMAGE"
-  ],
-  [
-   137,
-   69,
-   1,
-   70,
-   5,
-   "MASK"
-  ],
-  [
-   138,
-   71,
-   0,
-   72,
    0,
    "BOOLEAN"
   ],
   [
-   140,
+   138,
+   68,
+   0,
+   70,
+   2,
+   "IMAGE"
+  ],
+  [
+   139,
    70,
    0,
-   72,
-   2,
+   71,
+   0,
    "IMAGE"
   ],
   [
    141,
+   71,
+   0,
    72,
-   0,
-   73,
-   0,
-   "IMAGE"
-  ],
-  [
-   143,
-   73,
-   0,
-   74,
    1,
    "IMAGE"
   ],
   [
-   144,
-   74,
+   142,
+   72,
    2,
-   75,
+   73,
    0,
    "STRING"
   ],
   [
-   145,
-   74,
+   143,
+   72,
    0,
-   76,
+   74,
    0,
    "IMAGE"
   ],
   [
-   149,
-   80,
+   147,
+   78,
    0,
-   81,
+   79,
    1,
    "IMAGE"
   ],
   [
-   151,
-   81,
+   149,
+   79,
+   0,
+   80,
+   0,
+   "IMAGE"
+  ],
+  [
+   150,
+   79,
    0,
    82,
    0,
    "IMAGE"
   ],
   [
-   152,
+   155,
    81,
    0,
-   84,
-   0,
-   "IMAGE"
-  ],
-  [
-   156,
-   83,
-   0,
-   84,
+   82,
    8,
    "MASK"
   ],
   [
-   161,
+   160,
    2,
    0,
-   85,
+   83,
    0,
    "IMAGE"
   ],
   [
-   162,
+   161,
    2,
    2,
-   86,
+   84,
    0,
    "FLOAT"
+  ],
+  [
+   162,
+   2,
+   1,
+   85,
+   0,
+   "AUDIO"
   ],
   [
    163,
    2,
    3,
-   87,
+   86,
    0,
    "FILMCOMP_SOURCE"
   ],
@@ -11574,7 +11581,7 @@
    164,
    16,
    0,
-   88,
+   87,
    0,
    "IMAGE"
   ],
@@ -11582,7 +11589,7 @@
    165,
    9,
    0,
-   89,
+   88,
    0,
    "BOOLEAN"
   ],
@@ -11590,7 +11597,7 @@
    166,
    3,
    0,
-   90,
+   89,
    0,
    "INT"
   ],
@@ -11598,7 +11605,7 @@
    167,
    10,
    0,
-   91,
+   90,
    0,
    "IMAGE"
   ],
@@ -11606,7 +11613,7 @@
    168,
    23,
    0,
-   92,
+   91,
    0,
    "CLIP"
   ],
@@ -11614,7 +11621,7 @@
    169,
    6,
    0,
-   93,
+   92,
    0,
    "CLIP"
   ],
@@ -11622,7 +11629,7 @@
    170,
    29,
    0,
-   94,
+   93,
    0,
    "IMAGE"
   ],
@@ -11630,7 +11637,7 @@
    171,
    21,
    0,
-   95,
+   94,
    0,
    "VAE"
   ],
@@ -11638,7 +11645,7 @@
    172,
    33,
    1,
-   96,
+   95,
    0,
    "CLIP"
   ],
@@ -11646,7 +11653,7 @@
    173,
    33,
    0,
-   97,
+   96,
    0,
    "MODEL"
   ],
@@ -11654,7 +11661,7 @@
    174,
    38,
    0,
-   98,
+   97,
    0,
    "MASK"
   ],
@@ -11662,7 +11669,7 @@
    175,
    40,
    0,
-   99,
+   98,
    0,
    "MASK"
   ],
@@ -11670,7 +11677,7 @@
    176,
    42,
    0,
-   100,
+   99,
    0,
    "MASK"
   ],
@@ -11678,7 +11685,7 @@
    177,
    43,
    0,
-   101,
+   100,
    0,
    "IMAGE"
   ],
@@ -11686,7 +11693,7 @@
    178,
    48,
    0,
-   102,
+   101,
    0,
    "MASK"
   ],
@@ -11694,15 +11701,15 @@
    179,
    49,
    0,
-   103,
+   102,
    0,
    "IMAGE"
   ],
   [
    180,
-   68,
+   66,
    0,
-   104,
+   103,
    0,
    "IMAGE"
   ],
@@ -11710,21 +11717,21 @@
    181,
    43,
    1,
-   105,
+   104,
    0,
    "MASK"
   ],
   [
    182,
-   72,
+   70,
    0,
-   106,
+   105,
    0,
    "IMAGE"
   ],
   [
    188,
-   114,
+   113,
    0,
    4,
    1,
@@ -11732,23 +11739,23 @@
   ],
   [
    189,
-   115,
+   114,
    0,
-   54,
-   2,
+   52,
+   1,
    "INT"
   ],
   [
    190,
-   116,
+   115,
    0,
-   73,
+   71,
    1,
    "INT"
   ],
   [
    194,
-   120,
+   119,
    0,
    29,
    1,
@@ -11756,7 +11763,7 @@
   ],
   [
    196,
-   122,
+   121,
    0,
    12,
    0,
@@ -11764,7 +11771,7 @@
   ],
   [
    197,
-   123,
+   122,
    0,
    13,
    0,
@@ -11772,23 +11779,23 @@
   ],
   [
    198,
-   124,
+   123,
    0,
-   58,
+   56,
    0,
    "BOOLEAN"
   ],
   [
    200,
-   126,
+   125,
    0,
-   58,
+   56,
    2,
    "IMAGE"
   ],
   [
    201,
-   127,
+   126,
    0,
    29,
    2,
@@ -11796,23 +11803,23 @@
   ],
   [
    203,
-   129,
+   128,
    0,
-   64,
+   62,
    1,
    "VAE"
   ],
   [
    204,
-   130,
+   129,
    0,
-   68,
+   66,
    1,
    "VAE"
   ],
   [
    205,
-   131,
+   130,
    0,
    24,
    16,
@@ -11820,7 +11827,7 @@
   ],
   [
    207,
-   133,
+   132,
    0,
    37,
    1,
@@ -11828,7 +11835,7 @@
   ],
   [
    208,
-   134,
+   133,
    0,
    39,
    1,
@@ -11836,7 +11843,7 @@
   ],
   [
    209,
-   135,
+   134,
    0,
    41,
    1,
@@ -11844,7 +11851,7 @@
   ],
   [
    210,
-   136,
+   135,
    0,
    46,
    1,
@@ -11852,7 +11859,7 @@
   ],
   [
    211,
-   137,
+   136,
    0,
    34,
    1,
@@ -11860,7 +11867,7 @@
   ],
   [
    212,
-   137,
+   136,
    0,
    35,
    1,
@@ -11868,7 +11875,7 @@
   ],
   [
    213,
-   137,
+   136,
    0,
    36,
    1,
@@ -11876,7 +11883,7 @@
   ],
   [
    214,
-   140,
+   139,
    0,
    45,
    1,
@@ -11884,7 +11891,7 @@
   ],
   [
    215,
-   141,
+   140,
    0,
    4,
    0,
@@ -11892,7 +11899,7 @@
   ],
   [
    216,
-   142,
+   141,
    0,
    29,
    4,
@@ -11900,7 +11907,7 @@
   ],
   [
    217,
-   143,
+   142,
    0,
    29,
    6,
@@ -11908,7 +11915,7 @@
   ],
   [
    218,
-   144,
+   143,
    0,
    24,
    2,
@@ -11916,7 +11923,7 @@
   ],
   [
    219,
-   145,
+   144,
    0,
    24,
    3,
@@ -11924,7 +11931,7 @@
   ],
   [
    220,
-   146,
+   145,
    0,
    31,
    1,
@@ -11932,7 +11939,7 @@
   ],
   [
    221,
-   147,
+   146,
    0,
    37,
    0,
@@ -11940,7 +11947,7 @@
   ],
   [
    222,
-   148,
+   147,
    0,
    39,
    0,
@@ -11948,7 +11955,7 @@
   ],
   [
    223,
-   149,
+   148,
    0,
    41,
    0,
@@ -11956,7 +11963,7 @@
   ],
   [
    224,
-   150,
+   149,
    0,
    43,
    0,
@@ -11964,7 +11971,7 @@
   ],
   [
    225,
-   151,
+   150,
    0,
    43,
    1,
@@ -11972,7 +11979,7 @@
   ],
   [
    226,
-   152,
+   151,
    0,
    43,
    2,
@@ -11980,7 +11987,7 @@
   ],
   [
    227,
-   153,
+   152,
    0,
    43,
    24,
@@ -11988,7 +11995,7 @@
   ],
   [
    228,
-   154,
+   153,
    0,
    43,
    26,
@@ -11996,7 +12003,7 @@
   ],
   [
    229,
-   155,
+   154,
    0,
    46,
    0,
@@ -12004,7 +12011,7 @@
   ],
   [
    230,
-   156,
+   155,
    0,
    48,
    1,
@@ -12012,7 +12019,7 @@
   ],
   [
    231,
-   157,
+   156,
    0,
    49,
    0,
@@ -12020,134 +12027,142 @@
   ],
   [
    232,
-   158,
+   157,
    0,
-   54,
-   0,
+   52,
+   4,
    "IMAGE"
   ],
   [
    233,
-   159,
+   158,
    0,
-   69,
+   67,
    0,
    "IMAGE"
   ],
   [
    234,
-   160,
+   159,
    0,
-   70,
+   68,
    0,
    "IMAGE"
   ],
   [
    235,
-   161,
+   160,
    0,
-   72,
+   70,
    1,
    "IMAGE"
   ],
   [
    236,
-   162,
+   161,
    0,
-   74,
+   72,
    0,
    "IMAGE"
   ],
   [
    237,
-   163,
-   0,
-   80,
-   0,
-   "IMAGE"
-  ],
-  [
-   238,
-   164,
-   0,
-   80,
-   4,
-   "MASK"
-  ],
-  [
-   239,
-   165,
-   0,
-   81,
-   0,
-   "IMAGE"
-  ],
-  [
-   240,
-   166,
-   0,
-   81,
-   20,
-   "MASK"
-  ],
-  [
-   241,
-   167,
-   0,
-   84,
-   1,
-   "FLOAT"
-  ],
-  [
-   242,
-   168,
-   0,
-   84,
-   6,
-   "FILMCOMP_SOURCE"
-  ],
-  [
-   243,
-   169,
-   0,
-   83,
-   0,
-   "MASK"
-  ],
-  [
-   244,
-   170,
-   0,
-   77,
-   0,
-   "IMAGE"
-  ],
-  [
-   245,
-   171,
-   0,
-   77,
-   3,
-   "MASK"
-  ],
-  [
-   246,
-   172,
+   162,
    0,
    78,
    0,
    "IMAGE"
   ],
   [
-   247,
-   173,
+   238,
+   163,
+   0,
+   78,
+   4,
+   "MASK"
+  ],
+  [
+   239,
+   164,
    0,
    79,
    0,
    "IMAGE"
   ],
   [
+   240,
+   165,
+   0,
+   79,
+   20,
+   "MASK"
+  ],
+  [
+   241,
+   166,
+   0,
+   82,
+   1,
+   "FLOAT"
+  ],
+  [
+   242,
+   167,
+   0,
+   82,
+   5,
+   "AUDIO"
+  ],
+  [
+   243,
+   168,
+   0,
+   82,
+   6,
+   "FILMCOMP_SOURCE"
+  ],
+  [
+   244,
+   169,
+   0,
+   81,
+   0,
+   "MASK"
+  ],
+  [
+   245,
+   170,
+   0,
+   75,
+   0,
+   "IMAGE"
+  ],
+  [
+   246,
+   171,
+   0,
+   75,
+   3,
+   "MASK"
+  ],
+  [
+   247,
+   172,
+   0,
+   76,
+   0,
+   "IMAGE"
+  ],
+  [
    248,
+   173,
+   0,
+   77,
+   0,
+   "IMAGE"
+  ],
+  [
+   249,
    174,
    0,
    44,
@@ -12155,40 +12170,40 @@
    "FLOAT"
   ],
   [
-   249,
+   250,
    175,
+   0,
+   75,
+   1,
+   "FLOAT"
+  ],
+  [
+   251,
+   176,
+   0,
+   76,
+   1,
+   "FLOAT"
+  ],
+  [
+   252,
+   177,
    0,
    77,
    1,
    "FLOAT"
   ],
   [
-   250,
-   176,
-   0,
-   78,
-   1,
-   "FLOAT"
-  ],
-  [
-   251,
-   177,
-   0,
-   79,
-   1,
-   "FLOAT"
-  ],
-  [
-   252,
+   253,
    178,
    0,
-   82,
+   80,
    1,
    "FLOAT"
   ],
   [
    192,
-   118,
+   117,
    0,
    8,
    0,
@@ -12212,7 +12227,7 @@
   ],
   [
    193,
-   119,
+   118,
    0,
    11,
    0,
@@ -12236,7 +12251,7 @@
   ],
   [
    199,
-   125,
+   124,
    0,
    11,
    7,
@@ -12244,137 +12259,137 @@
   ],
   [
    191,
-   117,
+   116,
    0,
    26,
    1,
    "INT"
   ],
   [
-   108,
+   106,
    49,
    3,
-   59,
+   57,
    1,
    "INT"
   ],
   [
-   109,
+   107,
    49,
    4,
-   59,
+   57,
+   2,
+   "INT"
+  ],
+  [
+   108,
+   49,
+   5,
+   57,
+   3,
+   "INT"
+  ],
+  [
+   100,
+   52,
+   0,
+   57,
+   19,
+   "IMAGE"
+  ],
+  [
+   254,
+   179,
+   0,
+   57,
+   22,
+   "IMAGE"
+  ],
+  [
+   206,
+   131,
+   0,
+   57,
+   25,
+   "CLIP"
+  ],
+  [
+   102,
+   56,
+   0,
+   57,
+   23,
+   "IMAGE"
+  ],
+  [
+   195,
+   120,
+   0,
+   58,
+   0,
+   "CLIP"
+  ],
+  [
+   97,
+   57,
+   0,
+   58,
+   1,
+   "STRING"
+  ],
+  [
+   109,
+   49,
+   3,
+   58,
    2,
    "INT"
   ],
   [
    110,
    49,
-   5,
-   59,
+   4,
+   58,
    3,
    "INT"
-  ],
-  [
-   102,
-   54,
-   0,
-   59,
-   19,
-   "IMAGE"
-  ],
-  [
-   253,
-   179,
-   0,
-   59,
-   22,
-   "IMAGE"
-  ],
-  [
-   206,
-   132,
-   0,
-   59,
-   25,
-   "CLIP"
-  ],
-  [
-   104,
-   58,
-   0,
-   59,
-   23,
-   "IMAGE"
-  ],
-  [
-   195,
-   121,
-   0,
-   60,
-   0,
-   "CLIP"
-  ],
-  [
-   99,
-   59,
-   0,
-   60,
-   1,
-   "STRING"
   ],
   [
    111,
    49,
-   3,
-   60,
-   2,
-   "INT"
-  ],
-  [
-   112,
-   49,
-   4,
-   60,
-   3,
-   "INT"
-  ],
-  [
-   113,
-   49,
    5,
-   60,
+   58,
    4,
    "INT"
   ],
   [
    202,
-   128,
+   127,
    0,
-   60,
+   58,
    6,
    "VAE"
   ],
   [
-   105,
-   54,
+   103,
+   52,
    0,
-   60,
+   58,
    9,
    "IMAGE"
   ],
   [
-   254,
+   255,
    180,
    0,
-   60,
+   58,
    10,
    "IMAGE"
   ],
   [
-   107,
-   58,
+   105,
+   56,
    0,
-   60,
+   58,
    11,
    "IMAGE"
   ],
@@ -12385,22 +12400,6 @@
    32,
    0,
    "VIDEO"
-  ],
-  [
-   255,
-   2,
-   1,
-   181,
-   0,
-   "AUDIO"
-  ],
-  [
-   256,
-   182,
-   0,
-   84,
-   5,
-   "AUDIO"
   ]
  ],
  "groups": [
@@ -12411,7 +12410,7 @@
     0,
     0,
     2050,
-    1950
+    2025
    ],
    "color": "#2f5070",
    "flags": {}
@@ -12435,7 +12434,7 @@
     7150,
     0,
     3875,
-    2325
+    2375
    ],
    "color": "#5a3d6a",
    "flags": {}
@@ -12457,7 +12456,7 @@
    "title": "05 COMPOSITE",
    "bounding": [
     0,
-    2425,
+    2475,
     1975,
     1625
    ],
@@ -12469,9 +12468,9 @@
    "title": "06 REFINE THE FACE (H3 ref2va)",
    "bounding": [
     2075,
-    2425,
-    10000,
-    2775
+    2475,
+    10075,
+    3250
    ],
    "color": "#5a3d6a",
    "flags": {}
@@ -12480,10 +12479,10 @@
    "id": 7,
    "title": "07 FINISH AND WRITE",
    "bounding": [
-    12175,
-    2425,
+    12250,
+    2475,
     2400,
-    1800
+    1750
    ],
    "color": "#6a2f2f",
    "flags": {}
@@ -12493,7 +12492,7 @@
    "title": "Check face refinement / Ctrl+M enables each preview",
    "bounding": [
     0,
-    5300,
+    5825,
     800,
     1675
    ],

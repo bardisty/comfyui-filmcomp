@@ -267,7 +267,7 @@ def test_crop_nodes_pad_to_the_chosen_grid_and_crop_with_box_follows(monkeypatch
     assert length == crop.shape[0] == _pad_length(n, FRAME_GRIDS[label])
     assert torch.equal(crop[n:], crop[n - 1:n].expand(length - n, -1, -1, -1))
     assert ("padded for %s" % label in report) == (label != "none")
-    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, crop.shape[2], crop.shape[1])
+    (clip, _), _ = _run(monkeypatch, "CropWithBox", box, 0, crop.shape[2], crop.shape[1], images=frames)
     assert clip.shape[0] == length
     (pasted, _), _ = _run(monkeypatch, "PasteCrop", frames, crop, box)
     assert pasted.shape[0] == n
@@ -284,7 +284,7 @@ def test_crop_nodes_default_to_their_old_grid(monkeypatch, node, label):
 def test_inpaint_crop_box_pads_crop_with_box_for_void(monkeypatch):
     frames, mask = _clip(23)
     _, box, length, _ = _crop_node(monkeypatch, "InpaintCrop", frames, mask, None)
-    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+    (clip, _), _ = _run(monkeypatch, "CropWithBox", box, 0, 64, 64, images=frames)
     assert clip.shape[0] == length == 29  # 17k+5 would give 39
 
 
@@ -292,7 +292,7 @@ def test_crop_with_box_pads_an_old_box_for_h3(monkeypatch):
     import json
     frames, _ = _clip(23)
     box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 23, "W": 160, "H": 96})
-    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+    (clip, _), _ = _run(monkeypatch, "CropWithBox", box, 0, 64, 64, images=frames)
     assert clip.shape[0] == 39
 
 
@@ -300,7 +300,7 @@ def test_crop_with_box_reads_a_box_saved_before_it_stored_the_frame_size(monkeyp
     import json
     frames, _ = _clip(5)
     box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5})
-    (clip,), _ = _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+    (clip, _), _ = _run(monkeypatch, "CropWithBox", box, 0, 64, 64, images=frames)
     assert clip.shape[0] == 5
 
 
@@ -310,7 +310,7 @@ def test_crop_with_box_rejects_a_bad_grid(monkeypatch, grid):
     frames, _ = _clip(5)
     box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5, "grid": grid})
     with pytest.raises(ValueError, match="box input"):
-        _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+        _run(monkeypatch, "CropWithBox", box, 0, 64, 64, images=frames)
 
 
 @pytest.mark.parametrize("change", [{"w": True}, {"h": 0}, {"w": 64.5}, {"xy": [[40, True]] * 5},
@@ -320,7 +320,7 @@ def test_crop_with_box_rejects_a_bad_size_or_position(monkeypatch, change):
     frames, _ = _clip(5)
     box = json.dumps({"w": 64, "h": 48, "xy": [[40, 20]] * 5, "W": 160, "H": 96, "grid": [8, 1]} | change)
     with pytest.raises(ValueError, match="box input"):
-        _run(monkeypatch, "CropWithBox", frames, box, 0, 64, 64)
+        _run(monkeypatch, "CropWithBox", box, 0, 64, 64, images=frames)
 
 
 def test_inpaint_crop_every_piece_mode_sizes_the_box_for_the_widest_frame(monkeypatch):
@@ -344,4 +344,4 @@ def test_crop_with_box_rejects_a_box_with_only_one_of_the_frame_sizes(monkeypatc
     box = {"w": 64, "h": 48, "xy": [[40, 20]] * 5, "W": 160, "H": 96, "grid": [8, 1]}
     del box[drop]
     with pytest.raises(ValueError, match="box input"):
-        _run(monkeypatch, "CropWithBox", frames, json.dumps(box), 0, 64, 64)
+        _run(monkeypatch, "CropWithBox", json.dumps(box), 0, 64, 64, images=frames)

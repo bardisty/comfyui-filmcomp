@@ -306,7 +306,7 @@ def test_temporal_clean_plate_locked_matches_sequential_reference(monkeypatch):
         x0 = 4 + t * 4
         rm[t, 12:28, x0:x0 + 10] = 1.0
         frames[t, 12:28, x0:x0 + 10] = 0.0
-    out, valid, cleanup = plate.TemporalCleanPlate.execute(
+    out, valid, cleanup, _ = plate.TemporalCleanPlate.execute(
         frames, rm, grow=2, frames_averaged=3, seed=7, camera="locked off",
         edge_feather=0, luma_match=0.0, subpixel_align=False,
     )

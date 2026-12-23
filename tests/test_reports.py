@@ -58,7 +58,7 @@ def test_nodes_mention_a_longer_mask():
                                                            props_mask=long)[-1]
     assert line % "mask" in crop.FixedBoxCrop.execute(FILM, 0, 0, 64, 64, 64, 64, mask=long)[-1]
     assert line % "remove_mask" in plate.TemporalCleanPlate.execute(FILM, long, 2, 1)[-1]
-    assert line % "exclude" in plate.CleanStaticArea.execute(FILM, PERSON[:1], 0, 1, 0, 0, 50, exclude=long)[-1]
+    assert line % "exclude" in plate.CleanStaticArea.execute(FILM, 0, 1, 0, 0, 50, exclude=long)[-1]
     assert line % "shadow_mask" in shadow.ShadowExtract.execute(FILM, long, 8, 1.5)[-1]
     assert line % "density" in shadow.ShadowComposite.execute(FILM, long * 0.5, 1.0, 1.5)[-1]
 
@@ -143,7 +143,7 @@ def test_paste_crop_names_frame_grid_when_the_model_made_fewer_frames():
 
 def test_crop_with_box_reports_frames_outside_the_box():
     moving = box([[t, 0] for t in range(N)])
-    run = lambda count, b, index=0: crop.CropWithBox.execute(frames(count), b, index, 32, 32)[-1]
+    run = lambda count, b, index=0: crop.CropWithBox.execute(b, index, 32, 32, images=frames(count))[-1]
     assert run(1, moving, 5) == "1 image, cropped to 32x32 with the box of frame 5"
     assert "WARNING: index is 6, but the box ends at frame 5" in run(1, moving, 6)
     assert "WARNING" not in run(1, box([[4, 4]] * N), 99)          # a box that holds still is the same everywhere

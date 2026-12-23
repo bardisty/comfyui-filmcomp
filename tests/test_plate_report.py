@@ -37,7 +37,7 @@ def _run(monkeypatch, frames, rm, **kw):
 
     monkeypatch.setattr(plate, "_moving_clean_plate", capture)
     plate.ui.PreviewText.reset_mock()
-    out, valid, cleanup = plate.TemporalCleanPlate.execute(frames, rm, 4, 3, seed=5, **kw)
+    out, valid, cleanup, gaps = plate.TemporalCleanPlate.execute(frames, rm, 4, 3, seed=5, **kw)
     return out, valid, cleanup, plate.ui.PreviewText.call_args.args[0], seen
 
 

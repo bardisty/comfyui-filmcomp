@@ -27,6 +27,12 @@ def _recovered(valid, need):
     return 100.0 * full / total, 100.0 * part / total, 100.0 * (v.numel() - full - part) / total
 
 
+def _gaps(valid):
+    """What an inpainting model still has to fill. It costs no memory when nothing is left."""
+    gaps = valid < FULL
+    return gaps.float() if bool(gaps.any()) else torch.zeros((1, 1, 1)).expand(valid.shape)
+
+
 def _moving_clean_plate(original, need, busy, n, h, w, search_frames, k, gen_g, dev):
     """Clean plate for a moving camera (see _moving_fill). -> (plate, valid)."""
     out = original[:n, ..., :3].clone()
@@ -169,7 +175,10 @@ class TemporalCleanPlate(io.ComfyNode):
                      io.Mask.Output(display_name="cleanup",
                                     tooltip="How much of each pixel comes from other frames (0 to 1): valid inside "
                                             "the removal area, 0 outside it except for the edge_feather ring "
-                                            "(camera: locked off).")],
+                                            "(camera: locked off)."),
+                     io.Mask.Output(display_name="gaps",
+                                    tooltip="What still needs filling, for an inpainting model: 1 where valid is below "
+                                            "0.99, 0 elsewhere.")],
         )
 
     @classmethod
@@ -202,7 +211,7 @@ class TemporalCleanPlate(io.ComfyNode):
             busy[s:e] = (b > 0).cpu()
         if not bool(need.any()):
             return io.NodeOutput(original[..., :3].clone(), torch.ones_like(need, dtype=torch.float32),
-                                 need.float(), ui=ui.PreviewText("nothing to remove"))
+                                 need.float(), need.float(), ui=ui.PreviewText("nothing to remove"))
         if camera == "moving":
             out, valid = _moving_clean_plate(original, need, busy, n, h, w, int(search_frames), int(frames_averaged),
                                              torch.Generator(device=dev).manual_seed(seed), dev)
@@ -216,7 +225,7 @@ class TemporalCleanPlate(io.ComfyNode):
             if ignored:
                 info = ("WARNING: %s had no effect, because camera is set to moving. Stabilize the shot and choose locked "
                         "off to use %s.\n" % (_listed(ignored), "it" if len(ignored) == 1 else "them")) + info
-            return io.NodeOutput(out, valid, valid * need, ui=ui.PreviewText(info))
+            return io.NodeOutput(out, valid, valid * need, _gaps(valid), ui=ui.PreviewText(info))
         out = original[:n, ..., :3].clone()
         valid = torch.ones((n, h, w), dtype=torch.float32)
         cleanup = torch.zeros_like(valid)
@@ -338,7 +347,7 @@ class TemporalCleanPlate(io.ComfyNode):
         if worst > 6:
             info = ("WARNING: the camera moves, so locked off fills from the wrong places. Set camera to moving, or "
                     "stabilize the shot first (Track Camera, Stabilize).\n") + info
-        return io.NodeOutput(out, valid, cleanup, ui=ui.PreviewText(info))
+        return io.NodeOutput(out, valid, cleanup, _gaps(valid), ui=ui.PreviewText(info))
 
 class CleanStaticArea(io.ComfyNode):
     @classmethod
@@ -358,8 +367,10 @@ class CleanStaticArea(io.ComfyNode):
                         "moving grain of its own, so put the area inside Film Grain Match's region.",
             inputs=[
                 io.Image.Input("frames", tooltip="The shot, stabilized if the camera moves."),
-                io.Mask.Input("mask", tooltip="The area to clean (one mask). A mask the size of the frames is used as "
-                                              "it is; a mask the size of the original shot is moved with the track."),
+                io.Mask.Input("mask", optional=True,
+                              tooltip="The area to clean (one mask). A mask the size of the frames is used as "
+                                      "it is; a mask the size of the original shot is moved with the track. Leave it "
+                                      "unconnected to clean the whole frame, a stabilized canvas's margins included."),
                 CameraTrack.Input("track", optional=True,
                                   tooltip="The track the frames were stabilized with, to move shot-sized masks onto "
                                           "the stabilized canvas."),
@@ -384,8 +395,8 @@ class CleanStaticArea(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, frames, mask, exclude_grow, min_frames, grow, feather, percentile, fill_unseen=False, track=None,
-                exclude=None) -> io.NodeOutput:
+    def execute(cls, frames, exclude_grow, min_frames, grow, feather, percentile, fill_unseen=False, track=None,
+                exclude=None, mask=None) -> io.NodeOutput:
         import cv2
         import numpy as np
         longer = _longer(frames.shape[0], exclude=exclude)
@@ -407,7 +418,7 @@ class CleanStaticArea(io.ComfyNode):
                                            borderMode=cv2.BORDER_CONSTANT)
             return cv2.resize(m2d, (W, H), interpolation=cv2.INTER_LINEAR) if m2d.shape != (H, W) else m2d
 
-        m0 = mask[0].float().cpu().numpy().astype(np.float32)
+        m0 = mask[0].float().cpu().numpy().astype(np.float32) if mask is not None else np.ones((H, W), np.float32)
         if m0.shape != (H, W) and track is not None:
             src = cv2.resize(m0, (track["width"], track["height"])) if m0.shape != (track["height"], track["width"]) else m0
             area = np.zeros((H, W), np.float32)

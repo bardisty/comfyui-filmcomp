@@ -24,7 +24,7 @@ import comfy.utils
 from comfy_api.latest import io
 
 from .grain import BANDS, HIGHPASS, MEAN_ABS, _Filters
-from .ops import REPORTING, _blur, _frames, _longer, _mask_resize
+from .ops import REPORTING, REPORT_TIP, _blur, _frames, _longer, _mask_resize
 
 CATEGORY = "FilmComp/Grain"
 LUMA = (0.2126, 0.7152, 0.0722)
@@ -351,8 +351,8 @@ class FilmGrain(io.ComfyNode):
                               tooltip="Where to add grain and how much (0-1; one frame or one per frame). Unconnected: "
                                       "the whole frame."),
             ],
-            outputs=[io.Image.Output(display_name="images"),
-                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
+            outputs=[io.Image.Output(display_name="images", tooltip="The shot with grain."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)],
         )
 
     @classmethod

@@ -347,8 +347,11 @@ class WorkingResolution(io.ComfyNode):
                              tooltip="Load this many frames and the matching audio. 0 loads through the end. "
                                      "Use a smaller count to reduce RAM usage."),
             ],
-            outputs=[io.Image.Output(display_name="images"), io.Audio.Output(display_name="audio"),
-                     io.Float.Output(display_name="fps"), Source.Output(display_name="source")],
+            outputs=[io.Image.Output(display_name="images", tooltip="The selected frames at working size."),
+                     io.Audio.Output(display_name="audio", tooltip="The sound of the same frames, for Write Video."),
+                     io.Float.Output(display_name="fps", tooltip="The clip's frame rate, for Write Video."),
+                     Source.Output(display_name="source", tooltip="Where the film is and which frames were read. Connect it to "
+                                                                  "Write Video to export a repair at the film's size.")],
             **REPORTING,
         )
 

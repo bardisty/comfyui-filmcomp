@@ -50,7 +50,10 @@ def test_profile_is_portable_and_repeatable(tmp_path, monkeypatch):
     path, = SaveFilmProfile.execute(p, "Summer 1959")
     assert path == "filmcomp_profiles/Summer 1959.json"
     assert json.loads((tmp_path / path).read_text()) == p
-    assert SaveFilmProfile.execute(p, "Summer 1959")[0].endswith("Summer 1959_2.json")
+    assert SaveFilmProfile.execute(p, "Summer 1959")[0] == path                 # the same measurements, the same file
+    other = dict(p, frames=p["frames"] + 1)
+    for _ in range(2):                                                         # a taken name gets a number, once
+        assert SaveFilmProfile.execute(other, "Summer 1959")[0].endswith("Summer 1959_2.json")
     assert profile_io._files() == ["Summer 1959.json", "Summer 1959_2.json"]
     film.zero_()
     loaded, _ = LoadFilmProfile.execute("Summer 1959.json")

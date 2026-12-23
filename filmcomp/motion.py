@@ -16,7 +16,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import REPORTING, _frames, _longer, _map_pool, _mask_resize
+from .ops import REPORTING, REPORT_TIP, _frames, _longer, _map_pool, _mask_resize
 
 CATEGORY = "FilmComp/Motion"
 
@@ -89,8 +89,8 @@ class MatchMotionBlur(io.ComfyNode):
                                tooltip="Motion (px per frame) below which nothing is blurred; full blur from twice "
                                        "this (flow noise on still areas is about 1 px)."),
             ],
-            outputs=[io.Image.Output(display_name="images"),
-                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
+            outputs=[io.Image.Output(display_name="images", tooltip="The shot with motion blur."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)],
         )
 
     @classmethod

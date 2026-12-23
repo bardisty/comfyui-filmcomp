@@ -12,7 +12,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
 from . import measurement
-from .ops import BATCH, REPORTING, _frames, _longer, _map_pool, _mask_resize, _read_frames
+from .ops import BATCH, REPORTING, REPORT_TIP, _frames, _longer, _map_pool, _mask_resize, _read_frames
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 _DISTANCE = np.arange(-12, 13, dtype=np.float32)
@@ -595,7 +595,8 @@ class MatchFilmOptics(io.ComfyNode):
                 ),
                 measurement.state_input(),
             ],
-            outputs=[io.Image.Output(display_name="images"), io.String.Output(display_name="report")],
+            outputs=[io.Image.Output(display_name="images", tooltip="The shot with the film's optics."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)],
         )
 
     @classmethod

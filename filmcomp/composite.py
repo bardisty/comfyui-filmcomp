@@ -589,7 +589,7 @@ class ReplacementComposite(io.ComfyNode):
                 io.Int.Input("holdout_fade", optional=True, default=2, min=0, max=60, advanced=True,
                              tooltip="Number of transition frames on either side of each holdout."),
             ],
-            outputs=[io.Image.Output(display_name="composite"),
+            outputs=[io.Image.Output(display_name="composite", tooltip="The footage with the new person in it."),
                      io.Mask.Output(display_name="mask", tooltip="The soft matte of what was pasted, per frame.")],
         )
 

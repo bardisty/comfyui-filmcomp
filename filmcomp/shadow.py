@@ -75,11 +75,12 @@ class ShadowExtract(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompShadowExtract", display_name="FilmComp: Shadow Extract",
             category="FilmComp/Plate", **REPORTING,
+            search_aliases=["filmcomp", "cast shadow", "shadow matte", "shadow pass", "extract shadow"],
             description="Estimate a cast shadow's fractional light loss from sRGB frames. "
                         "Use a loose shadow track on a similarly lit surface. Exclude the subject.",
             inputs=[
-                io.Image.Input("render"),
-                io.Mask.Input("shadow_mask"),
+                io.Image.Input("render", tooltip="The frames whose shadow to measure, such as an H3 render of the new person."),
+                io.Mask.Input("shadow_mask", tooltip="Where the shadow falls. A loose mask is fine (SAM 3 'shadow')."),
                 io.Mask.Input("exclude_mask", optional=True, tooltip="Foreground, including shoes and legs."),
                 io.Int.Input("radius", default=40, min=2, max=256,
                              tooltip="Distance in pixels to sample lit ground. Reach beyond the shadow."),
@@ -119,6 +120,7 @@ class ShadowComposite(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompShadowComposite", display_name="FilmComp: Shadow Composite",
             category="FilmComp/Plate", **REPORTING,
+            search_aliases=["filmcomp", "cast shadow", "add shadow", "transfer shadow", "remove shadow"],
             description="Restore the old shadow from a motion-matched clean plate, then multiply the new "
                         "shadow into the footage in linear light. Feed the result behind the replacement.",
             inputs=[
@@ -127,14 +129,16 @@ class ShadowComposite(io.ComfyNode):
                 io.Mask.Input("remove_mask", optional=True, tooltip="Area to restore, including the old shadow."),
                 io.Image.Input("clean_plate", optional=True, tooltip="Temporal Clean Plate with the old shadow removed."),
                 io.Mask.Input("valid", optional=True, tooltip="Temporal Clean Plate validity. Unseen areas keep the source."),
-                io.Float.Input("strength", default=1.0, min=0, max=2, step=0.05),
+                io.Float.Input("strength", default=1.0, min=0, max=2, step=0.05,
+                               tooltip="How dark the shadow gets. 1 keeps the measured light loss. 0 adds no shadow."),
                 io.Float.Input("feather", default=1.5, min=0, max=16, step=0.25,
                                tooltip="Softness of the repair edge. Grow the clean plate beyond this edge."),
                 io.Float.Input("tint", default=0.0, min=0, max=2, step=0.05, optional=True,
                                tooltip="Blue skylight in the shadow. 0 is neutral gray. 1 matches a real shadow under a "
                                        "clear desert sky. Leave it at 0 indoors or under clouds."),
             ],
-            outputs=[io.Image.Output(display_name="shadowed_plate")])
+            outputs=[io.Image.Output(display_name="shadowed_plate", tooltip="The footage with the new shadow, for the background "
+                                                                             "of Replacement Composite.")])
 
     @classmethod
     def execute(cls, original, density, strength, feather, remove_mask=None, clean_plate=None, valid=None, tint=0.0):

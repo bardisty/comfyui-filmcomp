@@ -20,6 +20,7 @@ from comfy_api.latest import io, ui
 from . import film_grain, profile as profiles, profile_grain, proxy, write
 from .finish import _frame_count, finish_controls
 from .motion import MatchMotionBlur, _flow_scale
+from .ops import REPORT_TIP
 from .profile_io import FilmProfile, validate
 
 
@@ -333,7 +334,8 @@ class FinishVideo(io.ComfyNode):
                 io.Boolean.Input("review_copy", default=True, tooltip="Also encode an H.264 review in the same pass."),
                 io.Boolean.Input("embed_workflow", default=True, optional=True, tooltip=write.EMBED_TIP),
             ],
-            outputs=[io.String.Output(display_name="path"), io.String.Output(display_name="report")],
+            outputs=[io.String.Output(display_name="path", tooltip="The written file, relative to the output folder."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo, io.Hidden.unique_id], is_output_node=True,
         )
 

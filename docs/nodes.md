@@ -214,7 +214,7 @@ Find all four nodes under `FilmComp/Grade`. Try [Example 10](../README.md#10-reu
 | **Analyze Film** | Connect a continuous shot to `film`. The `profile` output carries the reference measurements. Connect it to several **Apply Film Profile** or **Finish Shot** nodes to finish multiple shots in one workflow. |
 | **Apply Film Profile** | Connect the new frames to `images` and a `FILM_PROFILE` to `profile`. The output keeps the input dimensions, frame count and alpha. The report describes the corrections for this shot. |
 | **Save Film Profile** | Connect the profile, enter a name without a path or extension, and run. The node writes `output/filmcomp_profiles/<name>.json`. If the name exists, it adds a number. The `path` output gives the actual filename relative to the output directory. |
-| **Load Film Profile** | Refresh ComfyUI and choose a saved file. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh. Connect the loaded profile directly to **Apply Film Profile**, **Finish Shot**, or **Finish Video**. |
+| **Load Film Profile** | Choose a saved file. **Save Film Profile** adds new files to the list. To use a profile on another machine, copy the JSON into that machine's `output/filmcomp_profiles/` folder and refresh ComfyUI. Connect the loaded profile directly to **Apply Film Profile**, **Finish Shot**, or **Finish Video**. |
 
 If the file menu says **Check output/filmcomp_profiles**, make sure ComfyUI can read that folder. Use a regular directory for `filmcomp_profiles`. Symbolic links and Windows junctions are unsupported.
 

@@ -359,7 +359,8 @@ class WriteVideo(io.ComfyNode):
             inputs=[
                 io.Image.Input("images", lazy=True, tooltip="The finished frames, at full precision."),
                 io.Float.Input("fps", default=23.976, min=1.0, max=240.0, step=0.001, force_input=True,
-                               tooltip="From Working Resolution or Get Video Components. 23.976 is written as exactly 24000/1001."),
+                               tooltip="From Working Resolution or Get Video Components. If no node gives you the rate, "
+                                       "add a Float node and type it. 23.976 is written as exactly 24000/1001."),
                 io.String.Input("filename_prefix", default="video/shot", tooltip=PREFIX_TIP),
                 io.Combo.Input("format", options=list(FORMATS), default=list(FORMATS)[0],
                                tooltip="ProRes for a master to cut back into the film, H.264 to review (tuned "
@@ -378,7 +379,8 @@ class WriteVideo(io.ComfyNode):
                               "at the source's size. The original film is kept outside it. On the stabilized canvas "
                               "when track is connected, otherwise on the frames."),
                 io.Mask.Input("ground_mask", optional=True, lazy=True, tooltip="Optional stabilized ground replacement area."),
-                io.Boolean.Input("replace_ground", optional=True, force_input=True, default=False),
+                io.Boolean.Input("replace_ground", optional=True, force_input=True, default=False,
+                                 tooltip="Also write the area in ground_mask from the finished frames."),
                 io.Boolean.Input("monochrome", optional=True, force_input=True, default=False,
                                  tooltip="Convert the source background to monochrome too."),
                 io.Mask.Input("matte", optional=True, lazy=True,

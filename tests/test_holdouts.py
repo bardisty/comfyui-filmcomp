@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from filmcomp import composite
+from filmcomp import composite, ops
 
 
 def test_holdout_overlap_and_ends():
@@ -19,7 +19,7 @@ def test_invalid_holdout(ranges):
 def test_holdout_matches_actual_matte(monkeypatch):
     monkeypatch.setattr(composite.comfy.model_management, 'get_torch_device', lambda: 'cpu')
     monkeypatch.setattr(composite.io, 'NodeOutput', lambda *args, **kwargs: args)
-    monkeypatch.setattr(composite, 'BATCH', 3)
+    monkeypatch.setattr(ops, 'BATCH', 3)
     original = torch.zeros(7, 48, 48, 3)
     mask = torch.zeros_like(original[..., 0])
     mask[:, 10:38, 10:38] = 1

@@ -4,7 +4,7 @@ import torch.nn.functional as F
 
 import comfy.model_management
 from comfy_api.latest import io
-from .ops import BATCH, _blur, _dilate, _frames, _mask_resize, _resize
+from .ops import _Progress, _blur, _dilate, _frames, _mask_resize, _resize, _spans
 
 
 # How a shadow under a clear sky filters red, green and blue: each channel's light is the overall light to the power
@@ -95,8 +95,8 @@ class ShadowExtract(io.ComfyNode):
         mask = _mask(shadow_mask, n, h, w, "shadow_mask")
         exclude = _mask(exclude_mask, n, h, w, "exclude_mask") if exclude_mask is not None else None
         out = torch.empty((n, h, w), dtype=torch.float32, device="cpu")
-        for s in range(0, n, BATCH):
-            b = slice(s, s + BATCH)
+        for s, e in _spans(n, _Progress(n)):
+            b = slice(s, e)
             m = mask[b].to(dev)
             fg = exclude[b].to(dev) if exclude is not None else torch.zeros_like(m)
             out[b] = _density(render[b, ..., :3].to(dev).float(), m, fg, radius, softness).cpu()
@@ -139,8 +139,8 @@ class ShadowComposite(io.ComfyNode):
             if valid is not None:
                 valid = _mask(valid, n, h, w, "valid")
         out = torch.empty((n, h, w, 3), dtype=original.dtype, device="cpu")
-        for s in range(0, n, BATCH):
-            b = slice(s, s + BATCH)
+        for s, e in _spans(n, _Progress(n)):
+            b = slice(s, e)
             source = original[b, ..., :3].to(dev).float()
             if clean_plate is not None:
                 patch = _resize(clean_plate[b, ..., :3].to(dev).float(), h, w)

@@ -197,7 +197,8 @@ def test_narrow_video_skips_motion_for_the_whole_shot(tmp_path):
 def test_both_encoders_keep_frames_audio_and_rate(render, tmp_path, start, count, frames, monkeypatch):
     updates = []
     monkeypatch.setattr(stream.comfy.utils, "ProgressBar",
-                        lambda total: SimpleNamespace(update_absolute=lambda n: updates.append((n, total))))
+                        lambda total: SimpleNamespace(update_absolute=lambda n: updates.append((n, total)),
+                                                      update=lambda n: None))
     path, report = stream.FinishVideo.execute(video(render), strength=0, chunk_size=3, start_frame=start,
                                               frame_count=count, filename_prefix="test")
     assert updates == [(min(i + 3, frames), frames) for i in range(0, frames, 3)]
@@ -346,7 +347,7 @@ def test_temporary_windows_lock_retries_only_the_move(render, tmp_path, monkeypa
         return rename(path, target)
 
     monkeypatch.setattr(Path, "rename", busy)
-    monkeypatch.setattr(stream, "sleep", waits.append)
+    monkeypatch.setattr(write, "sleep", waits.append)
     stream.FinishVideo.execute(video(render), strength=0, frame_count=2, filename_prefix="retry")
     assert len(waits) == 2 and moved == [".mp4", ".json", ".mov"]
     assert len(list(tmp_path.glob("retry*"))) == 3
@@ -365,7 +366,7 @@ def test_persistent_lock_preserves_complete_export_and_reports_locations(render,
         return rename(path, target)
 
     monkeypatch.setattr(Path, "rename", busy)
-    monkeypatch.setattr(stream, "sleep", waits.append)
+    monkeypatch.setattr(write, "sleep", waits.append)
     with pytest.raises(OSError, match="Recover") as error:
         stream.FinishVideo.execute(video(render), strength=0, frame_count=2, filename_prefix="locked")
     assert 0 < sum(waits) < 4
@@ -383,7 +384,7 @@ def test_persistent_lock_preserves_complete_export_and_reports_locations(render,
 
 
 def test_output_created_during_export_survives_without_retry(tmp_path, monkeypatch):
-    monkeypatch.setattr(stream, "sleep", lambda _: pytest.fail("unexpected retry"))
+    monkeypatch.setattr(write, "sleep", lambda _: pytest.fail("unexpected retry"))
     with pytest.raises(OSError, match="already exists"):
         with stream._staging(tmp_path, ["info.json", "master.mov"]) as root:
             (root / "info.json").write_text("{}")
@@ -411,7 +412,7 @@ def test_cleanup_lock_does_not_hide_an_encode_failure(tmp_path, monkeypatch, cap
         raise locked(32)
 
     monkeypatch.setattr(stream.shutil, "rmtree", busy)
-    monkeypatch.setattr(stream, "sleep", lambda _: None)
+    monkeypatch.setattr(write, "sleep", lambda _: None)
     with pytest.raises(InterruptedError, match="cancelled"):
         with stream._staging(tmp_path, ["master.mov"]) as root:
             raise InterruptedError("cancelled")

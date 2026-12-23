@@ -5,7 +5,7 @@ import torch.nn.functional as F
 import comfy.model_management
 from comfy_api.latest import io
 from .composite import _holdout_weights
-from .ops import BATCH, _blur, _dilate, _frames, _mask_resize, _max_square, _resize
+from .ops import _Progress, _blur, _dilate, _frames, _mask_resize, _max_square, _resize, _spans
 
 
 def _luma(rgb):
@@ -90,8 +90,7 @@ class DetailComposite(io.ComfyNode):
         out = torch.empty((n, h, w, 3), device="cpu", dtype=original.dtype)
         weights = torch.empty((n, h, w), device="cpu", dtype=torch.float32)
         prev_y = None
-        for s in range(0, n, BATCH):
-            e = min(n, s + BATCH)
+        for s, e in _spans(n, _Progress(n)):
             rgb = original[s:e, ..., :3].to(dev).float()
             base = _luma(rgb)
             detail = _luma(_resize(refined[s:e, ..., :3].to(dev).float(), h, w))

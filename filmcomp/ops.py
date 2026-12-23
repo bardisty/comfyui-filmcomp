@@ -1,5 +1,6 @@
 """Shared tensor helpers: resizing, masks, morphology, blur, sampling."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import math
 import os
 import threading
@@ -20,11 +21,53 @@ _POOL_LOCK = threading.Lock()
 _IN_POOL = threading.local()
 
 
-def _map_pool(fn, items):
-    """Run fn over items using a shared persistent thread pool to avoid per-call thread startup/teardown cost."""
+def _check_cancel():
+    """Stop here if the user pressed Cancel. Call it on the node's own thread."""
+    comfy.model_management.throw_exception_if_processing_interrupted()
+
+
+class _Progress:
+    """A node's progress bar. ComfyUI's own bar looks for Cancel only when it sends an update, and it skips many of them,
+    so this one looks every time."""
+
+    def __init__(self, total):
+        self.bar = comfy.utils.ProgressBar(total)
+
+    def update(self, steps=1):
+        _check_cancel()
+        self.bar.update(steps)
+
+
+def _spans(n, progress=None, size=None):
+    """(start, end) of each batch of n frames. Cancel stops the loop between batches, and each finished batch moves the
+    bar by its frames."""
+    size = size or BATCH
+    for s in range(0, n, size):
+        _check_cancel()
+        e = min(n, s + size)
+        yield s, e
+        if progress is not None:
+            progress.update(e - s)
+
+
+def _map_pool(fn, items, progress=None):
+    """Run fn over items using a shared persistent thread pool to avoid per-call thread startup/teardown cost. The calling
+    thread looks for Cancel and moves the bar as items finish, in order."""
     items = list(items)
-    if len(items) <= 1 or _POOL_WORKERS <= 1 or getattr(_IN_POOL, "active", False):
+    if getattr(_IN_POOL, "active", False):
         return [fn(x) for x in items]
+
+    def collect(results):
+        out = []
+        for result in results:
+            _check_cancel()
+            out.append(result)
+            if progress is not None:
+                progress.update()
+        return out
+
+    if len(items) <= 1 or _POOL_WORKERS <= 1:
+        return collect(map(fn, items))
     global _POOL
     pool = _POOL
     if pool is None:
@@ -43,7 +86,10 @@ def _map_pool(fn, items):
         finally:
             _IN_POOL.active = False
 
-    return list(pool.map(_run, items))
+    # closing drops the items that haven't started when Cancel or an error ends the loop
+    with closing(pool.map(_run, items)) as results:
+        return collect(results)
+
 
 # Schema flag for nodes that show a report. ComfyUI re-sends a flagged node's report when the node comes from the cache
 # (another run with nothing changed, or the same graph opened again), so the report box fills in instead of staying
@@ -203,9 +249,9 @@ def _blur(x, sigma):
     return _blur_exact(x, sigma)
 
 
-def _track_one_object(m):
+def _track_one_object(m, progress=None):
     """[n, H, W] binary masks -> the same with only one connected piece per frame: the piece that overlaps the previous
-    frame's choice most (the largest piece to start, or when nothing overlaps)."""
+    frame's choice most (the largest piece to start, or when nothing overlaps). Moves the bar by n."""
     import cv2
     import numpy as np
     out = torch.zeros_like(m)
@@ -221,7 +267,7 @@ def _track_one_object(m):
 
     for s0 in range(0, n, chunk):
         s1 = min(n, s0 + chunk)
-        ccs = _map_pool(_cc, range(s0, s1))
+        ccs = _map_pool(_cc, range(s0, s1), progress)
         for offset, (k, lab, stats) in enumerate(ccs):
             t = s0 + offset
             if k <= 1:
@@ -302,10 +348,10 @@ def _stage_moving(original, busy, n, dev):
     return orig_dev, busy_dev
 
 
-def _background_flows(original, busy, n, h, w, dev, pbar=None):
+def _background_flows(original, busy, n, h, w, dev, progress=None):
     """Frame-to-frame motion of the background (dense DIS optical flow at half resolution, people masked out and
     filled in from the background around them). -> {+1: [n], -1: [n]} of [1, 2, h/4, w/4] float16 fields in
-    half-resolution pixels: [d][t] takes frame t to frame t + d."""
+    half-resolution pixels: [d][t] takes frame t to frame t + d. Moves the bar by its 2 * (n - 1) flows."""
     import cv2
     import numpy as np
     h2, w2 = h // 2, w // 2
@@ -330,7 +376,7 @@ def _background_flows(original, busy, n, h, w, dev, pbar=None):
             tls.dis = dis
         return td, dis.calc(gray[t], gray[t + d], None)
 
-    raw_flows = dict(_map_pool(_calc_pair, pairs))
+    raw_flows = dict(_map_pool(_calc_pair, pairs, progress))
 
     ys, xs = torch.meshgrid(torch.arange(h2, device=dev, dtype=torch.float32),
                             torch.arange(w2, device=dev, dtype=torch.float32), indexing="ij")
@@ -346,8 +392,8 @@ def _background_flows(original, busy, n, h, w, dev, pbar=None):
     flows = {1: [zero] * n, -1: [zero] * n}
 
     # Batch _fill_flow across multiple pairs at once to saturate the GPU.
-    for p0 in range(0, len(pairs), BATCH):
-        chunk = pairs[p0:p0 + BATCH]
+    for p0, p1 in _spans(len(pairs)):
+        chunk = pairs[p0:p1]
         f_batch = torch.from_numpy(np.stack([raw_flows.pop(td) for td in chunk])).to(dev).permute(0, 3, 1, 2)
         t_idx = [td[0] for td in chunk]
         s_idx = [td[0] + td[1] for td in chunk]
@@ -361,8 +407,6 @@ def _background_flows(original, busy, n, h, w, dev, pbar=None):
             filled = filled.cpu()
         for i, (t, d) in enumerate(chunk):
             flows[d][t] = filled[i:i + 1]
-    if pbar is not None:
-        pbar.update(n)
     return flows
 
 

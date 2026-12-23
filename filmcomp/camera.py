@@ -22,9 +22,8 @@ import cv2
 import numpy as np
 import torch
 
-import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import REPORTING, _frames, _map_pool
+from .ops import REPORTING, _Progress, _frames, _map_pool
 
 CATEGORY = "FilmComp/Camera"
 CameraTrack = io.Custom("FILMCOMP_CAMERA_TRACK")
@@ -137,9 +136,9 @@ class TrackCamera(io.ComfyNode):
     def execute(cls, frames, model, reference_frame, exclude_grow, exclude=None) -> io.NodeOutput:
         n, Hh, Ww = frames.shape[0], frames.shape[1], frames.shape[2]
         exclude = _frames(exclude, n, "Track Camera", "exclude")
-        gray = _map_pool(lambda t: _gray(frames[t]), range(n))
-
         static_exclude = exclude is None or exclude.shape[0] == 1 or exclude.stride(0) == 0
+        progress = _Progress((3 + (not static_exclude)) * n - 1)
+        gray = _map_pool(lambda t: _gray(frames[t]), range(n), progress)
 
         def _make_keep(t):
             if exclude is None:
@@ -163,22 +162,20 @@ class TrackCamera(io.ComfyNode):
             static_m = _make_keep(0)
             keeps = [static_m] * n
         else:
-            keeps = _map_pool(_make_keep, range(n))
+            keeps = _map_pool(_make_keep, range(n), progress)
 
-        pbar = comfy.utils.ProgressBar(2 * n)
         # 1. frame to frame, computed in parallel then chained: to_first[t] maps frame t onto frame 0
         def _step_pair(t):
             a, b = _flow_pairs(gray[t - 1], gray[t], keeps[t - 1])
             H, _ = _fit(b, a, model)                    # frame t -> frame t-1
             return H                                    # None: no fit, assume no movement
 
-        step_mats = _map_pool(_step_pair, range(1, n)) if n > 1 else []
+        step_mats = _map_pool(_step_pair, range(1, n), progress)
         step_failed = [t + 1 for t, H in enumerate(step_mats) if H is None]
         step_mats = [np.eye(3) if H is None else H for H in step_mats]
         to_first = [np.eye(3)]
         for H in step_mats:
             to_first.append(to_first[-1] @ H)
-            pbar.update(1)
         # 2. reference: the frame nearest the middle of the path (of the picture center)
         c = np.array([Ww / 2, Hh / 2, 1.0])
         pos = np.array([(M @ c)[:2] / (M @ c)[2] for M in to_first])
@@ -251,13 +248,12 @@ class TrackCamera(io.ComfyNode):
             d = np.linalg.norm(a - b, axis=1) if len(a) else np.zeros(1)
             return M, float(np.median(d)), fit_inl, fit_n, fit_n == 0
 
-        refined = _map_pool(_refine_one, range(n))
+        refined = _map_pool(_refine_one, range(n), progress)
         mats = [r[0] for r in refined]
         resid = [r[1] for r in refined]
         inliers = [r[2] for r in refined]
         matched = [r[3] for r in refined]
         ref_failed = {t for t in range(n) if refined[t][4]}
-        pbar.update(n)
         mats = [M / M[2, 2] for M in mats]
         track = {"model": model, "reference": ref, "width": Ww, "height": Hh, "matrices": [M.tolist() for M in mats]}
         ox, oy, cw, ch = _margins(track, "Track Camera")
@@ -434,7 +430,6 @@ class Stabilize(io.ComfyNode):
         ones = np.ones((H, W), np.float32)
         static_mask_np = (_mask_np(mask, 0, H, W)
                           if mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0) else None)
-        pbar = comfy.utils.ProgressBar(n)
 
         def _stab_one(t):
             M = _shifted(track, t, ox, oy)
@@ -449,8 +444,7 @@ class Stabilize(io.ComfyNode):
                 m_src = static_mask_np if static_mask_np is not None else _mask_np(mask, t, H, W)
                 m_arr[t] = _warp(m_src, M, (CW, CH), interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
 
-        _map_pool(_stab_one, range(n))
-        pbar.update(n)
+        _map_pool(_stab_one, range(n), _Progress(n))
         m = m_arr if m_arr is not None else np.zeros_like(unseen)
         if mask_mode == cls.MASK_MODES[0]:
             m = m.max(0, keepdims=True)
@@ -514,7 +508,6 @@ class RestoreCameraMove(io.ComfyNode):
         m_arr = np.empty((n, H, W), dtype=np.float32) if mask is not None else None
         static_mask_np = (_mask_np(mask, 0, CH, CW)
                           if mask is not None and (mask.shape[0] == 1 or mask.stride(0) == 0) else None)
-        pbar = comfy.utils.ProgressBar(n)
 
         def _restore_one(t):
             Mi = np.linalg.inv(_shifted(track, t, ox, oy))
@@ -528,8 +521,7 @@ class RestoreCameraMove(io.ComfyNode):
                 m_src = static_mask_np if static_mask_np is not None else _mask_np(mask, t, CH, CW)
                 m_arr[t] = _warp(m_src, Mi, (W, H), interp=cv2.INTER_LINEAR, border=cv2.BORDER_CONSTANT)
 
-        _map_pool(_restore_one, range(n))
-        pbar.update(n)
+        _map_pool(_restore_one, range(n), _Progress(n))
         if m_arr is not None:
             np.clip(m_arr, 0, 1, out=m_arr)
             m = torch.from_numpy(m_arr)
@@ -689,7 +681,6 @@ class CompositeToPlate(io.ComfyNode):
                 raise ValueError("Composite to Source Resolution: crop, box and masks must cover the same shot.")
         scale = _pixel_scale(w / pw, h / ph)
         out = torch.empty((n, h, w, 3), dtype=plate.dtype, device="cpu")
-        progress = comfy.utils.ProgressBar(n)
 
         def _do_frame(t):
             transform = scale @ np.linalg.inv(_shifted(track, t, ox, oy))
@@ -701,8 +692,7 @@ class CompositeToPlate(io.ComfyNode):
                                   coverage[t % len(coverage)].float().cpu().numpy(), transform, detail)
             out[t] = torch.from_numpy(frame)
 
-        _map_pool(_do_frame, range(n))
-        progress.update(n)
+        _map_pool(_do_frame, range(n), _Progress(n))
         return io.NodeOutput(out)
 
 

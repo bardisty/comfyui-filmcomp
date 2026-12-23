@@ -2,7 +2,7 @@
 import pytest
 import torch
 
-from filmcomp import detail
+from filmcomp import detail, ops
 
 
 @pytest.fixture
@@ -55,7 +55,7 @@ def test_motion_across_batch_boundary(composite, monkeypatch):
     _, weight = composite(base, base, mask)
     assert weight[7:9].max() < 0.22
     assert weight[6].min() > 0.84 and weight[9].min() > 0.84
-    monkeypatch.setattr(detail, "BATCH", 3)
+    monkeypatch.setattr(ops, "BATCH", 3)
     _, split = composite(base, base, mask)
     torch.testing.assert_close(weight, split)
 

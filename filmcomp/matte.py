@@ -9,7 +9,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, REPORTING, _blur, _dilate, _frames, _mask_resize
+from .ops import REPORTING, _Progress, _blur, _check_cancel, _dilate, _frames, _mask_resize, _spans
 
 CATEGORY = "FilmComp/Matte"
 
@@ -186,6 +186,7 @@ def _temporal_on_dev(fn, mask, arg, dev):
         return fn(mask.to(tdev), arg).cpu()
     out = torch.empty_like(mask)
     for r0 in range(0, h, rows):
+        _check_cancel()
         r1 = min(h, r0 + rows)
         out[:, r0:r1] = fn(mask[:, r0:r1].to(tdev), arg).cpu()
     return out
@@ -206,8 +207,7 @@ def _detail_strength_mask(head, head_strength, mouth_strength, grow, mouth_grow,
             mouth_bin = _temporal_on_dev(_temporal_median_binary, mouth_bin, temporal_smooth, dev)
     short = min(h, w)
     out = torch.empty((n, h, w))
-    for s in range(0, n, BATCH):
-        e = min(n, s + BATCH)
+    for s, e in _spans(n, _Progress(n)):
         hb = head_bin[s:e].to(dev)
         hm = (_dilate(hb, int(round(grow * short))) > 0).float() * head_strength
         if region == "eyes band":
@@ -283,8 +283,8 @@ def _mask_present(mask, min_size=0.04, min_frames=1, threshold=0.5):
     largest = (0, 0)
     largest_area = 0
     largest_rank = (-1.0, -1)
-    for s in range(0, n, BATCH):
-        fg = mask[s:min(n, s + BATCH)] > threshold
+    for s, e in _spans(n):
+        fg = mask[s:e] > threshold
         areas = fg.flatten(1).sum(dim=1)
         for idx in torch.nonzero(areas > 0, as_tuple=False).flatten().tolist():
             present_any += 1

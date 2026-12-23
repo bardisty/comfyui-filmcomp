@@ -15,7 +15,7 @@ import torch
 import comfy.model_management
 from comfy_api.latest import io, ui
 from .camera import _margins, _native_frame, _pixel_scale, _shifted, _warp
-from .ops import REPORTING
+from .ops import REPORTING, _Progress, _check_cancel
 
 Source = io.Custom("FILMCOMP_SOURCE")
 RESOLUTIONS = ["360p", "480p", "540p", "720p", "1080p"]
@@ -89,6 +89,7 @@ class _Timeline:
     start: Fraction = Fraction(0)
     stop: Fraction | None = None
     warning: str = ""
+    listed: int = 0          # the frame count the file states. It can be missing or wrong, so only progress bars use it
     pts: array = field(default_factory=lambda: array("q"), repr=False)
 
     def target(self, index):
@@ -165,7 +166,7 @@ def _selection(path, start, count, node):
         rate = video.average_rate or video.guessed_rate
         if not rate:
             raise ValueError(f"{node}: the clip has no frame rate.")
-        timing = _Timeline(Fraction(rate), bool(container.streams.audio))
+        timing = _Timeline(Fraction(rate), bool(container.streams.audio), listed=video.frames)
         yield timing.select(container.decode(video=0), start, count, node), timing
 
 
@@ -261,6 +262,8 @@ def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):
     stamp = _stamp(path)
     frames = []
     with _selection(path, start_frame, frame_count, "Working Resolution") as (decoded, timing):
+        expected = frame_count or max(0, timing.listed - start_frame)
+        progress = _Progress(expected) if expected else None
         for frame in decoded:
             if not frames:
                 size = (frame.width, frame.height)
@@ -270,10 +273,13 @@ def _decode(path, edge, prevent, native, start_frame=0, frame_count=0):
                 if any(d % 2 for d in (size if native else working)):
                     raise ValueError("Working Resolution: delivery requires even dimensions. Crop the clip first.")
             frames.append(_rgb(frame, working))
+            if progress is not None:
+                progress.update()
     # Container frame counts can be missing or wrong. Release packed frames as the float batch fills.
     count = len(frames)
     images = torch.empty((count, working[1], working[0], 3), dtype=torch.float32, device="cpu")
     for i in reversed(range(count)):
+        _check_cancel()
         rgb = frames.pop()
         np.divide(rgb, np.float32(np.iinfo(rgb.dtype).max), out=images[i].numpy())
     audio = _audio(path, timing.origin, timing.start, timing.stop) if timing.audio else None

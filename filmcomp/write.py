@@ -28,8 +28,8 @@ import folder_paths
 from comfy.cli_args import args
 from comfy_api.latest import io, ui
 from .ops import _Progress, _frames, _mask_resize
-from .camera import CameraTrack
-from .proxy import Source, WorkingResolution, _delivery
+from .camera import CameraTrack, _frame_list
+from .proxy import Source, WorkingResolution, _check_coverage, _delivery
 
 CATEGORY = "FilmComp/Write"
 REVIEW = "H.264 4:2:0 8-bit, crf 10 (.mp4, review)"
@@ -294,6 +294,33 @@ def sidecar(path, review, frames, w, h, rate, fmt, prompt, alpha=None, workflow=
     return side
 
 
+def _scaled_down(source):
+    """Whether the export goes back to a film larger than the frames that were worked on."""
+    return source is not None and source.native and source.working != source.size
+
+
+def _coverage_note(source, coverage, tracked, chunks):
+    """A line for the report when part of the edit isn't in the file, or when the same wiring would stop a larger clip."""
+    if chunks is not None:
+        lost = {t: share for t, share in sorted(chunks.lost.items()) if share > 0}
+        if not lost:
+            return ""
+        most = max(lost.values())
+        share = "all" if most > 0.995 else "up to %.0f%%" % (100 * most) if most >= 0.01 else "under 1%"
+        return ("\nWARNING: %s of the edit is missing from the file in %d of %d frames (%s), because it lies outside "
+                "coverage. The original film is kept there. Grow coverage until it holds everything the workflow "
+                "changed. A grade over the whole frame is undone there too."
+                % (share, len(lost), len(chunks.lost), _frame_list(lost)))
+    if source is None or not source.native:
+        return ""
+    try:
+        _check_coverage(source, coverage, tracked)
+    except ValueError:
+        return ("\nThis clip exported at its own size, so it needed no coverage. A larger one stops here until coverage "
+                "%s." % ("is connected" if coverage is None else "matches the size of the frames"))
+    return ""
+
+
 def _has_sound(path):
     try:
         with av.open(path) as c:
@@ -330,7 +357,7 @@ class WriteVideo(io.ComfyNode):
                         "settings), unless ComfyUI runs with --disable-metadata. Optionally a review copy (H.264) that plays in the browser. "
                         "ProRes 4444 writes the matte as straight alpha, for grading or compositing the element.",
             inputs=[
-                io.Image.Input("images", tooltip="The finished frames, at full precision."),
+                io.Image.Input("images", lazy=True, tooltip="The finished frames, at full precision."),
                 io.Float.Input("fps", default=23.976, min=1.0, max=240.0, step=0.001, force_input=True,
                                tooltip="From Working Resolution or Get Video Components. 23.976 is written as exactly 24000/1001."),
                 io.String.Input("filename_prefix", default="video/shot", tooltip=PREFIX_TIP),
@@ -345,7 +372,7 @@ class WriteVideo(io.ComfyNode):
                                "report warns when they outlast the picture."),
                 Source.Input("source", optional=True, tooltip="From Working Resolution. Writes at the source file's size: the "
                              "finished area goes over the original frames, read one at a time. Needs coverage."),
-                CameraTrack.Input("track", optional=True, tooltip="The camera track, when coverage is on its "
+                CameraTrack.Input("track", optional=True, lazy=True, tooltip="The camera track, when coverage is on its "
                                   "stabilized canvas. Leave it open when coverage lies on the frames themselves."),
                 io.Mask.Input("coverage", optional=True, tooltip="Everything the workflow changed, for writing "
                               "at the source's size. The original film is kept outside it. On the stabilized canvas "
@@ -354,7 +381,7 @@ class WriteVideo(io.ComfyNode):
                 io.Boolean.Input("replace_ground", optional=True, force_input=True, default=False),
                 io.Boolean.Input("monochrome", optional=True, force_input=True, default=False,
                                  tooltip="Convert the source background to monochrome too."),
-                io.Mask.Input("matte", optional=True,
+                io.Mask.Input("matte", optional=True, lazy=True,
                               tooltip="The element's matte, matching the images (Restore Camera Move's mask). Written "
                                       "as straight alpha by ProRes 4444; other formats have no alpha. The color at "
                                       "the element's soft edge is the finished composite, so it carries the plate "
@@ -372,10 +399,15 @@ class WriteVideo(io.ComfyNode):
         return prefix_error(filename_prefix) or True
 
     @classmethod
-    def check_lazy_status(cls, source=None, replace_ground=False, ground_mask=None, **kwargs):
-        if source and source.native and source.size != source.working and replace_ground and ground_mask is None:
-            return ["ground_mask"]
-        return []
+    def check_lazy_status(cls, source=None, coverage=None, replace_ground=False, **kwargs):
+        # These inputs are lazy so that a missing coverage stops the run here, before the slow nodes in front of them.
+        # ComfyUI passes None for a connected input that hasn't run, and leaves out one that isn't connected.
+        wanted = ["images", "track", "matte"]
+        if _scaled_down(source):
+            _check_coverage(source, coverage, "track" in kwargs)
+            if replace_ground:
+                wanted.append("ground_mask")
+        return [name for name in wanted if name in kwargs and kwargs[name] is None]
 
     @classmethod
     def execute(cls, images, fps, filename_prefix, format, review_copy, audio=None, source=None,
@@ -387,7 +419,7 @@ class WriteVideo(io.ComfyNode):
         unused = matte is not None and not alpha
         matte = _frames(matte, images.shape[0], "Write Video", "matte") if alpha else None
         chunks = None
-        if source is not None and source.native and source.working != source.size:
+        if _scaled_down(source):
             w, h = source.size
             chunks = _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte)
 
@@ -423,6 +455,7 @@ class WriteVideo(io.ComfyNode):
         n, exact = int(images.shape[0]), fractions.Fraction(rate)
         wrote += "\n%dx%d, %d %s at %g fps, %.2f s." % (w, h, n, "frame" if n == 1 else "frames",
                                                        round(float(exact), 3), n / exact)
+        wrote += _coverage_note(source, coverage, track is not None, chunks)
         cut = [v for v in getattr(chunks, "cut", {}).values() if v > 0]
         if cut:
             share = "up to %.0f%%" % (100 * max(cut)) if max(cut) >= 0.01 else "under 1%"

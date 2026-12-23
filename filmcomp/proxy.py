@@ -4,6 +4,7 @@ from array import array
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from fractions import Fraction
+from functools import partial
 from itertools import chain, islice
 import os
 
@@ -15,7 +16,7 @@ import torch
 import comfy.model_management
 from comfy_api.latest import io, ui
 from .camera import _margins, _native_frame, _pixel_scale, _shifted, _warp
-from .ops import REPORTING, _Progress, _check_cancel
+from .ops import REPORTING, _Progress, _check_cancel, _edits
 
 Source = io.Custom("FILMCOMP_SOURCE")
 RESOLUTIONS = ["360p", "480p", "540p", "720p", "1080p"]
@@ -62,17 +63,24 @@ def _rotation(frame):
     return round(getattr(frame, "rotation", 0) / 90) % 4
 
 
-def _rgb(frame, size):
-    """The frame as 16-bit RGB. Converted through float, as ComfyUI's own loader does: swscale's integer conversion reads
-    an 8-bit clip 1 to 2 codes too dark, and PyAV's flag for an accurate one is newer than the PyAV ComfyUI requires."""
+def _float_rgb(frame, size, scaler=None):
+    """The frame as float RGB in 0..1. swscale's integer conversion reads an 8-bit clip 1 to 2 codes too dark, and PyAV's
+    flag for an accurate one is newer than the PyAV ComfyUI requires. ComfyUI's own loader goes through float too. A
+    clip's frames share a scaler that is set up for one size. To convert them to a second size as well, pass another
+    scaler, or each frame sets it up again twice, which takes about 70 ms."""
+    reformat = partial(scaler.reformat, frame) if scaler else frame.reformat
     k = _rotation(frame)
     w, h = size[::-1] if k % 2 else size
     if (frame.width, frame.height) == (w, h):
-        small = frame.reformat(format="gbrpf32le")
+        small = reformat(format="gbrpf32le")
     else:
-        small = frame.reformat(width=w, height=h, format="gbrpf32le", interpolation="LANCZOS")
-    rgb = np.rint(np.clip(small.to_ndarray(), 0, 1) * 65535).astype("<u2")
-    return np.rot90(rgb, k)
+        small = reformat(width=w, height=h, format="gbrpf32le", interpolation="LANCZOS")
+    return np.rot90(np.clip(small.to_ndarray(), 0, 1), k)
+
+
+def _rgb(frame, size):
+    """The frame as 16-bit RGB."""
+    return np.rint(_float_rgb(frame, size) * 65535).astype("<u2")
 
 
 def _time(frame):
@@ -408,26 +416,49 @@ def _frame_edge(working, scale, size):
     return _warp(np.ones(working[::-1], np.float32), scale, size, cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)
 
 
-def _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte=None):
-    """Return a fresh iterator for each encode. Only the current plate frame is composited at full size. With
-    alpha=True each frame also carries the matte as a fourth channel, and chunks.cut records, frame by frame, the share
-    of the matte cut where it reaches past the coverage. With no track the coverage lies on the frames themselves. The
-    images can end before the source does, as when a render is shorter than its film."""
-    w, h = source.size
-    pw, ph = source.working
-    n = images.shape[0]
+def _check_coverage(source, coverage, tracked):
+    """Stop if a clip that was scaled down can't go back to its own size. Without a track the coverage has to be the size
+    of the frames; with one it can also be on the stabilized canvas, whose size only the track knows."""
     if coverage is None:
         raise ValueError("Write Video: to write at the source's size, connect coverage: the mask of everything the "
                          "workflow changed. Or turn off deliver_at_source_resolution on Working Resolution.")
+    if not tracked and tuple(coverage.shape[1:]) != source.working[::-1]:
+        raise ValueError("Write Video: coverage is %dx%d, but the images are %dx%d. If the coverage is on a "
+                         "stabilized canvas, connect its camera track."
+                         % (coverage.shape[2], coverage.shape[1], *source.working))
+
+
+# The finished frames keep a soft edge of about 2 working pixels past the coverage, so an edit that ends a little beyond
+# it isn't lost
+COVERAGE_RIM = np.ones((9, 9), np.uint8)
+
+
+def _lost_share(film, finished, mask, restore):
+    """The share of a frame's edit that lies outside the coverage, where the export shows the original film. The frames
+    are at working size, and restore takes the mask from the stabilized canvas to them."""
+    edited = _edits(film, finished)
+    if not edited.any():
+        return 0.0
+    mask = _warp(mask, restore, film.shape[1::-1], cv2.INTER_LINEAR, cv2.BORDER_CONSTANT)
+    covered = cv2.dilate((mask > 0.002).astype(np.uint8), COVERAGE_RIM) > 0
+    return float((edited & ~covered).sum() / edited.sum())
+
+
+def _delivery(source, images, track, coverage, ground_mask, replace_ground, monochrome, matte=None):
+    """Return a fresh iterator for each encode. Only the current plate frame is composited at full size. With
+    alpha=True each frame also carries the matte as a fourth channel, and chunks.cut records, frame by frame, the share
+    of the matte cut where it reaches past the coverage. chunks.lost does the same for the edit. With no track the
+    coverage lies on the frames themselves. The images can end before the source does, as when a render is shorter than
+    its film."""
+    w, h = source.size
+    pw, ph = source.working
+    n = images.shape[0]
+    _check_coverage(source, coverage, track is not None)
     if tuple(images.shape[1:3]) != (ph, pw) or n > source.count:
         raise ValueError("Write Video: images are %d frames of %dx%d, but Working Resolution gave %d of %dx%d. Connect "
                          "the finished frames of the shot that source comes from."
                          % (n, images.shape[2], images.shape[1], source.count, pw, ph))
     if track is None:
-        if tuple(coverage.shape[1:]) != (ph, pw):
-            raise ValueError("Write Video: coverage is %dx%d, but the images are %dx%d. If the coverage is on a "
-                             "stabilized canvas, connect its camera track."
-                             % (coverage.shape[2], coverage.shape[1], pw, ph))
         track = {"width": pw, "height": ph, "matrices": [np.eye(3)] * n}
     elif (track["width"], track["height"]) != (pw, ph) or len(track["matrices"]) != source.count:
         raise ValueError("Write Video: source, restored frames and track must describe the same shot.")
@@ -442,12 +473,16 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                            or (len(ground_mask) != 1 and len(ground_mask) < n)):
         raise ValueError("Write Video: supply a matching ground mask when replacing the ground.")
     scale = _pixel_scale(w / pw, h / ph)
-    cut = {}
+    cut, lost = {}, {}
+
+    def gray(rgb):
+        return (rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
 
     def chunks(alpha=False):
         if _stamp(source.path) != source.stamp:
             raise ValueError("Write Video: source file changed. Reload the clip.")
         edge = _frame_edge((pw, ph), scale, (w, h)) if alpha else None
+        scaler = av.video.reformatter.VideoReformatter()
         with _reread(source.path, source.start_frame, source.start_pts) as decoded:
             count = 0
             for t, frame in enumerate(islice(decoded, n)):
@@ -456,12 +491,16 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                 plate = raw.astype(np.float32)
                 plate *= 1 / np.iinfo(raw.dtype).max
                 if monochrome:
-                    plate = (plate @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+                    plate = gray(plate)
                 mask = coverage[t % len(coverage)].float().cpu().numpy()
                 if replace_ground:
                     mask = np.maximum(mask, ground_mask[t % len(ground_mask)].float().cpu().numpy())
-                transform = scale @ np.linalg.inv(_shifted(track, t, ox, oy))
-                rgb = _native_frame(plate, images[t, ..., :3].float().cpu().numpy(), mask, transform)
+                restore = np.linalg.inv(_shifted(track, t, ox, oy))
+                transform = scale @ restore
+                finished = images[t, ..., :3].float().cpu().numpy()
+                film = np.ascontiguousarray(_float_rgb(frame, source.working, scaler))
+                lost[t] = _lost_share(np.repeat(gray(film), 3, axis=2) if monochrome else film, finished, mask, restore)
+                rgb = _native_frame(plate, finished, mask, transform)
                 if alpha:
                     a, cut[t] = _native_matte(matte[t].float().cpu().numpy(), mask, transform, (w, h), edge)
                     rgb = np.concatenate([rgb, a[..., None].astype(np.float32)], axis=2)
@@ -472,5 +511,5 @@ def _delivery(source, images, track, coverage, ground_mask, replace_ground, mono
                 raise ValueError("Write Video: source ended early.")
             if source.to_end and n == source.count and next(decoded, None) is not None:
                 raise ValueError("Write Video: unexpected extra source frames.")
-    chunks.cut = cut
+    chunks.cut, chunks.lost = cut, lost
     return chunks

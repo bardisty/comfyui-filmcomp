@@ -131,6 +131,15 @@ def _frames(m, n, node, name):
     return m[:n]
 
 
+def _edits(before, after):
+    """Where a frame was edited: two [H, W, 3] float32 arrays in 0..1 -> [H, W] bool. It compares averages over 5x5 pixels,
+    because stabilizing film and restoring its move shifts single pixels at sharp edges by up to 26 of 255 levels. On the
+    six bundled clips no average moved by more than 4.1."""
+    import cv2
+    same = (8 / 255,) * 3
+    return cv2.inRange(cv2.blur(cv2.subtract(after, before), (5, 5)), tuple(-v for v in same), same) == 0
+
+
 def _mask_resize(m, h, w):
     if m.shape[1:3] == (h, w):
         return m

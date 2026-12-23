@@ -126,7 +126,7 @@ For a still, try **Film Grain** or set **Film Grain Match** to `grain per frame`
 
 Open a template or drag a JSON file from FilmComp's [example_workflows](example_workflows/) folder onto the canvas. Read the **Start here** note on the left. Opening an example copies its [public-domain footage](#source-footage) to `ComfyUI/input/`. Existing files keep their contents. MiniMax H3 Pro supplies the clip for 09.
 
-In 05 and 06, a name such as `FILM_FRAMES` beside an input or output is a link to another group. Hover over it to see the wire. ComfyUI 0.48 and later show one name for all the links of an output. Older versions repeat it for each link.
+In 05, 06 and 09, a name such as `FILM_FRAMES` beside an input or output is a hidden link, usually to another group. Hover over it to see the wire. ComfyUI 0.48 and later show one name for all the links of an output. Older versions repeat it for each link.
 
 | Workflow | What you need beyond FilmComp | Model files | Processing |
 | --- | --- | ---: | --- |
@@ -147,7 +147,7 @@ In 05 and 06, a name such as `FILM_FRAMES` beside an input or output is a link t
 | [06 Change a sign](#06-change-a-sign-in-a-moving-shot) | H3, SAM 3.1 | 66.0 GB | Local |
 | [02 Generate a continuation](#02-continue-a-film-shot-with-minimax-h3) | H3 | 42.0 GB | Claude by default |
 | [05 Generate a replacement](#05-replace-a-person) | H3, SAM 3.1, Photo Finish | 90.7 GB | Claude by default |
-| [09 Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | H3, SAM 3.1, KJNodes | 90.7 GB | Local |
+| [09 Replace a character and refine the face](#09-advanced-character-replacement-with-minimax-h3) | H3, SAM 3.1 | 90.7 GB | Local |
 
 > [!IMPORTANT]
 > **By default, 02 and 05 send images to Anthropic and can incur API charges.** To keep footage local, switch every prompt writer to Qwen3-VL 8B **before pressing Run**. Each example explains how. The other examples process footage on your ComfyUI machine.
@@ -431,7 +431,7 @@ Leave **Film Grain Match** on **Automatic** so it updates the gains when you cha
 
 Replace a dancer with Santa while keeping the original camera movement. This builds on [Example 05](#05-replace-a-person) and [Example 08](#08-composite-a-replacement-render). [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film) covers the same workflow's swap and high-resolution settings.
 
-**Requires** FilmComp 0.4.0 or later, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.12.0 or later, [KJNodes](https://github.com/kijai/ComfyUI-KJNodes), and the [models for Example 09](#models). Restart ComfyUI after updating. Check for the `cleanup` output on **Temporal Clean Plate** in group 08 and the `face_mask` input on **Detail Composite** in group 13.
+**Requires** FilmComp 0.4.0 or later, [MiniMax H3 Pro](https://github.com/bardisty/comfyui-minimax-h3-pro) 0.12.0 or later, and the [models for Example 09](#models). Restart ComfyUI after updating. Check for the `cleanup` output on **Temporal Clean Plate** in group 08 and the `face_mask` input on **Detail Composite** in group 13.
 
 The clip and all four prompts are included, so the example runs on your machine as supplied, without an API key.
 

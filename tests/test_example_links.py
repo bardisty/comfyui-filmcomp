@@ -16,7 +16,7 @@ def _group(workflow, node):
 
 
 def test_the_examples_with_named_links():
-    assert [path.stem[:2] for path in HIDDEN] == ["05", "06"]
+    assert [path.stem[:2] for path in HIDDEN] == ["05", "06", "09"]
 
 
 @pytest.mark.parametrize("path", HIDDEN, ids=lambda p: p.stem[:2])
@@ -27,10 +27,10 @@ def test_links_to_another_group_have_a_name(path):
     assert {int(i) for i in hidden} <= {link[0] for link in workflow["links"]}
     outputs = {}
     for link, source, slot, target, _, _ in workflow["links"]:
-        between = _group(workflow, nodes[source]) != _group(workflow, nodes[target])
-        assert between == (str(link) in hidden), f"{nodes[source]['title']} to {nodes[target]['title']}"
-        if between:
+        if str(link) in hidden:
             assert hidden[str(link)]["hidden"] is True
             outputs.setdefault(hidden[str(link)]["label"], set()).add((source, slot))
+        else:
+            assert _group(workflow, nodes[source]) == _group(workflow, nodes[target]), f"{nodes[source]['title']} to {nodes[target]['title']}"
     # ComfyUI (frontend 1.62.3 and later) names the output after the label, and a name can only be used once
     assert all(name and len(places) == 1 for name, places in outputs.items()), outputs

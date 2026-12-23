@@ -2,7 +2,7 @@
   "node_prefix": "FilmComp",
   "web_dir": "web",
   "examples_dir": "example_workflows",
-  "external_nodes": ["SetNode", "GetNode", "ProPainterInpaint"],
+  "external_nodes": ["ProPainterInpaint"],
   "external_prefixes": ["MiniMaxH3Pro", "PhotoFinish"],
   "media": [{"from": "example_workflows/media/dancer_1949.mp4"}],
   "smoke_prompts": [

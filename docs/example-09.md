@@ -20,7 +20,7 @@ The numbers below refer to groups on the canvas. The included prompts fit only t
 
 ## Follow the shot through the workflow
 
-Read across each row. Matching Set and Get names carry data between sections.
+Read across each row. A name beside an input or output, such as `PLATE`, is a hidden link, usually to another section. Hover over it to see the wire.
 
 - **02 to 06** track the performer, stabilize the plate, repaint one frame and write the swap prompt from the footage and repaint. Check the removal mask and the raw render.
 - **07 to 09** align the render and reconstruct exposed background with **Temporal Clean Plate**. The 1949 lawn in 09 replaces the dancer's cast shadow with Santa's. With the blend off, check the original ground for leftover shadows.

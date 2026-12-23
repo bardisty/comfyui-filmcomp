@@ -9,7 +9,7 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import REPORTING, _Progress, _blur, _check_cancel, _dilate, _frames, _mask_resize, _spans
+from .ops import REPORTING, _Progress, _blur, _check_cancel, _dilate, _frames, _longer, _mask_resize, _spans
 
 CATEGORY = "FilmComp/Matte"
 
@@ -107,6 +107,7 @@ class PickTrackedPerson(io.ComfyNode):
         n, n_obj = packed.shape[0], packed.shape[1]
         objs = [unpack_masks(packed[:, i]).float() for i in range(n_obj)]  # each [N, Hm, Wm]
         hm, wm = objs[0].shape[1:]
+        longer = _longer(n, reference=reference)
         reference = _frames(reference, n, "Pick Tracked Person", "reference")
         ref = _mask_resize(reference.float(), hm, wm)
         ref = (_dilate((ref > 0.5).float(), max(0, round(grow_reference * hm / H))) > 0).float()
@@ -123,7 +124,7 @@ class PickTrackedPerson(io.ComfyNode):
         others = F.interpolate(others[:, None], size=(H, W), mode="bilinear", align_corners=False)[:, 0]
         total = sum(scores) or 1.0
         info = "%d objects tracked; picked #%d (%.0f%% of the overlap with the reference)" % (n_obj, best, 100 * scores[best] / total)
-        return io.NodeOutput(out, others, ui=ui.PreviewText(info))
+        return io.NodeOutput(out, others, ui=ui.PreviewText("\n".join([info, *longer])))
 
 
 def _temporal_median_binary(mask, window):

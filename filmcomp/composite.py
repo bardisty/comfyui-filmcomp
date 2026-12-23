@@ -8,7 +8,9 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import REPORTING, _Progress, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _resize, _sample, _spans, _stage_moving, _track_one_object
+from .camera import _frame_list
+from .ops import (REPORTING, STRETCH, _Progress, _background_flows, _blur, _dilate, _frames, _longer, _map_pool, _mask_resize,
+                  _moving_fill, _resize, _sample, _spans, _stage_moving, _stretch, _track_one_object)
 
 CATEGORY = "FilmComp/Composite"
 
@@ -406,6 +408,15 @@ def _holdout_weights(n, ranges, fade):
     return weights
 
 
+def _missing(original, new):
+    """Frames where the original person is in view but the new one isn't. Frames with less than a quarter of the
+    original's usual size don't count, because two people never leave the picture on exactly the same frame."""
+    size, here = original.flatten(1).sum(1, dtype=torch.int64), new.flatten(1).any(1)
+    if not bool(size.any()):
+        return []
+    return torch.nonzero((size >= 0.25 * size[size > 0].float().median()) & ~here).flatten().tolist()
+
+
 class ReplacementComposite(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -569,6 +580,10 @@ class ReplacementComposite(io.ComfyNode):
         n = min(original.shape[0], generated.shape[0])
         weights = _holdout_weights(n, holdout_frames, holdout_fade) if holdout_frames.strip() else None
         node = "Replacement Composite"
+        longer = _longer(max(original.shape[0], generated.shape[0]), original_mask=original_mask,
+                         generated_mask=generated_mask, original_props_mask=original_props_mask,
+                         exclude_mask=exclude_mask, limit_mask=limit_mask, clean_plate=clean_plate,
+                         clean_plate_valid=clean_plate_valid)
         original_mask = _frames(original_mask, n, node, "original_mask")
         generated_mask = _frames(generated_mask, n, node, "generated_mask")
         original_props_mask = _frames(original_props_mask, n, node, "original_props_mask")
@@ -895,6 +910,20 @@ class ReplacementComposite(io.ComfyNode):
                    if not used]
         if ignored:
             info += "\nignored: %s (%s)" % (", ".join(ignored), need if ignored != ["black_match"] else "needs generated_mask")
+        info = "\n".join([info, *longer])
+        out_of_shape = _stretch(generated.shape[2], generated.shape[1], w, h)
+        if out_of_shape > STRETCH:
+            info = ("WARNING: generated is %dx%d and original %dx%d, so the render was stretched by %.0f%% to fit. Crop "
+                    "one of them to the other's shape first.\n"
+                    % (generated.shape[2], generated.shape[1], w, h, 100 * out_of_shape)) + info
+        if generated_mask is not None and matte == "per frame":
+            missing = _missing(om_u8, newp_all)
+            if missing:
+                info = ("WARNING: generated_mask shows no one near the original person on %d of %d frames (%s), so the new "
+                        "person isn't pasted there. Check the track on the render, or raise search_radius.\n"
+                        % (len(missing), n, _frame_list(missing))) + info
+        if matte != "full frame" and not bool(om_u8.any()):
+            info = "WARNING: original_mask is empty, so nothing was replaced.\n" + info
         if original.shape[0] != generated.shape[0]:
             info = ("WARNING: original has %d frames and generated %d; the output has the shorter, %d.\n"
                     % (original.shape[0], generated.shape[0], n)) + info

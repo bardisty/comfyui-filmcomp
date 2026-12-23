@@ -8,7 +8,7 @@ from filmcomp import detail, ops
 @pytest.fixture
 def composite(monkeypatch):
     monkeypatch.setattr(detail.comfy.model_management, "get_torch_device", lambda: "cpu")
-    monkeypatch.setattr(detail.io, "NodeOutput", lambda *outputs: outputs)
+    monkeypatch.setattr(detail.io, "NodeOutput", lambda *outputs, ui=None: outputs)
 
     def run(base, paste, mask, **kwargs):
         opts = dict(strength=0.85, radius=1.6, inset=3, edge_protection=1.0, motion_protection=0.75)

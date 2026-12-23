@@ -5,7 +5,7 @@ from comfy_api.latest import io
 
 from . import film_grain, profile as profiles
 from .motion import MatchMotionBlur
-from .ops import REPORTING, _frames
+from .ops import REPORTING, _frames, _longer
 from .profile_io import CATEGORY, FilmProfile, validate
 
 
@@ -67,11 +67,13 @@ class FinishShot(io.ComfyNode):
         n, h, w = images.shape[:3]
         if mask is not None and mask.ndim == 2:
             mask = mask[None]
+        longer = _longer(n, mask=mask)
         mask = _frames(mask, n, "Finish Shot", "mask")
         if not strength or not any((tone, color, optics, motion_blur, grain)):
             return _result(images, ["Finish Shot bypassed."])
 
-        lines = [f"{_frame_count(n)} at {w} x {h}. Output mix {strength:.0%}" + (" through mask." if mask is not None else ".")]
+        lines = [f"{_frame_count(n)} at {w} x {h}. Output mix {strength:.0%}" + (" through mask." if mask is not None else "."),
+                 *longer]
         if motion_blur and n < 3:
             lines.append("Motion blur skipped. It needs at least 3 frames.")
             motion_blur = False

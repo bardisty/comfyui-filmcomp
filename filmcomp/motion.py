@@ -16,7 +16,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import REPORTING, _frames, _map_pool, _mask_resize
+from .ops import REPORTING, _frames, _longer, _map_pool, _mask_resize
 
 CATEGORY = "FilmComp/Motion"
 
@@ -96,11 +96,13 @@ class MatchMotionBlur(io.ComfyNode):
     @classmethod
     def execute(cls, images, shutter, samples, min_motion, mask=None) -> io.NodeOutput:
         n = len(images)
+        longer = _longer(n, mask=mask)
         mask = _frames(mask, n, "Match Motion Blur", "mask")
         if n < 3 or shutter <= 0:
             why = "shutter is 0" if shutter <= 0 else "fewer than 3 frames"
             return io.NodeOutput(images, "nothing to do: " + why, ui=ui.PreviewText("Nothing to do: %s." % why))
         out, text = cls.blur(images, shutter, samples, min_motion, mask)
+        text = "\n".join([text, *longer])
         return io.NodeOutput(out, text, ui=ui.PreviewText(text))
 
     @staticmethod

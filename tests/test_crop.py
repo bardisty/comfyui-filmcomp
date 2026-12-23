@@ -189,7 +189,7 @@ def test_inpaint_crop_single_object_off_boxes_every_piece(monkeypatch):
     frames, mask = _two_blobs()
     (_, _, box, *_), info = _run_inpaint_crop(monkeypatch, frames, mask, single_object=False)
     assert _covers(box, 20, 40, 70, 90) and _covers(box, 440, 460, 70, 90)
-    assert "WARNING" not in info
+    assert "more than one object" not in info
 
 
 def test_inpaint_crop_single_object_keeps_one_and_says_so(monkeypatch):
@@ -204,7 +204,7 @@ def test_inpaint_crop_single_object_is_quiet_with_one_object(monkeypatch):
     mask[:, :, 240:] = 0
     (_, _, box, *_), info = _run_inpaint_crop(monkeypatch, frames, mask)
     assert _covers(box, 20, 40, 70, 90)
-    assert "WARNING" not in info
+    assert "more than one object" not in info
 
 
 @pytest.mark.parametrize("focus", sorted(FOCUS))
@@ -333,7 +333,7 @@ def test_inpaint_crop_every_piece_mode_sizes_the_box_for_the_widest_frame(monkey
     b = json.loads(box)
     bx, by = b["xy"][10]
     assert bool(mask[10, by:by + b["h"], bx:bx + b["w"]].sum() == mask[10].sum())
-    assert "WARNING" not in info
+    assert "more than one object" not in info
 
 
 @pytest.mark.parametrize("drop", ["W", "H"])

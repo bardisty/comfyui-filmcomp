@@ -1,6 +1,6 @@
 [project]
 name = "filmcomp"
-description = "Compositing and finishing for ComfyUI. Match color, grain, motion blur and sharpness to your footage. Stabilize shots, refine mattes, remove objects and shadows, and export a 10-bit master and a review copy in one pass."
+description = "Make generated footage look like it belongs in the original film. Compositing and finishing nodes that match color, film grain, motion blur and sharpness, remove objects and shadows, stabilize shots, refine mattes, and export a 10-bit master."
 version = "0.12.0"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"

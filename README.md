@@ -450,7 +450,7 @@ Give several shots the look of one film scan. **Analyze Film** measures the refe
 
 1. Open **10 Reuse a film profile** and press **Run**. The upper branch saves the measurements to `ComfyUI/output/filmcomp_profiles/Convertible 1959.json`. The file contains no footage.
 2. **Compare Video** opens on **frame 50**. Choose **Side by side** and **100%** zoom. Compare the grille bars and windshield edges, then set `grain_strength` to zero and run again to see how the hood changes.
-3. For another shot, refresh ComfyUI, add **Load Film Profile**, and select the saved JSON. Connect `profile` to **Apply Film Profile** and the new frames to `images`. The original film can stay offline.
+3. For another shot, add **Load Film Profile** and select the saved JSON. Connect `profile` to **Apply Film Profile** and the new frames to `images`. The original film can stay offline.
 
 ![Frame 50 in Compare Video at 100% zoom. The raw H3 render on the left has crisp grille bars. The film profile on the right softens the edges and adds grain across the hood.](docs/images/film_profile_compare.png)
 

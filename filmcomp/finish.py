@@ -5,7 +5,7 @@ from comfy_api.latest import io
 
 from . import film_grain, profile as profiles
 from .motion import MatchMotionBlur
-from .ops import REPORTING, _frames, _longer
+from .ops import REPORTING, REPORT_TIP, _frames, _longer
 from .profile_io import CATEGORY, FilmProfile, validate
 
 
@@ -55,7 +55,8 @@ class FinishShot(io.ComfyNode):
                               "single mask or one per frame. Measurements use the whole shot."),
                 *finish_controls(),
             ],
-            outputs=[io.Image.Output(display_name="images"), io.String.Output(display_name="report")], **REPORTING,
+            outputs=[io.Image.Output(display_name="images", tooltip="The finished shot."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)], **REPORTING,
         )
 
     @classmethod

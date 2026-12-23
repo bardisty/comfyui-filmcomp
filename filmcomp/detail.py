@@ -47,6 +47,7 @@ class DetailComposite(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompDetailComposite", display_name="FilmComp: Detail Composite",
             category="FilmComp/Composite", **REPORTING,
+            search_aliases=["filmcomp", "face detail", "refine", "blend detail", "high frequency", "sharpen face"],
             description="Blend fine luminance detail from an aligned refinement into the original figure. "
                         "Preserve the base silhouette, color and broad shading. Preview weight as a mask.",
             inputs=[
@@ -72,7 +73,7 @@ class DetailComposite(io.ComfyNode):
                 io.Int.Input("holdout_fade", optional=True, default=2, min=0, max=60, advanced=True,
                              tooltip="Transition frames outside each protected range."),
             ],
-            outputs=[io.Image.Output(display_name="composite"),
+            outputs=[io.Image.Output(display_name="composite", tooltip="The original with the finer detail blended in."),
                      io.Mask.Output(display_name="weight", tooltip="Actual blend weight. Black preserves the base.")])
 
     @classmethod

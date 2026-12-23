@@ -12,7 +12,7 @@
     {"file": "smoke_inspect_repair.json", "expect_text": [6], "expect_inspection": 6}
   ],
   "frontend": {
-    "extensions": ["FilmComp.Reports", "FilmComp.GrainMatchDetect", "FilmComp.Samples", "FilmComp.CompareVideo", "FilmComp.FilenamePrefix"],
+    "extensions": ["FilmComp.Reports", "FilmComp.GrainMatchDetect", "FilmComp.Samples", "FilmComp.CompareVideo", "FilmComp.FilenamePrefix", "FilmComp.FilmProfiles"],
     "samples_key": "filmcomp_samples",
     "report_widget": {"prefix": "FilmComp", "widget": "report"},
     "on_executed": [

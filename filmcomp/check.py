@@ -11,7 +11,7 @@ from comfy_api.latest import io
 
 from . import optics, profile_grain
 from .grain import _Filters
-from .ops import REPORTING
+from .ops import REPORTING, REPORT_TIP
 from .profile import _check
 from .profile_io import CATEGORY, FilmProfile, validate
 
@@ -246,7 +246,8 @@ class CheckShot(io.ComfyNode):
                 FilmProfile.Input("profile", optional=True, tooltip="Use a profile from Analyze Film or Load Film Profile "
                                   "instead of a reference. A profile contains no frames to check for cuts."),
             ],
-            outputs=[io.Image.Output(display_name="images"), io.String.Output(display_name="report"),
+            outputs=[io.Image.Output(display_name="images", tooltip="The checked shot, unchanged."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP),
                      io.Boolean.Output(display_name="has_warnings", tooltip="True when the report includes a warning.")],
             is_output_node=True, **REPORTING,
         )

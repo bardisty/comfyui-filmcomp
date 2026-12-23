@@ -102,6 +102,8 @@ def _map_pool(fn, items, progress=None):
 REPORTING = ({"has_intermediate_output": True}
              if "has_intermediate_output" in getattr(io.Schema, "__dataclass_fields__", {}) else {})
 
+REPORT_TIP = "The node's report as text. It also shows on the node after a run."
+
 
 def _read_frames(images, start, count=1):
     """Shot measurements use the same sample positions on tensors and file-backed clips."""

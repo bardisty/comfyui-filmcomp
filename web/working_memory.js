@@ -3,7 +3,10 @@ const { api } = window.comfyAPI.api;
 const estimates = new WeakMap();
 const settings = ["working_resolution", "prevent_upscaling", "start_frame", "frame_count"];
 const widget = (node, name) => node.widgets?.find((w) => w.name === name)?.value;
-const linked = (node, name) => node.inputs?.some((input) => input.name === name && input.link != null);
+const linked = (node, name) => {
+  const slot = node.inputs?.findIndex((input) => input.name === name);
+  return slot >= 0 && node.isInputConnected(slot);
+};
 
 function selection(node) {
   const slot = node.inputs?.findIndex((input) => input.name === "video");

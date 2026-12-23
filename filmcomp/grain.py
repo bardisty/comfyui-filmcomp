@@ -23,7 +23,7 @@ import comfy.utils
 from comfy_api.latest import io
 from . import measurement
 from .camera import _frame_list
-from .ops import REPORTING, _edits, _frames, _longer, _map_pool, _max_square
+from .ops import REPORTING, REPORT_TIP, _edits, _frames, _longer, _map_pool, _max_square
 
 CATEGORY = "FilmComp/Grain"
 BANDS = [(0.0, 0.8), (0.8, 1.8), (1.8, 3.6)]   # fine, medium, coarse (difference-of-gaussian sigmas, px)
@@ -868,8 +868,8 @@ class FilmGrainMatch(io.ComfyNode):
                              tooltip="Seed of the added grain."),
                 measurement.state_input(),
             ],
-            outputs=[io.Image.Output(display_name="composite"),
-                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
+            outputs=[io.Image.Output(display_name="composite", tooltip="The film with the render in the region, and matching grain."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)],
         )
 
     @classmethod

@@ -241,7 +241,7 @@ class PersonCrop(io.ComfyNode):
                                tooltip="Difference (0-1) that counts as changed, after a light blur."),
                 _grid_input(H3_GRID),
             ],
-            outputs=[io.Image.Output(display_name="crop"),
+            outputs=[io.Image.Output(display_name="crop", tooltip="The crop at the canvas size, padded for the model."),
                      io.Mask.Output(display_name="mask", tooltip="The person in the frames (not in the crop), "
                                                                  "limited to the box."),
                      io.String.Output(display_name="box", tooltip="Where the crop came from, for Paste Crop and Crop With Box."),
@@ -348,7 +348,7 @@ class PasteCrop(io.ComfyNode):
                                   tooltip="A mask at the crop's size (one or one per frame). It doesn't limit the "
                                           "paste: it is put back in frame space as the mask output, zero outside "
                                           "the box, to blend the paste with.")],
-            outputs=[io.Image.Output(display_name="frames"),
+            outputs=[io.Image.Output(display_name="frames", tooltip="The frames with the crop pasted back."),
                      io.Mask.Output(display_name="mask", tooltip="The mask input put back in the frames, zero outside "
                                                                  "the box.")],
         )
@@ -516,7 +516,7 @@ class InpaintCrop(io.ComfyNode):
                                          "people far apart): the box can get much larger, so the fill is softer."),
                 _grid_input(VOID_GRID),
             ],
-            outputs=[io.Image.Output(display_name="crop"),
+            outputs=[io.Image.Output(display_name="crop", tooltip="The crop at the canvas size, padded for the model."),
                      io.Mask.Output(display_name="crop_mask", tooltip="The mask cut and scaled the same way as the crop."),
                      io.String.Output(display_name="box", tooltip="Where the crop came from, for Paste Crop and Crop With Box."),
                      io.Mask.Output(display_name="valid", tooltip="Where the crop covers the frames: blend the pasted "
@@ -657,7 +657,7 @@ class FixedBoxCrop(io.ComfyNode):
                 io.Float.Input("margin", default=0.25, min=0.0, max=2.0, step=0.05, optional=True,
                                tooltip="box_from mask: extra box size around the mask, as a fraction of its size."),
             ],
-            outputs=[io.Image.Output(display_name="crop"),
+            outputs=[io.Image.Output(display_name="crop", tooltip="The crop at the canvas size, padded for the model."),
                      io.Mask.Output(display_name="crop_mask", tooltip="The mask cut and scaled the same way as the crop."),
                      io.String.Output(display_name="box", tooltip="Where the crop came from, for Paste Crop and Crop With Box."),
                      io.Int.Output(display_name="width", tooltip="Canvas width of the crop, for the model."),

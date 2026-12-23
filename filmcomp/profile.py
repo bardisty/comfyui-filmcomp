@@ -6,7 +6,7 @@ import comfy.utils
 from comfy_api.latest import io
 
 from . import look, optics, profile_grain
-from .ops import BATCH, REPORTING, _frames, _longer, _mask_resize
+from .ops import BATCH, REPORTING, REPORT_TIP, _frames, _longer, _mask_resize
 from .profile_io import CATEGORY, COLOR_SAMPLES, COLOR_STEPS, FORMAT, OPTICS, VERSION, FilmProfile, validate
 
 
@@ -162,7 +162,9 @@ class AnalyzeFilm(io.ComfyNode):
                                tooltip="Auto measures moving grain in video and spatial grain on a still. Per frame "
                                        "includes frozen texture and may mistake fine picture detail for grain."),
             ],
-            outputs=[FilmProfile.Output(display_name="profile"), io.String.Output(display_name="report")], **REPORTING,
+            outputs=[FilmProfile.Output(display_name="profile", tooltip="The film's measurements, for Apply Film Profile, Finish Shot, "
+                                                                            "Finish Video, Check Shot or Save Film Profile."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)], **REPORTING,
         )
 
     @classmethod
@@ -269,10 +271,13 @@ class ApplyFilmProfile(io.ComfyNode):
                 io.Image.Input("images", tooltip="The shot to finish, in display-referred RGB."),
                 FilmProfile.Input("profile", tooltip="From Analyze Film or Load Film Profile."),
                 io.Float.Input("strength", default=1.0, min=0.0, max=1.0, step=0.01, tooltip="Overall output mix."),
-                io.Float.Input("tone_strength", default=1.0, min=0.0, max=1.0, step=0.01),
+                io.Float.Input("tone_strength", default=1.0, min=0.0, max=1.0, step=0.01,
+                               tooltip="Match the film's contrast, black level and highlights. Zero keeps the shot's tone."),
                 io.Float.Input("color_strength", default=0.5, min=0.0, max=1.0, step=0.01,
                                tooltip="Match cast and saturation. Set to zero to keep the shot's colors."),
-                io.Float.Input("optics_strength", default=1.0, min=0.0, max=1.0, step=0.01),
+                io.Float.Input("optics_strength", default=1.0, min=0.0, max=1.0, step=0.01,
+                               tooltip="Add the softness, color shifts, bloom and halation that the shot lacks. Zero "
+                                       "skips them."),
                 io.Float.Input("grain_strength", default=1.0, min=0.0, max=2.0, step=0.01,
                                tooltip="Scale the added grain. Use zero if a separate grain pass follows."),
                 io.Int.Input("seed", default=0, min=0, max=0xffffffffffffffff, control_after_generate=False,
@@ -280,7 +285,8 @@ class ApplyFilmProfile(io.ComfyNode):
                 io.Mask.Input("mask", optional=True, tooltip="Blend the result over the input. White applies the "
                              "profile, black preserves the input. Measurements always use the whole shot."),
             ],
-            outputs=[io.Image.Output(display_name="images"), io.String.Output(display_name="report")], **REPORTING,
+            outputs=[io.Image.Output(display_name="images", tooltip="The shot with the film's look."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)], **REPORTING,
         )
 
     @classmethod

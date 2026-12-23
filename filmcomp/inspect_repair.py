@@ -6,7 +6,7 @@ from comfy_api.latest import io
 
 from .camera import _frame_list
 from .compare import _fingerprint, _first, _pixels, _publish, _save_preview, _validate_preview, _viewer_input
-from .ops import REPORTING, _frames
+from .ops import REPORTING, REPORT_TIP, _frames
 
 
 def _inputs(mask, original, repaired, coverage, valid, first, count):
@@ -144,7 +144,7 @@ class InspectRepair(io.ComfyNode):
                                  tooltip="Disable inspection to skip all preview inputs."),
                 _viewer_input(),
             ],
-            outputs=[io.String.Output(display_name="report")], hidden=[io.Hidden.unique_id],
+            outputs=[io.String.Output(display_name="report", tooltip=REPORT_TIP)], hidden=[io.Hidden.unique_id],
             is_output_node=True, **REPORTING,
         )
 

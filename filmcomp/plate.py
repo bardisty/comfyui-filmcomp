@@ -390,7 +390,7 @@ class CleanStaticArea(io.ComfyNode):
                 io.Int.Input("percentile", default=50, min=1, max=99,
                              tooltip="50 = median of the frames that count."),
             ],
-            outputs=[io.Image.Output(display_name="frames"),
+            outputs=[io.Image.Output(display_name="frames", tooltip="The shot with the area cleaned on every frame."),
                      io.Mask.Output(display_name="mask", tooltip="Where the frames were cleaned, with its soft edge.")],
         )
 
@@ -521,18 +521,20 @@ class FramePatch(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="FilmCompFramePatch", display_name="FilmComp: Frame Patch", category=CATEGORY, **REPORTING,
+            search_aliases=["filmcomp", "repair frame", "fix one frame", "dust", "scratch", "dead frame", "copy patch"],
             description="Repair one frame from an aligned neighbor. Frame numbers start at zero. "
                         "Bypass or reposition after changing the shot, framing or seed.",
             inputs=[
-                io.Image.Input("images"),
-                io.Int.Input("target", default=1, min=0, max=1000000),
-                io.Int.Input("donor", default=0, min=0, max=1000000),
+                io.Image.Input("images", tooltip="The shot with one damaged frame."),
+                io.Int.Input("target", default=1, min=0, max=1000000, tooltip="The frame to repair, counted from 0."),
+                io.Int.Input("donor", default=0, min=0, max=1000000,
+                             tooltip="The frame to copy from, counted from 0. Choose a neighbor that shows the area clean."),
                 io.String.Input("polygon", default="10,10 50,10 50,50 10,50",
                                 tooltip="Convex outline in pixel coordinates. Enter x,y pairs in perimeter order."),
                 io.Float.Input("feather", default=3.0, min=0, max=100, step=0.5,
                                tooltip="Transition width in pixels centered on the outline."),
             ],
-            outputs=[io.Image.Output(display_name="images")],
+            outputs=[io.Image.Output(display_name="images", tooltip="The shot with the target frame repaired.")],
         )
 
     @classmethod

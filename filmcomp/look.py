@@ -16,7 +16,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io, ui
 
-from .ops import REPORTING, _blur, _read_frames
+from .ops import REPORTING, REPORT_TIP, _blur, _read_frames
 
 CATEGORY = "FilmComp/Grade"
 LUMA = (0.2126, 0.7152, 0.0722)
@@ -568,8 +568,8 @@ class MatchFilmLook(io.ComfyNode):
                                tooltip="How far the color cast in each tone and the saturation in each hue go toward "
                                        "the film's (1 = all the way, limited). 0 = off. Ignored with monochrome_print."),
             ],
-            outputs=[io.Image.Output(display_name="images"),
-                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
+            outputs=[io.Image.Output(display_name="images", tooltip="The graded shot."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)],
         )
 
     @classmethod

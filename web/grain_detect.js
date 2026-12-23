@@ -22,7 +22,8 @@ function setWidget(node, name, value) {
 }
 
 function linked(node) {
-  return node.inputs?.some((input) => input.name === "auto_detect" && input.link != null);
+  const slot = node.inputs?.findIndex((input) => input.name === "auto_detect");
+  return slot >= 0 && node.isInputConnected(slot);
 }
 
 function measurementPanel(node, name) {

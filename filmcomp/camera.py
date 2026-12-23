@@ -23,7 +23,7 @@ import numpy as np
 import torch
 
 from comfy_api.latest import io, ui
-from .ops import REPORTING, _Progress, _frames, _longer, _map_pool
+from .ops import REPORTING, REPORT_TIP, _Progress, _frames, _longer, _map_pool
 
 CATEGORY = "FilmComp/Camera"
 CameraTrack = io.Custom("FILMCOMP_CAMERA_TRACK")
@@ -129,7 +129,7 @@ class TrackCamera(io.ComfyNode):
                              tooltip="Grow the exclude mask by this many px before tracking."),
             ],
             outputs=[CameraTrack.Output(display_name="track", tooltip="For Stabilize, Restore Camera Move and Clean Static Area."),
-                     io.String.Output(display_name="report", tooltip="The node's report as text (it also shows on the node after a run).")],
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)],
         )
 
     @classmethod
@@ -411,7 +411,7 @@ class Stabilize(io.ComfyNode):
                                        "reaches the edge of the picture). same size: the reference frame only; the "
                                        "parts of other frames that fall outside it are lost."),
             ],
-            outputs=[io.Image.Output(display_name="frames"),
+            outputs=[io.Image.Output(display_name="frames", tooltip="The shot held still on the canvas."),
                      io.Mask.Output(display_name="mask", tooltip="The mask input warped onto the canvas (all frames "
                                                                  "combined or per frame, see mask_mode)."),
                      io.Mask.Output(display_name="unseen", tooltip="Per frame, where the canvas is outside the picture (1 = no picture there)."),
@@ -480,7 +480,7 @@ class RestoreCameraMove(io.ComfyNode):
                                   tooltip="Track measured on the moving render. Set both tracks to the same explicit "
                                           "reference frame where the insert lines up. Track rigid features only."),
             ],
-            outputs=[io.Image.Output(display_name="frames"),
+            outputs=[io.Image.Output(display_name="frames", tooltip="The frames with the camera move put back."),
                      io.Mask.Output(display_name="mask", tooltip="The mask input moved back with the camera.")],
         )
 
@@ -635,6 +635,7 @@ class CompositeToPlate(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompCompositeToPlate",
             display_name="FilmComp: Composite to Source Resolution",
+            search_aliases=["filmcomp", "full resolution", "native resolution", "4k", "proxy to source", "conform"],
             category=CATEGORY,
             description="Put a finished proxy replacement onto its full-resolution source. Optionally restore "
                         "fine detail directly from a tracked render before it was reduced to proxy size.",
@@ -648,7 +649,7 @@ class CompositeToPlate(io.ComfyNode):
                 io.Mask.Input("detail_mask", optional=True, lazy=True, tooltip="Final stabilized paste mask, including holdouts."),
                 io.Boolean.Input("use_detail", default=True, optional=True, tooltip="Disable to skip the crop branch."),
             ],
-            outputs=[io.Image.Output(display_name="frames")],
+            outputs=[io.Image.Output(display_name="frames", tooltip="The full-size film with the finished area on it.")],
         )
 
     @classmethod

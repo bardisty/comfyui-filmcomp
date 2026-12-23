@@ -10,7 +10,7 @@ import numpy as np
 import folder_paths
 from comfy_api.latest import io
 
-from .ops import REPORTING
+from .ops import REPORTING, REPORT_TIP
 from .profile_grain import MAX_EDGE
 
 FilmProfile = io.Custom("FILM_PROFILE")
@@ -144,16 +144,25 @@ def _read(filename):
     return raw
 
 
+def _same(path, data):
+    """Whether a file already holds this profile, so that running a workflow again doesn't add numbered copies."""
+    try:
+        return not path.is_symlink() and path.stat().st_size <= 2 * MAX_BYTES and path.read_text(encoding="utf-8") == data
+    except (OSError, UnicodeError):
+        return False
+
+
 class SaveFilmProfile(io.ComfyNode):
     @classmethod
     def define_schema(cls):
         return io.Schema(
             node_id="FilmCompSaveFilmProfile", display_name="FilmComp: Save Film Profile", category=CATEGORY,
             search_aliases=["filmcomp", "export profile", "save film look"],
-            description="Save measurements to output/filmcomp_profiles as JSON. Existing names get a numbered suffix.",
-            inputs=[FilmProfile.Input("profile"), io.String.Input("name", default="film",
-                    tooltip="A filename without an extension or folder. Refresh ComfyUI after saving.")],
-            outputs=[io.String.Output(display_name="path")], is_output_node=True,
+            description="Save measurements to output/filmcomp_profiles as JSON. If the name is taken by other "
+                        "measurements, the new file gets a number.",
+            inputs=[FilmProfile.Input("profile", tooltip="From Analyze Film."), io.String.Input("name", default="film",
+                    tooltip="A filename without an extension or folder.")],
+            outputs=[io.String.Output(display_name="path", tooltip="The saved file, relative to the output folder.")], is_output_node=True,
         )
 
     @classmethod
@@ -170,13 +179,18 @@ class SaveFilmProfile(io.ComfyNode):
             try:
                 with path.open("x", encoding="utf-8") as f:
                     f.write(data)
+                saved = "Saved"
                 break
             except FileExistsError:
+                if _same(path, data):
+                    saved = "Already saved as"
+                    break
                 index += 1
                 suffix = f"_{index}"
                 filename = _name(name[:100 - len(suffix)] + suffix)
         relative = f"{FOLDER}/{filename}"
-        return io.NodeOutput(relative, ui={"text": (f"Saved {relative}. Refresh ComfyUI to load it.",)})
+        # The page then refreshes its lists, so that Load Film Profile shows the file
+        return io.NodeOutput(relative, ui={"text": (f"{saved} {relative}.",), "filmcomp_profile": (filename,)})
 
 
 class LoadFilmProfile(io.ComfyNode):
@@ -191,9 +205,12 @@ class LoadFilmProfile(io.ComfyNode):
         return io.Schema(
             node_id="FilmCompLoadFilmProfile", display_name="FilmComp: Load Film Profile", category=CATEGORY,
             search_aliases=["filmcomp", "import profile", "load film look"],
-            description="Load a JSON profile from output/filmcomp_profiles. Refresh ComfyUI to see new files.",
-            inputs=[io.Combo.Input("filename", options=options)],
-            outputs=[FilmProfile.Output(display_name="profile"), io.String.Output(display_name="report")], **REPORTING,
+            description="Load a JSON profile from output/filmcomp_profiles. Refresh ComfyUI to see files you copied there.",
+            inputs=[io.Combo.Input("filename", options=options,
+                                   tooltip="A profile that Save Film Profile wrote to output/filmcomp_profiles.")],
+            outputs=[FilmProfile.Output(display_name="profile", tooltip="The film's measurements, for Apply Film Profile, Finish Shot, "
+                                                                            "Finish Video or Check Shot."),
+                     io.String.Output(display_name="report", tooltip=REPORT_TIP)], **REPORTING,
         )
 
     @classmethod

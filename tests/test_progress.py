@@ -1,6 +1,8 @@
 """Every slow node moves its progress bar to the end, and stops soon after Cancel without leaving a file behind."""
 
 import os
+from threading import Lock
+from time import sleep
 from types import SimpleNamespace
 
 import numpy as np
@@ -154,3 +156,24 @@ def test_cancel_drops_the_work_that_has_not_started(bars):
     with pytest.raises(Cancelled):
         ops._map_pool(lambda i: started.append(i) or torch.zeros(1).sum(), range(100_000), ops._Progress(100_000))
     assert len(started) < 100_000
+
+
+@pytest.mark.parametrize("ending", ["cancel", "error"])
+def test_no_worker_is_still_running_after_an_early_end(bars, ending):
+    """Callers delete their files when a loop ends early. A worker that finishes later would write one again."""
+    running, lock = set(), Lock()
+
+    def work(i):
+        with lock:
+            running.add(i)
+        sleep(0.002 if i == 0 else 0.2)
+        if i == 0 and ending == "error":
+            raise ValueError("broken frame")
+        with lock:
+            running.remove(i)
+
+    if ending == "cancel":
+        bars.stop_after(0)
+    with pytest.raises(Cancelled if ending == "cancel" else ValueError):
+        ops._map_pool(work, range(64), ops._Progress(64))
+    assert running <= {0} and (ending == "error" or not running)

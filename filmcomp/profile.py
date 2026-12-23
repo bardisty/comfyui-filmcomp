@@ -6,7 +6,7 @@ import comfy.utils
 from comfy_api.latest import io
 
 from . import look, optics, profile_grain
-from .ops import BATCH, REPORTING, _frames, _mask_resize
+from .ops import BATCH, REPORTING, _frames, _longer, _mask_resize
 from .profile_io import CATEGORY, COLOR_SAMPLES, COLOR_STEPS, FORMAT, OPTICS, VERSION, FilmProfile, validate
 
 
@@ -291,11 +291,13 @@ class ApplyFilmProfile(io.ComfyNode):
         n, h, w = images.shape[:3]
         if mask is not None and mask.ndim == 2:
             mask = mask[None]
+        longer = _longer(n, mask=mask)
         mask = _frames(mask, n, "Apply Film Profile", "mask")
         if not strength or not any((tone_strength, color_strength, optics_strength, grain_strength)):
             text = "Apply Film Profile bypassed."
             return io.NodeOutput(images, text, ui={"text": (text,)})
-        lines = [f"{n} frames at {w} x {h}. Output mix {strength:.0%}" + (" through mask." if mask is not None else ".")]
+        lines = [f"{n} frames at {w} x {h}. Output mix {strength:.0%}" + (" through mask." if mask is not None else "."),
+                 *longer]
         # Each pass measures the previous pass's result. Never modify an upstream batch shared by other branches.
         out = images.clone()
         _grade(out, profile, tone_strength, color_strength, lines)

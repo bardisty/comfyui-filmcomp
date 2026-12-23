@@ -6,7 +6,7 @@ from filmcomp import look, plate
 
 @pytest.fixture
 def patch(monkeypatch):
-    monkeypatch.setattr(plate.io, "NodeOutput", lambda out: out)
+    monkeypatch.setattr(plate.io, "NodeOutput", lambda out, ui=None: out)
     return plate.FramePatch.execute
 
 

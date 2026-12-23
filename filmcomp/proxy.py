@@ -363,6 +363,9 @@ class WorkingResolution(io.ComfyNode):
         span = (f"Source frame {start_frame}." if src.count == 1 else
                 f"Source frames {start_frame} to {start_frame + src.count - 1} ({src.count} loaded).")
         report = f"{span}\nWorking %dx%d ({memory}).\n" % src.working + _export_size(src)
+        if start_frame:
+            report += ("\nMasks from a separate file need the same frames. Cut them with Get Image from Batch, "
+                       f"batch_index {start_frame} and length {src.count}.")
         if frame_count > src.count:
             report = f"WARNING: Requested {frame_count} frames. Only {src.count} remain.\n" + report
         if src.timing_warning:

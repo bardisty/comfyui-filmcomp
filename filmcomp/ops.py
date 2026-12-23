@@ -126,12 +126,40 @@ def _frames(m, n, node, name):
     return m[:n]
 
 
-def _edits(before, after):
+def _longer(n, **batches):
+    """Report lines that name the masks with more frames than the shot. That's often fine, as with the mask of a whole
+    film on a render of its first frames. For a range from the middle of the film, though, a mask that wasn't cut to the
+    same range lies on the wrong frames. Pass the masks as they came in, before _frames cuts them."""
+    names = {}
+    for name, batch in batches.items():
+        if batch is not None and batch.ndim > 2 and batch.shape[0] > n:
+            names.setdefault(batch.shape[0], []).append(name)
+    return ["The shot has %s and %s %d, so %s first %s used."
+            % ("1 frame" if n == 1 else "%d frames" % n, _listed(v), k, "its" if len(v) == 1 else "their",
+               "one is" if n == 1 else "%d are" % n) for k, v in names.items()]
+
+
+def _listed(names):
+    """['a', 'b', 'c'] -> 'a, b and c'."""
+    return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+
+
+# Model sizes round to multiples of 16 or 32, so a picture scaled to one is always a few percent out of shape
+STRETCH = 0.05
+
+
+def _stretch(w, h, to_w, to_h):
+    """How far scaling w x h to to_w x to_h pulls the picture out of shape: 0.15 when one side grows 15% more."""
+    across, down = to_w / w, to_h / h
+    return max(across, down) / min(across, down) - 1
+
+
+def _edits(before, after, levels=8):
     """Where a frame was edited: two [H, W, 3] float32 arrays in 0..1 -> [H, W] bool. It compares averages over 5x5 pixels,
     because stabilizing film and restoring its move shifts single pixels at sharp edges by up to 26 of 255 levels. On the
     six bundled clips no average moved by more than 4.1."""
     import cv2
-    same = (8 / 255,) * 3
+    same = (levels / 255,) * 3
     return cv2.inRange(cv2.blur(cv2.subtract(after, before), (5, 5)), tuple(-v for v in same), same) == 0
 
 

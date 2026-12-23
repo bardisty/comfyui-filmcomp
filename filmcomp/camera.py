@@ -23,7 +23,7 @@ import numpy as np
 import torch
 
 from comfy_api.latest import io, ui
-from .ops import REPORTING, _Progress, _frames, _map_pool
+from .ops import REPORTING, _Progress, _frames, _longer, _map_pool
 
 CATEGORY = "FilmComp/Camera"
 CameraTrack = io.Custom("FILMCOMP_CAMERA_TRACK")
@@ -135,6 +135,7 @@ class TrackCamera(io.ComfyNode):
     @classmethod
     def execute(cls, frames, model, reference_frame, exclude_grow, exclude=None) -> io.NodeOutput:
         n, Hh, Ww = frames.shape[0], frames.shape[1], frames.shape[2]
+        longer = _longer(n, exclude=exclude)
         exclude = _frames(exclude, n, "Track Camera", "exclude")
         static_exclude = exclude is None or exclude.shape[0] == 1 or exclude.stride(0) == 0
         progress = _Progress((3 + (not static_exclude)) * n - 1)
@@ -287,7 +288,7 @@ class TrackCamera(io.ComfyNode):
                "Up to %.1f%% of the picture is unseen in the frames furthest from the reference." % (100 * unseen),
                "Every frame fits on a %dx%d stabilized canvas: margins %d px left, %d top, %d right, %d bottom. "
                "A point (x, y) of the reference frame is at (x + %d, y + %d) on it."
-               % (cw, ch, ox, oy, cw - Ww - ox, ch - Hh - oy, ox, oy)]
+               % (cw, ch, ox, oy, cw - Ww - ox, ch - Hh - oy, ox, oy), *longer]
         if weak:
             rep.insert(0, "WARNING: %d of %d frames have fewer than %d features that agree with the fit (frames %s), so "
                        "their fit is unreliable and the residual below doesn't cover them. Shrink the exclude mask or "
@@ -422,6 +423,7 @@ class Stabilize(io.ComfyNode):
     def execute(cls, frames, track, mask_mode, mark_unseen, canvas=CANVAS[0], mask=None) -> io.NodeOutput:
         _check(track, frames)
         n, H, W = frames.shape[0], frames.shape[1], frames.shape[2]
+        longer = _longer(n, mask=mask)
         mask = _frames(mask, n, "Stabilize", "mask")
         ox, oy, CW, CH = _margins(track, "Stabilize") if canvas == cls.CANVAS[0] else (0, 0, W, H)
         out = torch.empty((n, CH, CW, frames.shape[3]), dtype=frames.dtype)
@@ -455,7 +457,7 @@ class Stabilize(io.ComfyNode):
         info = ("%d frames on a %dx%d canvas; the original frame sits at offset (%d, %d). %.1f%% of the canvas is "
                 "outside the picture in at least one frame." % (n, CW, CH, ox, oy, 100.0 * float(unseen.max(0).mean())))
         return io.NodeOutput(out, torch.from_numpy(np.clip(m, 0, 1)), torch.from_numpy(unseen), ox, oy,
-                             ui=ui.PreviewText(info))
+                             ui=ui.PreviewText("\n".join([info, *longer])))
 
 
 class RestoreCameraMove(io.ComfyNode):

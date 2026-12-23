@@ -3,9 +3,9 @@ import torch
 import torch.nn.functional as F
 
 import comfy.model_management
-from comfy_api.latest import io
+from comfy_api.latest import io, ui
 from .composite import _holdout_weights
-from .ops import _Progress, _blur, _dilate, _frames, _mask_resize, _max_square, _resize, _spans
+from .ops import REPORTING, _Progress, _blur, _dilate, _frames, _longer, _mask_resize, _max_square, _resize, _spans
 
 
 def _luma(rgb):
@@ -46,7 +46,7 @@ class DetailComposite(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="FilmCompDetailComposite", display_name="FilmComp: Detail Composite",
-            category="FilmComp/Composite",
+            category="FilmComp/Composite", **REPORTING,
             description="Blend fine luminance detail from an aligned refinement into the original figure. "
                         "Preserve the base silhouette, color and broad shading. Preview weight as a mask.",
             inputs=[
@@ -79,6 +79,7 @@ class DetailComposite(io.ComfyNode):
     def execute(cls, original, refined, mask, strength, radius, inset, edge_protection,
                 motion_protection, limit_mask=None, face_mask=None, holdout_frames="", holdout_fade=2):
         n, h, w = original.shape[:3]
+        longer = _longer(n, refined=refined, mask=mask, limit_mask=limit_mask, face_mask=face_mask)
         refined = _frames(refined, n, "Detail Composite", "refined")
         mask = _frames(mask, n, "Detail Composite", "mask")
         limit_mask = _frames(limit_mask, n, "Detail Composite", "limit_mask")
@@ -86,7 +87,8 @@ class DetailComposite(io.ComfyNode):
         fades = _holdout_weights(n, holdout_frames, holdout_fade) if holdout_frames.strip() else None
         dev = comfy.model_management.get_torch_device()
         if strength == 0:
-            return io.NodeOutput(original[..., :3].cpu().clone(), torch.zeros((n, h, w), device="cpu", dtype=torch.float32))
+            return io.NodeOutput(original[..., :3].cpu().clone(), torch.zeros((n, h, w), device="cpu", dtype=torch.float32),
+                                 ui=ui.PreviewText("Detail Composite bypassed (strength 0)."))
         out = torch.empty((n, h, w, 3), device="cpu", dtype=original.dtype)
         weights = torch.empty((n, h, w), device="cpu", dtype=torch.float32)
         prev_y = None
@@ -121,7 +123,14 @@ class DetailComposite(io.ComfyNode):
             result = (rgb + (weight * high)[..., None]).clamp(0, 1)
             out[s:e] = torch.where(weight[..., None] > 0, result, rgb).cpu()
             weights[s:e] = weight.cpu()
-        return io.NodeOutput(out, weights)
+        info = "\n".join(["%d frames at %dx%d\ndetail reaches %.1f%% of the frame on average"
+                          % (n, w, h, 100 * float((weights > 0.01).float().mean())), *longer])
+        if not bool(mask.any()):
+            info = "WARNING: mask is empty, so nothing was blended.\n" + info
+        elif not bool(weights.any()):
+            info = ("WARNING: nothing was blended. limit_mask, face_mask, inset, the protections or holdout_frames leave "
+                    "none of the mask.\n") + info
+        return io.NodeOutput(out, weights, ui=ui.PreviewText(info))
 
 
 NODES = [DetailComposite]

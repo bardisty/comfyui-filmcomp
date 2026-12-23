@@ -12,7 +12,7 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
 from . import measurement
-from .ops import BATCH, REPORTING, _frames, _map_pool, _mask_resize, _read_frames
+from .ops import BATCH, REPORTING, _frames, _longer, _map_pool, _mask_resize, _read_frames
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 _DISTANCE = np.arange(-12, 13, dtype=np.float32)
@@ -623,6 +623,7 @@ class MatchFilmOptics(io.ComfyNode):
             text = "Match Film Optics bypassed (strength 0)."
             return io.NodeOutput(images, text, ui={"text": (text,)})
         n, h, w = images.shape[:3]
+        longer = _longer(n, mask=mask)
         mask = _frames(mask, n, "Match Film Optics", "mask")
         controls = dict(zip(_CONTROLS, (red_shift, blue_shift, chroma_softness, bloom, halation, optical_softness)))
         run = measurement.Measurement(auto_detect, measurement_state, controls, images=images, film=film,
@@ -668,7 +669,7 @@ class MatchFilmOptics(io.ComfyNode):
                 if images.shape[-1] > 3:
                     out[s:e, ..., 3:] = images[s:e, ..., 3:]
                 progress.update(e - s)
-        lines.append("Output mix %.0f%%." % (100 * strength))
+        lines += ["Output mix %.0f%%." % (100 * strength), *longer]
         text, ui_out = run.result(lines, detected)
         return io.NodeOutput(out, text, ui=ui_out)
 

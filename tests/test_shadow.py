@@ -61,7 +61,7 @@ def test_tint_keeps_the_darkness_and_the_unshadowed_picture():
 
 def test_repair_and_validity(monkeypatch):
     monkeypatch.setattr(shadow.comfy.model_management, "get_torch_device", lambda: "cpu")
-    monkeypatch.setattr(shadow.io, "NodeOutput", lambda x: x)
+    monkeypatch.setattr(shadow.io, "NodeOutput", lambda x, ui=None: x)
     rgb = torch.rand(10, 12, 12, 3)
     m = torch.zeros(1, 12, 12)
     m[:, 4:9, 4:9] = 1
@@ -79,7 +79,7 @@ def test_repair_and_validity(monkeypatch):
 
 def test_shadow_moves_independently_of_source_texture(monkeypatch):
     monkeypatch.setattr(shadow.comfy.model_management, "get_torch_device", lambda: "cpu")
-    monkeypatch.setattr(shadow.io, "NodeOutput", lambda x: x)
+    monkeypatch.setattr(shadow.io, "NodeOutput", lambda x, ui=None: x)
     # The camera pans one way and the cast shadow crosses the grass the other way.
     texture = torch.linspace(0.25, 0.85, 64).expand(32, 64)
     plate = torch.stack([texture.roll(t, 1) for t in range(10)])[..., None].expand(-1, -1, -1, 3)

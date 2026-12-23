@@ -24,7 +24,7 @@ import comfy.utils
 from comfy_api.latest import io
 
 from .grain import BANDS, HIGHPASS, MEAN_ABS, _Filters
-from .ops import REPORTING, _blur, _frames, _mask_resize
+from .ops import REPORTING, _blur, _frames, _longer, _mask_resize
 
 CATEGORY = "FilmComp/Grain"
 LUMA = (0.2126, 0.7152, 0.0722)
@@ -362,6 +362,7 @@ class FilmGrain(io.ComfyNode):
             images = images.expand(-1, -1, -1, 3)
         n, h, w = images.shape[:3]
         g, gname = stock_grain(stock, h, w, dev, gauge, size, color)
+        longer = _longer(n, mask=mask)
         if mask is not None:
             # resize the mask's own frames, then repeat a single one (resizing after repeating copies it n times)
             mask = mask[None] if mask.dim() == 2 else mask
@@ -371,7 +372,7 @@ class FilmGrain(io.ComfyNode):
         mg = None
         if n > 1 and min(h, w) >= MIN_MEASURE:
             mg = _moving_grain(images, out, dev, mask)
-        lines = _report(stock, gname, g, strength, mg)
+        lines = _report(stock, gname, g, strength, mg) + longer
         text = "\n".join(lines)
         return io.NodeOutput(out, text, ui={"text": (text,)})
 

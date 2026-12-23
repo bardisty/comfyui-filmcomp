@@ -19,7 +19,7 @@ Search for **FilmComp** in ComfyUI to find the nodes. Expand the screenshots in 
 | [Film grain presets](#film-grain-presets) | Choose a stock and film size for a shot without a reference. |
 | [Output](#output) | Work at a smaller resolution, preview masks, [compare two versions](#compare-video), and export video. |
 
-Nodes that measure footage show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, grain by tone, and warnings. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Check Shot**, **Finish Shot**, **Finish Video**, **Inspect Repair**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
+Most nodes show a report after each run. Check it for camera drift, crop scale, clean-plate coverage, and grain by tone. A yellow `WARNING:` line means that the node did nothing, or less than you asked, such as with an empty mask, a stretched crop, or a new person missing from some frames. A mask with more frames than the shot gets a plain line, because the first frames are used and that's often right. **Track Camera**, **Match Film Look**, **Match Film Optics**, **Match Motion Blur**, **Film Grain Match**, **Film Grain**, **Check Shot**, **Finish Shot**, **Finish Video**, **Inspect Repair**, **Analyze Film**, **Load Film Profile**, and **Apply Film Profile** also expose a `report` string output.
 
 ## Camera (`FilmComp/Camera`)
 
@@ -91,7 +91,7 @@ Person Crop and Inpaint Crop size the canvas from `short_edge`. Its sides are mu
 
 - **Replacement Composite** (`FilmComp/Composite`) matches a render's color, tone, sharpness, and black level to the plate. It fits the matte to the new subject's edges and fills gaps from neighboring frames. Choose `per frame`, `whole shot`, or `full frame`. Leave `grain` at `0` if **Film Grain Match** follows. Otherwise, `1.0` adds the measured grain. Try [08b with saved masks](../README.md#08b-composite-with-saved-masks), [08 with tracking](../README.md#08-composite-a-replacement-render), or [05 with generation](../README.md#05-replace-a-person).
 - **Detail Composite** (`FilmComp/Composite`) transfers fine luminance detail while preserving the base image's color, broad shading, and silhouette. Preview `weight` through **Mask to Image**. Black preserves the base. Brighter areas show how much the refinement contributes, even when both images have identical texture. See [09](../README.md#09-advanced-character-replacement-with-minimax-h3).
-- **Frame Patch** (`FilmComp/Plate`) copies a small region from an aligned donor frame to one target frame. Enter zero-based frame numbers and a convex polygon of pixel pairs in perimeter order. Feathering extends to both sides of the boundary. Check for moving objects and parallax, especially after changing framing or timing. The node skips out-of-range frames.
+- **Frame Patch** (`FilmComp/Plate`) copies a small region from an aligned donor frame to one target frame. Enter zero-based frame numbers and a convex polygon of pixel pairs in perimeter order. Feathering extends to both sides of the boundary. Check for moving objects and parallax, especially after changing framing or timing. If a frame number is past the end, or the polygon is off the frame, the shot comes back unchanged and the report says why.
 
 <details>
 <summary>Protect specific frames and control face detail</summary>

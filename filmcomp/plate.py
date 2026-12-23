@@ -1,5 +1,6 @@
 """Clean plates: the background behind a person, from other frames."""
 import math
+import re
 
 import cv2
 import numpy as np
@@ -9,7 +10,8 @@ import comfy.model_management
 import comfy.nested_tensor
 import comfy.utils
 from comfy_api.latest import io, ui
-from .ops import BATCH, REPORTING, _Progress, _background_flows, _blur, _dilate, _frames, _map_pool, _mask_resize, _moving_fill, _sample_batch, _spans, _stage_moving
+from .ops import (BATCH, REPORTING, _Progress, _background_flows, _blur, _dilate, _frames, _listed, _longer, _map_pool,
+                  _mask_resize, _moving_fill, _sample_batch, _spans, _stage_moving)
 
 CATEGORY = "FilmComp/Plate"
 # a pixel counts as fully recovered from this weight on: what is left of the original (at most 1%) is under 3 of 255
@@ -176,6 +178,7 @@ class TemporalCleanPlate(io.ComfyNode):
                 subpixel_align=False) -> io.NodeOutput:
         n = original.shape[0]
         node = "Temporal Clean Plate"
+        longer = _longer(n, remove_mask=remove_mask, props_mask=props_mask, exclude_mask=exclude_mask)
         remove_mask = _frames(remove_mask, n, node, "remove_mask")
         props_mask = _frames(props_mask, n, node, "props_mask")
         exclude_mask = _frames(exclude_mask, n, node, "exclude_mask")
@@ -207,6 +210,12 @@ class TemporalCleanPlate(io.ComfyNode):
                     "%.1f%% is partly recovered and blended with the original (0 < valid < 0.99); the other %.1f%% is "
                     "uncovered nowhere within search_frames and keeps the original (valid = 0 there)"
                     % _recovered(valid, need))
+            info = "\n".join([info, *longer])
+            ignored = [name for name, on in (("edge_feather", edge_feather), ("luma_match", luma_match),
+                                             ("subpixel_align", subpixel_align)) if on]
+            if ignored:
+                info = ("WARNING: %s had no effect, because camera is set to moving. Stabilize the shot and choose locked "
+                        "off to use %s.\n" % (_listed(ignored), "it" if len(ignored) == 1 else "them")) + info
             return io.NodeOutput(out, valid, valid * need, ui=ui.PreviewText(info))
         out = original[:n, ..., :3].clone()
         valid = torch.ones((n, h, w), dtype=torch.float32)
@@ -325,6 +334,7 @@ class TemporalCleanPlate(io.ComfyNode):
         if subpixel_align:
             peak = np.linalg.norm(shifts, axis=1).max()
             info += f"\nBackground registration: maximum correction relative to midpoint {peak:.2f} px."
+        info = "\n".join([info, *longer])
         if worst > 6:
             info = ("WARNING: the camera moves, so locked off fills from the wrong places. Set camera to moving, or "
                     "stabilize the shot first (Track Camera, Stabilize).\n") + info
@@ -378,6 +388,7 @@ class CleanStaticArea(io.ComfyNode):
                 exclude=None) -> io.NodeOutput:
         import cv2
         import numpy as np
+        longer = _longer(frames.shape[0], exclude=exclude)
         exclude = _frames(exclude, frames.shape[0], "Clean Static Area", "exclude")
         from .camera import _margins, _shifted
         dev = comfy.model_management.get_torch_device()
@@ -482,15 +493,23 @@ class CleanStaticArea(io.ComfyNode):
         out[:, y0:y1, x0:x1] = (frames[:, y0:y1, x0:x1] * (1 - a) + plate[None] * a).to(out.dtype)
         full = torch.zeros((1, H, W))
         full[0, y0:y1, x0:x1] = alpha.cpu()
-        return io.NodeOutput(out, full, ui=ui.PreviewText(info))
+        return io.NodeOutput(out, full, ui=ui.PreviewText("\n".join([info, *longer])))
 
+
+def _corners(polygon):
+    """'10,10 50,10 50,50' -> [(10, 10), (50, 10), (50, 50)]. Spaces around a comma are fine."""
+    pairs = re.sub(r"\s*,\s*", ",", polygon.strip()).split()
+    if len(pairs) < 3 or not all(re.fullmatch(r"-?\d+,-?\d+", pair) for pair in pairs):
+        raise ValueError("Frame Patch: polygon needs three or more corners, each as x,y in whole pixels with a space "
+                         "between them, such as 10,10 50,10 50,50. It is %r." % polygon)
+    return [tuple(map(int, pair.split(","))) for pair in pairs]
 
 
 class FramePatch(io.ComfyNode):
     @classmethod
     def define_schema(cls):
         return io.Schema(
-            node_id="FilmCompFramePatch", display_name="FilmComp: Frame Patch", category=CATEGORY,
+            node_id="FilmCompFramePatch", display_name="FilmComp: Frame Patch", category=CATEGORY, **REPORTING,
             description="Repair one frame from an aligned neighbor. Frame numbers start at zero. "
                         "Bypass or reposition after changing the shot, framing or seed.",
             inputs=[
@@ -507,15 +526,20 @@ class FramePatch(io.ComfyNode):
 
     @classmethod
     def execute(cls, images, target, donor, polygon, feather) -> io.NodeOutput:
-        if not 0 <= target < len(images) or not 0 <= donor < len(images) or target == donor:
-            return io.NodeOutput(images)
-        points = [tuple(map(int, pair.split(","))) for pair in polygon.split()]
-        if len(points) < 3 or any(len(p) != 2 for p in points):
-            raise ValueError("Enter at least three x,y pairs separated by spaces")
+        def unchanged(why):
+            return io.NodeOutput(images, ui=ui.PreviewText("WARNING: %s, so nothing was patched." % why))
+
+        last = len(images) - 1
+        for name, frame in (("target", target), ("donor", donor)):
+            if not 0 <= frame <= last:
+                return unchanged("%s is %d, but the last frame is %d" % (name, frame, last))
+        if target == donor:
+            return unchanged("target and donor are both %d" % target)
+        points = _corners(polygon)
         edges = list(zip(points, points[1:] + points[:1]))
         area = sum(x * b - y * a for (x, y), (a, b) in edges)
         if not area:
-            raise ValueError("Patch polygon has zero area")
+            raise ValueError("Frame Patch: the polygon has no area.")
         sign = 1 if area > 0 else -1
         h, w = images.shape[1:3]
         x, y = zip(*points)
@@ -523,20 +547,21 @@ class FramePatch(io.ComfyNode):
         left, right = max(0, min(x) - pad), min(w, max(x) + pad + 1)
         top, bottom = max(0, min(y) - pad), min(h, max(y) + pad + 1)
         if left >= right or top >= bottom:
-            return io.NodeOutput(images)
+            return unchanged("the polygon lies outside the %dx%d frame" % (w, h))
         xx = torch.arange(left, right, device=images.device)[None, :]
         yy = torch.arange(top, bottom, device=images.device)[:, None]
         distance = torch.full((bottom - top, right - left), torch.inf, device=images.device)
         for (x, y), (a, b) in edges:
             dx, dy = a - x, b - y
             if not (dx or dy) or any(sign * (dx * (v - y) - dy * (u - x)) < 0 for u, v in points):
-                raise ValueError("Use distinct vertices of a convex polygon in perimeter order")
+                raise ValueError("Frame Patch: polygon needs the corners of a convex shape, in order around its edge.")
             d = sign * (dx * (yy - y) - dy * (xx - x)) / math.hypot(dx, dy)
             distance = torch.minimum(distance, d)
         alpha = (distance / feather + 0.5).clamp(0, 1) if feather else distance >= 0
         out = images.clone()
         out[target, top:bottom, left:right].lerp_(images[donor, top:bottom, left:right], alpha[..., None].to(images.dtype))
-        return io.NodeOutput(out)
+        return io.NodeOutput(out, ui=ui.PreviewText("frame %d patched from frame %d, x %d to %d and y %d to %d"
+                                                    % (target, donor, left, right - 1, top, bottom - 1)))
 
 
 NODES = [TemporalCleanPlate, CleanStaticArea, FramePatch]

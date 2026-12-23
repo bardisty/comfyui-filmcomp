@@ -13,6 +13,7 @@ film's grain around it. Measure once leaves the controls in Manual for tuning by
 
 import math
 
+import cv2
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -21,7 +22,8 @@ import comfy.model_management
 import comfy.utils
 from comfy_api.latest import io
 from . import measurement
-from .ops import REPORTING, _frames, _max_square
+from .camera import _frame_list
+from .ops import REPORTING, _edits, _frames, _longer, _map_pool, _max_square
 
 CATEGORY = "FilmComp/Grain"
 BANDS = [(0.0, 0.8), (0.8, 1.8), (1.8, 3.6)]   # fine, medium, coarse (difference-of-gaussian sigmas, px)
@@ -776,6 +778,31 @@ def _tone_line(name, fv, ov):
     return "  %-10s film %.2f  output %.2f  (%+d%%)" % (name, fv, ov, round((ov / fv - 1) * 100))
 
 
+def _left_out(film, render, region, feather):
+    """Frames where the render was edited outside the region, such as by an earlier repair. The output takes everything
+    there from the film. A raw render differs from the film all over, and then the region is what picks the part to keep,
+    so a frame counts only where most of the picture outside the region is still the film: within one level of it on at
+    least half of the pixels. On the bundled clips that is under 5% of a raw render and over 95% of restored film."""
+    reach = 2 * int(3 * feather) + 9        # past the soft edge
+    grown = {}
+
+    def outside(t):
+        mask = region[t].float().cpu().numpy() > 0.01
+        return cv2.dilate(mask.astype(np.uint8), np.ones((reach, reach), np.uint8)) == 0
+
+    if region.shape[0] == 1 or region.stride(0) == 0:
+        grown[0] = outside(0)
+
+    def one(t):
+        free = grown[0] if grown else outside(t)
+        a, b = (np.ascontiguousarray(x[t, ..., :3].float().cpu().numpy()) for x in (film, render))
+        if not (free & _edits(a, b)).any():
+            return False
+        return bool((~_edits(a, b, levels=1))[free].mean() >= 0.5)
+
+    return [t for t, left_out in enumerate(_map_pool(one, range(region.shape[0]))) if left_out]
+
+
 class FilmGrainMatch(io.ComfyNode):
     MATCH = MATCH
 
@@ -854,6 +881,7 @@ class FilmGrainMatch(io.ComfyNode):
                 dark_level, mid_level, bright_level, fine, medium, coarse, match, channel_link, smoothing, edge_grain,
                 measure_ring, seed, region=None, measurement_state=None) -> io.NodeOutput:
         # Fingerprint a single mask only once, before broadcasting it over a long shot.
+        longer = _longer(max(film.shape[0], render.shape[0]), region=region)
         masks = _frames(region, min(film.shape[0], render.shape[0]), "Film Grain Match", "region")
         m = _Matcher(film, render, masks, feather, measure_ring, channel_link)
         if m.empty:
@@ -941,6 +969,12 @@ class FilmGrainMatch(io.ComfyNode):
             lines.append("The film has %d frames and the render %d: past the film's end, its frames are measured "
                          "back and forth." % (m.film_n, m.n))
         lines.append("These numbers are a guide: check by eye, ideally on the encoded video.")
+        lines += longer
+        left_out = _left_out(film, render, m.reg, feather) if region is not None and not m.whole else []
+        if left_out:
+            lines.insert(0, "WARNING: render also differs from film outside region, on %d of %d frames (%s). That is left "
+                         "out, because everything outside region comes from film. To keep an earlier repair, connect the "
+                         "frames that have it to film too." % (len(left_out), m.n, _frame_list(left_out)))
         if m.n < render.shape[0]:
             lines.insert(0, "WARNING: render has %d frames but film only %d, so the output stops at frame %d. "
                          "Connect a film reference at least as long as the render."

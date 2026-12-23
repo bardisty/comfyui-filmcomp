@@ -3,8 +3,8 @@ import torch
 import torch.nn.functional as F
 
 import comfy.model_management
-from comfy_api.latest import io
-from .ops import _Progress, _blur, _dilate, _frames, _mask_resize, _resize, _spans
+from comfy_api.latest import io, ui
+from .ops import REPORTING, _Progress, _blur, _dilate, _frames, _longer, _mask_resize, _resize, _spans
 
 
 # How a shadow under a clear sky filters red, green and blue: each channel's light is the overall light to the power
@@ -65,8 +65,8 @@ def _apply(rgb, density, strength, tint=0.0):
     return torch.where(factor[..., None] == 1, rgb, _srgb(_linear(rgb) * _tinted(factor, tint)))
 
 
-def _mask(m, n, h, w, name):
-    return _mask_resize(_frames(m, n, "Shadow", name).float(), h, w).clamp(0, 1)
+def _mask(node, m, n, h, w, name):
+    return _mask_resize(_frames(m, n, node, name).float(), h, w).clamp(0, 1)
 
 
 class ShadowExtract(io.ComfyNode):
@@ -74,7 +74,7 @@ class ShadowExtract(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="FilmCompShadowExtract", display_name="FilmComp: Shadow Extract",
-            category="FilmComp/Plate",
+            category="FilmComp/Plate", **REPORTING,
             description="Estimate a cast shadow's fractional light loss from sRGB frames. "
                         "Use a loose shadow track on a similarly lit surface. Exclude the subject.",
             inputs=[
@@ -92,15 +92,25 @@ class ShadowExtract(io.ComfyNode):
     def execute(cls, render, shadow_mask, radius, softness, exclude_mask=None):
         n, h, w = render.shape[:3]
         dev = comfy.model_management.get_torch_device()
-        mask = _mask(shadow_mask, n, h, w, "shadow_mask")
-        exclude = _mask(exclude_mask, n, h, w, "exclude_mask") if exclude_mask is not None else None
+        node = "Shadow Extract"
+        longer = _longer(n, shadow_mask=shadow_mask, exclude_mask=exclude_mask)
+        mask = _mask(node, shadow_mask, n, h, w, "shadow_mask")
+        exclude = _mask(node, exclude_mask, n, h, w, "exclude_mask") if exclude_mask is not None else None
         out = torch.empty((n, h, w), dtype=torch.float32, device="cpu")
         for s, e in _spans(n, _Progress(n)):
             b = slice(s, e)
             m = mask[b].to(dev)
             fg = exclude[b].to(dev) if exclude is not None else torch.zeros_like(m)
             out[b] = _density(render[b, ..., :3].to(dev).float(), m, fg, radius, softness).cpu()
-        return io.NodeOutput(out)
+        info = "\n".join(["%d frames at %dx%d\nthe shadow covers %.1f%% of the frame on average and blocks up to %.0f%% of "
+                          "the light" % (n, w, h, 100 * float((out > 0.01).float().mean()), 100 * float(out.max())),
+                          *longer])
+        if not bool(mask.any()):
+            info = "WARNING: shadow_mask is empty, so there is no shadow.\n" + info
+        elif not bool(out.any()):
+            info = ("WARNING: no shadow was found under shadow_mask. Raise radius until it reaches lit ground, and check "
+                    "exclude_mask.\n") + info
+        return io.NodeOutput(out, ui=ui.PreviewText(info))
 
 
 class ShadowComposite(io.ComfyNode):
@@ -108,7 +118,7 @@ class ShadowComposite(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="FilmCompShadowComposite", display_name="FilmComp: Shadow Composite",
-            category="FilmComp/Plate",
+            category="FilmComp/Plate", **REPORTING,
             description="Restore the old shadow from a motion-matched clean plate, then multiply the new "
                         "shadow into the footage in linear light. Feed the result behind the replacement.",
             inputs=[
@@ -132,12 +142,14 @@ class ShadowComposite(io.ComfyNode):
             raise ValueError("Shadow Composite needs remove_mask and clean_plate together for a repair.")
         n, h, w = original.shape[:3]
         dev = comfy.model_management.get_torch_device()
-        density = _mask(density, n, h, w, "density")
+        node = "Shadow Composite"
+        longer = _longer(n, density=density, remove_mask=remove_mask, clean_plate=clean_plate, valid=valid)
+        density = _mask(node, density, n, h, w, "density")
         if clean_plate is not None:
-            clean_plate = _frames(clean_plate, n, "Shadow Composite", "clean_plate")
-            remove_mask = _mask(remove_mask, n, h, w, "remove_mask")
+            clean_plate = _frames(clean_plate, n, node, "clean_plate")
+            remove_mask = _mask(node, remove_mask, n, h, w, "remove_mask")
             if valid is not None:
-                valid = _mask(valid, n, h, w, "valid")
+                valid = _mask(node, valid, n, h, w, "valid")
         out = torch.empty((n, h, w, 3), dtype=original.dtype, device="cpu")
         for s, e in _spans(n, _Progress(n)):
             b = slice(s, e)
@@ -149,7 +161,11 @@ class ShadowComposite(io.ComfyNode):
                     a *= valid[b].to(dev)
                 source = torch.lerp(source, patch, a[..., None])
             out[b] = _apply(source, density[b].to(dev), strength, tint).cpu()
-        return io.NodeOutput(out)
+        info = "\n".join(["%d frames at %dx%d%s" % (n, w, h, ", old shadow repaired" if clean_plate is not None else ""),
+                          *longer])
+        if not bool(density.any()):
+            info = "WARNING: density is empty, so no shadow was added.\n" + info
+        return io.NodeOutput(out, ui=ui.PreviewText(info))
 
 
 NODES = [ShadowExtract, ShadowComposite]

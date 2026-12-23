@@ -1,14 +1,19 @@
 name: CI
 
-# Every pull request and every push to main. The checks job is required to merge into main, so it runs on every pull
-# request, whatever the files it changes: a path filter would leave a docs-only pull request waiting on a check that
-# never starts.
+# Every pull request, every push to main, and every release: release.yml runs this on the commit it is about to publish.
+# The checks job at the end is the one check that main requires, so jobs can change here without changing the branch rule.
 on:
   pull_request:
   push:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      skip_compat:
+        description: "Leave out the ComfyUI tests"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,19 +26,22 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
       - name: Python has no undefined names or syntax errors (ruff F, E9)
         run: |
           pip install --quiet ruff
-          ruff check --select F,E9 --output-format github __init__.py filmcomp tests .github/comfyui-compat .github/scripts
+          ruff check --select F,E9 --output-format github __init__.py filmcomp tests .github
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
 
@@ -64,9 +72,11 @@ jobs:
             torch: "==2.7.0"
             pins: numpy==1.25.0 av==17.1.0
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -87,18 +97,56 @@ jobs:
       - name: Tests
         run: python -m pytest tests --hypothesis-profile=ci
 
-  # The one check that branch protection requires. It runs even when a job above fails, because GitHub counts a skipped
-  # required check as passed.
+  # A new ComfyUI release that breaks the pack shouldn't also block a pull request that only edits the docs.
+  changes:
+    name: Does this need the ComfyUI tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      compat: ${{ steps.diff.outputs.compat }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # a pull request is checked out as its merge commit, whose first parent is the base branch
+          persist-credentials: false
+      - id: diff
+        env:
+          SKIP_COMPAT: ${{ inputs.skip_compat }}
+        run: |
+          compat=true
+          if [ "$SKIP_COMPAT" = true ]; then compat=false
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- \
+            __init__.py filmcomp web example_workflows requirements.txt pyproject.toml .comfyignore \
+            .github/comfyui-compat .github/publish .github/workflows/comfyui-compat-tests.yml .github/workflows/ci.yml
+          then compat=false; fi
+          echo "compat=$compat" | tee -a "$GITHUB_OUTPUT"
+
+  compat:
+    needs: changes
+    if: needs.changes.outputs.compat == 'true'
+    concurrency: # a new commit on a pull request replaces the run of the one before
+      group: ci-compat-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
+    uses: ./.github/workflows/comfyui-compat-tests.yml
+
+  # It has to report even when a job above fails or is skipped, because GitHub counts a skipped required check as passed.
   checks:
     name: checks
-    needs: [lint, tests]
+    needs: [lint, tests, changes, compat]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Every job passed
+      - name: Require every job to pass, or the ComfyUI tests to be unnecessary
         env:
           LINT: ${{ needs.lint.result }}
           TESTS: ${{ needs.tests.result }}
+          CHANGES: ${{ needs.changes.result }}
+          COMPAT: ${{ needs.changes.outputs.compat }} ${{ needs.compat.result }}
         run: |
-          echo "lint: $LINT, tests: $TESTS"
-          test "$LINT" = success && test "$TESTS" = success
+          echo "lint: $LINT, tests: $TESTS, changes: $CHANGES, ComfyUI tests needed and result: $COMPAT"
+          test "$LINT" = success && test "$TESTS" = success && test "$CHANGES" = success
+          case "$COMPAT" in
+            "true success" | "false skipped") ;;
+            *) exit 1 ;;
+          esac

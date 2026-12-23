@@ -425,7 +425,7 @@ Leave **Film Grain Match** on **Automatic** so it updates the gains when you cha
 
 [**Workflow JSON**](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/09_advanced_character_replacement_with_minimax_h3.json) &emsp; [dancer_1949.mp4](https://github.com/bardisty/comfyui-filmcomp/raw/main/example_workflows/media/dancer_1949.mp4) &emsp; [Watch the finished composite](docs/images/santa_filmcomp.mp4)
 
-![The replacement matte in yellow and the finished Santa](example_workflows/09_advanced_character_replacement_with_minimax_h3.jpg)
+![The dancer in the 1949 film, and Santa in the same pose in the finished composite](example_workflows/09_advanced_character_replacement_with_minimax_h3.jpg)
 
 Replace a dancer with Santa while keeping the original camera movement. This builds on [Example 05](#05-replace-a-person) and [Example 08](#08-composite-a-replacement-render). [MiniMax H3 Pro Example 12](https://github.com/bardisty/comfyui-minimax-h3-pro#12-composite-santa-back-into-the-film) covers the same workflow's swap and high-resolution settings.
 

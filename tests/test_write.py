@@ -177,9 +177,9 @@ def test_element_writes_the_matte_as_full_range_alpha_and_leaves_the_color_alone
 
 @pytest.mark.parametrize("fmt,alpha", [(f, False) for f in FORMATS if f != write.REVIEW] + [(ELEMENT, True)])
 def test_the_review_copy_written_alongside_matches_a_separate_encode(tmp_path, monkeypatch, fmt, alpha):
-    # With several threads x264 doesn't always repeat itself: on a 4-core machine, 1 or 2 in 100 encodes of the same
-    # frames differ in a few blocks
-    monkeypatch.setitem(write.ENCODER, "threads", "1")
+    # On some CPUs, x264's slow preset doesn't always repeat itself: about 1 in 25 encodes of the same frames differs in a
+    # few blocks, with one thread too. It does with asm=0 or with this preset, and this test is about the frames.
+    monkeypatch.setitem(FORMATS[write.REVIEW], "options", {"crf": "10", "preset": "ultrafast"})
     images, sound = torch.rand(N, H, W, 3), _audio(int(SR * N * Fraction(RATE) ** -1))
     matte = torch.rand(N, H, W) if alpha else None
     ext = FORMATS[fmt]["ext"]

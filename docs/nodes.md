@@ -56,7 +56,7 @@ Most nodes show a report after each run. Check it for camera drift, crop scale, 
 ## Cropping (`FilmComp/Crop`)
 
 - **Person Crop** follows a tracked person with a smoothed box and scales the crop to a canvas and frame grid for your video model. *(Example [05](../README.md#05-replace-a-person))*
-- **Crop a Fixed Box** crops a fixed rectangle and optional region mask the same way, padding the frame count to the model's grid. *(Example [06](../README.md#06-change-a-sign-in-a-moving-shot))*
+- **Crop a Fixed Box** crops a fixed rectangle and optional region mask the same way, padding the frame count to the model's grid. Type the box, or set `box_from` to `mask` to fit one box around the mask in every frame, with a `margin`. That box takes the shape of your `width` and `height`, so nothing is stretched. Tiny specks of the mask are ignored and listed in the report. *(Example [06](../README.md#06-change-a-sign-in-a-moving-shot))*
 - **Crop With Box** reuses a box from another crop node to cut matching crops from reference stills or auxiliary clips, padding clips the way that node did. *(Example [05](../README.md#05-replace-a-person))*
 - **Inpaint Crop (for video inpainting)** crops around a subject and removal mask at the model's native resolution (such as VOID at 672×384) so the fill stays sharp. It boxes one object by default. Turn off `single_object` to box every piece of the mask.
 - **Paste Crop** scales a processed crop back into its box, drops padding frames, and maps an optional crop-space mask back into frame space for blending. *(Examples [05](../README.md#05-replace-a-person), [06](../README.md#06-change-a-sign-in-a-moving-shot))*

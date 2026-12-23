@@ -721,7 +721,7 @@ Try [Example 08b](#08b-composite-with-saved-masks) to start at step 2 with saved
 1. Run **Track Camera** with the target region masked out, then **Stabilize** with margins enabled so the region holds still without clipping frame edges.
 2. Run **Clean Static Area** with per-frame SAM 3 masks to rebuild static background behind moving occluders (such as passing cars).
 3. Subtract the cleaned area from your region using **MaskComposite** (core) so the generative model only redraws what's still missing.
-4. Cut out the working region with **Crop a Fixed Box**, run your generative model, and stitch the output back with **Paste Crop**.
+4. Cut out the working region with **Crop a Fixed Box**, run your generative model, and stitch the output back with **Paste Crop**. Set `box_from` to `mask` to fit the box around your region. For that, turn off `mark_unseen` on **Stabilize**, or the canvas margins count as part of the mask.
 5. Run **Restore Camera Move** with the same track so the regenerated material moves with the original camera. Then run **Composite to Source Resolution** with the stabilized coverage, so the pixels outside the region stay the original film instead of being resampled twice.
 6. Finish with **Match Motion Blur**, **Film Grain Match** (with `region` connected, so only the region gets grain), and **Write Video**.
 

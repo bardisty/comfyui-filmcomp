@@ -1,7 +1,7 @@
 [project]
 name = "filmcomp"
 description = "Make generated footage look like it belongs in the original film. Compositing and finishing nodes that match color, film grain, motion blur and sharpness, remove objects and shadows, stabilize shots, refine mattes, and export a 10-bit master."
-version = "0.12.0"
+version = "0.12.1"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
 classifiers = ["Operating System :: OS Independent"]

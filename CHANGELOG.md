@@ -2,6 +2,23 @@
 
 What changed in each FilmComp release, newest first. Each release's [GitHub release page](https://github.com/bardisty/comfyui-filmcomp/releases) shows the same notes, with the list of merged pull requests under them. Releases before 0.6.0 are only on that page.
 
+## 0.12.1: Examples 05, 06 and 09 no longer need KJNodes
+
+Examples 05, 06 and 09 no longer need KJNodes, so none of FilmComp's examples do. They now use ComfyUI's own hidden links in place of Set and Get nodes, which leaves them with about half the nodes or fewer. Reopen them from the template browser to get the new versions. They give the same results as before, and your saved workflows still load. The FilmComp nodes haven't changed.
+
+### Before you update
+
+- **Nothing to do** for saved workflows. They load and run as before.
+- **Examples 05, 06 and 09** have new versions in the template browser. Copies you saved earlier still use Set and Get, so keep KJNodes installed if you want to open them.
+
+### New
+
+- **Examples 05, 06 and 09** are much smaller: 05 went from 178 nodes to 89, 06 from 133 to 57, and 09 from 343 to 125. A name such as `FILM_FRAMES` beside an input or output is a hidden link, usually to another group. Hover over the name to see its wire. ComfyUI 0.48 and later show one name for all the links of an output. Older versions repeat it for each link, and the workflow runs the same.
+
+### Fixed
+
+- **Example 09** has room for its reports and previews, so nodes no longer cover each other after a run.
+
 ## 0.12.0: Cancel works on slow nodes, and exports reopen their workflow
 
 Slow nodes now show progress and stop when you press Cancel. Nodes also warn you when they did nothing, or less than you asked. Drop an exported video on the canvas to open the workflow that made it. Those files include your prompts, so turn off embed_workflow before you export for someone else. Example 09 now needs MiniMax H3 Pro 0.12.0 or later. Your saved workflows still load, and their pictures don't change.

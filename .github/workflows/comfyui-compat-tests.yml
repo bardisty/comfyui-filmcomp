@@ -48,7 +48,13 @@ jobs:
         env:
           COMFYUI: ${{ inputs.comfyui }}
           FRONTEND: ${{ inputs.frontend }}
-        run: python3 .github/comfyui-compat/resolve_versions.py --comfyui "$COMFYUI" --frontend "$FRONTEND" --oldest pyproject.toml
+        # GitHub and PyPI sometimes refuse a request for a moment, so try three times before failing
+        run: |
+          for wait in 15 45 0; do
+            python3 .github/comfyui-compat/resolve_versions.py --comfyui "$COMFYUI" --frontend "$FRONTEND" --oldest pyproject.toml && exit 0
+            sleep "$wait"
+          done
+          exit 1
 
   # Built with the tools that release.yml publishes with, so this also shows that the locked versions still install.
   package:
